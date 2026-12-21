@@ -1,5 +1,8 @@
-import { validateFinancialFacts, POLICY_DEFAULTS, initialRothLayers, rothQualified, historicalMagi, distributionYears, annualReturn, hsaEligibleFraction, qualifiedHsaExpenses, socialSecurityPaid, catchupSplit, planRothEarnings, aliveFraction, transferSpousalAccounts, seppSchedule, financialNotices, employerPlanRmd, coupleQualifiedHsa, coupleHsaRooms } from "./policy.js";
+import { annualSchedule, accountReturns, medicalSchedule, acaCoverage, charitableGift } from './schedule.js';
+import { benefitClaimAge, validateFinancialFacts, POLICY_DEFAULTS, initialRothLayers, rothQualified, historicalMagi, distributionYears, annualReturn, hsaEligibleFraction, qualifiedHsaExpenses, socialSecurityPaid, catchupSplit, planRothEarnings, aliveFraction, transferSpousalAccounts, seppSchedule, financialNotices, employerPlanRmd, coupleQualifiedHsa, coupleHsaRooms } from "./policy.js";
 import { solveTaxClosure, provisionalRothLayers, commitRothConversion } from './numerics.js';
+import { fundingAccount, fundingOrder } from './fundingTrace.js';
+import { marketGenerator, withHorizon } from './risk.js';
 
 const PROJECTION_START_YEAR = new Date().getFullYear();
 
@@ -165,6 +168,7 @@ function getContributionLimits(age, year, inflation = 0.03, householdSize = 2) {
   const hsaBase =
     householdSize > 1 ? roundTo(base.hsaFamily, 50) : roundTo(base.hsaSelf, 50);
   return {
+    regular401k: roundTo(base.k401Employee, 500),
     k401Employee: roundTo(base.k401Employee, 500) + catchUp401k,
     k401Total: roundTo(base.k401AnnualAdditions, 1000) + catchUp401k,
     hsa: hsaBase + (age >= 55 ? base.hsaCatchUp55 : 0),
@@ -608,6 +612,8 @@ function totalTax(
   // in the §1411 net-investment-income base. NIIT applies to interest,
   // dividends, and gains — not just the LTCG the old code counted.
   investmentInterest = 0,
+  stateRate = null,
+  breakdown = null,
 ) {
   const statusParams =
     FILING_STATUS_PARAMS[filingStatus] || FILING_STATUS_PARAMS.mfj;
@@ -659,7 +665,13 @@ function totalTax(
       nySocialSecurityExempt -
       nyPensionAnnuityExclusion,
   );
-  const ny = nyStateTax(nyOrdinary + ltcg, year, inflation, filingStatus);
+  const ny = stateRate == null ? nyStateTax(nyOrdinary + ltcg, year, inflation, filingStatus) : Math.max(0, magi) * stateRate;
+  if (breakdown) {
+    breakdown.federalOrdinary = fedOrd;
+    breakdown.federalGains = fedLtcg;
+    breakdown.investmentTax = niit;
+    breakdown.stateTax = ny;
+  }
   return fedOrd + fedLtcg + niit + ny;
 }
 
@@ -839,6 +851,7 @@ function solveGrossedUpWithdrawals({
   // time zero to clear debt). It is added to the tax base and provisional
   // income only; the account basis is already reduced by the caller, so it
   // is deliberately excluded from the returned `realizedGain` used for basis.
+  stateRate = null,
   additionalRealizedGain = 0,
   // Inherited (BCO) account: required distribution this year (forced like an
   // RMD, from the inherited balance only), tax character of its draws, and
@@ -862,6 +875,7 @@ function solveGrossedUpWithdrawals({
   let inheritedTaxable = 0;
   let brokerageIncome = 0;
   const taxLayers = provisionalRothLayers(rothLayers, conversion, year);
+  const breakdown = { recaptureTax };
   const closure = solveTaxClosure((assumedTax) => {
     tax = assumedTax;
     const grossNeed = Math.max(0, netNeed + tax);
@@ -1007,7 +1021,7 @@ function solveGrossedUpWithdrawals({
     // account as their own), which this model does not do.
     if (age < 59.5) {
       const penalized401k =
-        penaltyFree401k && age >= 55 ? 0 : withdrawals.w401k;
+        penaltyFree401k && age >= 55 ? 0 : withdrawals.w401k + designatedEarnings;
       const penalizedRoth = taxLayers
         ? rothEarlyPenaltyBase(withdrawals.wRoth, taxLayers, year)
         : withdrawals.wRoth;
@@ -1031,7 +1045,8 @@ function solveGrossedUpWithdrawals({
         seniors65,
         filingStatus,
         interestIncome + brokerageIncome + (inheritedTaxType === 'nonqualified' ? inheritedTaxable : 0),
-      ) + recaptureTax + earlyPenalty + (age < 59.5 && !(penaltyFree401k && age >= 55) ? .1*designatedEarnings : 0);
+        stateRate, breakdown,
+      ) + recaptureTax + earlyPenalty;
     return { tax: newTax };
   });
   tax = closure.tax;
@@ -1041,6 +1056,7 @@ function solveGrossedUpWithdrawals({
     realizedGain,
     taxableSs,
     ordIncome,
+    breakdown,
     earlyPenalty: Math.round(earlyPenalty),
     inheritedTaxable,
     interestIncome, brokerageIncome,
@@ -1058,7 +1074,7 @@ function computeIrmaaSurcharge(
 ) {
   const tiers = IRMAA_2026[filingStatus] || IRMAA_2026.mfj;
   const factor = Math.pow(1 + inflation, Math.max(0, year - 2026));
-  const coveredPeople = Math.max(1, Math.min(2, medicareEnrollees || 1));
+  const coveredPeople = Math.max(0, Math.min(2, medicareEnrollees));
   for (let i = 0; i < tiers.length; i++) {
     const tier = tiers[i];
     const threshold = tier.top === Infinity ? Infinity : tier.top * factor;
@@ -4343,6 +4359,43 @@ function sanitizeEngineInputs(inputs) {
   return out;
 }
 
+function workingFraction(person, age, alive = 1) {
+  if (age < person.retirementAge) return alive;
+  if (age > person.retirementAge) return 0;
+  return Math.min(alive, (Math.max(1, Math.min(12, person.retirementMonth || 1)) - 1) / 12);
+}
+
+function medicareFraction(person, age, year, alive = 1) {
+  const start = person.medicareStartYear ?? year + 65 - age;
+  if (year < start) return 0;
+  if (year > start) return alive;
+  return Math.max(0, alive - ((person.medicareStartMonth || 1) - 1) / 12);
+}
+
+// If actual monthly earnings are unavailable, spread each job's pay over its own months.
+function retirementEarnings(person, year, work, salary, partTime) {
+  if (!work || work >= 1 || person.ssMonthlyEarnings?.[year]) return person;
+  const months = Math.round(work * 12);
+  const earnings = Array.from({ length: 12 }, (_, month) =>
+    month < months ? salary / months : partTime / (12 - months));
+  return { ...person, ssMonthlyEarnings: { [year]: earnings } };
+}
+
+function incrementalTaxes(breakdown, baseline) {
+  return {
+    federalOrdinary: breakdown.federalOrdinary - (baseline.federalOrdinary || 0),
+    federalGains: breakdown.federalGains,
+    investmentTax: breakdown.investmentTax,
+    stateTax: breakdown.stateTax - (baseline.stateTax || 0),
+    recaptureTax: breakdown.recaptureTax,
+  };
+}
+
+function applyInvestmentFee(rawReturn, fee) {
+  if (!fee) return rawReturn;
+  return (1 + rawReturn) * (1 - Math.min(1, Math.max(0, fee))) - 1;
+}
+
 function simulate(inputs, options = {}) {
   inputs = sanitizeEngineInputs(inputs);
   const {
@@ -4362,14 +4415,12 @@ function simulate(inputs, options = {}) {
     creditCardDebt = 0,
     preReturn,
     postReturn,
-    cashReturn,
+    cashReturn: defaultCashReturn,
     inflation,
     contrib401k,
     contribMatch,
     contribHsa,
     baseExpenses,
-    healthcarePre65,
-    healthcarePost65,
     salaryIncome = 0,
     partTimeIncome,
     partTimeYears,
@@ -4546,13 +4597,7 @@ function simulate(inputs, options = {}) {
   const yearlyData = [];
   let totalTaxesPaid = 0;
   let totalConverted = 0;
-  let totalUnmetCashFlow = unpaidDebt;
-  // `depleted` is finalized after the loop: assets hitting zero flag it
-  // immediately; unmet cash flow is judged cumulatively against the same
-  // materiality threshold as the plan banner, so sub-dollar solver rounding
-  // can never mark a funded plan depleted (the raw flag used to leak to the
-  // Ask AI context and contradict the banner).
-  let depleted = false;
+  let totalUnmetCashFlow = 0;
   // Projected MAGI by year — real IRMAA is based on MAGI from two years
   // earlier, so retirement years look back where a projected MAGI exists.
   const magiByYear = historicalMagi(inputs);
@@ -4575,7 +4620,15 @@ function simulate(inputs, options = {}) {
     // Social Security, pensions, and the real-dollar display toggle. Anchoring to
     // the retirement year previously understated these by (1+inflation)^(years to
     // retirement) and overstated plan success for anyone not retiring this year.
-    const inflMult = Math.pow(1 + inflation, year - currentYear);
+    const market = options.marketPath?.[year - currentYear];
+    const inflMult = market?.inflationFactor ?? Math.pow(1 + inflation, year - currentYear);
+    const cashReturn = market?.cashRate ?? defaultCashReturn;
+    const debtPayoffGainThisYear = pendingDebtPayoffGain;
+    pendingDebtPayoffGain = 0;
+    const debtInterest = unpaidDebt * Math.max(0, inputs.creditCardApr || 0);
+    unpaidDebt += debtInterest;
+    const debtDue = Math.min(unpaidDebt, Math.max(0, inputs.debtAnnualPayment || 0) || unpaidDebt);
+    const upfrontPayment = year === currentYear ? (inputs.creditCardDebt || 0) - unpaidDebt + debtInterest : 0;
     seppState.available = bTradIra + (isAccumulation ? 0 : b401k);
     const priorAllocation = seppState.allocation;
     const seppFlow = seppSchedule(inputs,year,seppState,seppAmortizedPayment);
@@ -4584,9 +4637,13 @@ function simulate(inputs, options = {}) {
       const fromIra=Math.min(bTradIra,allocated);bTradIra-=fromIra;b401k-=allocated-fromIra;
     }
     bTradIra += seppFlow.release;
-    const marketReturn = isAccumulation
+    const rawReturn = market?.returnRate ?? (isAccumulation
       ? preReturn
-      : annualReturn(yearlyReturns, year - Math.max(currentYear, retirementYear), postReturn);
+      : annualReturn(yearlyReturns, year - Math.max(currentYear, retirementYear), postReturn));
+    const marketReturn = applyInvestmentFee(rawReturn, inputs.investmentFee);
+    const rates = accountReturns(inputs, market, marketReturn);
+    const schedule = annualSchedule(inputs, year, currentYear, inflMult);
+    bCash += schedule.proceeds;
 
     if (isAccumulation) {
       const limits = getContributionLimits(age, year, inflation, householdSize);
@@ -4596,7 +4653,7 @@ function simulate(inputs, options = {}) {
         hsaLimitRemaining: getContributionLimits(age, year, inflation, inputs.hsaCoverage === "family" ? 2 : 1).hsa * hsaEligibleFraction(inputs, age, year),
         year, inflation,
       });
-      const contributionSplit = catchupSplit({...inputs,priorEmployerWages:year===currentYear ? inputs.priorEmployerWages : salaryIncome*Math.pow(1+inflation,year-currentYear-1)},age,year,requested401k,inflation);
+      const contributionSplit = catchupSplit({...inputs,priorEmployerWages:year===currentYear ? inputs.priorEmployerWages : salaryIncome*Math.pow(1+inflation,year-currentYear-1)},age,year,requested401k,inflation,limits.regular401k);
       const applied401k = contributionSplit.pretax;
       const appliedRoth401k = contributionSplit.roth;
       // Taxable cash flows exist BEFORE retirement too, and run through the
@@ -4643,8 +4700,8 @@ function simulate(inputs, options = {}) {
       let ssGrossAccum =
         age >= ssClaimAge
           ? Math.round(
-              adjustedSocialSecurityBenefit(ssIncome, ssClaimAge, ssFra) *
-                Math.pow(1 + inflation, year - currentYear),
+              adjustedSocialSecurityBenefit(ssIncome, benefitClaimAge(inputs), ssFra) *
+                inflMult,
             )
           : 0;
       ssGrossAccum = socialSecurityPaid(inputs,age,year,ssFra,ssGrossAccum,salaryIncome*inflMult,inflation,ssHistory).paid;
@@ -4674,6 +4731,7 @@ function simulate(inputs, options = {}) {
           applied401k -
           appliedHsa,
       );
+      const salaryBreakdown = {};
       const baselineSalaryTax =
         salaryTaxableAccum > 0
           ? totalTax(
@@ -4685,14 +4743,16 @@ function simulate(inputs, options = {}) {
               0,
               0,
               accumSeniors65,
-              filingStatus,
+              filingStatus, 0, schedule.stateRate, salaryBreakdown,
             )
           : 0;
       const solve = solveGrossedUpWithdrawals({
         // Negative net need: SS/pension income with no modeled spending,
         // plus the salary-only baseline tax (paid by the out-of-scope
         // salary, so it must never be drawn from the portfolio).
-        netNeed: -(ssGrossAccum + pensionGrossAccum + seppFlow.payment + baselineSalaryTax),
+        stateRate: schedule.stateRate,
+        additionalRealizedGain: debtPayoffGainThisYear,
+        netNeed: debtDue - (ssGrossAccum + pensionGrossAccum + seppFlow.payment + baselineSalaryTax),
         state: {
           bCash,
           bTaxable: Math.max(0, bTaxable),
@@ -4783,12 +4843,14 @@ function simulate(inputs, options = {}) {
       const grossWithdrawal = wCash + wTaxable + wInherited + w401k + wIra + wRoth;
       const accumSurplus = Math.max(
         0,
-        grossWithdrawal + ssGrossAccum + pensionGrossAccum + seppFlow.payment - incrementalTax,
+        grossWithdrawal + ssGrossAccum + pensionGrossAccum + seppFlow.payment - incrementalTax - debtDue,
       );
       const accumUnmet = Math.max(
         0,
-        incrementalTax - ssGrossAccum - pensionGrossAccum - seppFlow.payment - grossWithdrawal,
+        incrementalTax + debtDue - ssGrossAccum - pensionGrossAccum - seppFlow.payment - grossWithdrawal,
       );
+      const debtPayment = Math.max(0, debtDue - accumUnmet);
+      unpaidDebt -= debtPayment;
       totalUnmetCashFlow += accumUnmet < 0.51 ? 0 : accumUnmet;
       bTaxable += accumSurplus;
       bTaxableBasis += accumSurplus + (solve.brokerageIncome || 0);
@@ -4797,16 +4859,16 @@ function simulate(inputs, options = {}) {
       // (wages + forced flows) is complete enough to record. Without one,
       // keep the lookback's same-year fallback — recording a salary-less
       // MAGI would understate surcharges even worse.
-      magiByYear[year] = solve.ordIncome + solve.realizedGain;
+      magiByYear[year] = solve.ordIncome + solve.realizedGain + debtPayoffGainThisYear;
 
-      b401k = b401k * (1 + marketReturn) + applied401k + appliedMatch;
-      bTaxable = bTaxable * (1 + taxableReturn(marketReturn));
-      bTradIra = bTradIra * (1 + marketReturn);
-      bRoth = bRoth * (1 + marketReturn);
-      planRoth.balance = planRoth.balance * (1 + marketReturn) + appliedRoth401k;
+      b401k = b401k * (1 + rates.employer) + applied401k + appliedMatch;
+      bTaxable = bTaxable * (1 + taxableReturn(rates.taxable));
+      bTradIra = bTradIra * (1 + rates.ira);
+      bRoth = bRoth * (1 + rates.roth);
+      planRoth.balance = planRoth.balance * (1 + rates.roth) + appliedRoth401k;
       planRoth.basis += appliedRoth401k;
       if (appliedRoth401k > 0 && planRoth.firstYear == null) planRoth.firstYear = year;
-      bHsa = bHsa * (1 + marketReturn) + appliedHsa;
+      bHsa = bHsa * (1 + rates.hsa) + appliedHsa;
       seppState.balance *= 1+marketReturn;
       bInherited = bInherited * (1 + marketReturn);
       bCash = bCash * (1 + cashReturn);
@@ -4819,11 +4881,11 @@ function simulate(inputs, options = {}) {
         year,
         age,
         phase: "accumulation",
-        spending: 0,
+        spending: debtDue,
         partTime: 0,
         ss: ssGrossAccum,
         pension: pensionGrossAccum,
-        netNeed: 0,
+        netNeed: debtDue,
         grossWithdrawal: Math.round(grossWithdrawal + seppFlow.payment),
         fromCash: Math.round(wCash),
         fromTaxable: Math.round(wTaxable),
@@ -4835,6 +4897,7 @@ function simulate(inputs, options = {}) {
         // Incremental over the salary-only baseline; full-year MAGI (incl.
         // taxable wages) is in `magi`.
         tax: incrementalTax,
+        ...incrementalTaxes(solve.breakdown, salaryBreakdown),
         strategy: "Accumulating",
         calculationValid: solve.converged,
         calculationNotice: solve.converged ? null : "Accumulation tax calculation did not converge.",
@@ -4849,7 +4912,7 @@ function simulate(inputs, options = {}) {
         hsa: Math.round(bHsa),
         inherited: Math.round(bInherited),
         total: Math.round(total),
-        rmdAmount: Math.round(accumIraRmd),
+        rmdAmount: Math.round(accumIraRmd + accumPlanRmd),
         inheritedRmdAmount: Math.round(accumInheritedRmd),
         inheritedWithdrawalCharge: 0,
         inheritedWithdrawalChargePolicy,
@@ -4857,9 +4920,9 @@ function simulate(inputs, options = {}) {
         inheritedBcoTerminated,
         inheritedFinalDistributionRequired,
         inheritedFinalDistributionYear: inheritedDeadlines.effectiveDeadline,
-        realizedGain: Math.round(solve.realizedGain),
+        realizedGain: Math.round(solve.realizedGain + debtPayoffGainThisYear),
         taxableSs: Math.round(solve.taxableSs),
-        magi: Math.round(solve.ordIncome + solve.realizedGain),
+        magi: Math.round(solve.ordIncome + solve.realizedGain + debtPayoffGainThisYear),
         taxableBasisEnd: Math.round(bTaxableBasis),
         irmaaSurcharge: 0,
         irmaaTriggered: false,
@@ -4868,7 +4931,10 @@ function simulate(inputs, options = {}) {
         earlyPenalty: solve.earlyPenalty,
         cashFloor: 0,
         reserveUsed: Math.round(solve.withdrawals.reserveUsed || 0),
-        unmetCashFlow: Math.round(unpaidDebt + accumUnmet),
+        debtPayment: Math.round(upfrontPayment + debtPayment),
+        debtInterest: Math.round(debtInterest),
+        debtBalance: Math.round(unpaidDebt),
+        unmetCashFlow: Math.round(accumUnmet),
         // After-tax forced-flow remainder reinvested into Taxable (not Cash).
         surplusToTaxable: Math.round(accumSurplus),
         contribution401kApplied: Math.round(applied401k + appliedRoth401k),
@@ -4881,9 +4947,11 @@ function simulate(inputs, options = {}) {
     }
 
     // Retirement year
-    const healthcareSticker = age < 65 ? healthcarePre65 : healthcarePost65;
+    const medical = medicalSchedule(inputs, age, year, schedule.healthFactor);
+    schedule.medical = [medical];
+    const healthcareNominal = medical.total;
     const lifestyleSpending = Math.round(baseExpenses * inflMult);
-    const spendingBase = Math.round((baseExpenses + healthcareSticker) * inflMult);
+    const spendingBase = Math.round(baseExpenses * inflMult + healthcareNominal + schedule.costs);
     // Flexible spending cuts DISCRETIONARY lifestyle only (10%), never the
     // healthcare block. The old whole-spending cut was absorbed by the HSA
     // offset (the healthcare portion shrank by the entire cut), so the
@@ -4897,25 +4965,43 @@ function simulate(inputs, options = {}) {
         flexCut = Math.round(lifestyleSpending * 0.1);
       }
     }
-    const lifestyleAfterFlex = lifestyleSpending - flexCut;
-    let spending = spendingBase - flexCut;
+    const lifestyleAfterFlex = lifestyleSpending - flexCut + debtDue + schedule.costs;
+    let spending = spendingBase - flexCut + debtDue;
 
-    const ptIncome =
-      age < retirementAge + partTimeYears
-        ? Math.round(partTimeIncome * inflMult)
-        : 0;
-    const ptFica = employeeFica(ptIncome, year, inflation) +
-      .009 * Math.max(0, ptIncome - (filingStatus === "single" ? 200000 : 250000));
+    const work = workingFraction(inputs, age);
+    const retirementSalary = Math.round(salaryIncome * inflMult * work);
+    const limits = getContributionLimits(age, year, inflation, inputs.hsaCoverage === "family" ? 2 : 1);
+    const finalFunding = fundPersonContributions({
+      retired: !work, salaryNominal: retirementSalary, hsaPayroll: inputs.hsaPayroll,
+      contrib401k: contrib401k * work, contribMatch: contribMatch * work, contribHsa: contribHsa * work,
+      limits, hsaLimitRemaining: limits.hsa * hsaEligibleFraction(inputs, age, year), year, inflation,
+    });
+    const priorEmployerWages = year === currentYear ? inputs.priorEmployerWages :
+      salaryIncome * Math.pow(1 + inflation, year - currentYear - 1);
+    const split = catchupSplit({ priorEmployerWages, rothCatchupAvailable: inputs.rothCatchupAvailable },
+      age, year, finalFunding.applied401k, inflation, limits.regular401k);
+    const taxableWages = retirementSalary - finalFunding.appliedHsa - split.pretax;
+    const ptIncome = age < retirementAge + partTimeYears
+      ? Math.round(partTimeIncome * inflMult * (1 - work)) : 0;
+    const payrollBase = finalFunding.ficaBase + ptIncome;
+    const payrollTax = employeeFica(payrollBase, year, inflation) +
+      .009 * Math.max(0, payrollBase - (filingStatus === "single" ? 200000 : 250000));
+    const salaryFica = finalFunding.fica +
+      .009 * Math.max(0, finalFunding.ficaBase - (filingStatus === "single" ? 200000 : 250000));
+    const ptFica = payrollTax - salaryFica;
+    const retirementWages = taxableWages - split.roth - salaryFica;
+    const retiredPartTime = ptIncome - ptFica;
     const ssClaimBenefit = adjustedSocialSecurityBenefit(
       ssIncome,
-      ssClaimAge,
+      benefitClaimAge(inputs),
       ssFra,
     );
     let ssGross =
       age >= ssClaimAge
-        ? Math.round(ssClaimBenefit * Math.pow(1 + inflation, year - currentYear))
+        ? Math.round(ssClaimBenefit * inflMult)
         : 0;
-    ssGross = socialSecurityPaid(inputs,age,year,ssFra,ssGross,ptIncome,inflation,ssHistory).paid;
+    ssGross = socialSecurityPaid(retirementEarnings(inputs, year, work, retirementSalary, ptIncome),
+      age, year, ssFra, ssGross, ptIncome + retirementSalary, inflation, ssHistory).paid;
     // Pension: general inflation to commencement, COLA only after (see the
     // pensionStartYear note above).
     const pensionGross =
@@ -4964,6 +5050,9 @@ function simulate(inputs, options = {}) {
         rmdAmount = Math.max(0, (b401k + bTradIra) / divisor);
       }
     }
+    const qcd = charitableGift(inputs, age, bTradIra, inputs.annualQcd);
+    const iraDue = Math.max(0, (age >= effectiveRmdStartAge ? bTradIra / rmdDivisor(age) : 0) - qcd);
+    bTradIra -= qcd;
     if (rmdAmount > 0 && conversion > 0) {
       const rmdThatMustComeFrom401k = age >= effectiveRmdStartAge ? b401k / rmdDivisor(age) : 0;
       conversion = Math.min(conversion, Math.max(0, b401k - rmdThatMustComeFrom401k));
@@ -5026,13 +5115,8 @@ function simulate(inputs, options = {}) {
           ? 1
           : Math.max(1, Math.min(2, householdSize))
         : 0;
-    const medicareEnrollees =
-      filingStatus === "single" ? 1 : Math.min(2, householdSize);
-
-    // Debt-payoff LTCG (realized at time zero) is taxed in this first
-    // distribution year, then cleared so it applies only once.
-    const debtPayoffGainThisYear = pendingDebtPayoffGain;
-    pendingDebtPayoffGain = 0;
+    const medicareEnrollees = medicareFraction(inputs, age, year) *
+      (filingStatus === "single" ? 1 : Math.min(2, householdSize));
 
     // === Converged solve: withdrawals, tax, RMD, and IRMAA all converge together ===
     // Outer loop: iterate IRMAA (and ACA pre-65) until spending stabilizes.
@@ -5050,7 +5134,7 @@ function simulate(inputs, options = {}) {
       // Effective spending includes IRMAA surcharge (post-65)
       // ACA (pre-65) is handled below as a separate branch
       const effectiveSpending =
-        age >= 65 ? spending + irmaaSurcharge : spending;
+        spending + irmaaSurcharge;
       // Healthcare (+IRMAA) portion, measured against the flex-cut lifestyle
       // so a flexible-spending cut never shrinks the HSA-eligible block.
       const healthcarePortion = Math.max(
@@ -5066,7 +5150,7 @@ function simulate(inputs, options = {}) {
       // discarded the surplus entirely and paid the tax on that income out of
       // savings — an income-rich retiree's cash balance shrank every year.
       const netNeed =
-        effectiveSpending - hsaOffset - ptIncome - ssGross - pensionGross - seppFlow.payment + ptFica;
+        effectiveSpending - hsaOffset - retirementWages - ptIncome - ssGross - pensionGross - seppFlow.payment + ptFica;
 
       solve = solveGrossedUpWithdrawals({
         netNeed,
@@ -5075,15 +5159,15 @@ function simulate(inputs, options = {}) {
         state,
         preSs,
         conversion,
-        ptIncome,
+        ptIncome: ptIncome + taxableWages,
         ssGross,
         pensionGross,
         pensionNyExempt,
         year,
         age,
         inflation,
-        minimumRmd: rmdAmount,
-        accountRmds: { k401: age >= effectiveRmdStartAge ? b401k / rmdDivisor(age) : 0, ira: age >= effectiveRmdStartAge ? bTradIra / rmdDivisor(age) : 0 },
+        minimumRmd: Math.max(0, rmdAmount - qcd),
+        accountRmds: { k401: age >= effectiveRmdStartAge ? b401k / rmdDivisor(age) : 0, ira: iraDue },
         penaltyFree401k,
         cashPolicy,
         interestIncome: cashInterestIncome,
@@ -5095,6 +5179,7 @@ function simulate(inputs, options = {}) {
         seppExempt: 0,
         seppIncome: seppFlow.payment,
         recaptureTax: seppFlow.recapture,
+        stateRate: schedule.stateRate,
         additionalRealizedGain: debtPayoffGainThisYear,
         inheritedRmd,
         inheritedTaxType: effectiveInheritedTaxType,
@@ -5105,7 +5190,7 @@ function simulate(inputs, options = {}) {
       hsaWithdrawal = hsaOffset;
 
       // Only post-65 IRMAA iteration matters here; break early for pre-65
-      if (age < 65) break;
+      if (!medicareEnrollees) break;
 
       // Recompute MAGI from converged solve
       const postOrdIncome = solve.ordIncome;
@@ -5143,8 +5228,9 @@ function simulate(inputs, options = {}) {
     // subsidy granted at a MAGI that had already crossed the 400%-FPL
     // cliff. ACA MAGI is §36B household income: AGI plus the NONTAXABLE
     // part of Social Security, which plain AGI misses.
-    if (useAcaSubsidyEstimate && age < 65 && age >= retirementAge) {
-      const healthcareNominal = healthcareSticker * inflMult;
+    if (useAcaSubsidyEstimate && medical.pre > 0) {
+      const coverage = acaCoverage(inputs, medical);
+
       const unsubsidizedSolve = solve; const unsubsidizedSpending = finalSpending; const unsubsidizedHsa = hsaWithdrawal;
       acaConverged = false;
       for (let acaIter = 0; acaIter < 100; acaIter++) {
@@ -5154,19 +5240,19 @@ function simulate(inputs, options = {}) {
         debtPayoffGainThisYear +
         Math.max(0, ssGross - solve.taxableSs);
       const subsidizedNominal = estimateAcaHealthcareCost(
-        healthcareNominal,
+        medical.pre,
         acaMagi,
         householdSize,
         year,
         inflation,
-        inputs,
+        coverage,
       );
-      const newAcaSubsidy = Math.max(0, healthcareNominal - subsidizedNominal);
+      const newAcaSubsidy = Math.max(0, medical.pre - subsidizedNominal);
       const acaStable = Math.abs(newAcaSubsidy - acaSubsidy) < 0.01;
       acaSubsidy = newAcaSubsidy;
       // Rebuild spending from the flex-adjusted lifestyle so a flexible-
       // spending cut survives the ACA re-solve (it used to be discarded).
-      finalSpending = Math.round(lifestyleAfterFlex + subsidizedNominal);
+      finalSpending = Math.round(lifestyleAfterFlex + subsidizedNominal + medical.post + irmaaSurcharge);
       hsaWithdrawal = Math.min(
         bHsa,
         qualifiedHsaExpenses(inputs, age, inflMult, Math.max(0, finalSpending - lifestyleAfterFlex)),
@@ -5175,7 +5261,7 @@ function simulate(inputs, options = {}) {
       // Signed, matching the main solve above: surplus income may exceed the
       // subsidized spending level too.
       const netNeedAca =
-        finalSpending - hsaWithdrawal - ptIncome - ssGross - pensionGross - seppFlow.payment + ptFica;
+        finalSpending - hsaWithdrawal - retirementWages - ptIncome - ssGross - pensionGross - seppFlow.payment + ptFica;
       solve = solveGrossedUpWithdrawals({
         netNeed: netNeedAca,
         taxableHsaAvailable: Math.max(0, bHsa - hsaWithdrawal),
@@ -5183,15 +5269,15 @@ function simulate(inputs, options = {}) {
         state,
         preSs,
         conversion,
-        ptIncome,
+        ptIncome: ptIncome + taxableWages,
         ssGross,
         pensionGross,
         pensionNyExempt,
         year,
         age,
         inflation,
-        minimumRmd: rmdAmount,
-        accountRmds: { k401: age >= effectiveRmdStartAge ? b401k / rmdDivisor(age) : 0, ira: age >= effectiveRmdStartAge ? bTradIra / rmdDivisor(age) : 0 },
+        minimumRmd: Math.max(0, rmdAmount - qcd),
+        accountRmds: { k401: age >= effectiveRmdStartAge ? b401k / rmdDivisor(age) : 0, ira: iraDue },
         penaltyFree401k,
         cashPolicy,
         interestIncome: cashInterestIncome,
@@ -5203,6 +5289,7 @@ function simulate(inputs, options = {}) {
         seppExempt: 0,
         seppIncome: seppFlow.payment,
         recaptureTax: seppFlow.recapture,
+        stateRate: schedule.stateRate,
         additionalRealizedGain: debtPayoffGainThisYear,
         inheritedRmd,
         inheritedTaxType: effectiveInheritedTaxType,
@@ -5224,7 +5311,28 @@ function simulate(inputs, options = {}) {
 
     const wHsa = solve.withdrawals.wHsa || 0;
     const wPlanRoth = solve.withdrawals.wPlanRoth || 0;
-    const netNeedFinal = finalSpending - hsaWithdrawal - ptIncome - ssGross - pensionGross - seppFlow.payment + ptFica;
+    const netNeedFinal = finalSpending - hsaWithdrawal - retirementWages - ptIncome - ssGross - pensionGross - seppFlow.payment + ptFica;
+
+    const fundingTrace = options.explainFunding ? {
+      strategy: cashPolicy.strategy, preSs, couple: false,
+      order: fundingOrder(cashPolicy.strategy, preSs),
+      reserve: cashPolicy.reserveNominal, reserveAllowed: cashPolicy.allowReserve,
+      cashBefore: bCash, configuredReserve: Math.max(0, cashReserveFloor) * inflMult,
+      spending: finalSpending, healthcare: Math.max(0, finalSpending - lifestyleAfterFlex), tax,
+      income: [['Salary after contributions and payroll tax',retirementWages],['Part-time pay after payroll tax',retiredPartTime],['Social Security',ssGross],['Pension',pensionGross]],
+      accounts: [
+        fundingAccount('cash','Cash / HYSA',Math.max(0,bCash-cashPolicy.reserveNominal),wCash,0,'reserve'),
+        fundingAccount('taxable','Taxable brokerage',state.bTaxable,wTaxable),
+        fundingAccount('inherited','Inherited account',state.bInherited,wInherited,inheritedRmd),
+        fundingAccount('k401','401k',state.b401k,w401k,age >= effectiveRmdStartAge ? b401k / rmdDivisor(age) : 0),
+        fundingAccount('ira','Traditional IRA',state.bTradIra,wIra,iraDue),
+        fundingAccount('roth','Roth IRA',state.bRoth+conversion,wRoth),
+        fundingAccount('planRoth','Employer Roth',planRoth.balance,wPlanRoth),
+        fundingAccount('taxableHsa','HSA for other costs',age >= 65 ? Math.max(0,bHsa-hsaWithdrawal) : 0,wHsa,0,age < 65 ? 'hsa-age' : ''),
+        fundingAccount('medicalHsa','HSA for eligible healthcare',hsaWithdrawal,hsaWithdrawal,hsaWithdrawal,'medical'),
+        fundingAccount('sepp','Scheduled SEPP withdrawal',seppFlow.payment,seppFlow.payment,seppFlow.payment,'scheduled'),
+      ],
+    } : null;
 
     // Apply realized gain to basis tracking BEFORE executing withdrawal
     const basisReduction = Math.max(0, wTaxable - realizedGain);
@@ -5279,6 +5387,8 @@ function simulate(inputs, options = {}) {
       0,
       netNeedFinal + tax - (wCash + wTaxable + wInherited + w401k + wIra + wRoth + wHsa + wPlanRoth),
     );
+    const debtPayment = Math.max(0, debtDue - unmetCashFlow);
+    unpaidDebt -= debtPayment;
     totalUnmetCashFlow += unmetCashFlow < 0.51 ? 0 : unmetCashFlow;
 
     // MAGI for display/debug (reflects final withdrawals)
@@ -5288,14 +5398,17 @@ function simulate(inputs, options = {}) {
 
     // Grow balances
     bCash *= 1 + cashReturn;
-    bTaxable *= 1 + taxableReturn(marketReturn);
+    bTaxable *= 1 + taxableReturn(rates.taxable);
     bTaxableBasis += solve.brokerageIncome || 0; // Reinvested taxable distributions add basis.
-    b401k *= 1 + marketReturn;
-    bTradIra *= 1 + marketReturn;
-    bRoth *= 1 + marketReturn;
+    b401k = b401k * (1 + rates.employer) + split.pretax + finalFunding.appliedMatch;
+    bTradIra *= 1 + rates.ira;
+    bRoth *= 1 + rates.roth;
     planRoth.basis *= 1 - wPlanRoth/Math.max(1,planRoth.balance);
-    planRoth.balance = Math.max(0,planRoth.balance-wPlanRoth)*(1+marketReturn);
-    bHsa *= 1 + marketReturn;
+    planRoth.balance = Math.max(0,planRoth.balance-wPlanRoth)*(1+rates.roth);
+    planRoth.balance += split.roth;
+    planRoth.basis += split.roth;
+    if (split.roth && planRoth.firstYear == null) planRoth.firstYear = year;
+    bHsa = bHsa * (1 + rates.hsa) + finalFunding.appliedHsa;
     seppState.balance *= 1+marketReturn;
     bInherited *= 1 + marketReturn;
 
@@ -5310,7 +5423,6 @@ function simulate(inputs, options = {}) {
 
     // Depletion: total portfolio hits zero (consistent with Monte Carlo).
     // Unmet cash flow is evaluated cumulatively after the loop.
-    if (total <= 0 && !depleted) depleted = true;
 
     let phase = "bridge";
     if (age >= 60 && age < 65) phase = "mid";
@@ -5321,10 +5433,18 @@ function simulate(inputs, options = {}) {
       year,
       age,
       phase,
+      schedule, qcd,
+      ...solve.breakdown,
       spending: finalSpending,
-      partTime: ptIncome-ptFica,
+      retirementWages, retiredPartTime, taxableWages,
+      contribution401kApplied: Math.round(split.pretax + split.roth),
+      contributionMatchApplied: Math.round(finalFunding.appliedMatch),
+      contributionHsaApplied: Math.round(finalFunding.appliedHsa),
+      contributionRoth401kApplied: Math.round(split.roth),
+      wages: retirementWages,
+      partTime: retiredPartTime,
       partTimeGross: ptIncome,
-      ficaTax: Math.round(ptFica),
+      ficaTax: Math.round(payrollTax),
       ss: ssGross,
       pension: pensionGross,
       netNeed: netNeedFinal,
@@ -5366,7 +5486,7 @@ function simulate(inputs, options = {}) {
       // tax are deposited into Cash — recorded so the UI can explain why the
       // cash balance grows in RMD years instead of silently swelling.
       surplusToCash: Math.round(surplusFromRmd),
-      realizedGain: Math.round(realizedGain),
+      realizedGain: Math.round(realizedGain + debtPayoffGainThisYear),
       taxableSs: Math.round(taxableSs),
       magi: Math.round(magi),
       taxableBasisEnd: Math.round(bTaxableBasis),
@@ -5378,7 +5498,11 @@ function simulate(inputs, options = {}) {
       earlyPenalty: solve.earlyPenalty,
       cashFloor: cashPolicy.reserveNominal,
       reserveUsed: Math.round(solve.withdrawals.reserveUsed || 0),
+      debtPayment: Math.round(upfrontPayment + debtPayment),
+      debtInterest: Math.round(debtInterest),
+      debtBalance: Math.round(unpaidDebt),
       unmetCashFlow: Math.round(unmetCashFlow),
+      ...(fundingTrace ? {fundingTrace} : {}),
     });
   }
 
@@ -5388,6 +5512,7 @@ function simulate(inputs, options = {}) {
     inputs.balance401k +
     inputs.balanceTradIra +
     inputs.balanceRoth +
+    (inputs.balanceRoth401k || 0) +
     inputs.balanceHsa +
     (inputs.balanceInherited || 0) -
     (inputs.creditCardDebt || 0);
@@ -5415,19 +5540,13 @@ function simulate(inputs, options = {}) {
           ? year1Data.total
           : 1; // Avoid divide-by-zero
 
-  // Cumulative unmet cash flow marks the plan depleted only when it clears
-  // the same materiality bar the banner uses (materialUnmetThreshold).
-  // Includes any unpayable time-zero debt.
-  const year1SpendingForThreshold = year1Data ? year1Data.spending : 0;
-  if (totalUnmetCashFlow > materialUnmetThreshold(year1SpendingForThreshold)) {
-    depleted = true;
-  }
+  const depleted = fundingFailed(yearlyData, year1Data, totalUnmetCashFlow);
 
   return {
     yearlyData,
     summary: {
       modelNotices: financialNotices(inputs,yearlyData),
-      calculationValid: financialNotices(inputs,yearlyData).length === 0,
+      calculationValid: financialNotices(inputs,yearlyData,false).length === 0,
       portfolioAtRetirement: retirementData ? retirementData.total : 0,
       portfolioAtEnd: endData.total,
       year1WithdrawalRate:
@@ -5690,6 +5809,7 @@ function solveCoupleGrossedUpWithdrawals({
   rothLayers = { primary: null, spouse: null },
   // Extra LTCG to tax this year not produced by a withdrawal (debt-payoff
   // sale at time zero). Added to the tax base and provisional income only.
+  stateRate = null,
   additionalRealizedGain = 0,
 }) {
   const seniors65 =
@@ -5706,6 +5826,7 @@ function solveCoupleGrossedUpWithdrawals({
     primary: provisionalRothLayers(rothLayers.primary, conversions.primary, year),
     spouse: provisionalRothLayers(rothLayers.spouse, conversions.spouse, year),
   };
+  const breakdown = { recaptureTax };
   const closure = solveTaxClosure((assumedTax) => {
     tax = assumedTax;
     const grossNeed = Math.max(0, netNeed + tax);
@@ -5817,7 +5938,7 @@ function solveCoupleGrossedUpWithdrawals({
       personPenalty(
         ages.primary,
         penaltyFree401k.primary,
-        withdrawals.primary401k,
+        withdrawals.primary401k + primaryPlanEarnings,
         withdrawals.primaryIra,
         withdrawals.primaryRoth,
         taxLayers.primary,
@@ -5825,7 +5946,7 @@ function solveCoupleGrossedUpWithdrawals({
       personPenalty(
         ages.spouse,
         penaltyFree401k.spouse,
-        withdrawals.spouse401k,
+        withdrawals.spouse401k + spousePlanEarnings,
         withdrawals.spouseIra,
         withdrawals.spouseRoth,
         taxLayers.spouse,
@@ -5843,7 +5964,8 @@ function solveCoupleGrossedUpWithdrawals({
         seniors65,
         filingStatus,
         interestIncome + brokerageIncome,
-      ) + recaptureTax + earlyPenalty + (ages.primary < 59.5 && !(penaltyFree401k.primary && ages.primary>=55) ? .1*primaryPlanEarnings : 0) + (ages.spouse < 59.5 && !(penaltyFree401k.spouse && ages.spouse>=55) ? .1*spousePlanEarnings : 0);
+        stateRate, breakdown,
+      ) + recaptureTax + earlyPenalty;
     return { tax: newTax };
   });
   tax = closure.tax;
@@ -5854,6 +5976,7 @@ function solveCoupleGrossedUpWithdrawals({
     realizedGain,
     taxableSs,
     ordIncome,
+    breakdown,
     earlyPenalty: Math.round(earlyPenalty),
     interestIncome, brokerageIncome,
     converged: closure.converged,
@@ -5935,11 +6058,7 @@ function simulateCouple(coupleInputs, options = {}) {
   const yearlyData = [];
   let totalTaxesPaid = 0;
   let totalConverted = 0;
-  let totalUnmetCashFlow = unpaidDebt;
-  // Finalized after the loop: zero assets flag immediately; unmet cash flow
-  // is judged cumulatively against the banner's materiality threshold (see
-  // the individual engine for rationale).
-  let depleted = false;
+  let totalUnmetCashFlow = 0;
   // Projected household MAGI by year, for the IRMAA two-year lookback.
   const coupleMagiByYear = historicalMagi(shared);
   // Per-spouse Roth ordering layers (IRC 408A(d)(4)).
@@ -6014,10 +6133,22 @@ function simulateCouple(coupleInputs, options = {}) {
     // Anchor inflation to TODAY (currentYear), matching SS, pensions, and the
     // real-dollar display. See the individual-engine note above. yearsFromRetirement
     // is retained only for the flexible-spending year-over-year guard below.
-    const inflMult = Math.pow(1 + shared.inflation, year - currentYear);
-    const marketReturn = householdRetired
+    const market = options.marketPath?.[year - currentYear];
+    const inflMult = market?.inflationFactor ?? Math.pow(1 + shared.inflation, year - currentYear);
+    const cashReturn = market?.cashRate ?? shared.cashReturn;
+    const debtPayoffGainThisYear = pendingDebtPayoffGain;
+    pendingDebtPayoffGain = 0;
+    const debtInterest = unpaidDebt * Math.max(0, shared.creditCardApr || 0);
+    unpaidDebt += debtInterest;
+    const debtDue = Math.min(unpaidDebt, Math.max(0, shared.debtAnnualPayment || 0) || unpaidDebt);
+    const upfrontPayment = year === currentYear ? (shared.creditCardDebt || 0) - unpaidDebt + debtInterest : 0;
+    const rawReturn = market?.returnRate ?? (householdRetired
       ? annualReturn(yearlyReturns, year - Math.max(currentYear, firstRetirementYear), shared.postReturn)
-      : shared.preReturn;
+      : shared.preReturn);
+    const marketReturn = applyInvestmentFee(rawReturn, shared.investmentFee);
+    const rates = accountReturns(shared, market, marketReturn);
+    const schedule = annualSchedule(shared, year, currentYear, inflMult);
+    cash += schedule.proceeds;
 
     const primary401kLimit = getContributionLimits(
       primaryAge,
@@ -6037,19 +6168,21 @@ function simulateCouple(coupleInputs, options = {}) {
     // Contribution funding (see fundPersonContributions): statutory caps only
     // during joint accumulation; salary-funded caps (HSA → FICA → deferral →
     // match, all within compensation) once the household is drawing down.
+    const primaryWork = workingFraction(primary, primaryAge, primaryAlive);
     const primarySalaryNominal = Math.round(
-      Math.max(0, primary.salaryIncome || 0) * inflMult * primaryAlive,
+      Math.max(0, primary.salaryIncome || 0) * inflMult * primaryWork,
     );
+    const spouseWork = workingFraction(spouse, spouseAge, spouseAlive);
     const spouseSalaryNominal = Math.round(
-      Math.max(0, spouse.salaryIncome || 0) * inflMult * spouseAlive,
+      Math.max(0, spouse.salaryIncome || 0) * inflMult * spouseWork,
     );
     const primaryFunding = fundPersonContributions({
-      retired: primaryRetired,
+      retired: !primaryWork,
       salaryFunded: true,
       salaryNominal: primarySalaryNominal,
-      contrib401k: primary.contrib401k,
-      contribMatch: primary.contribMatch,
-      contribHsa: primary.contribHsa,
+      contrib401k: primary.contrib401k * primaryWork,
+      contribMatch: primary.contribMatch * primaryWork,
+      contribHsa: primary.contribHsa * primaryWork,
       limits: primary401kLimit,
       // Family pool + own catch-up only (catch-ups are never poolable).
       hsaLimitRemaining: hsaRooms.primary,
@@ -6058,12 +6191,12 @@ function simulateCouple(coupleInputs, options = {}) {
       inflation: shared.inflation,
     });
     const spouseFunding = fundPersonContributions({
-      retired: spouseRetired,
+      retired: !spouseWork,
       salaryFunded: true,
       salaryNominal: spouseSalaryNominal,
-      contrib401k: spouse.contrib401k,
-      contribMatch: spouse.contribMatch,
-      contribHsa: spouse.contribHsa,
+      contrib401k: spouse.contrib401k * spouseWork,
+      contribMatch: spouse.contribMatch * spouseWork,
+      contribHsa: spouse.contribHsa * spouseWork,
       hsaPayroll: spouse.hsaPayroll,
       limits: spouse401kLimit,
       // Remaining family pool (primary's draw beyond their own catch-up
@@ -6072,8 +6205,8 @@ function simulateCouple(coupleInputs, options = {}) {
       year,
       inflation: shared.inflation,
     });
-    const primarySplit = catchupSplit({...primary,priorEmployerWages:year===currentYear ? primary.priorEmployerWages : primary.salaryIncome*Math.pow(1+shared.inflation,year-currentYear-1)},primaryAge,year,primaryFunding.applied401k,shared.inflation);
-    const spouseSplit = catchupSplit({...spouse,priorEmployerWages:year===currentYear ? spouse.priorEmployerWages : spouse.salaryIncome*Math.pow(1+shared.inflation,year-currentYear-1)},spouseAge,year,spouseFunding.applied401k,shared.inflation);
+    const primarySplit = catchupSplit({...primary,priorEmployerWages:year===currentYear ? primary.priorEmployerWages : primary.salaryIncome*Math.pow(1+shared.inflation,year-currentYear-1)},primaryAge,year,primaryFunding.applied401k,shared.inflation,primary401kLimit.regular401k);
+    const spouseSplit = catchupSplit({...spouse,priorEmployerWages:year===currentYear ? spouse.priorEmployerWages : spouse.salaryIncome*Math.pow(1+shared.inflation,year-currentYear-1)},spouseAge,year,spouseFunding.applied401k,shared.inflation,spouse401kLimit.regular401k);
     const primary401kApplied = primarySplit.pretax;
     const primaryMatchApplied = primaryFunding.appliedMatch;
     const primaryHsaApplied = primaryFunding.appliedHsa;
@@ -6082,6 +6215,8 @@ function simulateCouple(coupleInputs, options = {}) {
     const spouseHsaApplied = spouseFunding.appliedHsa;
 
     if (!householdRetired) {
+      const spouseAccumPlanRmd = employerPlanRmd(spouse,spouseAge,year,spouseState.b401k,rmdDivisor);
+      const primaryAccumPlanRmd = employerPlanRmd(primary,primaryAge,year,primaryState.b401k,rmdDivisor);
       // Same treatment as the individual engine: forced IRA RMDs, SS already
       // claimed, and commenced pensions are run through the real tax engine
       // even while both spouses work; the after-tax remainder is reinvested
@@ -6105,9 +6240,9 @@ function simulateCouple(coupleInputs, options = {}) {
           ? Math.round(
               adjustedSocialSecurityBenefit(
                 primary.ssIncome,
-                primary.ssAge,
+                benefitClaimAge(primary),
                 primaryFra,
-              ) * Math.pow(1 + shared.inflation, year - currentYear),
+              ) * inflMult,
             )
           : 0;
       let ssSpouseAccum =
@@ -6115,9 +6250,9 @@ function simulateCouple(coupleInputs, options = {}) {
           ? Math.round(
               adjustedSocialSecurityBenefit(
                 spouse.ssIncome,
-                spouse.ssAge,
+                benefitClaimAge(spouse),
                 spouseFra,
-              ) * Math.pow(1 + shared.inflation, year - currentYear),
+              ) * inflMult,
             )
           : 0;
       let pensionPrimaryAccum =
@@ -6168,6 +6303,7 @@ function simulateCouple(coupleInputs, options = {}) {
       );
       const accumSeniors65 =
         (primaryAlive>0 && primaryAge >= 65 ? 1 : 0) + (spouseAlive>0 && spouseAge >= 65 ? 1 : 0);
+      const salaryBreakdown = {};
       const baselineSalaryTax =
         primarySalaryTaxAccum + spouseSalaryTaxAccum > 0
           ? totalTax(
@@ -6179,6 +6315,7 @@ function simulateCouple(coupleInputs, options = {}) {
               0,
               0,
               accumSeniors65,
+              filingStatus, 0, schedule.stateRate, salaryBreakdown,
             )
           : 0;
       const solve = solveCoupleGrossedUpWithdrawals({
@@ -6186,13 +6323,15 @@ function simulateCouple(coupleInputs, options = {}) {
         // Negative net need: passive income with no modeled spending, plus
         // the salary-only baseline tax (paid by the out-of-scope salaries,
         // never from the portfolio).
-        netNeed: -(accumIncome + baselineSalaryTax),
+        stateRate: schedule.stateRate,
+        additionalRealizedGain: debtPayoffGainThisYear,
+        netNeed: debtDue - (accumIncome + baselineSalaryTax),
         state: {
           cash,
           taxable,
           taxableBasis,
-          primary401k: primary.currentEmployerPlan===false ? primaryState.b401k : employerPlanRmd(primary,primaryAge,year,primaryState.b401k,rmdDivisor),
-          spouse401k: spouse.currentEmployerPlan===false ? spouseState.b401k : employerPlanRmd(spouse,spouseAge,year,spouseState.b401k,rmdDivisor),
+          primary401k: primary.currentEmployerPlan===false ? primaryState.b401k : primaryAccumPlanRmd,
+          spouse401k: spouse.currentEmployerPlan===false ? spouseState.b401k : spouseAccumPlanRmd,
           primaryTradIra: primaryState.bTradIra,
           spouseTradIra: spouseState.bTradIra,
           primaryRoth: primaryState.bRoth,
@@ -6200,7 +6339,7 @@ function simulateCouple(coupleInputs, options = {}) {
         },
         preHouseholdSs: ssPrimaryAccum + ssSpouseAccum <= 0,
         conversions: { primary: 0, spouse: 0 },
-        rmds: { primary: {ira: primaryAccumRmd, k401: employerPlanRmd(primary,primaryAge,year,primaryState.b401k,rmdDivisor)}, spouse: {ira: spouseAccumRmd, k401: employerPlanRmd(spouse,spouseAge,year,spouseState.b401k,rmdDivisor)} },
+        rmds: { primary: {ira: primaryAccumRmd, k401: primaryAccumPlanRmd}, spouse: {ira: spouseAccumRmd, k401: spouseAccumPlanRmd} },
         incomes: {
           // Taxable wages enter the tax base only (ordinary income,
           // provisional income, MAGI) — the matching cash never does.
@@ -6233,8 +6372,8 @@ function simulateCouple(coupleInputs, options = {}) {
           allowReserve: !!shared.allowReserveAsLastResort,
         },
         rothLayers: coupleRothLayers,
-        interestIncome: Math.max(0, cash * shared.cashReturn),
-        cashRate: shared.cashReturn, taxableOrdinaryYield: shared.taxableOrdinaryYield || 0, surplusEarnsCashInterest: false,
+        interestIncome: Math.max(0, cash * cashReturn),
+        cashRate: cashReturn, taxableOrdinaryYield: shared.taxableOrdinaryYield || 0, surplusEarnsCashInterest: false,
       });
       const w = solve.withdrawals;
       const tax = solve.tax;
@@ -6265,12 +6404,14 @@ function simulateCouple(coupleInputs, options = {}) {
       const incrementalTax = Math.max(0, Math.round(tax - baselineSalaryTax));
       const accumSurplus = Math.max(
         0,
-        grossWithdrawal + accumIncome - incrementalTax,
+        grossWithdrawal + accumIncome - incrementalTax - debtDue,
       );
       const accumUnmet = Math.max(
         0,
-        incrementalTax - accumIncome - grossWithdrawal,
+        incrementalTax + debtDue - accumIncome - grossWithdrawal,
       );
+      const debtPayment = Math.max(0, debtDue - accumUnmet);
+      unpaidDebt -= debtPayment;
       totalUnmetCashFlow += accumUnmet < 0.51 ? 0 : accumUnmet;
       taxable += accumSurplus;
       taxableBasis += accumSurplus + (solve.brokerageIncome || 0);
@@ -6278,31 +6419,31 @@ function simulateCouple(coupleInputs, options = {}) {
       // IRMAA's 2-year lookback: record MAGI only when salaries make it
       // complete; otherwise keep the same-year fallback (see the individual
       // engine note).
-      coupleMagiByYear[year] = solve.ordIncome + solve.realizedGain;
+      coupleMagiByYear[year] = solve.ordIncome + solve.realizedGain + debtPayoffGainThisYear;
 
       primaryState.b401k =
-        primaryState.b401k * (1 + marketReturn) +
+        primaryState.b401k * (1 + rates.employer) +
         primary401kApplied +
         primaryMatchApplied;
       spouseState.b401k =
-        spouseState.b401k * (1 + marketReturn) +
+        spouseState.b401k * (1 + rates.employer) +
         spouse401kApplied +
         spouseMatchApplied;
-      primaryState.bTradIra *= 1 + marketReturn;
-      spouseState.bTradIra *= 1 + marketReturn;
+      primaryState.bTradIra *= 1 + rates.ira;
+      spouseState.bTradIra *= 1 + rates.ira;
       primarySeppState.balance *= 1+marketReturn; spouseSeppState.balance *= 1+marketReturn;
-    primaryState.bRoth *= 1 + marketReturn;
-      primaryPlanRoth.balance = primaryPlanRoth.balance*(1+marketReturn)+primarySplit.roth;
+    primaryState.bRoth *= 1 + rates.roth;
+      primaryPlanRoth.balance = primaryPlanRoth.balance*(1+rates.roth)+primarySplit.roth;
       primaryPlanRoth.basis += primarySplit.roth;
       if (primarySplit.roth > 0 && primaryPlanRoth.firstYear == null) primaryPlanRoth.firstYear=year;
-      spouseState.bRoth *= 1 + marketReturn;
-      spousePlanRoth.balance = spousePlanRoth.balance*(1+marketReturn)+spouseSplit.roth;
+      spouseState.bRoth *= 1 + rates.roth;
+      spousePlanRoth.balance = spousePlanRoth.balance*(1+rates.roth)+spouseSplit.roth;
       spousePlanRoth.basis += spouseSplit.roth;
       if (spouseSplit.roth > 0 && spousePlanRoth.firstYear == null) spousePlanRoth.firstYear=year;
-      primaryState.bHsa = primaryState.bHsa * (1 + marketReturn) + primaryHsaApplied;
-      spouseState.bHsa = spouseState.bHsa * (1 + marketReturn) + spouseHsaApplied;
-      cash *= 1 + shared.cashReturn;
-      taxable = taxable * (1 + taxableReturn(marketReturn));
+      primaryState.bHsa = primaryState.bHsa * (1 + rates.hsa) + primaryHsaApplied;
+      spouseState.bHsa = spouseState.bHsa * (1 + rates.hsa) + spouseHsaApplied;
+      cash *= 1 + cashReturn;
+      taxable = taxable * (1 + taxableReturn(rates.taxable));
 
       const total = totalAssets();
       priorPriorYearEndTotal = priorYearEndTotal;
@@ -6313,14 +6454,14 @@ function simulateCouple(coupleInputs, options = {}) {
         primaryAge,
         spouseAge,
         phase: "accumulation",
-        spending: 0,
+        spending: debtDue,
         wages: 0,
         ficaTax: 0,
         partTime: 0,
         ss: ssPrimaryAccum + ssSpouseAccum,
         taxableWages: Math.round(primarySalaryTaxAccum+spouseSalaryTaxAccum),
         pension: pensionPrimaryAccum + pensionSpouseAccum,
-        netNeed: 0,
+        netNeed: debtDue,
         grossWithdrawal: Math.round(grossWithdrawal + seppIncomes.primary + seppIncomes.spouse),
         fromCash: Math.round(w.cash),
         fromTaxable: Math.round(w.taxable),
@@ -6332,6 +6473,7 @@ function simulateCouple(coupleInputs, options = {}) {
         // Incremental over the salary-only baseline; full-year MAGI (incl.
         // taxable wages) is in `magi`.
         tax: incrementalTax,
+        ...incrementalTaxes(solve.breakdown, salaryBreakdown),
         strategy: "Accumulating",
         calculationValid: solve.converged,
         calculationNotice: solve.converged ? null : "Accumulation tax calculation did not converge.",
@@ -6344,10 +6486,10 @@ function simulateCouple(coupleInputs, options = {}) {
         roth: Math.round(primaryState.bRoth + spouseState.bRoth + primaryPlanRoth.balance + spousePlanRoth.balance),
         hsa: Math.round(primaryState.bHsa + spouseState.bHsa),
         total: Math.round(total),
-        rmdAmount: Math.round(primaryAccumRmd + spouseAccumRmd),
-        realizedGain: Math.round(solve.realizedGain),
+        rmdAmount: Math.round(primaryAccumRmd + spouseAccumRmd + primaryAccumPlanRmd + spouseAccumPlanRmd),
+        realizedGain: Math.round(solve.realizedGain + debtPayoffGainThisYear),
         taxableSs: Math.round(solve.taxableSs),
-        magi: Math.round(solve.ordIncome + solve.realizedGain),
+        magi: Math.round(solve.ordIncome + solve.realizedGain + debtPayoffGainThisYear),
         taxableBasisEnd: Math.round(taxableBasis),
         irmaaSurcharge: 0,
         irmaaTriggered: false,
@@ -6355,7 +6497,10 @@ function simulateCouple(coupleInputs, options = {}) {
         earlyPenalty: solve.earlyPenalty,
         cashFloor: 0,
         reserveUsed: Math.round(w.reserveUsed || 0),
-        unmetCashFlow: Math.round(unpaidDebt + accumUnmet),
+        debtPayment: Math.round(upfrontPayment + debtPayment),
+        debtInterest: Math.round(debtInterest),
+        debtBalance: Math.round(unpaidDebt),
+        unmetCashFlow: Math.round(accumUnmet),
         // After-tax forced-flow remainder reinvested into Taxable (not Cash).
         surplusToTaxable: Math.round(accumSurplus),
         ownerDetails: {
@@ -6364,8 +6509,9 @@ function simulateCouple(coupleInputs, options = {}) {
             employerPlanLabel: primary.employerPlanLabel || "401k",
             contribution401kApplied: Math.round(primary401kApplied + primarySplit.roth),
           contributionRoth401kApplied: Math.round(primarySplit.roth),
+            contributionMatchApplied: Math.round(primaryMatchApplied),
             contributionHsaApplied: Math.round(primaryHsaApplied),
-            rmdAmount: Math.round(primaryAccumRmd),
+            rmdAmount: Math.round(primaryAccumRmd + primaryAccumPlanRmd),
             ss: ssPrimaryAccum,
             pension: pensionPrimaryAccum,
           },
@@ -6374,8 +6520,9 @@ function simulateCouple(coupleInputs, options = {}) {
             employerPlanLabel: spouse.employerPlanLabel || "403b",
             contribution401kApplied: Math.round(spouse401kApplied + spouseSplit.roth),
           contributionRoth401kApplied: Math.round(spouseSplit.roth),
+            contributionMatchApplied: Math.round(spouseMatchApplied),
             contributionHsaApplied: Math.round(spouseHsaApplied),
-            rmdAmount: Math.round(spouseAccumRmd),
+            rmdAmount: Math.round(spouseAccumRmd + spouseAccumPlanRmd),
             ss: ssSpouseAccum,
             pension: pensionSpouseAccum,
           },
@@ -6384,12 +6531,9 @@ function simulateCouple(coupleInputs, options = {}) {
       continue;
     }
 
-    const primaryHealthcare = primaryRetired
-      ? (primaryAge < 65 ? primary.healthcarePre65 : primary.healthcarePost65) * inflMult * primaryAlive
-      : 0;
-    const spouseHealthcare = spouseRetired
-      ? (spouseAge < 65 ? spouse.healthcarePre65 : spouse.healthcarePost65) * inflMult * spouseAlive
-      : 0;
+    const primaryMedical = medicalSchedule(primary, primaryAge, year, schedule.healthFactor, primaryAlive);
+    const spouseMedical = medicalSchedule(spouse, spouseAge, year, schedule.healthFactor, spouseAlive);
+    schedule.medical = [primaryMedical, spouseMedical];
     const survivorFraction = 1-Math.min(primaryAlive,spouseAlive);
     const lifestyleSpending = Math.round((shared.baseExpenses*(1-survivorFraction)+(shared.survivorBaseExpenses ?? shared.baseExpenses)*survivorFraction)*inflMult);
     // Flexible spending cuts discretionary lifestyle only — see the
@@ -6401,27 +6545,27 @@ function simulateCouple(coupleInputs, options = {}) {
         (priorYearEndTotal - priorPriorYearEndTotal) / priorPriorYearEndTotal;
       if (yoyChange < -0.15) flexCut = Math.round(lifestyleSpending * 0.1);
     }
-    const lifestyleAfterFlex = lifestyleSpending - flexCut;
+    const lifestyleAfterFlex = lifestyleSpending - flexCut + debtDue + schedule.costs;
     let spending = Math.round(
-      lifestyleAfterFlex + primaryHealthcare + spouseHealthcare,
+      lifestyleAfterFlex + primaryMedical.total + spouseMedical.total,
     );
 
     const primaryPartTime =
       primaryRetired && primaryAge < primary.retirementAge + primary.partTimeYears
-        ? Math.round(primary.partTimeIncome * inflMult * primaryAlive)
+        ? Math.round(primary.partTimeIncome * inflMult * (primaryAlive - primaryWork))
         : 0;
     const spousePartTime =
       spouseRetired && spouseAge < spouse.retirementAge + spouse.partTimeYears
-        ? Math.round(spouse.partTimeIncome * inflMult * spouseAlive)
+        ? Math.round(spouse.partTimeIncome * inflMult * (spouseAlive - spouseWork))
         : 0;
     let primarySs =
       primaryAge >= effectiveSsClaimAge(primary.ssAge)
         ? Math.round(
             adjustedSocialSecurityBenefit(
               primary.ssIncome,
-              primary.ssAge,
+              benefitClaimAge(primary),
               primaryFra,
-            ) * Math.pow(1 + shared.inflation, year - currentYear),
+            ) * inflMult,
           )
         : 0;
     let spouseSs =
@@ -6429,13 +6573,15 @@ function simulateCouple(coupleInputs, options = {}) {
         ? Math.round(
             adjustedSocialSecurityBenefit(
               spouse.ssIncome,
-              spouse.ssAge,
+              benefitClaimAge(spouse),
               spouseFra,
-            ) * Math.pow(1 + shared.inflation, year - currentYear),
+            ) * inflMult,
           )
         : 0;
-    primarySs = socialSecurityPaid(primary,primaryAge,year,primaryFra,primarySs,primaryPartTime + (primaryRetired ? 0 : primarySalaryNominal),shared.inflation,primarySsHistory).paid;
-    spouseSs = socialSecurityPaid(spouse,spouseAge,year,spouseFra,spouseSs,spousePartTime + (spouseRetired ? 0 : spouseSalaryNominal),shared.inflation,spouseSsHistory).paid;
+    primarySs = socialSecurityPaid(retirementEarnings(primary, year, primaryWork, primarySalaryNominal, primaryPartTime),
+      primaryAge,year,primaryFra,primarySs,primaryPartTime + primarySalaryNominal,shared.inflation,primarySsHistory).paid;
+    spouseSs = socialSecurityPaid(retirementEarnings(spouse, year, spouseWork, spouseSalaryNominal, spousePartTime),
+      spouseAge,year,spouseFra,spouseSs,spousePartTime + spouseSalaryNominal,shared.inflation,spouseSsHistory).paid;
     const originalPrimarySs = primarySs, originalSpouseSs = spouseSs;
     primarySs *= aliveFraction(primary,year,true); spouseSs *= aliveFraction(spouse,year,true);
     if (spouseAlive < 1 && primaryAlive > 0) {
@@ -6507,17 +6653,25 @@ function simulateCouple(coupleInputs, options = {}) {
       (combinedFicaBase > 0
         ? additionalMedicare * (spouseFicaBase / combinedFicaBase)
         : 0);
-    const primaryWage = !primaryRetired
+    const primaryWage = primaryWork
       ? Math.max(
           0,
           primarySalaryNominal - primary401kApplied - primaryHsaApplied,
         )
       : 0;
-    const spouseWage = !spouseRetired
+    const spouseWage = spouseWork
       ? Math.max(0, spouseSalaryNominal - spouse401kApplied - spouseHsaApplied)
       : 0;
-    const primaryWageCash = primaryWage - primaryFica - primarySplit.roth;
-    const spouseWageCash = spouseWage - spouseFica - spouseSplit.roth;
+    const additionalRate = combinedFicaBase > 0 ? additionalMedicare / combinedFicaBase : 0;
+    const primarySalaryTax = primaryFunding.fica + primaryFunding.ficaBase * additionalRate;
+    const spouseSalaryTax = spouseFunding.fica + spouseFunding.ficaBase * additionalRate;
+    const primaryWageCash = primaryWage - primarySalaryTax - primarySplit.roth;
+    const primaryPartTimeCash = primaryPartTime - (primaryFica - primarySalaryTax);
+    const spouseWageCash = spouseWage - spouseSalaryTax - spouseSplit.roth;
+    const spousePartTimeCash = spousePartTime - (spouseFica - spouseSalaryTax);
+
+    const retirementWages = primaryWageCash + spouseWageCash;
+    const retiredPartTime = primaryPartTimeCash + spousePartTimeCash;
 
     // RMDs use start-of-year balances, which equal the prior December 31
     // balances now that growth is applied once at the end of each year.
@@ -6543,6 +6697,15 @@ function simulateCouple(coupleInputs, options = {}) {
               (rmdDivisor(spouseAge) || Infinity),
           )
         : 0;
+    const primaryGift = primaryAlive ? charitableGift(primary, primaryAge, primaryState.bTradIra, shared.annualQcd) : 0;
+    const spouseGift = spouseAlive ? charitableGift(spouse, spouseAge, spouseState.bTradIra, shared.spouseQcd) : 0;
+    const qcd = primaryGift + spouseGift;
+    const iraDue = {
+      primary: Math.max(0, (primaryAge >= primary.rmdStartAge ? primaryState.bTradIra / rmdDivisor(primaryAge) : 0) - primaryGift),
+      spouse: Math.max(0, (spouseAge >= spouse.rmdStartAge ? spouseState.bTradIra / rmdDivisor(spouseAge) : 0) - spouseGift),
+    };
+    primaryState.bTradIra -= primaryGift;
+    spouseState.bTradIra -= spouseGift;
     const primaryConversion = personConversionTarget(
       primary,
       primaryAge,
@@ -6568,8 +6731,8 @@ function simulateCouple(coupleInputs, options = {}) {
     const incomeTotal = seppIncomes.primary + seppIncomes.spouse +
       primaryWageCash +
       spouseWageCash +
-      primaryPartTime +
-      spousePartTime +
+      primaryPartTimeCash +
+      spousePartTimeCash +
       primarySs +
       spouseSs +
       primaryPension +
@@ -6591,11 +6754,10 @@ function simulateCouple(coupleInputs, options = {}) {
       allowReserve: !!shared.allowReserveAsLastResort,
     };
     // Taxable interest on the shared Cash/HYSA balance (start-of-year).
-    const coupleCashInterest = Math.max(0, cash * shared.cashReturn);
+    const coupleCashInterest = Math.max(0, cash * cashReturn);
     // Debt-payoff LTCG (time zero) is taxed in this first distribution year,
     // then cleared so it applies only once.
-    const debtPayoffGainThisYear = pendingDebtPayoffGain;
-    pendingDebtPayoffGain = 0;
+
     // Withdrawal-eligible employer-plan balances: a still-working spouse's
     // current-employer 401k is not withdrawable (in-service withdrawals are
     // not modeled), so the waterfall must never see it — mirrors the RMD
@@ -6629,7 +6791,7 @@ function simulateCouple(coupleInputs, options = {}) {
       },
       preHouseholdSs: primarySs + spouseSs <= 0,
       conversions: { primary: primaryConversion, spouse: spouseConversion },
-      rmds: { primary: {ira: primaryAge >= primary.rmdStartAge ? primaryState.bTradIra / rmdDivisor(primaryAge) : 0, k401: employerPlanRmd(primary,primaryAge,year,primaryState.b401k,rmdDivisor)}, spouse: {ira: spouseAge >= spouse.rmdStartAge ? spouseState.bTradIra / rmdDivisor(spouseAge) : 0, k401: employerPlanRmd(spouse,spouseAge,year,spouseState.b401k,rmdDivisor)} },
+      rmds: { primary: {ira: iraDue.primary, k401: employerPlanRmd(primary,primaryAge,year,primaryState.b401k,rmdDivisor)}, spouse: {ira: iraDue.spouse, k401: employerPlanRmd(spouse,spouseAge,year,spouseState.b401k,rmdDivisor)} },
       incomes: {
         primaryWage,
         spouseWage,
@@ -6649,15 +6811,15 @@ function simulateCouple(coupleInputs, options = {}) {
       cashPolicy: coupleCashPolicy,
       rothLayers: coupleRothLayers,
       interestIncome: coupleCashInterest,
-      cashRate: shared.cashReturn, taxableOrdinaryYield: shared.taxableOrdinaryYield || 0,
+      cashRate: cashReturn, taxableOrdinaryYield: shared.taxableOrdinaryYield || 0,
+      stateRate: schedule.stateRate,
       additionalRealizedGain: debtPayoffGainThisYear,
     });
     let acaSubsidy = 0;
     let acaConverged = true;
-    const pre65HealthcareSticker =
-      (primaryRetired && primaryAge < 65 ? primary.healthcarePre65 * inflMult : 0) +
-      (spouseRetired && spouseAge < 65 ? spouse.healthcarePre65 * inflMult : 0);
+    const pre65HealthcareSticker = primaryMedical.pre + spouseMedical.pre;
     if (shared.useAcaSubsidyEstimate && pre65HealthcareSticker > 0) {
+      const coverage = acaCoverage(shared, primaryMedical, spouseMedical);
       // Iterate subsidy ↔ MAGI to a fixed point (max 4 passes, like the
       // individual engine): a single re-solve could leave a subsidy granted
       // at a MAGI that already crossed the 400%-FPL cliff. ACA MAGI adds
@@ -6677,7 +6839,7 @@ function simulateCouple(coupleInputs, options = {}) {
         filingStatus === "single" ? Math.max(1,shared.householdSize-1) : shared.householdSize,
         year,
         shared.inflation,
-        shared,
+        coverage,
       );
       const newAcaSubsidy = Math.max(
         0,
@@ -6710,7 +6872,7 @@ function simulateCouple(coupleInputs, options = {}) {
         },
         preHouseholdSs: primarySs + spouseSs <= 0,
         conversions: { primary: primaryConversion, spouse: spouseConversion },
-        rmds: { primary: {ira: primaryAge >= primary.rmdStartAge ? primaryState.bTradIra / rmdDivisor(primaryAge) : 0, k401: employerPlanRmd(primary,primaryAge,year,primaryState.b401k,rmdDivisor)}, spouse: {ira: spouseAge >= spouse.rmdStartAge ? spouseState.bTradIra / rmdDivisor(spouseAge) : 0, k401: employerPlanRmd(spouse,spouseAge,year,spouseState.b401k,rmdDivisor)} },
+        rmds: { primary: {ira: iraDue.primary, k401: employerPlanRmd(primary,primaryAge,year,primaryState.b401k,rmdDivisor)}, spouse: {ira: iraDue.spouse, k401: employerPlanRmd(spouse,spouseAge,year,spouseState.b401k,rmdDivisor)} },
         incomes: {
           primaryWage,
           spouseWage,
@@ -6730,7 +6892,8 @@ function simulateCouple(coupleInputs, options = {}) {
         cashPolicy: coupleCashPolicy,
         rothLayers: coupleRothLayers,
         interestIncome: coupleCashInterest,
-      cashRate: shared.cashReturn, taxableOrdinaryYield: shared.taxableOrdinaryYield || 0,
+      cashRate: cashReturn, taxableOrdinaryYield: shared.taxableOrdinaryYield || 0,
+        stateRate: schedule.stateRate,
         additionalRealizedGain: debtPayoffGainThisYear,
       });
       }
@@ -6744,9 +6907,9 @@ function simulateCouple(coupleInputs, options = {}) {
 
     let irmaaSurcharge = 0;
     let irmaaConverged = true;
-    if (primaryAge >= 65 || spouseAge >= 65) {
-      const medicareEnrollees =
-        (primaryAlive>0 && primaryAge >= 65 ? 1 : 0) + (spouseAlive>0 && spouseAge >= 65 ? 1 : 0);
+    const medicareEnrollees = medicareFraction(primary, primaryAge, year, primaryAlive) +
+      medicareFraction(spouse, spouseAge, year, spouseAlive);
+    if (medicareEnrollees > 0) {
       const baseSpendingBeforeIrmaa = spending;
       for (let outerIter = 0; outerIter < 100; outerIter++) {
         // Real IRMAA looks back two years; use the projected MAGI from that
@@ -6757,7 +6920,7 @@ function simulateCouple(coupleInputs, options = {}) {
       const newIrmaa = computeIrmaaSurcharge(
           shared.irmaaApprovedMagi?.[year] ?? (lookbackMagi != null
             ? lookbackMagi
-            : solve.ordIncome + solve.realizedGain),
+            : solve.ordIncome + solve.realizedGain + debtPayoffGainThisYear),
           year,
           shared.inflation,
           medicareEnrollees, filingStatus,
@@ -6792,7 +6955,7 @@ function simulateCouple(coupleInputs, options = {}) {
           },
           preHouseholdSs: primarySs + spouseSs <= 0,
           conversions: { primary: primaryConversion, spouse: spouseConversion },
-          rmds: { primary: {ira: primaryAge >= primary.rmdStartAge ? primaryState.bTradIra / rmdDivisor(primaryAge) : 0, k401: employerPlanRmd(primary,primaryAge,year,primaryState.b401k,rmdDivisor)}, spouse: {ira: spouseAge >= spouse.rmdStartAge ? spouseState.bTradIra / rmdDivisor(spouseAge) : 0, k401: employerPlanRmd(spouse,spouseAge,year,spouseState.b401k,rmdDivisor)} },
+          rmds: { primary: {ira: iraDue.primary, k401: employerPlanRmd(primary,primaryAge,year,primaryState.b401k,rmdDivisor)}, spouse: {ira: iraDue.spouse, k401: employerPlanRmd(spouse,spouseAge,year,spouseState.b401k,rmdDivisor)} },
           incomes: {
             primaryWage,
             spouseWage,
@@ -6812,7 +6975,8 @@ function simulateCouple(coupleInputs, options = {}) {
           cashPolicy: coupleCashPolicy,
           rothLayers: coupleRothLayers,
           interestIncome: coupleCashInterest,
-      cashRate: shared.cashReturn, taxableOrdinaryYield: shared.taxableOrdinaryYield || 0,
+      cashRate: cashReturn, taxableOrdinaryYield: shared.taxableOrdinaryYield || 0,
+          stateRate: schedule.stateRate,
           additionalRealizedGain: debtPayoffGainThisYear,
         });
       }
@@ -6823,6 +6987,36 @@ function simulateCouple(coupleInputs, options = {}) {
     const tax = solve.tax;
     const realizedGain = solve.realizedGain;
     const basisReduction = Math.max(0, withdrawals.taxable - realizedGain);
+
+    const fundingTrace = options.explainFunding ? {
+      strategy: coupleCashPolicy.strategy, preSs: primarySs + spouseSs <= 0, couple: true,
+      order: fundingOrder(coupleCashPolicy.strategy, primarySs + spouseSs <= 0, true),
+      reserve: coupleCashPolicy.reserveNominal, reserveAllowed: coupleCashPolicy.allowReserve,
+      cashBefore: cash, configuredReserve: Math.max(0, shared.cashReserveFloor || 0) * inflMult,
+      spending, healthcare: Math.max(0, spending-lifestyleAfterFlex), tax,
+      income: [['Salary after contributions and payroll tax',primaryWageCash+spouseWageCash],
+        ['Part-time pay after payroll tax',retiredPartTime],
+        ['Social Security',primarySs+spouseSs],['Pension',primaryPension+spousePension]],
+      accounts: [
+        fundingAccount('cash','Shared cash / HYSA',Math.max(0,cash-coupleCashPolicy.reserveNominal),withdrawals.cash,0,'reserve'),
+        fundingAccount('taxable','Shared taxable brokerage',taxable,withdrawals.taxable),
+        ...[
+          ['primary',primary,primaryAge,primaryState,primary401kAvailable,primaryConversion,primaryRetired,primaryPlanRoth,totalPrimaryHsaWithdrawal,seppIncomes.primary],
+          ['spouse',spouse,spouseAge,spouseState,spouse401kAvailable,spouseConversion,spouseRetired,spousePlanRoth,totalSpouseHsaWithdrawal,seppIncomes.spouse],
+        ].flatMap(([key,person,personAge,personState,planAvailable,converted,retired,planRoth,medicalHsa,sepp]) => {
+          const owner = `${key === 'primary' ? 'Primary' : 'Spouse'}${person.name && !['Primary','Spouse'].includes(person.name) ? ` (${person.name})` : ''}`;
+          return [
+            fundingAccount(`${key}401k`,`${owner} ${person.employerPlanLabel || 'employer plan'}`,planAvailable,withdrawals[`${key}401k`],employerPlanRmd(person,personAge,year,personState.b401k,rmdDivisor),!retired && person.currentEmployerPlan !== false ? 'working-plan' : ''),
+            fundingAccount(`${key}Ira`,`${owner} traditional IRA`,personState.bTradIra,withdrawals[`${key}Ira`],iraDue[key]),
+            fundingAccount(`${key}Roth`,`${owner} Roth IRA`,personState.bRoth+converted,withdrawals[`${key}Roth`]),
+            fundingAccount(`${key}PlanRoth`,`${owner} employer Roth`,retired ? planRoth.balance : 0,withdrawals[`${key}PlanRoth`] || 0,0,!retired ? 'working-roth' : ''),
+            fundingAccount(`${key}TaxableHsa`,`${owner} HSA for other costs`,personAge >= 65 ? Math.max(0,personState.bHsa-medicalHsa) : 0,withdrawals[`${key}Hsa`] || 0,0,personAge < 65 ? 'hsa-age' : ''),
+            fundingAccount(`${key}MedicalHsa`,`${owner} HSA for eligible healthcare`,medicalHsa,medicalHsa,medicalHsa,'medical'),
+            fundingAccount(`${key}Sepp`,`${owner} scheduled SEPP`,sepp,sepp,sepp,'scheduled'),
+          ];
+        }),
+      ],
+    } : null;
 
     cash = Math.max(0, cash - withdrawals.cash);
     taxable = Math.max(0, taxable - withdrawals.taxable);
@@ -6866,6 +7060,8 @@ function simulateCouple(coupleInputs, options = {}) {
     const surplusFromRmd = Math.max(0, grossWithdrawal - (netNeed + tax));
     if (surplusFromRmd > 0) cash += surplusFromRmd;
     const unmetCashFlow = Math.max(0, netNeed + tax - grossWithdrawal);
+    const debtPayment = Math.max(0, debtDue - unmetCashFlow);
+    unpaidDebt -= debtPayment;
     totalUnmetCashFlow += unmetCashFlow < 0.51 ? 0 : unmetCashFlow;
 
     for (const [key,account] of [['primary',primaryPlanRoth],['spouse',spousePlanRoth]]) {
@@ -6873,30 +7069,30 @@ function simulateCouple(coupleInputs, options = {}) {
       account.basis *= 1-amount/Math.max(1,account.balance);
       account.balance = Math.max(0,account.balance-amount);
     }
-    cash *= 1 + shared.cashReturn;
-    taxable *= 1 + taxableReturn(marketReturn);
+    cash *= 1 + cashReturn;
+    taxable *= 1 + taxableReturn(rates.taxable);
     taxableBasis += solve.brokerageIncome || 0;
     primaryState.b401k =
-      primaryState.b401k * (1 + marketReturn) +
+      primaryState.b401k * (1 + rates.employer) +
       primary401kApplied +
       primaryMatchApplied;
     spouseState.b401k =
-      spouseState.b401k * (1 + marketReturn) +
+      spouseState.b401k * (1 + rates.employer) +
       spouse401kApplied +
       spouseMatchApplied;
-    primaryState.bTradIra *= 1 + marketReturn;
-    spouseState.bTradIra *= 1 + marketReturn;
+    primaryState.bTradIra *= 1 + rates.ira;
+    spouseState.bTradIra *= 1 + rates.ira;
     primarySeppState.balance *= 1+marketReturn; spouseSeppState.balance *= 1+marketReturn;
-    primaryState.bRoth *= 1 + marketReturn;
-      primaryPlanRoth.balance = primaryPlanRoth.balance*(1+marketReturn)+primarySplit.roth;
+    primaryState.bRoth *= 1 + rates.roth;
+      primaryPlanRoth.balance = primaryPlanRoth.balance*(1+rates.roth)+primarySplit.roth;
       primaryPlanRoth.basis += primarySplit.roth;
       if (primarySplit.roth > 0 && primaryPlanRoth.firstYear == null) primaryPlanRoth.firstYear=year;
-    spouseState.bRoth *= 1 + marketReturn;
-      spousePlanRoth.balance = spousePlanRoth.balance*(1+marketReturn)+spouseSplit.roth;
+    spouseState.bRoth *= 1 + rates.roth;
+      spousePlanRoth.balance = spousePlanRoth.balance*(1+rates.roth)+spouseSplit.roth;
       spousePlanRoth.basis += spouseSplit.roth;
       if (spouseSplit.roth > 0 && spousePlanRoth.firstYear == null) spousePlanRoth.firstYear=year;
-    primaryState.bHsa = primaryState.bHsa * (1 + marketReturn) + primaryHsaApplied;
-    spouseState.bHsa = spouseState.bHsa * (1 + marketReturn) + spouseHsaApplied;
+    primaryState.bHsa = primaryState.bHsa * (1 + rates.hsa) + primaryHsaApplied;
+    spouseState.bHsa = spouseState.bHsa * (1 + rates.hsa) + spouseHsaApplied;
 
     totalTaxesPaid += tax;
     totalConverted += primaryConversion + spouseConversion;
@@ -6906,7 +7102,6 @@ function simulateCouple(coupleInputs, options = {}) {
     priorPriorYearEndTotal = priorYearEndTotal;
     priorYearEndTotal = total;
     // Unmet cash flow is evaluated cumulatively after the loop.
-    if (total <= 0 && !depleted) depleted = true;
 
     let phase = "bridge";
     if (primarySs + spouseSs > 0) phase = "ss";
@@ -6921,11 +7116,15 @@ function simulateCouple(coupleInputs, options = {}) {
       primaryAge,
       spouseAge,
       phase,
+      schedule, qcd,
+      ...solve.breakdown,
       spending,
       // Spendable (after employee FICA); taxable wages appear inside magi.
-      wages: Math.round(Math.max(0,primaryWageCash) + Math.max(0,spouseWageCash)),
+      retirementWages, retiredPartTime,
+      taxableWages: primaryWage + spouseWage,
+      wages: Math.round(retirementWages),
       ficaTax: Math.round(primaryFica + spouseFica),
-      partTime: primaryPartTime + spousePartTime - (primaryRetired ? primaryFica : 0) - (spouseRetired ? spouseFica : 0),
+      partTime: retiredPartTime,
       partTimeGross: primaryPartTime + spousePartTime,
       ss: primarySs + spouseSs,
       pension: primaryPension + spousePension,
@@ -6951,7 +7150,7 @@ function simulateCouple(coupleInputs, options = {}) {
       hsa: Math.round(primaryState.bHsa + spouseState.bHsa),
       total: Math.round(total),
       rmdAmount: Math.round(primaryRmd + spouseRmd),
-      realizedGain: Math.round(realizedGain),
+      realizedGain: Math.round(realizedGain + debtPayoffGainThisYear),
       taxableSs: Math.round(solve.taxableSs),
       magi: Math.round(solve.ordIncome + realizedGain + debtPayoffGainThisYear),
       taxableBasisEnd: Math.round(taxableBasis),
@@ -6963,6 +7162,9 @@ function simulateCouple(coupleInputs, options = {}) {
       earlyPenalty: solve.earlyPenalty,
       cashFloor: coupleCashPolicy.reserveNominal,
       reserveUsed: Math.round(withdrawals.reserveUsed || 0),
+      debtPayment: Math.round(upfrontPayment + debtPayment),
+      debtInterest: Math.round(debtInterest),
+      debtBalance: Math.round(unpaidDebt),
       unmetCashFlow: Math.round(unmetCashFlow),
       // RMD excess over spending + tax, deposited into shared cash (same
       // sweep as the single engine) — surfaced so cash growth is explainable.
@@ -6980,12 +7182,15 @@ function simulateCouple(coupleInputs, options = {}) {
           ss: primarySs,
           pension: primaryPension,
           partTime: primaryPartTime,
+          retirementWages: primaryWageCash,
+          retiredPartTime: primaryPartTimeCash,
           wages: Math.round(primaryWageCash),
           fica: Math.round(primaryFica),
           // Still-working spouse contributions continue during staggered
           // years (funded from salary; see fundPersonContributions).
           contribution401kApplied: Math.round(primary401kApplied + primarySplit.roth),
           contributionRoth401kApplied: Math.round(primarySplit.roth),
+          contributionMatchApplied: Math.round(primaryMatchApplied),
           contributionHsaApplied: Math.round(primaryHsaApplied),
         },
         spouse: {
@@ -7000,13 +7205,17 @@ function simulateCouple(coupleInputs, options = {}) {
           ss: spouseSs,
           pension: spousePension,
           partTime: spousePartTime,
+          retirementWages: spouseWageCash,
+          retiredPartTime: spousePartTimeCash,
           wages: Math.round(spouseWageCash),
           fica: Math.round(spouseFica),
           contribution401kApplied: Math.round(spouse401kApplied + spouseSplit.roth),
           contributionRoth401kApplied: Math.round(spouseSplit.roth),
+          contributionMatchApplied: Math.round(spouseMatchApplied),
           contributionHsaApplied: Math.round(spouseHsaApplied),
         },
       },
+      ...(fundingTrace ? {fundingTrace} : {}),
     });
   }
 
@@ -7044,18 +7253,13 @@ function simulateCouple(coupleInputs, options = {}) {
           ? retirementData.total
           : 1;
 
-  // Cumulative unmet cash flow marks the plan depleted only when it clears
-  // the banner's materiality bar (materialUnmetThreshold).
-  const coupleYear1Spending = retirementData ? retirementData.spending : 0;
-  if (totalUnmetCashFlow > materialUnmetThreshold(coupleYear1Spending)) {
-    depleted = true;
-  }
+  const depleted = fundingFailed(yearlyData, retirementData, totalUnmetCashFlow);
 
   return {
     yearlyData,
     summary: {
       modelNotices: financialNotices({mode:"couple",couple:{primary,spouse,shared}},yearlyData),
-      calculationValid: financialNotices({mode:"couple",couple:{primary,spouse,shared}},yearlyData).length === 0,
+      calculationValid: financialNotices({mode:"couple",couple:{primary,spouse,shared}},yearlyData,false).length === 0,
       portfolioAtRetirement: retirementData ? retirementData.total : 0,
       portfolioAtEnd: endData ? endData.total : 0,
       year1WithdrawalRate:
@@ -7122,6 +7326,8 @@ const DEFAULT_INPUTS = {
   balanceHsa: 25000,
   // Credit card debt (subtracted from net worth)
   creditCardDebt: 0,
+  creditCardApr: 0,
+  debtAnnualPayment: 0,
   preReturn: 0.06,
   postReturn: 0.055,
   cashReturn: 0.04,
@@ -7133,7 +7339,7 @@ const DEFAULT_INPUTS = {
   healthcarePre65: 18000,
   healthcarePost65: 8000,
   // Gross annual salary (today's dollars) while still working. Affects
-  // PRE-RETIREMENT TAXES ONLY: forced RMDs, inherited payouts, SS, and
+  // contribution eligibility and pre-retirement taxes: forced RMDs, inherited payouts, SS, and
   // pensions received while working are taxed stacked on top of this salary
   // (the projection is charged the incremental tax above a salary-only
   // baseline) instead of from the bottom brackets. Salary cash itself —
@@ -7323,6 +7529,8 @@ const DEFAULT_COUPLE_INPUTS = {
     balanceTaxable: DEFAULT_INPUTS.balanceTaxable,
     taxableBasisPct: DEFAULT_INPUTS.taxableBasisPct,
     creditCardDebt: DEFAULT_INPUTS.creditCardDebt,
+    creditCardApr: 0,
+    debtAnnualPayment: 0,
     baseExpenses: DEFAULT_INPUTS.baseExpenses,
     preReturn: DEFAULT_INPUTS.preReturn,
     postReturn: DEFAULT_INPUTS.postReturn,
@@ -7384,7 +7592,7 @@ function getDisplayInputs(inputs) {
   if (!isCoupleMode(inputs)) return inputs;
   const couple = normalizeCoupleInputs(inputs.couple);
   const { primary, spouse, shared } = couple;
-  const firstRetirementAge = Math.min(primary.retirementAge, spouse.retirementAge);
+  const firstRetirementAge = Math.min(primary.retirementAge, primary.currentAge + spouse.retirementAge - spouse.currentAge);
   const finalPrimaryAge = Math.max(
     primary.planThroughAge,
     primary.currentAge + (spouse.planThroughAge - spouse.currentAge),
@@ -7962,105 +8170,84 @@ function randomNormal(mean, stdDev) {
   return z * stdDev + mean;
 }
 
-function simulateWithReturns(inputs, yearlyReturns) {
-  const displayInputs = getDisplayInputs(inputs);
+function simulateWithReturns(inputs, yearlyReturns, options = {}) {
   const result = simulatePlan(inputs, {
     yearlyReturns,
-    useFlexibleSpending: displayInputs.flexibleSpending !== false,
+    useFlexibleSpending: getDisplayInputs(inputs).flexibleSpending !== false,
+    ...options,
   });
-  const history = result.yearlyData.map((row) => ({
-    age: row.age,
-    total: Math.max(0, row.total),
-  }));
-  // Failure uses the same materiality standard as the plan banner.
-  // summary.depleted alone is too sensitive: sub-dollar rounding friction in
-  // the iterative solver can set it on plans that end with millions intact,
-  // which silently tanked couple-mode success rates.
-  const materialThreshold = materialYearUnmetThreshold(
-    result.summary.year1Spending,
-  );
-  // Any distribution-phase year counts; keying off the primary's age missed
-  // early household-retirement years in couple mode when the spouse retired first.
-  const depletedRow = result.yearlyData.find(
-    (row) =>
-      row.phase !== "accumulation" &&
-      (row.total <= 0 || row.unmetCashFlow > materialThreshold),
-  );
-  const failed =
-    result.summary.portfolioAtEnd <= 0 ||
-    hasMaterialUnmetCashFlow(result.summary) ||
-    depletedRow != null;
+  const funding = computeShortfallInfo(result);
   return {
-    history,
+    history: result.yearlyData.map(row => ({ age: row.age, total: Math.max(0, row.total) })),
     finalTotal: result.summary.portfolioAtEnd,
-    depleted: failed,
-    invalid: result.yearlyData.some(row=>row.calculationValid===false),
-    depletedAge: depletedRow ? depletedRow.age : null,
+    depleted: funding.status === "danger",
+    invalid: !result.yearlyData.length ||
+      result.yearlyData.some(row => row.calculationValid === false || !Number.isFinite(row.total)),
+    depletedAge: funding.firstShortfallAge,
+    gap: funding.totalUnmet,
+    duration: funding.shortfallYearCount,
   };
 }
 
-function runMonteCarlo(inputs, numSims = 500) {
-  const displayInputs = getDisplayInputs(inputs);
-  const yearsInRetirement = distributionYears(inputs, displayInputs.projectionStartYear ?? PROJECTION_START_YEAR);
-  const meanReturn = displayInputs.postReturn;
-  const stdDev = displayInputs.portfolioVolatility ?? 0.09;
-
+function runMonteCarlo(inputs, numSims = 500, settings = {}) {
+  if (!Number.isInteger(numSims) || numSims < 1) throw new RangeError('Invalid simulation count');
+  const display = getDisplayInputs(inputs);
+  const years = display.planThroughAge - display.currentAge + 1;
+  const working = years - distributionYears(inputs, display.projectionStartYear ?? PROJECTION_START_YEAR);
+  const draw = marketGenerator(display, settings, working);
   const modelNotices = financialNotices(inputs);
-  const allRuns = [];
-  let successCount = 0;
-  let invalidRunCount = 0;
+  const ages = new Map();
   const finalValues = [];
   const depletionAges = [];
-
+  let successCount = 0;
+  let legacyCount = 0;
+  let gap = 0;
+  let duration = 0;
   for (let i = 0; i < numSims; i++) {
-    // Clamp each annual draw to a plausible floor. A Normal draw is unbounded,
-    // so at high user volatility a sample below -100% would otherwise drive an
-    // account negative; -95% is a severe but survivable single-year loss.
-    const yearlyReturns = Array.from({ length: yearsInRetirement }, () =>
-      Math.max(-0.95, randomNormal(meanReturn, stdDev)),
-    );
-    const result = simulateWithReturns(inputs, yearlyReturns);
-    allRuns.push(result.history);
-    if (result.invalid) invalidRunCount++;
-    if (!result.depleted && !result.invalid) {
-      successCount++;
-    } else {
-      depletionAges.push(result.depletedAge);
+    const { marketPath, extension, deflator } = draw(years);
+    const scenario = withHorizon(inputs, extension);
+    const result = simulateWithReturns(scenario, undefined, { marketPath });
+    if (result.invalid) continue;
+    for (const point of result.history) {
+      if (!ages.has(point.age)) ages.set(point.age, []);
+      ages.get(point.age).push(point.total);
     }
     finalValues.push(result.finalTotal);
+    if (result.depleted) {
+      if (Number.isFinite(result.depletedAge)) depletionAges.push(result.depletedAge);
+      gap += result.gap;
+      duration += result.duration;
+    } else {
+      successCount++;
+      if (result.finalTotal >= (settings.legacy ?? 0) * deflator) legacyCount++;
+    }
   }
-
-  // Compute percentiles at each age
-  const ages = allRuns[0].map((h) => h.age);
-  const percentiles = ages.map((age, idx) => {
-    const vals = allRuns
-      .map((run) => run[idx]?.total || 0)
-      .sort((a, b) => a - b);
+  const sorted = values => values.sort((a,b) => a-b);
+  const percentile = (values, p) => values[Math.floor(values.length*p)] ?? null;
+  const percentiles = [...ages].sort(([a],[b]) => a-b).map(([age, values]) => {
+    sorted(values);
     return {
-      age,
-      p10: vals[Math.floor(vals.length * 0.1)],
-      p25: vals[Math.floor(vals.length * 0.25)],
-      p50: vals[Math.floor(vals.length * 0.5)],
-      p75: vals[Math.floor(vals.length * 0.75)],
-      p90: vals[Math.floor(vals.length * 0.9)],
+      age, sampleCount: values.length,
+      p10: percentile(values,.1), p25: percentile(values,.25), p50: percentile(values,.5),
+      p75: percentile(values,.75), p90: percentile(values,.9),
     };
   });
-
-  finalValues.sort((a, b) => a - b);
-
+  sorted(finalValues);
+  const invalidRunCount = numSims - finalValues.length;
+  const failed = finalValues.length - successCount;
   return {
-    successRate: invalidRunCount>0 ? null : successCount / numSims,
-    invalidRunCount,
-    percentiles,
-    finalP10: finalValues[Math.floor(numSims * 0.1)],
-    finalP50: finalValues[Math.floor(numSims * 0.5)],
+    successRate: invalidRunCount ? null : successCount / numSims,
+    legacyRate: invalidRunCount ? null : legacyCount / numSims,
+    avgFailureGap: failed ? gap / failed : 0,
+    avgFailureYears: failed ? duration / failed : 0,
+    invalidRunCount, percentiles,
+    finalP10: percentile(finalValues,.1),
+    finalP50: percentile(finalValues,.5),
+    finalP90: percentile(finalValues,.9),
     modelNotices,
-    isEstimate: modelNotices.length > 0 || invalidRunCount>0,
-    finalP90: finalValues[Math.floor(numSims * 0.9)],
-    avgDepletionAge:
-      depletionAges.length > 0
-        ? depletionAges.reduce((a, b) => a + b, 0) / depletionAges.length
-        : null,
+    isEstimate: modelNotices.length > 0 || invalidRunCount > 0,
+    avgDepletionAge: depletionAges.length
+      ? depletionAges.reduce((a,b) => a+b,0) / depletionAges.length : null,
     numSims,
   };
 }
@@ -8252,9 +8439,12 @@ function solveMaxSustainableSpending(inputs) {
     };
   };
   // Invalid inputs (mid-typing) produce an empty projection — no answer.
-  if (simulatePlan(inputs).yearlyData.length === 0 || simulatePlan(inputs).summary.calculationValid === false) return null;
-  const isFunded = (value) =>
-    simulatePlan(withSpending(value)).summary.calculationValid !== false && computeShortfallInfo(simulatePlan(withSpending(value))).status !== "danger";
+  const baseline = simulatePlan(inputs);
+  if (!baseline.yearlyData.length || baseline.summary.calculationValid === false) return null;
+  const isFunded = (value) => {
+    const result = simulatePlan(withSpending(value));
+    return result.summary.calculationValid !== false && !result.summary.depleted;
+  };
   if (!isFunded(0)) return null;
   let lo = 0;
   let hi = Math.max(getDisplayInputs(inputs).baseExpenses || 0, 50000);
@@ -8368,26 +8558,31 @@ function hasMaterialUnmetCashFlow(summary) {
   );
 }
 
+export function isShortfallYear(row, summary) {
+  const threshold = hasMaterialUnmetCashFlow(summary) ? 0 : materialYearUnmetThreshold(summary.year1Spending);
+  return (row.unmetCashFlow || 0) > threshold || (row.phase !== "accumulation" && row.total <= 0);
+}
+
+function fundingFailed(rows, first, totalUnmetCashFlow) {
+  const summary = {year1Spending: first?.spending || 0, totalUnmetCashFlow: Math.round(totalUnmetCashFlow)};
+  return hasMaterialUnmetCashFlow(summary) || rows.some(row => isShortfallYear(row, summary)) ||
+    rows.at(-1)?.total <= 0;
+}
+
 function computeShortfallInfo(results) {
   const s = results.summary;
   const rows = results.yearlyData.filter((d) => d.phase !== "accumulation");
-  // Per-year materiality: sub-$100 solver residue must not become "the first
-  // year your plan can't fund itself" in the banner.
-  const yearBar = materialYearUnmetThreshold(s.year1Spending);
-  const shortfallRows = rows.filter(
-    (d) => (d.unmetCashFlow || 0) > yearBar || d.total <= 0,
-  );
+  const cumulativeGap = hasMaterialUnmetCashFlow(s);
+  const shortfallRows = results.yearlyData.filter(row => isShortfallYear(row, s));
   const first = shortfallRows[0] || null;
   const lastRow = rows[rows.length - 1] || null;
-  const material =
-    hasMaterialUnmetCashFlow(s) || rows.some((d) => d.total <= 0);
   const endingVsRetirement =
     s.portfolioAtRetirement > 0 ? s.portfolioAtEnd / s.portfolioAtRetirement : 0;
 
   const retirementYears = rows.length;
   const guideline = safeWithdrawalGuideline(retirementYears);
   let status = "ok";
-  if (shortfallRows.length > 0 && material) status = "danger";
+  if (shortfallRows.length || cumulativeGap || s.portfolioAtEnd <= 0) status = "danger";
   else if (
     s.year1WithdrawalRate >= guideline + 0.005 ||
     endingVsRetirement < 0.3
@@ -8428,7 +8623,7 @@ function generatePlanNarrative(inputs, results, mcResults, maxSustainableSpendin
       ? s.portfolioAtEnd / s.portfolioAtRetirement
       : 0;
   const fundingGap = s.totalUnmetCashFlow;
-  const materialFundingGap = hasMaterialUnmetCashFlow(s);
+  const materialFundingGap = computeShortfallInfo(results).status === "danger";
   const materialDepletion = s.depleted && (materialFundingGap || s.portfolioAtEnd <= 0);
 
   const alreadyRetired = inputs.retirementAge <= inputs.currentAge;
@@ -8539,13 +8734,13 @@ const CASH_STRATEGY_OPTIONS = [
     value: "cashFirst",
     label: "Use cash first (default)",
     blurb:
-      "Spend cash before other accounts. The reserve floor is not applied in this mode.",
+      "Cash first before Social Security; inherited and tax-deferred accounts first afterward. The reserve floor is ignored. See Why these accounts? for the order used each year.",
   },
   {
     value: "preserveReserve",
     label: "Preserve cash reserve",
     blurb:
-      "Spend cash first, but never draw it below the Minimum Cash Reserve.",
+      "Protect the inflation-adjusted reserve unless last-resort access is enabled. Cash above it comes first before Social Security; inherited and tax-deferred accounts come first afterward.",
   },
   {
     value: "proportional",

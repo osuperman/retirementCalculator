@@ -23,6 +23,7 @@ export const POLICY_DEFAULTS = {
   balanceRoth401k: 0,
   roth401kBasis: 0,
   roth401kFirstYear: null,
+  retirementMonth: 1,
   ssBirthMonth: 1,
   ssClaimMonth: 1,
   ssMonthlyEarnings: {},
@@ -64,6 +65,20 @@ export function validateFinancialFacts(raw) {
         if (!Array.isArray(amounts) || (key==='ssMonthlyEarnings' && amounts.length!==12) || amounts.some(n=>typeof n!=='number' || !Number.isFinite(n) || n<0)) throw new Error(`Invalid ${key}`);
       }
     } else if (typeof value !== typeof fallback || (typeof value==='number' && (!Number.isFinite(value) || value<0))) throw new Error(`Invalid ${key}`);
+  }
+  for (const key of ['mortgageApr', 'healthInflation', 'destinationRate', 'investmentFee',
+    'taxableStockWeight', 'employerStockWeight', 'iraStockWeight', 'rothStockWeight', 'hsaStockWeight']) {
+    if (raw[key] != null && (!Number.isFinite(raw[key]) || raw[key] < 0 || raw[key] > 1)) throw new Error('Invalid ' + key);
+  }
+  for (const key of ['mortgageBalance', 'netProceeds', 'careCost', 'expenseAmount', 'withholding',
+    'annualQcd', 'spouseQcd', 'debtAnnualPayment', 'creditCardApr']) {
+    if (raw[key] != null && (!Number.isFinite(raw[key]) || raw[key] < 0)) throw new Error('Invalid ' + key);
+  }
+  for (const key of ['expenseMonth', 'retirementMonth', 'ssBirthMonth', 'ssClaimMonth', 'medicareStartMonth']) {
+    if (raw[key] != null && (!Number.isInteger(raw[key]) || raw[key] < 1 || raw[key] > 12)) throw new Error('Invalid ' + key);
+  }
+  for (const key of ['saleYear', 'mortgageMonths', 'careYear', 'careYears', 'expenseYear', 'moveYear']) {
+    if (raw[key] != null && (!Number.isInteger(raw[key]) || raw[key] < 0)) throw new Error('Invalid ' + key);
   }
   for (const v of raw.rothConversions || []) {
     if (!v || !Number.isInteger(v.year) || v.year<1998 || !Number.isFinite(v.amount) || v.amount<0 || (v.taxableAmount!=null && (!Number.isFinite(v.taxableAmount) || v.taxableAmount<0 || v.taxableAmount>v.amount))) throw new Error('Invalid Roth conversion history');
@@ -118,7 +133,7 @@ export function transferSpousalAccounts(from,to,fromRoth,toRoth,fromPlan,toPlan)
   fromPlan.balance=0;fromPlan.basis=0;
 }
 
-export function financialNotices(inputs,rows=[]) {
+export function financialNotices(inputs,rows=[],includeAdvisories=true) {
   const couple = inputs.mode === 'couple';
   const people = couple ? [inputs.couple.primary,inputs.couple.spouse] : [inputs];
   const shared = couple ? inputs.couple.shared : inputs;
@@ -130,6 +145,8 @@ export function financialNotices(inputs,rows=[]) {
     if (p.currentEmployerPlan===false && p.balance401k>0 && p.currentAge<60) add(owner+'Prior-employer plan separation age is not modeled; early distributions conservatively retain the 10% additional tax.');
     if (p.balanceRoth>0 && p.rothFirstContributionYear == null) add(owner+'Roth opening tax year is missing; earnings are treated as unqualified.');
     if (p.balanceRoth401k>0 && p.roth401kFirstYear == null) add(owner+'Employer Roth opening year is missing; distributions may be taxable.');
+    if (includeAdvisories && p.currentAge < p.retirementAge && !(p.salaryIncome > 0) && (p.contrib401k > 0 || p.contribMatch > 0 || p.contribHsa > 0))
+      add(owner+'Annual salary is missing or zero. Workplace contributions, employer match and HSA savings are limited to available wages.');
     if (p.contrib401k>24500 && p.currentAge>=50 && p.priorEmployerWages == null) add(owner+'Prior-year employer wages are missing; mandatory Roth catch-up eligibility needs confirmation.');
     if (p.contribHsa>0 && p.hsaCoverage==='unknown') add(owner+'HSA coverage is unknown; no new HSA contributions are credited.');
     if (p.balanceHsa>0 && (p.healthcarePre65>0 || p.healthcarePost65>0) && !(p.hsaQualifiedExpenses>0 || p.hsaQualifiedPremiums>0)) add(owner+'Healthcare costs have not been classified for HSA reimbursement; no tax-free reimbursement is assumed.');
@@ -152,8 +169,7 @@ export function financialNotices(inputs,rows=[]) {
   return notices;
 }
 
-export function catchupSplit(person, age, year, applied, inflation) {
-  const base = 24500*Math.pow(1+inflation,year-2026);
+export function catchupSplit(person, age, year, applied, inflation, base) {
   const mandatory = year >= 2026 && age >= 50 && (person.priorEmployerWages ?? 0) > 150000*Math.pow(1+inflation,Math.max(0,year-2026));
   const roth = mandatory ? Math.max(0,applied-base) : 0;
   return {pretax:applied-roth,roth:person.rothCatchupAvailable ? roth : 0,disallowed:person.rothCatchupAvailable ? 0 : roth};
@@ -245,6 +261,19 @@ export function annualReturn(returns,index,fallback) {
 
 // Ages are the ages attained during the calendar year; monthly earnings may
 // override the annual equal-month allocation in the FRA/first benefit year.
+// The claim month is a calendar month in the year the selected age is reached.
+// A claim before the 62nd birthday is deferred to the first eligible month.
+function firstClaimMonth(person) {
+  const month = Math.max(1, Math.min(12, person.ssClaimMonth ?? 1));
+  return person.ssAge <= 62 ? Math.max(month, person.ssBirthMonth ?? 1) : month;
+}
+
+export function benefitClaimAge(person) {
+  const age = Math.max(62, Math.min(70, person.ssAge ?? 67));
+  const offset = firstClaimMonth(person) - (person.ssBirthMonth ?? 1);
+  return Math.min(70, Math.max(62, age + offset / 12));
+}
+
 export function socialSecurityPaid(person, age, year, fra, entitlement, wages, inflation, history) {
   if (entitlement <= 0) return {paid:0,withheld:0,entitlement:0};
   const claimAge = Math.max(62,Math.min(70,person.ssAge ?? 67));
@@ -253,10 +282,10 @@ export function socialSecurityPaid(person, age, year, fra, entitlement, wages, i
   const fraAge = Math.floor(fraTotalMonths/12);
   const fraMonth = fraTotalMonths%12+1;
   const beforeFraMonths = age < fraAge ? 12 : age === fraAge ? fraMonth-1 : 0;
-  const firstMonth = age === claimAge ? Math.max(1,Math.min(12,person.ssClaimMonth ?? 1)) : 1;
+  const firstMonth = age === claimAge ? firstClaimMonth(person) : 1;
   const claimedMonths = 13-firstMonth;
   const reduction = months => 1-Math.min(36,months)*5/900-Math.max(0,months-36)*5/1200;
-  const earlyMonths = Math.max(0,Math.round((fra-claimAge)*12));
+  const earlyMonths = Math.max(0,Math.round((fra-benefitClaimAge(person))*12));
   const monthly = entitlement/12;
   const annual = monthly*claimedMonths;
   const indexed = Math.pow(1+inflation,year-2026);
