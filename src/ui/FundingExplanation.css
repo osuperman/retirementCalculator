@@ -1,0 +1,55 @@
+.funding-explanation { margin-top:24px; border-top:1px solid var(--line); padding-top:22px; color:var(--ink-secondary); font-size:13px; line-height:1.6; }
+.funding-heading { display:flex; justify-content:space-between; align-items:center; gap:16px; }
+.funding-explanation h3 { color:var(--ink); font-size:19px; font-weight:700; }
+.funding-heading p,.funding-method,.funding-table-note { color:var(--ink-muted); }
+.funding-year { display:flex; gap:10px; align-items:center; white-space:nowrap; }
+.funding-year select { min-height:40px; padding:6px 10px; border:1px solid var(--line-strong); border-radius:6px; background:var(--surface); color:var(--ink); }
+.funding-method { margin-top:10px; max-width:95ch; }
+.funding-explanation h4 { color:var(--ink); font-size:13px; font-weight:700; }
+.funding-ledger { display:grid; grid-template-columns:1fr 1fr; gap:32px; margin:22px 0 12px; }
+.funding-ledger dl > div { display:flex; justify-content:space-between; gap:16px; padding:6px 0; }
+.funding-ledger dd { white-space:nowrap; font-variant-numeric:tabular-nums; font-weight:600; }
+.funding-ledger h4 { margin-bottom:8px; }
+.funding-ledger .funding-total { border-top:1px solid var(--line); margin-top:6px; padding-top:10px; color:var(--ink); font-weight:700; }
+.funding-outcome,.funding-transfer { padding:10px 14px; background:var(--brand-tint); border-left:3px solid var(--interactive); margin:12px 0; }
+.funding-notice { padding:10px 14px; background:var(--warning-bg); border-left:3px solid var(--warning); color:var(--warning-ink); margin:12px 0; }
+.funding-policy { margin:20px 0; }
+.funding-policy h4 { margin-top:18px; margin-bottom:4px; }
+.funding-policy button { color:var(--interactive); text-decoration:underline; text-underline-offset:3px; padding:6px 0; }
+.funding-order { font-weight:600; color:var(--brand-emphasis); padding:9px 0 4px; }
+.funding-order-tail,.funding-table-note { font-size:12px; }
+.funding-deadline { margin-top:8px; }
+.funding-accounts-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:20px 0 8px; }
+.funding-accounts-heading label { display:flex; align-items:center; gap:8px; min-height:36px; }
+.funding-accounts-heading input { accent-color:var(--interactive); width:16px; height:16px; }
+.funding-accounts { width:100%; border-collapse:collapse; margin-top:10px; font-size:12px; }
+.funding-accounts th,.funding-accounts td { padding:12px 8px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); }
+.funding-accounts thead th { color:var(--ink-muted); font-size:11px; font-weight:600; }
+.funding-accounts tbody th { min-width:120px; font-weight:600; color:var(--ink); }
+.funding-accounts small { display:block; color:var(--ink-muted); font-weight:400; font-size:11px; margin-top:3px; }
+.funding-accounts td:not(.funding-reason) { white-space:nowrap; font-variant-numeric:tabular-nums; text-align:right; }
+.funding-used { font-weight:700; color:var(--ink); }
+.funding-accounts .funding-reason { width:38%; }
+.funding-unavailable { margin:16px 0; color:var(--ink-muted); font-size:13px; }
+.year-inspector > .funding-explanation { margin:0 0 24px; padding:20px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+@media (max-width:1000px) {
+  .funding-accounts thead { display:none; }
+  .funding-accounts tbody,.funding-accounts tr { display:block; }
+  .funding-accounts tr { padding:12px 0; border-bottom:1px solid var(--line); }
+  .funding-accounts th,.funding-accounts td { display:block; border:0; padding:3px 0; }
+  .funding-accounts td[data-label] { display:flex; justify-content:space-between; gap:12px; }
+  .funding-accounts td[data-label]::before { content:attr(data-label); color:var(--ink-muted); font-weight:400; }
+  .funding-accounts .funding-reason { width:100%; padding-top:8px; }
+}
+@media (max-width:760px) {
+  .funding-heading,.funding-accounts-heading { flex-direction:column; align-items:stretch; gap:10px; }
+  .funding-ledger { grid-template-columns:1fr; gap:18px; }
+  .funding-year { justify-content:space-between; }
+  .funding-explanation { font-size:13px; }
+}
+@media print {
+  .dashboard-charts .funding-explanation { display:none!important; }
+  .funding-year,.funding-accounts-heading label,.funding-policy button { display:none!important; }
+  .funding-explanation { break-inside:auto; font-size:10px; }
+  .funding-heading,.funding-ledger,.funding-accounts tr { break-inside:avoid; }
+}
