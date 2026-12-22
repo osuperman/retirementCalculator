@@ -3,7 +3,7 @@ import { fmtMoneyFull } from '../finance/engine.js';
 import { buildFundingExplanation } from './fundingModel.js';
 import './FundingExplanation.css';
 
-export function FundingExplanation({ row, rows, onSelect, real, inflation, firstYear, onSettings, provisional = false }) {
+export function FundingExplanation({ row, rows, onSelect, real, inflation, firstYear, onSettings, provisional = false, title = 'Why these accounts?' }) {
   const id = useId();
   const [showUnused, setShowUnused] = useState(false);
   const model = buildFundingExplanation(row);
@@ -15,7 +15,7 @@ export function FundingExplanation({ row, rows, onSelect, real, inflation, first
   const visibleAccounts = model.accounts.filter(a => showUnused || a.used > 0.01);
   return <section className="funding-explanation" aria-labelledby={id}>
     <header className="funding-heading">
-      <div><h3 id={id}>Why these accounts?</h3><p>{row.year} · Age {row.age}{row.spouseAge != null ? ` · Spouse age ${row.spouseAge}` : ''} · {real ? "Today's dollars" : 'Future dollars'}</p></div>
+      <div><h3 id={id}>{title}</h3><p>{row.year} · Age {row.age}{row.spouseAge != null ? ` · Spouse age ${row.spouseAge}` : ''} · {real ? "Today's dollars" : 'Future dollars'}</p></div>
       {onSelect && <label className="funding-year">Explain year <select value={row.year} onChange={event => onSelect(Number(event.target.value))}>
         {yearRows.map(item => <option key={item.year} value={item.year}>{item.year} · Age {item.age}{item.spouseAge != null ? ` / ${item.spouseAge}` : ''}</option>)}
       </select></label>}

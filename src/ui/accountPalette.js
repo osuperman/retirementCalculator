@@ -11,3 +11,12 @@ export const ACCOUNT_SERIES = [
 export const accountColor = key => ACCOUNT_SERIES.find(account => account.key === key)?.color;
 export const accountLabel = (key, couple = false) => key === 'k401' && couple
   ? 'Employer plans' : ACCOUNT_SERIES.find(account => account.key === key)?.label;
+export const INCOME_SERIES = [
+  { key: 'wages', label: 'Salary', color: '#047857' },
+  { key: 'partTime', label: 'Part-time work', color: '#059669' },
+  { key: 'ss', label: 'Social Security', color: '#1e3a8a' },
+  { key: 'pension', label: 'Pension', color: '#0f766e' },
+];
+export const incomeColor = key => INCOME_SERIES.find(source => source.key === key)?.color;
+export const GAP_LABEL = 'Not covered';
+export const GAP_FILL = 'repeating-linear-gradient(45deg, #dc2626 0 2px, #fee2e2 2px 4px)';

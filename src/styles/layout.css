@@ -53,7 +53,7 @@
 .workspace-years .quick-sidebar-controls,.workspace-settings .quick-sidebar-controls,.workspace-settings .workspace-main { display:none; }
 .workspace-settings .settings-workspace { grid-template-columns:minmax(0,1fr); }
 .workspace-settings .settings-index { display:none; }
-.workspace-years .dashboard-charts,.workspace-years .plan-explanation { display:none; }
+.workspace-years .dashboard-charts,.workspace-years .plan-explanation,.workspace-years .report-notes { display:none; }
 .workspace-plan .report-notes { margin-top:24px; }
 .workspace-plan .report-notes > div { box-shadow:none; }
 .workspace-dialog { border:1px solid var(--line); padding:28px; border-radius:10px; width:min(460px,calc(100vw - 32px)); margin:auto; background:var(--surface); color:var(--ink); }

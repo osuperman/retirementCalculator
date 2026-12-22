@@ -31,7 +31,7 @@
 .funding-used { font-weight:700; color:var(--ink); }
 .funding-accounts .funding-reason { width:38%; }
 .funding-unavailable { margin:16px 0; color:var(--ink-muted); font-size:13px; }
-.year-inspector > .funding-explanation { margin:0 0 24px; padding:20px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+.year-why .funding-explanation { margin:0; }
 @media (max-width:1000px) {
   .funding-accounts thead { display:none; }
   .funding-accounts tbody,.funding-accounts tr { display:block; }

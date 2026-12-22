@@ -2,7 +2,7 @@ import { defaultRmdStartAge } from '../finance/engine.js';
 
 function AccountFields({person, set, couple, year}) {
   const number = (field,label,factor=1) =>
-    <label className="block">{label}
+    <label data-review-field={field} className="block">{label}
       <input type="number" min="0" max={factor===100 ? 100 : undefined} step="any"
         className="mt-1 block w-full rounded-lg border border-slate-300 p-2"
         value={person[field]==null?'':Number((person[field]*factor).toFixed(5))}
@@ -48,7 +48,7 @@ export default function AccountRules({inputs,onChange,rows=[]}) {
   return <details data-settings-title="Account rules and savings" className="col-span-full my-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
     <summary className="cursor-pointer font-semibold">Account rules and extra savings</summary>
     <div className="mt-4 space-y-4">
-      {(couple ? ['primary','spouse'] : ['individual']).map(key=><fieldset key={key} className="space-y-2">
+      {(couple ? ['primary','spouse'] : ['individual']).map(key=><fieldset key={key} data-review-owner={key} className="space-y-2">
         {couple && <legend className="font-semibold">{inputs.couple[key].name || (key==='primary'?'Primary':'Spouse')}</legend>}
         <AccountFields person={couple ? inputs.couple[key] : inputs} set={changes=>update(key,changes)} year={year} couple={couple}/>
       </fieldset>)}

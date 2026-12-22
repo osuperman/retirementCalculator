@@ -7961,6 +7961,7 @@ function simulateWithReturns(inputs, yearlyReturns, options = {}) {
     cuts: result.yearlyData.filter(row=>row.flexCut>0).map(row=>row.flexCut),
     firstGap: funding.firstShortfallAge,
     depleted: funding.status === "danger",
+    blockers: result.summary.blockers ?? [],
     invalid: result.summary.blocked || !result.yearlyData.length ||
       result.yearlyData.some(row => row.calculationValid === false || !Number.isFinite(row.total)),
     depletedAge: funding.firstShortfallAge,
@@ -7980,6 +7981,7 @@ function runMonteCarlo(inputs, numSims = 500, settings = {}) {
   const ages = new Map();
   const finalValues = [], realFinals = [], cutDollars = [], cutYears = [], gapAges = [];
   const depletionAges = [];
+  let blockers = [];
   let successCount = 0;
   let legacyCount = 0;
   let gap = 0;
@@ -7988,7 +7990,10 @@ function runMonteCarlo(inputs, numSims = 500, settings = {}) {
     const { marketPath, extension, deflator } = draw(years);
     const scenario = withHorizon(inputs, extension);
     const result = simulateWithReturns(scenario, undefined, { marketPath });
-    if (result.invalid) continue;
+    if (result.invalid) {
+      if (!blockers.length) blockers = result.blockers;
+      continue;
+    }
     for (const point of result.history) {
       if (!ages.has(point.age)) ages.set(point.age, []);
       ages.get(point.age).push(point.total);
@@ -8036,7 +8041,7 @@ function runMonteCarlo(inputs, numSims = 500, settings = {}) {
     legacyRate: invalidRunCount ? null : legacyCount / numSims,
     avgFailureGap: failed ? gap / failed : 0,
     avgFailureYears: failed ? duration / failed : 0,
-    invalidRunCount, percentiles:complete ? percentiles : [],
+    invalidRunCount, blockers, percentiles:complete ? percentiles : [],
     finalP10: endPercentile(.1),
     finalP50: endPercentile(.5),
     finalP90: endPercentile(.9),
@@ -8510,6 +8515,8 @@ function generatePlanNarrative(inputs, results, mcResults, maxSustainableSpendin
     watchItems.push(
       "Run Monte Carlo in Risk Analysis to test this deterministic plan against bad market sequences.",
     );
+  } else if (!Number.isFinite(mcResults.successRate)) {
+    watchItems.push("The market simulation could not give a success rate. Open Risk Analysis to see what needs fixing.");
   } else {
     watchItems.push(
       `Monte Carlo success rate is ${fmtPct(mcResults.successRate)}, with a median age-${inputs.planThroughAge} ending balance of ${fmtMoney(mcResults.finalP50)}.`,

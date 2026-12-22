@@ -1,4 +1,5 @@
 import {rateLabel} from './useSpendingSearch.js';
+import {RiskBlocked} from './AuditSummary.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 
 const assumptions = [
@@ -35,7 +36,7 @@ function Comparison({rows}) {
   </div>;
 }
 
-export default function RiskPanel({inputs}) {
+export default function RiskPanel({inputs, onSetting, onReview}) {
   const worker = useRef(null);
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -45,6 +46,7 @@ export default function RiskPanel({inputs}) {
     setBusy(false);
     return () => worker.current?.terminate();
   }, [scenario]);
+  const empty = result?.rows?.every(row => row.invalidRunCount === row.numSims);
   function run(event) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -90,7 +92,8 @@ export default function RiskPanel({inputs}) {
     </form>
     {busy && <p role="status">Running scenarios…</p>}
     {result?.error && <p role="alert">{result.error}</p>}
-    {result?.rows && <>
+    {empty && <RiskBlocked blockers={result.rows[0].blockers} onSetting={onSetting} onReview={onReview}/>}
+    {result?.rows && !empty && <>
       <Comparison rows={result.rows}/>
       <p>Funding ranges include unresolved runs. Median balances use the end of each simulated path. First gap ages are among failed paths. Legacy requires full funding and the selected goal.</p>
       <h4 className="font-semibold">Historical retirement starts</h4>
