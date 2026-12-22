@@ -75,6 +75,7 @@ export default function CashFlowPanel({ inputs, results, update }) {
         </select>
       </div>
       <p>Nominal dollars. Positive gaps need portfolio funding. Recurring expenses and pensions are spread evenly. Salary, Social Security, loan payments and scheduled purchases use their selected months. Negative gaps indicate surplus. Tax reserves use four installments after withholding. January represents the prior year’s final installment at this year’s rate.</p>
+      {row.inheritanceReceived > 0 && <p>January inheritance of {fmtMoneyFull(row.inheritanceReceived)} is included in available cash. The gap shows how much you need to draw from savings.</p>}
       <div className="planning-scroll"><table>
         <thead><tr>{['Month', 'Income', 'Expenses', 'Tax reserve', 'Gap', 'Cumulative gap'].map(label => <th key={label}>{label}</th>)}</tr></thead>
         <tbody>{monthlyBudget(row, plan, inputs).map(month => <tr key={month.month}>

@@ -2,6 +2,7 @@
 // Inactive individual/couple settings remain saved but are not explanations of
 // changes to the displayed projection.
 const LABELS = {
+  inheritanceAmount: 'Expected net inheritance', inheritanceYear: 'Inheritance year', includeInheritance: 'Include inheritance',
   mode: 'Planning mode', primary: 'Primary', spouse: 'Spouse', shared: 'Household',
   currentAge: 'Current age', retirementAge: 'Retirement age', planThroughAge: 'Plan through age',
   projectionStartYear: 'Projection start year', filingStatus: 'Tax filing status',
@@ -45,7 +46,7 @@ const LABELS = {
   amount: 'Amount', taxableAmount: 'Taxable amount', year: 'Year', name: 'Name', employerPlanLabel: 'Employer plan type',
 };
 const PERCENT_FIELDS = new Set(['preReturn','postReturn','cashReturn','inflation','portfolioVolatility','taxableBasisPct','taxableAnnualTaxDrag','taxableOrdinaryYield','pensionCola','pensionSurvivorFraction','seppRate']);
-const MONEY_FIELDS = new Set(['rothBasis','roth401kBasis','inheritedBasis','creditCardDebt','baseExpenses','healthcarePre65','healthcarePost65','priorEmployerWages','cashReserveFloor','hsaQualifiedExpenses','hsaQualifiedPremiums','acaAnnualPremium','acaBenchmarkPremium','seppAccountAmount','seppAnnualPayment','seppRecaptureTax','seppRecaptureInterest','survivorSsAnnual','survivorBaseExpenses','inheritedPartialWithdrawalMinimum','amount','taxableAmount']);
+const MONEY_FIELDS = new Set(['inheritanceAmount','rothBasis','roth401kBasis','inheritedBasis','creditCardDebt','baseExpenses','healthcarePre65','healthcarePost65','priorEmployerWages','cashReserveFloor','hsaQualifiedExpenses','hsaQualifiedPremiums','acaAnnualPremium','acaBenchmarkPremium','seppAccountAmount','seppAnnualPayment','seppRecaptureTax','seppRecaptureInterest','survivorSsAnnual','survivorBaseExpenses','inheritedPartialWithdrawalMinimum','amount','taxableAmount']);
 const ENUMS = {
   single: 'Individual', couple: 'Married couple', mfj: 'Married filing jointly', unknown: 'Unconfirmed',
   cashFirst: 'Cash first', preserveReserve: 'Preserve cash reserve', proportional: 'Proportional withdrawals', cashLast: 'Cash last',
