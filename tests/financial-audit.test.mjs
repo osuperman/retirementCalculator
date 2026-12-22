@@ -10,8 +10,9 @@ test('July retirement splits payroll, benefits, employee savings and medical cos
     salaryIncome: 120000, contrib401k: 12000, contribMatch: 5000, balance401k: 650000,
     ssAge: 62, ssClaimMonth: 7, ssIncome: 36000, partTimeIncome: 12000, partTimeYears: 1,
     healthcarePre65: 12000 };
-  for (const plan of [simulate({ ...zero, ...worker }),
-    simulateCouple(couple(worker, { currentAge: 62, retirementAge: 65, planThroughAge: 62 }))]) {
+  // A confirmed zero working budget explicitly saves all unspent pay.
+  for (const plan of [simulate({ ...zero, ...worker, workingExpenses:0 }),
+    simulateCouple(couple(worker, { currentAge: 62, retirementAge: 65, planThroughAge: 62 }, {workingExpenses:0}))]) {
     const row = plan.yearlyData[0];
     assert.equal(row.retirementWages, 60000 - 6000 - 4590);
     assert.equal(row.retiredPartTime, 6000 - 459);
@@ -52,7 +53,8 @@ test('annual account balances and cash flows reconcile through working, conversi
       assert.ok(balances.every(value => value >= 0));
       assert.ok(Math.abs(row.total - balances.reduce((sum, value) => sum + value, 0)) <= 3);
       const savings = row.age < 65 ? 23000 : 0;
-      const income = (row.age >= 65 ? 12000 : 0) + (row.age >= 67 ? 28000 : 0);
+      // The eligible spouse has no own benefit and files at full retirement age.
+      const income = (row.age >= 65 ? 12000 : 0) + (row.age >= 67 ? (row.ownerDetails ? 42000 : 28000) : 0);
       const expenses = row.age >= 65 ? 54000 : 0;
       // At zero return internal transfers cancel. Both annual totals are rounded to dollars.
       const expected = prior + savings + income - expenses - row.tax;

@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS chat_quota (
+  bucket TEXT PRIMARY KEY,
+  period INTEGER NOT NULL,
+  uses INTEGER NOT NULL
+);

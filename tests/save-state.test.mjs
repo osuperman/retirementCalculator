@@ -21,9 +21,12 @@ test('numeric edits enable saving and reverting clears it', () => {
   assert.equal(hasNumericChanges(current, baseline), true);
 });
 
-test('text and boolean changes alone do not enable saving', () => {
-  assert.equal(hasNumericChanges({ amount: 100, name: 'B', enabled: true }, { amount: 100, name: 'A', enabled: false }), false);
-  assert.equal(hasNumericChanges({ amount: '100.00' }, { amount: 100 }), false);
+test('text, flags, nested choices and types are persisted changes', () => {
+  const plan = normalizeInputs(DEFAULT_INPUTS);
+  for (const change of [{flexibleSpending:false},{cashStrategy:'cashLast'},{inheritedContractLabel:'New label'}]) {
+    assert.equal(hasNumericChanges({...plan,...change}, plan),true);
+  }
+  assert.equal(hasNumericChanges({ amount: '100.00' }, { amount: 100 }), true);
 });
 
 test('optional numeric values distinguish missing, null and zero', () => {

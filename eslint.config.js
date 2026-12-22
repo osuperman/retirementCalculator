@@ -12,6 +12,7 @@ export default defineConfig([
     'docs/assets',
     '.claude/**',
     'REFERENCE_ENGINE_CODE.js',
+    'audit-*.local/**',
   ]),
   {
     files: ['**/*.{js,jsx}'],

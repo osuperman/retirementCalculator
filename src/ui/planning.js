@@ -1,5 +1,7 @@
+import { scaledBudget } from '../finance/fundingStatus.js'
 import { computeShortfallInfo, isCoupleMode, normalizeCoupleInputs, PROJECTION_START_YEAR, simulatePlan } from '../finance/engine.js'
 import { distributionYears } from '../finance/policy.js'
+import { afterTaxWealth } from '../finance/accountRules.js'
 import { FILING_STATUS_PARAMS, getFederalTaxParams, totalTax } from '../finance/engine.js'
 
 export const studies = {
@@ -97,16 +99,24 @@ export function comparePlans(inputs, options) {
     const scenario = couple
       ? { ...inputs, couple: { primary: a, spouse: b, shared: { ...shared, ...household } } }
       : { ...a, ...household }
+    if (kind==='social' && couple && ['primary','spouse'].includes(options.deathOwner)) {
+      const owner = scenario.couple[options.deathOwner]
+      owner.deathYear = options.year
+      owner.deathMonth = 12
+      owner.spouseInheritance = 'own'
+    }
     const result = simulatePlan(scenario, simulation)
     const years = result.yearlyData
-    const valid = years.length > 0 && Number.isFinite(result.summary.portfolioAtEnd) &&
+    const valid = result.summary.calculationValid && years.length > 0 && Number.isFinite(result.summary.portfolioAtEnd) &&
       years.every(year => year.calculationValid !== false && Number.isFinite(year.total))
     if (!valid) {
       rows.push({ label, valid: false })
       return
     }
     const sum = key => years.reduce((total, row) => total + (row[key] ?? 0), 0)
-    const end = result.summary.portfolioAtEnd / (1 + shared.inflation) ** (years.at(-1).year - start)
+    const end = kind === 'roth'
+      ? afterTaxWealth(years.at(-1),options.exitRate ?? 22,shared.inflation,start)
+      : result.summary.portfolioAtEnd / (1 + shared.inflation) ** (years.at(-1).year - start + 1)
     const funded = computeShortfallInfo(result).status !== 'danger'
     const tax = sum('tax') + sum('ficaTax')
     const irmaa = sum('irmaaSurcharge')
@@ -117,7 +127,7 @@ export function comparePlans(inputs, options) {
       label, valid, funded, end, tax, irmaa, aca, spending: sum('spending'),
       notices: result.summary.modelNotices ?? [],
       meetsGoal: funded && end >= legacy, gap: result.summary.totalUnmetCashFlow,
-      score: kind === 'retirement' ? workYears : kind === 'roth' ? tax + irmaa - aca : -end,
+      score: kind === 'retirement' ? workYears : -end,
     })
   }
   add('Current plan')
@@ -126,7 +136,7 @@ export function comparePlans(inputs, options) {
       cashFirst: 'Cash first', cashLast: 'Cash last', preserveReserve: 'Keep reserve', proportional: 'Proportional',
     })) add(label, {}, {}, { cashStrategy })
   } else if (kind === 'spending') {
-    add('Essentials', {}, {}, { baseExpenses: shared.baseExpenses * options.essential / 100 })
+    add('Essentials', {}, {}, scaledBudget(shared,shared.baseExpenses * options.essential / 100))
     add('Flexible', {}, {}, {}, { useFlexibleSpending: true })
     const yearlyReturns = Array(distributionYears(inputs, start)).fill(shared.postReturn)
     yearlyReturns[0] = -0.3

@@ -25,7 +25,7 @@ export default function RothOptimizer({inputs, apply, children}) {
   const best=report?.best;
   const base=report?.choices[0];
   const view=report?.choices.find(c=>c.name===selection) || best || base;
-  function useChoice(choice) {
+  function applyChoice(choice) {
     apply(choice.amounts ? {name:choice.name,amounts:choice.amounts,rate,protect}:null);
     setEditing(!choice.amounts);
     setOpen(false);
@@ -38,7 +38,7 @@ export default function RothOptimizer({inputs, apply, children}) {
     group.querySelector('input[type=checkbox]')?.focus({preventScroll:true});
   }
   return <div className="col-span-full min-w-0 space-y-3 text-sm text-slate-700">
-    <p>Convert pretax 401(k) or 403(b) savings to a Roth IRA. You pay tax in the conversion year. Qualified withdrawals are tax-free. This model leaves traditional and inherited IRAs out of the conversion source.</p>
+    <p>Convert from an employer plan, then a traditional IRA, after setting aside required withdrawals. Inherited accounts are excluded. Enter any nondeductible IRA basis under Account rules. Qualified Roth withdrawals are tax-free.</p>
     {active && <div className="rounded-lg bg-indigo-50 p-3">
       <strong>Applied schedule · {active.name}</strong>
       <p>These age-based targets stay fixed until you apply a new comparison. Review after changing your plan.</p>
@@ -50,8 +50,8 @@ export default function RothOptimizer({inputs, apply, children}) {
     {!active && <strong className="block">Current plan · {manual?'Manual amounts':'No conversions'}</strong>}
     <div className="flex flex-wrap items-center gap-4">
       <button type="button" className="primary-action" aria-expanded={open} onClick={()=>{select('');setEditing(false);setOpen(!open)}}>{open?'Close comparison':'Recommend a strategy for me'}</button>
-      <button type="button" className="underline" onClick={()=>useChoice({name:'No conversions',amounts:{}})}>Use no conversions</button>
-      <button type="button" className="underline" onClick={()=>useChoice({amounts:null})}>{active && manual?'Restore my manual amounts':'Enter my own amounts'}</button>
+      <button type="button" className="underline" onClick={()=>applyChoice({name:'No conversions',amounts:{}})}>Use no conversions</button>
+      <button type="button" className="underline" onClick={()=>applyChoice({amounts:null})}>{active && manual?'Restore my manual amounts':'Enter my own amounts'}</button>
     </div>
     {editing && !active && !open && <>
       <p>Enter how much to move each year in today’s dollars. The planner adjusts for inflation. For example, $10,000 at ages 60–64 means $10,000 each year you’re retired in that range until Social Security starts. Leave unused periods at $0.</p>
@@ -67,16 +67,16 @@ export default function RothOptimizer({inputs, apply, children}) {
         </select>
       </label>
       <label className="block"><input type="checkbox" checked={protect} onChange={e=>setProtect(e.target.checked)}/> Avoid further reductions below my cash reserve</label>
-      <p className="text-xs">All totals in today’s dollars. Ending wealth subtracts the selected estimated tax on remaining pretax employer, traditional IRA and inherited balances. It assumes no sale of taxable investments. Health costs cover retirement. SS means Social Security.</p>
+      <p className="text-xs">All totals in today’s dollars. Estimated exit tax applies to pretax balances after remaining IRA and annuity basis. Taxable assets stay invested. Every strategy sends surplus to {inputs.reinvestSurplus ? 'brokerage' : 'cash'}. Change that policy under Account rules. Health costs cover retirement. SS means Social Security.</p>
       </details>
-      {!ready ? <p role="status">Comparing projections…</p> : <>
+      {!ready ? <p role="status">Comparing projections…</p> : report.message ? <p role="status">{report.message}</p> : <>
         <div className="rounded-lg bg-slate-50 p-3" role="status">
-          {best ? <><strong>Highest estimated ending wealth · {best.name}</strong>
+          {best ? <><strong>Best estimated wealth among tested schedules · {best.name}</strong>
             <p>{best===base?'No eligible alternative improved on keeping conversions at zero.':money(best.wealth-base.wealth)+' more than no conversions after modeled taxes and healthcare.'}</p>
             {best.name.includes('%') && <p>Target the top of the {best.name.split(' · ')[0]} federal income tax bracket {best.name.endsWith('before SS')?'before Social Security starts':best.name.endsWith('65 onward')?'from age 65 onward':'throughout retirement'}. The amount can change each year.</p>}
             <p>In today’s dollars, this moves {money(best.converted)} to Roth across retirement. Compared with no conversions, estimated lifetime taxes are {money(Math.abs(base.taxes-best.taxes))} {best.taxes<=base.taxes?'lower':'higher'} and health costs are {money(Math.abs(base.health-best.health))} {best.health<=base.health?'lower':'higher'}.</p>
             <p>This funded projection ranks highest among those passing the checks. Run the risk simulation after applying to check market uncertainty.</p>
-            <button type="button" className="primary-action" onClick={()=>useChoice(best)}>Use recommended strategy</button></> :
+            <button type="button" className="primary-action" onClick={()=>applyChoice(best)}>Use recommended strategy</button></> :
             <strong>No strategy passed all checks. Review the flags before changing your plan.</strong>}
         </div>
         <details><summary className="cursor-pointer">Compare other strategies in today’s dollars</summary>
@@ -88,7 +88,7 @@ export default function RothOptimizer({inputs, apply, children}) {
             <td className="p-2">{c.issues.join(', ')||'Pass'}</td>
           </tr>)}</tbody>
         </table></div>
-        <p className="text-xs">Select a row to review it. Percentages target the top of that federal ordinary income bracket. Actual amounts depend on withdrawals and available employer savings. All retirement and 65 onward can continue after SS begins.</p>
+        <p className="text-xs">Percentages target the top of a federal ordinary income bracket. Marketplace and Medicare strategies target $100 below the income cutoffs for the premium credit and the first surcharge, respectively. Final benefits depend on eligibility. Amounts depend on withdrawals and available savings.</p>
         </details>
         <strong className="block">Preview · {view.name}</strong>
         {view!==best && best && <button type="button" className="underline" onClick={()=>select('')}>Return to recommended preview</button>}
@@ -99,7 +99,7 @@ export default function RothOptimizer({inputs, apply, children}) {
             <tbody>{view.rows.filter(r=>r.age>=inputs.retirementAge).map(r=><tr key={r.year}><td>{r.year}</td><td>{r.age}</td><td>{money(r.conversion)}</td><td>{money(r.tax)}</td><td>{money(r.medicalCost)}</td><td>{money(r.rmdAmount)}</td></tr>)}</tbody>
           </table></div>
         </details>
-        {view!==best && !view.issues.length && <button type="button" className="underline" onClick={()=>useChoice(view)}>Apply alternative · {view.name}</button>}
+        {view!==best && !view.issues.length && <button type="button" className="underline" onClick={()=>applyChoice(view)}>Apply alternative · {view.name}</button>}
         <p className="text-xs">Applying changes this projection only. No money moves.</p>
       </>}
     </div>}

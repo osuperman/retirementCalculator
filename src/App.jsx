@@ -1,11 +1,16 @@
 import RothOptimizer from './ui/RothOptimizer.jsx';
 import PlanningPanel from './ui/PlanningPanel.jsx';
 import CashFlowPanel from './ui/CashFlowPanel.jsx';
+import { useSpendingSearch, rateLabel } from './ui/useSpendingSearch.js';
+import { RiskRules, RiskSummary, SpendingEstimate } from './ui/AuditSummary.jsx';
+import { scaledBudget } from './finance/fundingStatus.js';
+import AccountRules from './ui/AccountRules.jsx';
 import RiskPanel from './ui/RiskPanel.jsx';
 import { CompositionLegend, YearComposition } from './ui/YearComposition.jsx';
 import { CompactYearTable } from './ui/CompactYearTable.jsx';
 import { SidebarResize } from './ui/SidebarResize.jsx';
 import { useSidebarSize } from './ui/useSidebarSize.js';
+import WorkingBudget from './ui/WorkingBudget.jsx';
 import FinancialDetails from "./FinancialDetails.jsx";
 import { RetirementOutlook, CompactOutlook } from './ui/RetirementOutlook.jsx';
 import { accountColor, accountLabel } from './ui/accountPalette.js';
@@ -13,7 +18,12 @@ import { moneyMetric } from './ui/metricPresentation.js';
 import { FundingExplanation } from './ui/FundingExplanation.jsx';
 import { NumericField, WorkspaceNav, ScenarioDialog, SettingsWorkspace, BaselineControls, ExploreDetails, YearInspector, CompactMetric } from './ui/PlannerWorkspace.jsx';
 import { captureBaseline, baselineSeries, compareBaseline } from './ui/planComparison.js';
-import { hasNumericChanges } from './ui/saveState.js';
+import { hasSettingsChanges } from './ui/saveState.js';
+import { browserStorage, makeScenarioId, openStore, writeStore, STORE_KEY } from './ui/scenarioStore.js';
+import { inputError } from './finance/inputValidation.js';
+import { chatProfile as buildChatProfile } from './finance/chatFields.js';
+import { previewMode } from './ui/householdSetup.js';
+import { updatePerson } from './finance/engine.js';
 import {
   CASH_STRATEGY_OPTIONS,
   DEFAULT_INPUTS,
@@ -36,10 +46,8 @@ import {
   normalizeInputs,
   parseSettingsText,
   resolveInheritedFinalDistributionYear,
-  runMonteCarlo,
   runSelfTests,
   simulatePlan,
-  solveMaxSustainableSpending
 } from "./finance/engine.js";
 import { Fragment, useState, useMemo, useEffect, useRef, useId } from "react";
 import {
@@ -66,7 +74,7 @@ const TERM_HELP = {
   bcoContract:
     "Contract-specific BCO terms are separate from federal beneficiary rules. An Equitable EQUI-VEST Series 201 endorsement may waive withdrawal charges and require final liquidation at the deceased owner's stated age, but an age-based deadline is not universal and must be entered from the actual endorsement.",
   flexibleSpending:
-    "A Monte Carlo assumption that cuts discretionary spending by 10% after a year when the portfolio falls more than 15%. This models retirees tightening spending after bad markets.",
+    "Flexible spending applies a lifestyle cut after a decline in total assets including withdrawals. Set the trigger and cut under Spending and benefit assumptions.",
   fra:
     "Full Retirement Age for Social Security, derived from your birth year: 66 for those born 1943-1954, rising by 2 months per year to 67 for 1960 and later. Benefits are reduced for claims before FRA and earn 8%/year delayed credits (no cap) up to age 70.",
   hsa:
@@ -86,7 +94,7 @@ const TERM_HELP = {
   ruleOf55:
     "An IRS exception to the 10% early-withdrawal penalty. If you leave your job in or after the calendar year you turn 55, withdrawals from THAT employer's 401k/403b are penalty-free. It never applies to IRAs or to old employers' plans, and the plan must allow post-separation withdrawals.",
   sepp:
-    "Substantially Equal Periodic Payments (IRS rule 72(t)). A way to take penalty-free withdrawals from an IRA before 59½ by committing to a fixed payment schedule for at least 5 years or until 59½, whichever is longer. Breaking the schedule triggers back-penalties. Not modeled by this tool — discuss with a professional.",
+    "Substantially Equal Periodic Payments (IRS rule 72(t)). A way to take penalty-free withdrawals from an IRA before 59½ by committing to a fixed payment schedule for at least 5 years or until 59½, whichever is longer. Breaking the schedule triggers back-penalties. Confirm the schedule and any recapture with a tax professional.",
 };
 
 function TermInfo({ text }) {
@@ -383,7 +391,7 @@ function PlanStatusBanner({
   isCouple,
   maxSustainableSpending = null,
   plannedSpending = null,
-  calculationValid = true,
+  zeroFailed = false,
 }) {
   if (!shortfall) return null;
   const { status } = shortfall;
@@ -433,11 +441,9 @@ function PlanStatusBanner({
                   funded through age {planThroughAge}, all else equal.
                 </p>
               )}
-            {maxSustainableSpending == null && calculationValid && (
+            {maxSustainableSpending == null && zeroFailed && (
               <p className="text-sm mt-1 font-semibold text-white print:text-rose-700">
-                Even $0 lifestyle spending cannot fully fund this plan —
-                healthcare, debt, and taxes alone exceed the modeled
-                resources.
+                The zero-lifestyle scenario still leaves at least one unpaid obligation.
               </p>
             )}
             {shortfall.protectedReserveCash > 1000 && (
@@ -634,7 +640,7 @@ function PhasePill({ phase }) {
 // every matching field at once. Opened from the "Load from text…" toolbar
 // button so it's discoverable regardless of the active tab or scroll position.
 // ============================================================
-function SettingsImport({ open, onClose, onApply }) {
+function SettingsImport({ open, onClose, onApply, inputs }) {
   const [text, setText] = useState("");
   const [result, setResult] = useState(null);
 
@@ -666,7 +672,7 @@ function SettingsImport({ open, onClose, onApply }) {
   if (!open) return null;
 
   const handleLoad = () => {
-    const parsed = parseSettingsText(text);
+    const parsed = parseSettingsText(text, inputs);
     if (parsed.isCouple && !parsed.completeScenario) {
       setResult({ kind: "couple" });
       return;
@@ -712,15 +718,29 @@ function SettingsImport({ open, onClose, onApply }) {
         </div>
         <div className="p-5">
           <p className="text-xs text-slate-500 mb-2">
-            Paste a settings block in the same format as “Current Settings
+            Choose a local file or paste a settings block in the same format as “Current Settings
             (Copy/Paste)” at the bottom of the plan — section headings like{" "}
             <code className="bg-slate-100 px-1 rounded">## Current Balances</code>{" "}
             and one{" "}
             <code className="bg-slate-100 px-1 rounded">Label: value</code> per
             line. Unknown lines are ignored. This replaces the matching values
-            in your current plan; it does not delete any saved scenarios.
+            in your current plan. Saved scenarios are preserved. Recovery files open the active scenario or the first if none was selected.
           </p>
+          <label className="block text-xs mb-2">Planner text or JSON file
+            <input type="file" accept=".txt,.json,text/plain,application/json" className="block mt-1"
+              onChange={async event=>{
+                const file=event.currentTarget.files?.[0];
+                if (!file) return;
+                setResult(null);
+                setText('');
+                try {
+                  if (file.size>2_000_000) throw Error('Choose a file smaller than 2 MB.');
+                  setText(await file.text());
+                } catch (error) { setResult({kind:'empty',skipped:[{reason:error.message}]}); }
+              }}/>
+          </label>
           <textarea
+            aria-label="Settings to import"
             value={text}
             onChange={(e) => setText(e.target.value)}
             autoFocus
@@ -769,7 +789,7 @@ function SettingsImport({ open, onClose, onApply }) {
           )}
           {result?.kind === "empty" && (
             <div className="mt-3 rounded border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900">
-              No recognized settings were found. Check that each line reads
+              {result.skipped?.[0]?.reason} No settings were loaded. Check that each line reads
               <span className="font-mono"> Label: value</span> using the labels
               from the “Current Settings (Copy/Paste)” block.
             </div>
@@ -1412,8 +1432,8 @@ function getSpendableCashBreakdown(row) {
     [`${spouse.name || "Spouse"} pension`, spouse.pension || 0],
     [`${primary.name || "Primary"} Social Security`, primary.ss || 0],
     [`${spouse.name || "Spouse"} Social Security`, spouse.ss || 0],
-    [`${primary.name || "Primary"} part-time`, primary.partTime || 0],
-    [`${spouse.name || "Spouse"} part-time`, spouse.partTime || 0],
+    ["Salary allocated to the plan", row.wages || 0],
+    ["Part-time after payroll tax", row.partTime || 0],
   ];
   const withdrawalItems = [
     ["Shared Cash / HYSA withdrawal", row.fromCash || 0],
@@ -1432,12 +1452,16 @@ function getSpendableCashBreakdown(row) {
     [`${spouse.name || "Spouse"} ${spousePlan} -> ${spouse.name || "Spouse"} Roth`, spouse.conversion || 0],
   ];
   const total = (items) => items.reduce((sum, [, value]) => sum + (value || 0), 0);
+  const other = row.grossWithdrawal - total(withdrawalItems);
+  if (other > 2) withdrawalItems.push(["Other distributions", other]);
+  const difference = total(incomeItems) + row.grossWithdrawal - row.spending - row.tax;
   return {
     incomeItems: incomeItems.filter(([, value]) => value > 0),
     withdrawalItems: withdrawalItems.filter(([, value]) => value > 0),
     transferItems: transferItems.filter(([, value]) => value > 0),
     incomeTotal: total(incomeItems),
-    withdrawalTotal: total(withdrawalItems),
+    withdrawalTotal: row.grossWithdrawal,
+    difference,
     transferTotal: total(transferItems),
     spendingUses: (row.spending || 0) + (row.tax || 0),
   };
@@ -1500,6 +1524,9 @@ function SpendableCashLedger({ rows }) {
                   </td>
                   <td className="px-3 py-3 text-right font-mono font-semibold text-rose-700">
                     {fmtMoney(breakdown.spendingUses)}
+                    {Math.abs(breakdown.difference)>1 && <div className="text-xs font-normal text-slate-600">
+                      {breakdown.difference>0 ? 'Surplus' : 'Unmet'} {fmtMoney(Math.abs(breakdown.difference))}
+                    </div>}
                   </td>
                   <td className="px-3 py-3">
                     <CompactMoneyList items={breakdown.transferItems} />
@@ -2216,7 +2243,7 @@ function EarlyAccessStrategyPanel({
             </span>{" "}
             — a legal way to take penalty-free IRA withdrawals before 59½ by
             locking into a fixed schedule for 5+ years. Rigid and easy to get
-            wrong (breaking it triggers back-penalties), and not modeled here
+            wrong (a modification can trigger penalties)
             — worth discussing with a professional if your penalty-free money
             falls short.
           </li>
@@ -2271,169 +2298,12 @@ function EarlyAccessStrategyPanel({
 // MAIN COMPONENT
 // ============================================================
 
-// Generic, illustrative starting values — NOT tied to any real person.
-// These are placeholders so the charts render something on first load;
-// every field is meant to be overwritten with the visitor's own numbers.
-
-
-
-
-// ============================================================
-// PREFERENCES PERSISTENCE  (strictly client-only — no server, no analytics)
-// ============================================================
-// All user data lives only in the visitor's own browser. We persist a small
-// "scenario store" so a returning visitor sees their data preserved across
-// browser restarts, and so each visitor can keep multiple named input sets.
-//
-// Storage backend tries Claude's window.storage first (works in Claude
-// artifacts), then falls back to localStorage (works in any regular browser).
-// Nothing here is ever transmitted off the device.
-
-// Current store key + shape. Bump the suffix if the shape changes.
-const STORE_KEY = "retirement-planner-store-v1";
-// Legacy single-blob key (pre-scenarios). Migrated on first load, then removed.
-const LEGACY_INPUTS_KEY = "retirement-planner-inputs";
-
-function emptyStore() {
-  return { version: 1, scenarios: [], activeScenarioId: null };
-}
-
-function makeScenarioId() {
-  return `s_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-}
-
-// --- Low-level backend helpers (window.storage -> localStorage) ---
-
-async function storageGetRaw(key) {
-  try {
-    if (typeof window !== "undefined" && window.storage) {
-      const result = await window.storage.get(key);
-      if (result && result.value != null) return result.value;
-    }
-  } catch (e) {
-    // Not available or key doesn't exist — fall through to localStorage
-  }
-  try {
-    if (typeof localStorage !== "undefined") {
-      return localStorage.getItem(key);
-    }
-  } catch (e) {
-    // localStorage blocked (private mode, etc.)
-  }
-  return null;
-}
-
-async function storageSetRaw(key, value) {
-  let ok = false;
-  try {
-    if (typeof window !== "undefined" && window.storage) {
-      await window.storage.set(key, value);
-      ok = true;
-    }
-  } catch (e) {
-    // Fall through to localStorage
-  }
-  try {
-    if (typeof localStorage !== "undefined") {
-      localStorage.setItem(key, value);
-      ok = true;
-    }
-  } catch (e) {
-    if (!ok) console.error("Save failed:", e);
-  }
-  return ok;
-}
-
-async function storageDeleteRaw(key) {
-  try {
-    if (typeof window !== "undefined" && window.storage) {
-      await window.storage.delete(key);
-    }
-  } catch (e) {
-    // Key may not exist
-  }
-  try {
-    if (typeof localStorage !== "undefined") {
-      localStorage.removeItem(key);
-    }
-  } catch (e) {
-    // ignore
-  }
-}
-
-// --- Store-level API ---
-
-function sanitizeStore(parsed) {
-  if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.scenarios)) {
-    return null;
-  }
-  const scenarios = parsed.scenarios
-    .filter((s) => s && typeof s === "object" && s.inputs)
-    .map((s) => ({
-      id: typeof s.id === "string" ? s.id : makeScenarioId(),
-      name: typeof s.name === "string" && s.name.trim() ? s.name : "Untitled",
-      inputs: s.inputs,
-      savedAt: typeof s.savedAt === "number" ? s.savedAt : Date.now(),
-    }));
-  const activeScenarioId = scenarios.some((s) => s.id === parsed.activeScenarioId)
-    ? parsed.activeScenarioId
-    : scenarios[0]?.id ?? null;
-  return { version: 1, scenarios, activeScenarioId };
-}
-
-// Loads the scenario store. If only the legacy single-blob key exists, migrate
-// it into a one-scenario store (no data loss) and remove the legacy key.
-async function loadStore() {
-  const rawStore = await storageGetRaw(STORE_KEY);
-  if (rawStore) {
-    try {
-      const store = sanitizeStore(JSON.parse(rawStore));
-      if (store) return store;
-    } catch (e) {
-      // Corrupt store — fall through to legacy / empty
-    }
-  }
-
-  // Migration path: legacy single saved-inputs blob.
-  const rawLegacy = await storageGetRaw(LEGACY_INPUTS_KEY);
-  if (rawLegacy) {
-    try {
-      const inputs = JSON.parse(rawLegacy);
-      const store = {
-        version: 1,
-        scenarios: [
-          {
-            id: makeScenarioId(),
-            name: "My saved values",
-            inputs,
-            savedAt: Date.now(),
-          },
-        ],
-        activeScenarioId: null,
-      };
-      store.activeScenarioId = store.scenarios[0].id;
-      await storageSetRaw(STORE_KEY, JSON.stringify(store));
-      await storageDeleteRaw(LEGACY_INPUTS_KEY);
-      return store;
-    } catch (e) {
-      // Corrupt legacy blob — ignore
-    }
-  }
-
-  return emptyStore();
-}
-
-async function saveStore(store) {
-  return storageSetRaw(STORE_KEY, JSON.stringify(store));
-}
-
 // ============================================================
 // SCENARIO COMPARISON
 // ============================================================
 
 function compareScenarios(baseInputs, retirementAges, spendingLevels) {
   const scenarios = [];
-  const displayInputs = getDisplayInputs(baseInputs);
   const coupleInputs = isCoupleMode(baseInputs)
     ? normalizeCoupleInputs(baseInputs.couple)
     : null;
@@ -2450,7 +2320,7 @@ function compareScenarios(baseInputs, retirementAges, spendingLevels) {
               },
               shared: {
                 ...coupleInputs.shared,
-                baseExpenses: spending,
+                ...scaledBudget(coupleInputs.shared, spending),
               },
             },
           })
@@ -2467,10 +2337,10 @@ function compareScenarios(baseInputs, retirementAges, spendingLevels) {
         portfolioAtRetirement: result.summary.portfolioAtRetirement,
         portfolioAtEnd: result.summary.portfolioAtEnd,
         endYear: result.yearlyData.at(-1)?.year,
-        yearsOfRetirement: displayInputs.planThroughAge - age,
-        lifetimeSpending:
-          (spending + displayInputs.healthcarePre65) *
-          (displayInputs.planThroughAge - age),
+        valid: result.summary.calculationValid,
+        failed: result.summary.depleted,
+        yearsOfRetirement: result.yearlyData.filter(row=>row.phase!=='accumulation').length,
+        lifetimeSpending: result.yearlyData.reduce((sum,row)=>sum+(row.spending||0),0),
       });
     }
   }
@@ -2526,75 +2396,6 @@ function compareScenarios(baseInputs, retirementAges, spendingLevels) {
 // summaries. Couple-mode text (Household / Primary / Spouse sections) is
 // detected but not applied — flat individual fields would map incorrectly.
 
-
-function buildChatProfile(inputs, results) {
-  return {
-    inputs,
-    summary: results.summary,
-    projectionRows: results.yearlyData.map((row) => ({
-      year: row.year,
-      age: row.age,
-      phase: row.phase,
-      spending: row.spending,
-      tax: row.tax,
-      wages: row.wages || 0,
-      partTime: row.partTime,
-      socialSecurity: row.ss,
-      pension: row.pension || 0,
-      netNeed: row.netNeed,
-      grossWithdrawal: row.grossWithdrawal,
-      withdrawals: {
-        cash: row.fromCash,
-        taxable: row.fromTaxable,
-        k401: row.from401k,
-        ira: row.fromIra,
-        roth: row.fromRoth,
-        hsa: row.hsaWithdrawal || 0,
-        inherited: row.fromInherited || 0,
-      },
-      conversion: row.conversion,
-      balances: {
-        cash: row.cash,
-        taxable: row.taxable,
-        k401: row.k401,
-        tradIra: row.tradIra,
-        roth: row.roth,
-        hsa: row.hsa,
-        inherited: row.inherited || 0,
-        total: row.total,
-      },
-      rmdAmount: row.rmdAmount || 0,
-      inheritedRmdAmount: row.inheritedRmdAmount || 0,
-      inheritedTaxable: row.inheritedTaxable || 0,
-      inheritedWithdrawalCharge: row.inheritedWithdrawalCharge || 0,
-      inheritedWithdrawalChargePolicy:
-        row.inheritedWithdrawalChargePolicy || "unknown",
-      inheritedPartialMinimumWarning:
-        row.inheritedPartialMinimumWarning === true,
-      inheritedBcoTerminated: row.inheritedBcoTerminated === true,
-      inheritedFinalDistributionRequired:
-        row.inheritedFinalDistributionRequired === true,
-      inheritedFinalDistributionYear:
-        row.inheritedFinalDistributionYear ?? null,
-      surplusToCash: row.surplusToCash || 0,
-      magi: row.magi || 0,
-      taxableSs: row.taxableSs || 0,
-      realizedGain: row.realizedGain || 0,
-      irmaaSurcharge: row.irmaaSurcharge || 0,
-      acaSubsidy: row.acaSubsidy || 0,
-      unmetCashFlow: row.unmetCashFlow || 0,
-    })),
-    modelNotes: [
-      "Projection values are nominal unless the UI toggle displays today's dollars.",
-      "Monte Carlo reuses the same deterministic tax/RMD/conversion engine with randomized returns.",
-      "Inherited BCO accounts are modeled as beneficiary-form accounts: an inherited 403(b)/TSA is a qualified plan account, not automatically an inherited IRA. The taxable portion is ordinary income, and beneficiary required distributions follow the selected federal payout rule.",
-      "Contract-specific BCO terms are separate from federal rules. An owner-age final deadline is used only when configured from the contract (for example, an Equitable EQUI-VEST Series 201 endorsement), and its year is derived from the deceased owner's entered birth year. A configured contract deadline can shorten, but never extend, the federal 10-year deadline.",
-      "The final BCO liquidation is a required distribution, not required spending. After tax, any excess follows the existing surplusToCash behavior in retirement; a full withdrawal terminates the BCO. Withdrawal charges are only treated as waived when the user selects the actual no-charge endorsement; standard/unknown schedules are not modeled.",
-      "Cash can GROW during retirement: when forced withdrawals (RMDs, SEPP, inherited payouts) exceed spending + tax, the after-tax excess is deposited into Cash/HYSA (surplusToCash per row). Cash also earns the Cash/HYSA return. This is the standard answer to 'why is my cash balance increasing?'",
-      "This is planning analysis, not tax, legal, investment, or fiduciary advice.",
-    ],
-  };
-}
 
 // Box-Muller transform for normal distribution
 
@@ -2688,9 +2489,9 @@ function scaleOwnerDetails(ownerDetails, factor) {
 function CouplePersonInputs({ title, person, onChange, shared }) {
   const contributionLimits = getContributionLimits(
     person.currentAge,
-    PROJECTION_START_YEAR,
+    shared.projectionStartYear ?? PROJECTION_START_YEAR,
     shared.inflation,
-    shared.householdSize,
+    person.hsaCoverage === 'family' ? 2 : 1,
   );
   const employerPlanLabel = person.employerPlanLabel || "401k";
   return (
@@ -2766,7 +2567,7 @@ function CouplePersonInputs({ title, person, onChange, shared }) {
         onChange={onChange("contrib401k")}
         prefix="$"
         step={500}
-        hint={`Capped at ${fmtMoneyFull(contributionLimits.k401Employee)} for ${PROJECTION_START_YEAR}`}
+        hint={`Capped at ${fmtMoneyFull(contributionLimits.k401Employee)} for ${shared.projectionStartYear ?? PROJECTION_START_YEAR}`}
       />
       <NumberInput
         label="Employer Match"
@@ -2778,6 +2579,7 @@ function CouplePersonInputs({ title, person, onChange, shared }) {
       <NumberInput
         label="HSA Contribution"
         value={person.contribHsa}
+        hint={['family','self'].includes(person.hsaCoverage) ? `Annual limit ${fmtMoneyFull(contributionLimits.hsa)} before shared limits or partial coverage` : 'Confirm HSA coverage to count contributions'}
         onChange={onChange("contribHsa")}
         prefix="$"
         step={500}
@@ -2785,11 +2587,12 @@ function CouplePersonInputs({ title, person, onChange, shared }) {
       <WorkTiming person={person} change={onChange} />
       <NumberInput
         label="Annual Salary (Gross)"
-        value={person.salaryIncome || 0}
+        nullable
+        value={person.salaryConfirmed || person.salaryIncome > 0 ? person.salaryIncome : null}
         onChange={onChange("salaryIncome")}
         prefix="$"
         step={1000}
-        hint="Salary caps workplace contributions every working year. After the first retirement, take-home pay also funds household spending."
+        hint="Leave blank if unknown. Enter 0 to confirm no wages. Salary limits workplace contributions."
       />
       <NumberInput
         label="Part-Time Income / Year"
@@ -2800,6 +2603,7 @@ function CouplePersonInputs({ title, person, onChange, shared }) {
       />
       <NumberInput
         label="Years of Part-Time Work"
+        hint="Each year covers 12 months from the retirement month."
         value={person.partTimeYears}
         onChange={onChange("partTimeYears")}
       />
@@ -2856,7 +2660,9 @@ function CouplePersonInputs({ title, person, onChange, shared }) {
         label="RMD Start Age"
         value={person.rmdStartAge}
         onChange={onChange("rmdStartAge")}
+        hint={person.rmdOverride ? `Manual override. Derived age is ${defaultRmdStartAge(person.currentAge,shared.projectionStartYear ?? PROJECTION_START_YEAR)}.` : 'Derived from age and projection year'}
       />
+      {person.rmdOverride && <button type="button" onClick={() => onChange('rmdStartAge')(null)}>Use derived age</button>}
       <NumberInput
         label="Roth Conversion: retirement–59 / Year"
         value={person.conversionBridge}
@@ -2880,12 +2686,12 @@ function CouplePersonInputs({ title, person, onChange, shared }) {
         step={5000}
       />
       <NumberInput
-        label="Healthcare before 65"
+        label="Annual healthcare before Medicare"
         value={person.healthcarePre65}
         onChange={onChange("healthcarePre65")}
         prefix="$"
         step={1000}
-        hint="Per year, today's dollars, from this person's retirement until Medicare at 65"
+        hint="One year of premiums plus out-of-pocket costs for this person in today’s dollars. The plan counts covered months from retirement until Medicare."
         info={TERM_HELP.aca}
       />
       <NumberInput
@@ -3261,14 +3067,10 @@ function CoupleInputs({ couple, updateCouple, penaltyImpact = null }) {
           and separate spouse timelines, accounts, Social Security, RMDs, and
           Roth conversions. Optional first-death scenarios use the account and benefit elections entered below.
           <span className="mt-1 block">
-            <span className="font-semibold">Heads up:</span> with staggered
-            retirements, enter the still-working spouse's{" "}
-            <em>Annual Salary (Gross)</em> in their section. After the first
-            spouse retires, that salary funds their contributions (capped at
-            pay — a $0 salary means contributions stop), pays employee FICA,
-            and the remainder covers household spending and is taxed; any
-            after-tax surplus is saved to cash. Their workplace plan is
-            shielded from withdrawals and RMDs until they retire.
+            Enter each worker’s salary and review the working budget above.
+            The first retirement starts household living costs. Healthcare
+            starts separately when each person retires. A planning age sets
+            the projection horizon. Use a death year to end a person’s timeline.
           </span>
         </div>
         <NumberInput
@@ -3350,7 +3152,7 @@ function CoupleInputs({ couple, updateCouple, penaltyImpact = null }) {
           label="Household Size"
           value={shared.householdSize}
           onChange={sharedChange("householdSize")}
-          hint="At least 2 in couple mode. Drives ACA subsidy math, the family HSA limit, and Medicare premium counts"
+          hint="Tax household size for Marketplace credits. HSA limits follow coverage. Medicare follows each enrollment date."
         />
         <div className="mb-3 mt-2 p-2 bg-slate-50 rounded border border-slate-200">
           <label className="flex items-start gap-2 cursor-pointer">
@@ -3367,7 +3169,7 @@ function CoupleInputs({ couple, updateCouple, penaltyImpact = null }) {
                 </TermLabel>
               </div>
               <div className="text-xs text-slate-500 mt-0.5">
-                Reduces spending 10% in years after a market drop &gt;15%.
+                Apply the selected lifestyle cut after a decline in total assets, including withdrawals.
               </div>
             </div>
           </label>
@@ -3421,6 +3223,14 @@ export default function RetirementPlanner() {
   const [inputs, setInputs] = useState(() => normalizeInputs(DEFAULT_INPUTS));
   const [showRealDollars, setShowRealDollars] = useState(false);
   const [activeTab, setActiveTab] = useState("plan");
+  const [printing, setPrinting] = useState(false);
+  const showCharts = activeTab === 'plan' || printing;
+  useEffect(()=>{
+    const media = window.matchMedia('print');
+    const update = () => setPrinting(media.matches);
+    media.addEventListener('change',update);
+    return () => media.removeEventListener('change',update);
+  },[]);
   const [baselineInputs, setBaselineInputs] = useState(() => captureBaseline(normalizeInputs(DEFAULT_INPUTS)));
   const [historyRequest, setHistoryRequest] = useState(0);
   const [settingsTarget, setSettingsTarget] = useState(null);
@@ -3466,7 +3276,10 @@ export default function RetirementPlanner() {
     () => savedScenarios.find((s) => s.id === activeScenarioId) ?? null,
     [savedScenarios, activeScenarioId],
   );
-  const isDirty = useMemo(() => hasNumericChanges(inputs, saveBaseline), [inputs, saveBaseline]);
+  const storeSession = useRef(null);
+  const [canRestore, setCanRestore] = useState(false);
+  const validationIssue = useMemo(() => inputError(inputs), [inputs]);
+  const isDirty = useMemo(() => hasSettingsChanges(inputs, saveBaseline), [inputs, saveBaseline]);
   useEffect(() => {
     const app = document.querySelector('.planner-app');
     const navigation = app?.querySelector('.planner-header');
@@ -3484,17 +3297,14 @@ export default function RetirementPlanner() {
     measure();
     return () => observer.disconnect();
   }, [isDirty]);
-  const canSave = storeReady && isDirty && saveStatus !== 'saving';
+  const canSave = storeReady && !validationIssue && isDirty && saveStatus !== 'saving';
   const isCouple = isCoupleMode(inputs);
   const displayInputs = useMemo(() => getDisplayInputs(inputs), [inputs]);
   const results = useMemo(() => simulatePlan(inputs, {explainFunding:true}), [inputs]);
   const baseline = useMemo(() => ({inputs: baselineInputs, results: simulatePlan(baselineInputs)}), [baselineInputs]);
   const comparison = useMemo(() => compareBaseline(baseline, inputs, results), [baseline, inputs, results]);
-  // "How much can I actually spend?" — one number, solved by bisection.
-  const maxSustainableSpending = useMemo(
-    () => solveMaxSustainableSpending(inputs),
-    [inputs],
-  );
+  const spendingResult = useSpendingSearch(inputs, !results.summary.blocked);
+  const maxSustainableSpending = spendingResult?.status==='grid' && results.summary.calculationValid ? spendingResult.amount : null;
   // Early retirees: run the projection under each cash-withdrawal order so
   // the UI can state definitively what the chosen order costs in 10%
   // penalties and which order minimizes them.
@@ -3519,47 +3329,78 @@ export default function RetirementPlanner() {
   // Load the scenario store on mount and restore the active scenario's inputs.
   useEffect(() => {
     let mounted = true;
-    loadStore().then((store) => {
+    const conflict = event => {
+      if ((event.key === STORE_KEY || event.key === null) && storeSession.current?.raw !== event.newValue) {
+        setSaveError("Saved plans changed in another tab. Export any edits before reloading.");
+        setStoreReady(false);
+      }
+    };
+    window.addEventListener('storage',conflict);
+    Promise.resolve().then(() => openStore(browserStorage())).then(session => {
       if (!mounted) return;
+      storeSession.current = session;
+      setCanRestore(session.recoverable);
+      if (session.damaged) {
+        setSaveError("Could not read saved plans. Saving is paused to protect your data." +
+          (session.recoverable ? " Use More → Restore backup to recover the previous copy." : ""));
+        return;
+      }
+      const store = session.store;
       setSavedScenarios(store.scenarios);
       setActiveScenarioId(store.activeScenarioId);
-      const active = store.scenarios.find((s) => s.id === store.activeScenarioId);
+      const active = store.scenarios.find(s => s.id === store.activeScenarioId);
       if (active) {
-        // Merge saved inputs with defaults in case new fields were added.
-        setInputs(normalizeInputs(active.inputs));
-        setBaselineInputs(captureBaseline(normalizeInputs(active.inputs)));
-        setSaveBaseline(normalizeInputs(active.inputs));
+        const restored = normalizeInputs(active.inputs);
+        setInputs(restored);
+        setBaselineInputs(captureBaseline(restored));
+        setSaveBaseline(restored);
       }
       setStoreReady(true);
+    }).catch(() => {
+      if (mounted) setSaveError('Storage is unavailable. Export settings to keep your changes.');
     });
     return () => {
       mounted = false;
+      window.removeEventListener('storage',conflict);
     };
   }, []);
 
-  // Persist a scenario list + active id to this browser, and flash status.
   const persistStore = async (nextScenarios, nextActiveId, status = "saved") => {
-    if (savingRef.current) return false;
+    if (savingRef.current || !storeReady) return false;
     savingRef.current = true;
-    setSaveStatus(status === "saved" ? "saving" : status);
-    const ok = await saveStore({
-      version: 1,
-      scenarios: nextScenarios,
-      activeScenarioId: nextActiveId,
-    });
-    savingRef.current = false;
-    if (ok) {
+    setSaveStatus('saving');
+    try {
+      const session = await writeStore(browserStorage(),storeSession.current,{
+        version:1,scenarios:nextScenarios,activeScenarioId:nextActiveId,
+      });
+      storeSession.current = session;
+      setCanRestore(session.recoverable);
       setSavedScenarios(nextScenarios);
       setActiveScenarioId(nextActiveId);
       if (status === 'saved') {
         const saved = nextScenarios.find(s => s.id === nextActiveId);
         if (saved) setSaveBaseline(normalizeInputs(saved.inputs));
       }
-    }
-    setSaveStatus(ok ? status : "idle");
-    setSaveError(ok ? "" : "Could not save in this browser. Export your settings to keep a copy.");
-    setTimeout(() => setSaveStatus("idle"), 2500);
-    return ok;
+      setSaveStatus(status);
+      setSaveError('');
+      setTimeout(() => setSaveStatus("idle"), 2500);
+      return true;
+    } catch (error) {
+      setSaveError(`Could not save. ${error.message} Export settings to keep your changes.`);
+      setSaveStatus('idle');
+      return false;
+    } finally { savingRef.current = false; }
+  };
+
+  const restoreBackup = async () => {
+    if (savingRef.current || !window.confirm("Restore the previous saved plans and reload? Unsaved edits will be lost.")) return;
+    savingRef.current = true;
+    try {
+      await writeStore(browserStorage(),storeSession.current,null,true);
+      window.location.reload();
+    } catch (error) {
+      setSaveError(`Could not restore. ${error.message}`);
+    } finally { savingRef.current = false; }
   };
 
   // Save current inputs into the active scenario (or create one if none).
@@ -3604,12 +3445,11 @@ export default function RetirementPlanner() {
   const handleSelectScenario = async (id) => {
     if (!id || savingRef.current) return;
     const scenario = savedScenarios.find((s) => s.id === id);
-    if (!scenario) return;
+    if (!scenario || (isDirty && !window.confirm("Discard unsaved changes and open this plan?"))) return;
+    if (!await persistStore(savedScenarios, id, "loaded")) return;
     setInputs(normalizeInputs(scenario.inputs));
     setBaselineInputs(captureBaseline(normalizeInputs(scenario.inputs)));
     setSaveBaseline(normalizeInputs(scenario.inputs));
-    setActiveScenarioId(id);
-    await persistStore(savedScenarios, id, "loaded");
   };
 
   const handleRenameScenario = () => {
@@ -3653,7 +3493,7 @@ export default function RetirementPlanner() {
   // results (Monte Carlo, diagnostics) are invalidated so they recompute.
   const handleImportSettings = (updates) => {
     if (savingRef.current) return;
-    setInputs((prev) => normalizeInputs({ ...prev, ...updates }));
+    setInputs((prev) => normalizeInputs(updates.couple ? updates : { ...prev, ...updates }));
     setActiveScenarioId(null);
     setMcResults(null);
     setDiagnostics(null);
@@ -3664,7 +3504,7 @@ export default function RetirementPlanner() {
   // Compute scenario comparison — ages always derive from the user's own
   // retirement age (earlier hardcoded ages described plans nobody entered).
   const scenarios = useMemo(() => {
-    const baseAge = displayInputs.retirementAge;
+    const baseAge = isCouple ? inputs.couple.primary.retirementAge : displayInputs.retirementAge;
     const minAge = displayInputs.currentAge;
     const ages = [
       ...new Set(
@@ -3682,59 +3522,60 @@ export default function RetirementPlanner() {
     return compareScenarios(inputs, ages, spendingLevels);
   }, [displayInputs, inputs, isCouple]);
 
+  const simulationWorker = useRef(null);
+  const [simulationError, setSimulationError] = useState('');
+  useEffect(()=>{
+    setMcRunning(false);
+    setSimulationError('');
+    return ()=>simulationWorker.current?.terminate();
+  },[inputs]);
   const runMC = () => {
     setMcRunning(true);
-    // Defer to next tick so UI can update
-    setTimeout(() => {
-      const result = runMonteCarlo(inputs, 500);
-      mcInputsRef.current = inputs;
-      setMcResults(result);
+    setSimulationError('');
+    const worker = new Worker(new URL('./finance/summary.worker.js',import.meta.url), {type:'module'});
+    simulationWorker.current = worker;
+    const finish = data => {
+      if (data.error) setSimulationError(data.error);
+      else { mcInputsRef.current=inputs; setMcResults(data); }
       setMcRunning(false);
-    }, 50);
+      worker.terminate();
+    };
+    worker.onmessage = ({data})=>finish(data);
+    worker.onerror = ()=>finish({error:'Simulation failed. Check the plan inputs.'});
+    worker.postMessage({kind:'simulation', inputs});
   };
   const mcStale = mcResults != null && mcInputsRef.current !== inputs;
 
   const update = (key) => (val) =>
-    setInputs((prev) => {
-      const next = { ...prev, [key]: val };
-      if (
-        key === "currentAge" &&
-        prev.rmdStartAge === defaultRmdStartAge(prev.currentAge)
-      ) {
-        next.rmdStartAge = defaultRmdStartAge(val);
-      }
-      return next;
-    });
+    setInputs(prev => updatePerson(prev,{[key]:val}));
 
   const updateMode = (mode) => {
-    setInputs((prev) => normalizeInputs({ ...prev, mode }));
+    const preview=previewMode(inputs,mode);
+    if (!preview || !window.confirm(preview.message)) return;
+    setInputs(normalizeInputs(preview.next));
     setMcResults(null);
     setDiagnostics(null);
   };
 
   const updateCouple = (section, key) => (val) =>
     setInputs((prev) => {
-      const couple = normalizeCoupleInputs(prev.couple);
-      const nextSection = { ...couple[section], [key]: val };
-      if (
-        key === "currentAge" &&
-        couple[section].rmdStartAge === defaultRmdStartAge(couple[section].currentAge)
-      ) {
-        nextSection.rmdStartAge = defaultRmdStartAge(val);
+      const couple = {...prev.couple};
+      if (section === 'shared') couple.shared = {...couple.shared,[key]:val};
+      if (section !== 'shared' || key === 'projectionStartYear') {
+        for (const person of ['primary','spouse']) {
+          couple[person] = updatePerson(couple[person],person===section ? {[key]:val} : {},couple.shared.projectionStartYear ?? PROJECTION_START_YEAR);
+        }
       }
-      return normalizeInputs({
-        ...prev,
-        mode: "couple",
-        couple: {
-          ...couple,
-          [section]: nextSection,
-        },
-      });
+      return {...prev,mode:'couple',coupleInitialized:true,couple};
     });
 
   const applyChatChanges = (changes) => {
     const result = buildAppliedInputChanges(inputs, changes);
     if (result.applied.length > 0) {
+      const lines=result.applied.map(({field,previousValue,value}) => `${field}   ${previousValue ?? 'unknown'} → ${value}`);
+      if (!window.confirm(['Apply these edits to the active plan? Rates are shown as decimals.',...lines].join('\n'))) {
+        return {applied:[],skipped:['Changes cancelled.']};
+      }
       setInputs((prev) => normalizeInputs({ ...prev, ...result.updates }));
       setMcResults(null);
       setDiagnostics(null);
@@ -3775,6 +3616,7 @@ export default function RetirementPlanner() {
   const adjustRow = (row) => {
     if (!showRealDollars) return row;
     const factor = 1 / Math.pow(1 + displayInputs.inflation, row.year - currentYear);
+    const endingFactor = factor/(1+displayInputs.inflation);
     return {
       ...row,
       spending: row.spending * factor,
@@ -3795,14 +3637,14 @@ export default function RetirementPlanner() {
       conversion: row.conversion * factor,
       tax: row.tax * factor,
       unmetCashFlow: (row.unmetCashFlow || 0) * factor,
-      cash: row.cash * factor,
-      taxable: row.taxable * factor,
-      k401: row.k401 * factor,
-      tradIra: row.tradIra * factor,
-      roth: row.roth * factor,
-      hsa: row.hsa * factor,
-      inherited: (row.inherited || 0) * factor,
-      total: row.total * factor,
+      cash: row.cash * endingFactor,
+      taxable: row.taxable * endingFactor,
+      k401: row.k401 * endingFactor,
+      tradIra: row.tradIra * endingFactor,
+      roth: row.roth * endingFactor,
+      hsa: row.hsa * endingFactor,
+      inherited: (row.inherited || 0) * endingFactor,
+      total: row.total * endingFactor,
       rmdAmount: (row.rmdAmount || 0) * factor,
       inheritedRmdAmount: (row.inheritedRmdAmount || 0) * factor,
       inheritedTaxable: (row.inheritedTaxable || 0) * factor,
@@ -3888,9 +3730,9 @@ export default function RetirementPlanner() {
   );
   const currentContributionLimits = getContributionLimits(
     displayInputs.currentAge,
-    PROJECTION_START_YEAR,
+    displayInputs.projectionStartYear ?? PROJECTION_START_YEAR,
     displayInputs.inflation,
-    displayInputs.householdSize,
+    inputs.hsaCoverage === 'family' ? 2 : 1,
   );
   const showInheritedCol = (displayInputs.balanceInherited || 0) > 0;
   const retirementCompositionMaximum = Math.max(1, ...results.yearlyData
@@ -3905,13 +3747,13 @@ export default function RetirementPlanner() {
     displayInputs.currentAge,
   );
   const dollarBasis = showRealDollars ? "Today's dollars" : 'Future dollars';
-  const endingValue = Number.isFinite(s.portfolioAtEnd) ? adjust(s.portfolioAtEnd,currentYear+displayInputs.planThroughAge-displayInputs.currentAge) : null;
+  const endingValue = Number.isFinite(s.portfolioAtEnd) ? adjust(s.portfolioAtEnd,(results.yearlyData.at(-1)?.year ?? currentYear)+1) : null;
   const depleted = s.currentTotal > 0 && s.portfolioAtEnd === 0 && shortfall.status === 'danger'
     && results.yearlyData.some(row => row.year === shortfall.firstShortfallYear && row.total <= 0);
   const overviewMetrics = <>
-    <CompactMetric label={'Portfolio at age '+retirementDisplayAge} value={moneyMetric(Number.isFinite(s.portfolioAtRetirement) ? adjust(s.portfolioAtRetirement,currentYear+retirementDisplayAge-displayInputs.currentAge) : null)} basis={dollarBasis} tone="positive" detail={'End of the first projected retirement year. Current portfolio: '+fmtMoney(s.currentTotal)+'. Values use the selected dollar basis.'} />
-    <CompactMetric label={'Portfolio at age '+displayInputs.planThroughAge} value={moneyMetric(endingValue, {depleted})} basis={dollarBasis} tone={depleted ? 'negative' : ''} detail={`End-of-plan account balances: ${Number.isFinite(endingValue) ? '$'+endingValue.toLocaleString('en-US', {maximumFractionDigits: 6}) : 'unavailable'} (${dollarBasis.toLowerCase()}). A positive balance alone does not rule out an earlier cash-flow shortfall; review the plan status.`} />
-    <CompactMetric label="First-year withdrawal" value={fmtPct(s.year1WithdrawalRate)} tone="caution" detail={'Includes withdrawals to fund taxes. Compare with the '+fmtPct(shortfall.guideline)+' guideline for this '+shortfall.retirementYears+'-year retirement.'} />
+    <CompactMetric label={'Portfolio at age '+retirementDisplayAge} value={moneyMetric(Number.isFinite(s.portfolioAtRetirement) ? adjust(s.portfolioAtRetirement,currentYear+retirementDisplayAge-displayInputs.currentAge+1) : null)} basis={dollarBasis} tone="positive" detail={'End of the first projected retirement year. Current portfolio: '+fmtMoney(s.currentTotal)+'. Values use the selected dollar basis.'} />
+    <CompactMetric label={'Portfolio at age '+(results.yearlyData.at(-1)?.age ?? displayInputs.planThroughAge)} value={moneyMetric(endingValue, {depleted})} basis={dollarBasis} tone={depleted ? 'negative' : ''} detail={`End-of-plan account balances: ${Number.isFinite(endingValue) ? '$'+endingValue.toLocaleString('en-US', {maximumFractionDigits: 6}) : 'unavailable'} (${dollarBasis.toLowerCase()}). A positive balance alone does not rule out an earlier cash-flow shortfall; review the plan status.`} />
+    <CompactMetric label="First retirement period" value={fmtPct(s.year1WithdrawalRate)} tone="caution" detail={'Includes withdrawals to fund taxes. Compare with the '+fmtPct(shortfall.guideline)+' guideline for this '+shortfall.retirementYears+'-year retirement.'} />
     <CompactMetric label="Total Roth converted" value={moneyMetric(s.totalConverted, {none:true})} basis="Lifetime total · future dollars" detail={'Total transferred over the plan: '+fmtMoneyFull(s.totalConverted)+', in future dollars. Lifetime taxes: '+fmtMoney(s.totalTaxesPaid)+'. These sums are not today’s purchasing power.'} />
   </>;
 
@@ -3957,8 +3799,9 @@ export default function RetirementPlanner() {
             <button onClick={handleSaveAsScenario} disabled={!canSave}>Save as new…</button>
             <button onClick={handleRenameScenario} disabled={!activeScenario}>Rename scenario</button>
             <button onClick={handleDeleteScenario} disabled={!activeScenario}>Delete scenario</button>
+            {canRestore && <button onClick={restoreBackup}>Restore backup</button>}
             <button onClick={() => setShowImport(true)}>Import settings</button>
-            <button onClick={() => { navigate('years'); requestAnimationFrame(() => {
+            <button disabled={!!validationIssue} onClick={() => { navigate('years'); requestAnimationFrame(() => {
               const section = document.getElementById('settings-export');
               const toggle = section?.querySelector('button');
               if (toggle?.getAttribute('aria-expanded') === 'false') toggle.click();
@@ -3972,6 +3815,7 @@ export default function RetirementPlanner() {
       </header>
       {scenarioRequest && <ScenarioDialog request={scenarioRequest} onSubmit={submitScenarioName} onClose={() => setScenarioRequest(null)} />}
       {saveError && <p role="alert" className="save-error">{saveError}</p>}
+      {validationIssue && <p role="alert" className="save-error">{validationIssue} Correct the entry before saving or exporting.</p>}
       {storeReady && isDirty && <div className="save-reminder print:hidden" role="status">
         <strong>Settings changed — save your plan</strong>
         <button className="primary-action" onClick={handleSaveScenario} disabled={!canSave}>{saveStatus === 'saving' ? 'Saving…' : 'Save settings'}</button>
@@ -3981,6 +3825,7 @@ export default function RetirementPlanner() {
       <SettingsImport
         open={showImport}
         onClose={() => setShowImport(false)}
+        inputs={inputs}
         onApply={handleImportSettings}
       />
 
@@ -3998,10 +3843,12 @@ export default function RetirementPlanner() {
       <div className={`dashboard-overview${activeTab !== 'plan' ? ' is-secondary' : ''}`}>
         <div className="overview-heading"><h2 ref={activeTab === 'plan' ? workspaceRef : undefined} tabIndex={-1}>Your retirement outlook</h2>
           <div className="dollar-switch" role="group" aria-label="Display dollars"><button aria-pressed={!showRealDollars} onClick={() => setShowRealDollars(false)}>Future dollars</button><button aria-pressed={showRealDollars} onClick={() => setShowRealDollars(true)}>Today's dollars</button></div></div>
-        <RetirementOutlook rows={chartData} shortfall={shortfall} summary={s} retirementAge={retirementDisplayAge} isCouple={isCouple} real={showRealDollars}
+        {showCharts && <RetirementOutlook rows={chartData} shortfall={shortfall} summary={s} retirementAge={retirementDisplayAge} isCouple={isCouple} real={showRealDollars}
           onYears={() => { setSelectedYear(shortfall.firstShortfallYear ?? null); navigate('years'); }} onReview={() => navigate('history')}>
           {overviewMetrics}
-        </RetirementOutlook>
+        </RetirementOutlook>}
+        {activeTab==='plan' && <SpendingEstimate search={spendingResult} summary={s}/>}
+        {activeTab==='risk' && simulationError && <p role="alert">{simulationError}</p>}
       </div>
 
       {activeTab !== 'plan' && <div className="workspace-heading print:hidden">
@@ -4096,6 +3943,9 @@ export default function RetirementPlanner() {
               )}
             </div>
 
+            <AccountRules rows={results.yearlyData} inputs={inputs} onChange={setInputs} />
+            <RiskRules inputs={inputs} onChange={setInputs} />
+            <WorkingBudget inputs={inputs} results={results} update={isCouple ? key=>updateCouple('shared',key) : update} />
             {isCouple ? (
               <CoupleInputs
                 couple={inputs.couple}
@@ -4567,7 +4417,7 @@ export default function RetirementPlanner() {
                 label="Portfolio Volatility"
                 value={inputs.portfolioVolatility}
                 onChange={update("portfolioVolatility")}
-                hint="~8% conservative, ~9% diversified TDF (recommended), ~15% all stocks"
+                hint="Use annual volatility for your portfolio allocation."
               />
               <PctInput
                 label="Taxable Annual Tax Drag"
@@ -4592,8 +4442,8 @@ export default function RetirementPlanner() {
                       </TermLabel>
                     </div>
                     <div className="text-xs text-slate-500 mt-0.5">
-                      Reduces spending 10% in years after a market drop &gt;15%.
-                      Reflects real retiree behavior; boosts success ~10-20pp.
+                      Apply the selected lifestyle cut after a decline in total assets, including withdrawals.
+                      Compare both budgets in Risk analysis.
                     </div>
                   </div>
                 </label>
@@ -4607,7 +4457,7 @@ export default function RetirementPlanner() {
                 onChange={update("contrib401k")}
                 prefix="$"
                 step={500}
-                hint={`Capped at ${fmtMoneyFull(currentContributionLimits.k401Employee)} for ${PROJECTION_START_YEAR}`}
+                hint={`Capped at ${fmtMoneyFull(currentContributionLimits.k401Employee)} for ${inputs.projectionStartYear ?? PROJECTION_START_YEAR}`}
               />
               <NumberInput
                 label="Employer Match"
@@ -4623,7 +4473,7 @@ export default function RetirementPlanner() {
                 onChange={update("contribHsa")}
                 prefix="$"
                 step={500}
-                hint={`Capped at ${fmtMoneyFull(currentContributionLimits.hsa)} for current age/household`}
+                hint={['family','self'].includes(inputs.hsaCoverage) ? `Annual limit ${fmtMoneyFull(currentContributionLimits.hsa)} before partial coverage` : 'Confirm HSA coverage to count contributions'}
                 info={TERM_HELP.hsa}
               />
             </Section>
@@ -4638,12 +4488,12 @@ export default function RetirementPlanner() {
                 hint="What you spend per year today, not counting healthcare. We grow it with inflation automatically — enter it in today's dollars."
               />
               <NumberInput
-                label="Healthcare before 65"
+                label="Annual healthcare before Medicare"
                 value={inputs.healthcarePre65}
                 onChange={update("healthcarePre65")}
                 prefix="$"
                 step={1000}
-                hint="Your full insurance + out-of-pocket cost per year (today's dollars) from retirement until Medicare starts at 65 — e.g. an ACA marketplace plan"
+                hint="One year of premiums and out-of-pocket costs in today’s dollars. Enter $10,800 for $900 per month. The plan counts each covered month until Medicare."
                 info={TERM_HELP.aca}
               />
               <NumberInput
@@ -4660,11 +4510,12 @@ export default function RetirementPlanner() {
               <WorkTiming person={inputs} change={update} />
               <NumberInput
                 label="Annual Salary (Gross)"
-                value={inputs.salaryIncome || 0}
+                nullable
+                value={inputs.salaryConfirmed || inputs.salaryIncome > 0 ? inputs.salaryIncome : null}
                 onChange={update("salaryIncome")}
                 prefix="$"
                 step={1000}
-                hint="Salary funds contributions and determines the tax rate on other income. Living costs during full working years stay outside the projection."
+                hint="Leave blank if unknown. Enter 0 to confirm no wages. Review working expenses and savings before comparing retirement dates."
               />
               <NumberInput
                 label="Part-Time Income / Year"
@@ -4675,6 +4526,7 @@ export default function RetirementPlanner() {
               />
               <NumberInput
                 label="Years of Part-Time Work"
+                hint="Each year covers 12 months from the retirement month."
                 value={inputs.partTimeYears}
                 onChange={update("partTimeYears")}
                 hint="Starting at retirement"
@@ -4818,14 +4670,16 @@ export default function RetirementPlanner() {
                 label="RMD Start Age"
                 value={inputs.rmdStartAge || results.summary.rmdStartAge}
                 onChange={update("rmdStartAge")}
-                hint={`Derived default is ${results.summary.rmdStartAge} from current age/start year`}
+                hint={`${inputs.rmdOverride ? 'Manual override. ' : ''}Derived age is ${defaultRmdStartAge(inputs.currentAge,inputs.projectionStartYear ?? PROJECTION_START_YEAR)}.`}
               />
+              {inputs.rmdOverride && <button type="button" onClick={() => update('rmdStartAge')(null)}>Use derived age</button>}
               <NumberInput
                 label="Household Size"
                 value={inputs.householdSize}
                 onChange={update("householdSize")}
-                hint="Used for three things: ACA subsidy math, your HSA contribution limit (1 = self-only $4,400, 2+ = family $8,750 in 2026), and how many people pay Medicare premiums"
+                hint="Enter the tax household size for Marketplace calculations. HSA limits depend on coverage type."
               />
+              {inputs.filingStatus==='mfj' && inputs.householdSize<2 && <p role="status" className="text-sm text-amber-800">Check household size for a joint return. Include your spouse and eligible dependents.</p>}
               {inputs.retirementAge < 59.5 && (
                 <div className="mb-3 mt-2 p-2 bg-slate-50 rounded border border-slate-200">
                   <label className="flex items-start gap-2 cursor-pointer">
@@ -4844,7 +4698,7 @@ export default function RetirementPlanner() {
                         every year from retirement until the later of 5 years
                         or 59½ — penalty-free up to the payment amount. Rigid in
                         real life: breaking the schedule triggers retroactive
-                        penalties (not modeled).
+                        penalties. Enter confirmed recapture tax and interest separately.
                       </div>
                     </div>
                   </label>
@@ -4879,9 +4733,9 @@ export default function RetirementPlanner() {
           <div className="bg-white rounded-lg border border-slate-200 p-4 shadow-sm mt-4">
             <div className="flex items-start justify-between gap-3">
               <p className="text-xs text-slate-500 leading-relaxed">
-                Scenarios and inputs are saved only in this browser — nothing
-                is uploaded. Switch, save, rename, or delete scenarios from
-                the bar at the top of the page.
+                Saved plans and one previous backup stay in browser storage.
+                Ask AI sends your question and selected plan data to the configured
+                chat service and OpenAI. Avoid sharing private details in questions.
               </p>
               <button
                 onClick={() => setDiagnostics(runSelfTests())}
@@ -4985,11 +4839,7 @@ export default function RetirementPlanner() {
                   Watch how each account evolves through accumulation and
                   drawdown. In married-couple mode, spouse-owned retirement
                   accounts are combined here and split in the year-by-year detail.
-                  If Cash grows in later years, that's not a mistake: required
-                  withdrawals (RMDs) often force out more than you spend, and
-                  the after-tax excess is re-saved into Cash/HYSA — look for the{" "}
-                  <span className="text-[12px] font-medium bg-sky-100 text-sky-800 px-1 py-0.5 rounded">→CASH</span>{" "}
-                  badge in the year-by-year table. The dotted baseline follows the same calendar years; missing years are not extrapolated.
+                  Required withdrawals above spending are saved in cash or invested in brokerage according to your surplus setting. The dotted baseline follows the same calendar years; missing years are not extrapolated.
                 </p></details>
               </div>
               <div className="flex flex-col gap-2 text-xs text-slate-600 xl:items-end" aria-label="Portfolio chart legend">
@@ -5011,7 +4861,7 @@ export default function RetirementPlanner() {
                 </div>
               </div>
             </div>
-            <ResponsiveContainer width="100%" height={360}>
+            {showCharts && <ResponsiveContainer width="100%" height={360}>
               <ComposedChart data={chartData} accessibilityLayer margin={{ top: 12, right: 16, bottom: 8, left: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <Line type="monotone" dataKey="Baseline" stroke="#4f46e5" strokeWidth={2} strokeDasharray="4 4" dot={false} connectNulls={false} isAnimationActive={false} />
@@ -5134,7 +4984,7 @@ export default function RetirementPlanner() {
                   connectNulls={false}
                 />
               </ComposedChart>
-            </ResponsiveContainer>
+            </ResponsiveContainer>}
           </div>
 
           <ExploreDetails onNavigate={navigate} noticeCount={s.modelNotices?.length || 0} />
@@ -5158,7 +5008,7 @@ export default function RetirementPlanner() {
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 xl:justify-end">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Income</span>
                   {[
-                    ...(isCouple ? [{ label: 'Salary', color: '#047857' }] : []),
+                    { label: 'Salary', color: '#047857' },
                     { label: 'Part-Time', color: '#059669' },
                     { label: 'Social Security', color: '#6366f1' },
                     ...(displayInputs.pensionIncome > 0 ? [{ label: 'Pension', color: '#0f766e' }] : []),
@@ -5178,7 +5028,7 @@ export default function RetirementPlanner() {
                 </span>
               </div>
             </div>
-            <ResponsiveContainer width="100%" height={260}>
+            {showCharts && <ResponsiveContainer width="100%" height={260}>
               <ComposedChart data={flowData} onClick={state => {
                 const year = state?.activePayload?.[0]?.payload?.year;
                 if (year != null) setSelectedYear(year);
@@ -5204,7 +5054,7 @@ export default function RetirementPlanner() {
                     />
                   )}
                 />
-                {isCouple && <Bar dataKey="Salary" stackId="sources" fill="#047857" />}
+                <Bar dataKey="Salary" stackId="sources" fill="#047857" />
                 <Bar dataKey="Part-Time" stackId="sources" fill="#059669" />
                 <Bar dataKey="Social Security" stackId="sources" fill="#6366f1" />
                 {displayInputs.pensionIncome > 0 && (
@@ -5232,7 +5082,7 @@ export default function RetirementPlanner() {
                 />
                 {fundingRow && <ReferenceLine x={formatAxisLabel(fundingRow,isCouple)} stroke="var(--interactive)" strokeDasharray="3 3" />}
               </ComposedChart>
-            </ResponsiveContainer>
+            </ResponsiveContainer>}
             <FundingExplanation row={fundingRow} rows={results.yearlyData} onSelect={setSelectedYear}
               real={showRealDollars} inflation={displayInputs.inflation} firstYear={currentYear}
               onSettings={openWithdrawalSettings} provisional={s.calculationValid === false} />
@@ -5243,7 +5093,7 @@ export default function RetirementPlanner() {
           <details className="plan-explanation"><summary>Plan explanation, retirement phases and withdrawal strategy</summary>
           <div className="space-y-6 explanation-body">
           <p className="text-sm text-slate-600">The phase guide below is general background. “Why these accounts?” under Annual Cash Flow and in Year by year explains the actual amounts, required distributions, and withdrawal order for your selected year.</p>
-          <PlanStatusBanner shortfall={shortfall} calculationValid={s.calculationValid} planThroughAge={displayInputs.planThroughAge} isCouple={isCouple} maxSustainableSpending={maxSustainableSpending} plannedSpending={displayInputs.baseExpenses} />
+          <PlanStatusBanner shortfall={shortfall} zeroFailed={spendingResult?.zeroFailed} planThroughAge={displayInputs.planThroughAge} isCouple={isCouple} maxSustainableSpending={maxSustainableSpending} plannedSpending={displayInputs.baseExpenses} />
           <PlanNarrative narrative={planNarrative} />
           {/* Phase Guide — ranges derived from the same boundaries the engine uses */}
           <div className="bg-white rounded-lg border border-slate-200 p-5 shadow-sm print:shadow-none print:border-slate-300 print-avoid-break">
@@ -5420,7 +5270,7 @@ export default function RetirementPlanner() {
                   </span>
                   .{" "}
                   <span className="text-indigo-700 font-medium">
-                    {isCouple ? "employer-plan to Roth conversions" : "401k to Roth conversions"}
+                    Roth conversions
                   </span>{" "}
                   are separate taxable transfers, not spending withdrawals.
                 </p>
@@ -5738,7 +5588,7 @@ export default function RetirementPlanner() {
                               d.ownerDetails
                                 ? `Primary ${primaryPlanLabel}: ${fmtMoney(primaryOwner.from401k || 0)} | Spouse ${spousePlanLabel}: ${fmtMoney(spouseOwner.from401k || 0)} | Conversions: Primary ${fmtMoney(primaryOwner.conversion || 0)}, Spouse ${fmtMoney(spouseOwner.conversion || 0)}`
                                 : d.conversion > 0
-                                  ? `401k transfer out to Roth: -${fmtMoney(d.conversion)}`
+                                  ? `Retirement account transfer to Roth: -${fmtMoney(d.conversion)}`
                                 : undefined
                             }
                           >
@@ -5791,7 +5641,7 @@ export default function RetirementPlanner() {
                               isCouple && d.ownerDetails && d.conversion > 0
                                 ? `${primaryOwner.conversion > 0 ? `Primary ${primaryPlanLabel} -> Primary Roth: ${fmtMoney(primaryOwner.conversion)}` : ""}${primaryOwner.conversion > 0 && spouseOwner.conversion > 0 ? " | " : ""}${spouseOwner.conversion > 0 ? `Spouse ${spousePlanLabel} -> Spouse Roth: ${fmtMoney(spouseOwner.conversion)}` : ""}`
                                 : d.conversion > 0
-                                  ? `Taxable Roth conversion: ${fmtMoney(d.conversion)} moves from 401k to Roth. This is not cash used for spending.`
+                                  ? `Taxable Roth conversion: ${fmtMoney(d.conversion)} moves from eligible retirement accounts to Roth. This is not cash used for spending.`
                                 : "No Roth conversion in this year."
                             }
                           >
@@ -5847,7 +5697,7 @@ export default function RetirementPlanner() {
                   <span className="text-slate-900 font-medium">Spending</span> + <span className="text-rose-700 font-medium">Tax</span>. You earn{" "}
                   <span className="text-emerald-700 font-medium">Part-Time</span> income. The shortfall comes from{" "}
                   <span className="text-sky-700 font-medium">Cash withdrawals</span>. Separately, a{" "}
-                  <span className="text-indigo-700 font-medium">401k -&gt; Roth conversion</span> moves pre-tax 401k money into Roth. It creates taxable income, but it is not cash used for spending.
+                  <span className="text-indigo-700 font-medium">Roth conversion</span> moves eligible employer or IRA money into Roth. It creates taxable income, but it is not cash used for spending.
                 </p>
                 {isCouple && (
                   <p>
@@ -5884,13 +5734,12 @@ export default function RetirementPlanner() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div className="bg-slate-50 border border-slate-200 rounded p-3">
                 <p className="text-xs font-semibold text-slate-700 mb-2">
-                  1. You're withdrawing less than your growth
+                  1. Withdrawals and growth
                 </p>
                 <p className="text-xs text-slate-600 leading-relaxed">
                   At a {fmtPct(s.year1WithdrawalRate)} year-one withdrawal
                   rate against {fmtPct(displayInputs.postReturn)} assumed
-                  growth, the portfolio can keep compounding even while you
-                  draw from it.
+                  growth, future balances depend on taxes, timing and the actual sequence of returns.
                 </p>
               </div>
 
@@ -6007,8 +5856,8 @@ export default function RetirementPlanner() {
             <p className="font-semibold mb-2">Model Assumptions & Caveats</p>
             <ul className="space-y-1 list-disc list-inside">
               <li>Calendar-year model: opening balances, income and withdrawals, then investment growth. Federal thresholds beyond published years use the inflation assumption; NY thresholds follow the statutory schedule.</li>
-              <li>Employer-plan and IRA RMDs are satisfied separately for each owner. The Uniform Lifetime Table is used; a sole-beneficiary spouse more than ten years younger requires separate tax review.</li>
-              <li>Cash interest and explicit taxable brokerage income enter income tax, Social Security taxation, NIIT, ACA, and IRMAA. Ordinary yield is included in total return and reinvested basis. With no explicit yield, taxable tax drag remains an approximation.</li>
+              <li>Employer-plan and IRA RMDs are satisfied separately for each owner. Confirm sole beneficiary status for a spouse more than ten years younger to use the joint-life table.</li>
+              <li>Cash interest and explicit taxable brokerage income enter income tax, Social Security taxation, NIIT, ACA, and IRMAA. Ordinary yield is included in total return and reinvested basis. Tax drag reduces returns separately. Exclude costs already reflected in yield taxes.</li>
               <li>IRMAA uses entered historical MAGI or projected two-year history. Missing history is flagged. ACA uses confirmed eligibility and entered enrollment and benchmark premiums; inconsistent subsidy calculations fall back to an explicitly unsubsidized estimate.</li>
               <li>Roth IRA qualification and conversion clocks are separate. Employer Roth assets stay separate. Mandatory catch-ups depend on prior employer wages and plan availability.</li>
               <li>HSA tax-free withdrawals require classified eligible expenses. Nonmedical withdrawals after 65 are ordinary taxable income. Ordinary insurance and Medigap premiums are not automatically eligible.</li>
@@ -6020,14 +5869,14 @@ export default function RetirementPlanner() {
           </div>
 
           {/* Settings Export — collapsible section for copy/paste */}
-          <div id="settings-export"><SettingsExport inputs={displayInputs} sourceInputs={inputs} /></div>
+              {!validationIssue && <div id="settings-export"><SettingsExport inputs={displayInputs} sourceInputs={inputs} /></div>}
           </div>
           </div>
 
-          {activeTab === 'strategies' && <PlanningPanel inputs={inputs} />}
+          {activeTab === 'strategies' && !validationIssue && <PlanningPanel inputs={inputs} />}
           {activeTab === 'budget' && <CashFlowPanel inputs={inputs} results={results}
             update={isCouple ? key => updateCouple('shared', key) : update} />}
-          {activeTab === 'risk' && <RiskPanel inputs={inputs} />}
+          {activeTab === 'risk' && !validationIssue && <RiskPanel inputs={inputs} />}
           {activeTab === "compare" && (
             <ScenarioComparison
               scenarios={scenarios}
@@ -6038,7 +5887,7 @@ export default function RetirementPlanner() {
             />
           )}
 
-          {activeTab === "risk" && (
+          {activeTab === "risk" && !validationIssue && (
             <RiskAnalysis
               inputs={mcResults && mcInputsRef.current ? getDisplayInputs(mcInputsRef.current) : displayInputs}
               results={mcResults && mcInputsRef.current ? simulatePlan(mcInputsRef.current) : results}
@@ -6056,6 +5905,7 @@ export default function RetirementPlanner() {
         </div>
       </div>
       <PlannerChat
+        key={`${activeScenarioId}-${inputs.mode}`}
         profile={chatProfile}
         onApplyChanges={applyChatChanges}
         compact
@@ -6096,7 +5946,7 @@ function ScenarioComparison({
 
 
   const chartData = Object.keys(byAge)
-    .sort()
+    .sort((a,b)=>Number(a)-Number(b))
     .map((age) => {
       const row = {
         retirementAge: couple
@@ -6104,9 +5954,7 @@ function ScenarioComparison({
           : age,
       };
       byAge[age].forEach((s, i) => {
-        row[spendingLabels[i]] = Math.round(
-          adjust(s.portfolioAtEnd, s.endYear),
-        );
+        row[spendingLabels[i]] = s.valid ? Math.round(adjust(s.portfolioAtEnd, s.endYear + 1)) : null;
       });
       return row;
     });
@@ -6179,13 +6027,13 @@ function ScenarioComparison({
             </thead>
             <tbody>
               {Object.keys(byAge)
-                .sort()
+                .sort((a,b)=>Number(a)-Number(b))
                 .map((age) => {
                   const yourAge = Number(age);
                   const spouseAge = couple
                     ? couple.spouse.currentAge + (yourAge - couple.primary.currentAge)
                     : null;
-                  const yearsRetired = displayInputs.planThroughAge - yourAge;
+                  const yearsRetired = byAge[age][0]?.yearsOfRetirement;
                   const isCurrentPlan = yourAge === displayInputs.retirementAge;
                   return (
                     <tr
@@ -6210,20 +6058,20 @@ function ScenarioComparison({
                         )}
                       </td>
                       {byAge[age].map((s, i) => {
-                        const val = adjust(s.portfolioAtEnd, s.endYear);
-                        const depleted = val <= 0;
+                        const val = s.valid ? adjust(s.portfolioAtEnd, s.endYear + 1) : null;
+                        const depleted = s.failed;
                         return (
                           <td
                             key={i}
                             className={`px-3 py-2 text-right font-semibold ${
-                              depleted
+                              depleted || !s.valid
                                 ? "text-rose-700 bg-rose-50"
                                 : val < 500000
                                   ? "text-amber-700"
                                   : "text-emerald-700"
                             }`}
                           >
-                            {depleted ? "Depleted" : fmtMoney(val)}
+                            {!s.valid ? "Review" : depleted ? "Shortfall" : fmtMoney(val)}
                           </td>
                         );
                       })}
@@ -6309,10 +6157,7 @@ function ScenarioComparison({
             cushion you gain from a 15% cut.
           </p>
           <p>
-            <span className="font-semibold">A red "Depleted" cell</span> means
-            that combination of retirement age and spending runs out of money
-            before age {displayInputs.planThroughAge}. Cells in amber end above
-            zero but with a thin cushion.
+            A shortfall means a bill could not be covered, even if assets later recovered. Review means a calculation or required input needs attention.
           </p>
           <p className="text-xs text-slate-500 italic mt-2">
             Every cell above has been projected with your actual assumptions
@@ -6458,6 +6303,9 @@ function PlannerChat({
     },
   ]);
   const [draft, setDraft] = useState("");
+  const [authorized, setAuthorized] = useState(false);
+  const [needsCode,setNeedsCode] = useState(false);
+  const [code,setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [appliedSuggestions, setAppliedSuggestions] = useState({});
@@ -6467,7 +6315,7 @@ function PlannerChat({
 
   const ask = async (question) => {
     const cleanQuestion = question.trim();
-    if (!cleanQuestion || loading) return;
+    if (!cleanQuestion || loading || !authorized) return;
 
     const userMessage = { role: "user", content: cleanQuestion };
     const nextMessages = [...messages, userMessage];
@@ -6479,16 +6327,18 @@ function PlannerChat({
     try {
       const response = await fetch(chatApiUrl, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(code ? {Authorization: 'Bearer '+code} : {}) },
         body: JSON.stringify({
           question: cleanQuestion,
-          messages: nextMessages.map((msg) => ({
-            role: msg.role,
-            content: msg.content,
-          })),
+          messages: messages.slice(-4).map(({role,content})=>({role,content:content.slice(0,1500)})),
           profile,
         }),
       });
+      if (response.status === 401) {
+        setNeedsCode(true);
+        setDraft(cleanQuestion);
+        setMessages(messages);
+      }
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         throw new Error(data.error || "Chat request failed.");
@@ -6535,13 +6385,15 @@ function PlannerChat({
             </button>
           )}
         </div>
-        {!compact && (
-          <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-            The assistant receives your current inputs, summary metrics, and
-            year-by-year projection. Suggested changes are shown for review before
-            they are applied.
-          </p>
-        )}
+        <label className="text-xs text-slate-700 mt-1 block leading-relaxed">
+          <input type="checkbox" checked={authorized} onChange={e=>setAuthorized(e.target.checked)} /> Allow sending questions, up to four recent messages, selected financial inputs and summary figures to {new URL(chatApiUrl,window.location.href).host} and OpenAI. Names and plan notes are excluded. Keep identifying details out of messages.
+        </label>
+        <details className="text-xs mt-1"><summary>Review financial data to send</summary>
+          <pre className="max-h-40 overflow-auto">{JSON.stringify(profile,null,2)}</pre>
+        </details>
+        {needsCode && <label className="block text-xs">Private chat access code
+          <input className="block w-full border rounded p-1" type="password" value={code} autoComplete="off" onChange={e=>setCode(e.target.value)} />
+        </label>}
       </div>
 
       {!collapsed && (
@@ -6552,7 +6404,7 @@ function PlannerChat({
               key={question}
               type="button"
               onClick={() => ask(question)}
-              disabled={loading}
+              disabled={loading || !authorized}
               className="text-xs px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 disabled:opacity-50"
             >
               {question}
@@ -6649,7 +6501,7 @@ function PlannerChat({
                                     ? ""
                                     : "s"
                                 }. The plan recalculated with the new values.`
-                              : "No inputs were applied because the suggested fields did not match editable planner inputs."}
+                              : appliedSuggestions[`${idx}-${suggestionIdx}`].skipped.join(' ')}
                           </div>
                         )}
                         <button
@@ -6699,6 +6551,8 @@ function PlannerChat({
           className="flex gap-2"
         >
           <textarea
+            aria-label="Question about your retirement plan"
+            maxLength={1500}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             placeholder="Ask about cash drawdown, spending capacity, Roth conversions, taxes, or a scenario you want to test..."
@@ -6707,7 +6561,7 @@ function PlannerChat({
           />
           <button
             type="submit"
-            disabled={loading || draft.trim().length === 0}
+            disabled={loading || !authorized || draft.trim().length === 0}
             className="self-stretch rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
           >
             Send
@@ -6748,7 +6602,7 @@ function RiskAnalysis({
 }) {
   const firstYear = results.yearlyData[0]?.year ?? PROJECTION_START_YEAR;
   const endYear = results.yearlyData.at(-1)?.year ?? firstYear;
-  const adjustRisk = (value, year) => showRealDollars ? value / Math.pow(1 + inputs.inflation, year - firstYear) : value;
+  const adjustRisk = (value, year) => showRealDollars ? value / Math.pow(1 + inputs.inflation, year - firstYear + 1) : value;
   const chartData = mcResults
     ? mcResults.percentiles.map((p, index) => ({
         age: p.age,
@@ -6779,7 +6633,7 @@ function RiskAnalysis({
           possible market sequences to see how often it succeeds.
         </p>
         <p className="text-xs text-slate-500 italic mb-4">
-          Each simulation feeds randomized working-year and retirement returns into the
+          Returns use the entered rates as annual arithmetic means. The steady projection compounds the same rates every year. Volatility generally reduces compound growth. Each simulation feeds randomized working-year and retirement returns into the
           same full engine as the main plan — taxes, RMDs, IRMAA, early
           withdrawal penalties, and your cash strategy all apply, and flexible
           spending (if enabled) reacts to drops. Returns are drawn
@@ -6837,15 +6691,16 @@ function RiskAnalysis({
               <button className="text-action" onClick={onAssumptions}>Edit risk assumptions</button>
             </div>
             <p className="metric-basis mb-3">{showRealDollars ? "Today's dollars" : 'Future dollars'} · End balances in {endYear}. Success means no modeled funding shortfall through the plan horizon and no invalid calculation.</p>
-            {mcResults.isEstimate && <p className="risk-provisional" role="status"><strong>Provisional simulation.</strong> {mcResults.invalidRunCount > 0 ? `${mcResults.invalidRunCount} runs have invalid calculations; a success rate is unavailable.` : 'Unresolved financial details affect these results.'}</p>}
+            {mcResults.isEstimate && <p role="status" className="risk-provisional">Estimates depend on the entered assumptions. {mcResults.invalidRunCount>0 && 'Some paths were unresolved. Ending percentiles are withheld.'}</p>}
+            <RiskSummary result={mcResults}/>
 
             <div
               className={`risk-results grid grid-cols-2 md:grid-cols-4 gap-3 mb-5 ${mcStale ? "opacity-60" : ""}`}
             >
               <MetricCard
-                label="Success Rate"
+                label={inputs.flexibleSpending!==false ? "Flexible funding" : "Full budget funding"}
                 emphasis
-                value={Number.isFinite(mcResults.successRate) ? fmtPct(mcResults.successRate) : "Unavailable"}
+                value={rateLabel(mcResults.bounds)}
                 sublabel={Number.isFinite(mcResults.successRate) ? `${Math.round(mcResults.successRate * mcResults.numSims)} of ${mcResults.numSims} simulations funded the plan${mcResults.isEstimate ? ' · provisional' : ''}` : 'Review calculation warnings'}
                 tone={
                   !Number.isFinite(mcResults.successRate) ? "warn" : mcResults.successRate >= 0.85
@@ -7031,7 +6886,7 @@ function RiskAnalysis({
               </p>
               <ul className="text-xs text-slate-700 space-y-1.5 leading-relaxed list-disc list-inside">
                 <li>
-                  <span className="font-medium">Success Rate</span> = % of 500
+                  <span className="font-medium">Funding rate</span> = % of 500
                   simulated markets with no modeled funding shortfall or invalid calculation through age{" "}
                   {inputs.planThroughAge}.
                 </li>
@@ -7090,32 +6945,7 @@ function RiskAnalysis({
           About Sequence-of-Returns Risk
         </h3>
         <p className="text-sm text-slate-700 leading-relaxed mb-3">
-          This is the single biggest threat to early retirement. Two retirees
-          with identical average returns can have wildly different outcomes if
-          one retires right before a crash.
-        </p>
-        <p className="text-sm text-slate-700 leading-relaxed mb-3">
-          <span className="font-semibold">Example:</span> Retire in 2000 with
-          $1M invested in S&P 500. The dot-com crash + 2008 crash means you
-          spent years drawing down a shrinking portfolio — it never recovered
-          enough to catch up, and you likely ran out of money by 2020. Retire
-          in 2009 (right after the crash) with the same $1M, and you enjoyed
-          a massive bull market — you'd be much wealthier today.
-        </p>
-        <p className="text-sm text-slate-700 leading-relaxed">
-          <span className="font-semibold">How to hedge:</span> Keep 2-3 years
-          of spending in cash/short-term bonds, avoid selling stocks during
-          bad years, keep spending flexible (part-time income helps), and stay
-          diversified.{" "}
-          {(() => {
-            const yearOneSpend =
-              (inputs.baseExpenses || 0) + (inputs.healthcarePre65 || 0);
-            if (yearOneSpend <= 0) return null;
-            const cashYears = (inputs.balanceCash || 0) / yearOneSpend;
-            return cashYears >= 2
-              ? `Your current inputs hold about ${cashYears.toFixed(1)} years of spending in cash — a solid buffer.`
-              : `Your current inputs hold about ${cashYears.toFixed(1)} year${cashYears >= 0.95 && cashYears < 1.05 ? "" : "s"} of spending in cash — a thin buffer for bad early years.`;
-          })()}
+          Early losses can force sales at lower prices, leaving fewer assets for the recovery. Compare the historical windows and the fixed and flexible budgets above.
         </p>
       </div>
     </div>

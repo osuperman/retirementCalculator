@@ -6,7 +6,8 @@ import {compareRoth} from '../src/finance/rothOptimizer.js';
 const plan=normalizeInputs({...DEFAULT_INPUTS,balance401k:1800000,balanceTaxable:850000});
 test('Roth preview is reproducible, ranked by eligible wealth and respects SS windows',()=>{
   const {choices,best}=compareRoth(plan);
-  assert.equal(choices.length,10);
+  assert.equal(choices.length,11+(plan.useAcaSubsidyEstimate && plan.retirementAge<65?1:0));
+  assert.ok(choices.some(c=>c.name.startsWith('Medicare')));
   assert.equal(choices[0].converted,0);
   assert.equal(best.wealth,Math.max(...choices.filter(c=>!c.issues.length).map(c=>c.wealth)));
   assert.equal(plan.rothSchedule,undefined);

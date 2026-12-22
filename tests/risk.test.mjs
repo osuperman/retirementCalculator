@@ -5,7 +5,7 @@ import { marketGenerator, historicalStarts } from '../src/finance/risk.js';
 import { zero, couple } from './fixtures.mjs';
 
 test('a material one-year or cumulative shortfall independently fails funding', () => {
-  for (const [gap,n,status] of [[500,1,'danger'],[90,12,'danger'],[90,1,'ok']]) {
+  for (const [gap,n,status] of [[500,1,'danger'],[90,12,'danger'],[90,1,'danger'],[1,1,'ok']]) {
     const result = computeShortfallInfo({
       yearlyData: Array(n).fill({total:100000, unmetCashFlow:gap}),
       summary: {year1Spending:60000, totalUnmetCashFlow:gap*n, portfolioAtRetirement:100000, portfolioAtEnd:100000},

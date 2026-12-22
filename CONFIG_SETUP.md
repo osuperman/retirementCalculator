@@ -73,4 +73,9 @@ LLM_PROVIDER=openai
 
 Put those values in `.env.local`; do not commit that file.
 
-For GitHub Pages, deploy a separate backend and set `VITE_CHAT_API_URL` at build time so the static app calls that backend instead of `/api/chat`.
+### Production chat
+
+1. Deploy the Pages function in `functions/api/chat.js` with [Cloudflare Pages bindings](https://developers.cloudflare.com/pages/functions/bindings/). Set encrypted secrets `OPENAI_API_KEY` and `CHAT_ACCESS_TOKEN`. Use a strong private passphrase distinct from your provider key and share it securely only with trusted users. Never expose either secret as a build variable.
+2. Create a D1 database, execute [the quota schema](server/chatQuota.sql) in its console and bind it to the function as `CHAT_QUOTA`. The [prepared queries](https://developers.cloudflare.com/d1/worker-api/prepared-statements/) reserve up to six requests per minute and 100 per UTC day across the deployment. Only interval counters are stored in D1. Each request allows 32 KiB of JSON, a 1,500-character question and at most 2,200 output tokens. These limits do not guarantee a specific dollar amount. Set provider billing alerts and monitor usage separately.
+3. On the same site use the default endpoint. For GitHub Pages set the Actions repository variable `VITE_CHAT_API_URL` to the HTTPS function URL and the function environment variable `CHAT_ORIGIN` to the exact trusted frontend origin, such as `https://example.github.io`, without a path or trailing slash. Redeploy after changes.
+4. Review the data and allow sending in Ask AI. After the private endpoint requests authentication, enter the access code and resend. The code stays in memory for this chat. A missing binding or secret disables production chat. All calculations and local saving work independently.

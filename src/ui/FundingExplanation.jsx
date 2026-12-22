@@ -36,7 +36,7 @@ export function FundingExplanation({ row, rows, onSelect, real, inflation, first
         <div className="funding-total"><dt>Total funding</dt><dd>{money(model.incomeTotal+model.withdrawn)}</dd></div>
       </dl></section>
     </div>
-    {model.surplus > 0 && <p className="funding-outcome"><strong>{money(model.surplus)} saved to cash.</strong> Funding exceeded spending and taxes. The excess is retained, not spent.</p>}
+    {model.surplus > 0 && <p className="funding-outcome"><strong>{money(model.surplus)} saved to {model.surplusDestination}.</strong> Funding exceeded spending and taxes.</p>}
     {model.shortfall > 0 && <p className="funding-notice"><strong>{money(model.shortfall)} remains unfunded.</strong> Available withdrawals under this policy did not cover the need.</p>}
     {Math.abs(model.reconciliation) > 2 && <p className="funding-notice">The recorded funding and costs differ by {money(Math.abs(model.reconciliation))} beyond rounding. Review this year's calculation details.</p>}
     <div className="funding-policy">

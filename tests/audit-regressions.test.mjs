@@ -160,8 +160,10 @@ test('4 working five-percent owner distributes employer RMD without creating mon
 test('17 ordinary brokerage yield enters MAGI and reinvested basis without duplicate growth',()=>{
  const p={...zero,balanceTaxable:100000,taxableBasisPct:1,taxableOrdinaryYield:.05,postReturn:.05,taxableAnnualTaxDrag:.005};
  for(const r of [simulate(p).yearlyData[0],simulateCouple(couple({},{},{...p})).yearlyData[0]]) {
-  near(r.total,105000);near(r.magi,5000);near(r.taxableBasisEnd,105000);
+  // The explicitly entered residual drag is independent of ordinary yield.
+  near(r.total,100000*(1+.05-.005));near(r.magi,5000);near(r.taxableBasisEnd,105000);
  }
+ near(simulate({...p,taxableAnnualTaxDrag:0}).yearlyData[0].total,105000);
 });
 
 test('7 unresolved subsidy regimes are never certified as sustainable',()=>{

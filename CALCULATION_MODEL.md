@@ -1,5 +1,7 @@
 # Calculation model
 
+> This September implementation map predates the [December audit and updated assumptions](docs/UNIFIED_AUDIT_VERIFICATION.md).
+
 Updated 2026-09-06. Production calculations live in `src/finance/engine.js`, with eligibility/account helpers in `policy.js` and tax closure in `numerics.js`. `src/App.jsx` imports these functions; tests execute these same production functions.
 
 ## Year sequence
