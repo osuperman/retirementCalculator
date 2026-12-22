@@ -70,14 +70,15 @@ export function validateFinancialFacts(raw) {
     'taxableStockWeight', 'employerStockWeight', 'iraStockWeight', 'rothStockWeight', 'hsaStockWeight']) {
     if (raw[key] != null && (!Number.isFinite(raw[key]) || raw[key] < 0 || raw[key] > 1)) throw new Error('Invalid ' + key);
   }
-  for (const key of ['mortgageBalance', 'netProceeds', 'careCost', 'expenseAmount', 'withholding',
+  if (raw.includeInheritance !== undefined && typeof raw.includeInheritance !== 'boolean') throw new Error('Invalid inheritance setting');
+  for (const key of ['inheritanceAmount', 'mortgageBalance', 'netProceeds', 'careCost', 'expenseAmount', 'withholding',
     'annualQcd', 'spouseQcd', 'debtAnnualPayment', 'creditCardApr']) {
     if (raw[key] != null && (!Number.isFinite(raw[key]) || raw[key] < 0)) throw new Error('Invalid ' + key);
   }
   for (const key of ['expenseMonth', 'retirementMonth', 'ssBirthMonth', 'ssClaimMonth', 'medicareStartMonth']) {
     if (raw[key] != null && (!Number.isInteger(raw[key]) || raw[key] < 1 || raw[key] > 12)) throw new Error('Invalid ' + key);
   }
-  for (const key of ['saleYear', 'mortgageMonths', 'careYear', 'careYears', 'expenseYear', 'moveYear']) {
+  for (const key of ['inheritanceYear', 'saleYear', 'mortgageMonths', 'careYear', 'careYears', 'expenseYear', 'moveYear']) {
     if (raw[key] != null && (!Number.isInteger(raw[key]) || raw[key] < 0)) throw new Error('Invalid ' + key);
   }
   for (const v of raw.rothConversions || []) {

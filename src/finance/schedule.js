@@ -19,6 +19,8 @@ export function annualSchedule(plan, year, start, inflationFactor) {
   const sold = plan.saleYear > 0 && year >= plan.saleYear;
   const payment = sold ? 0 : mortgage.payment;
   return {
+    inheritance: plan.includeInheritance !== false && year === plan.inheritanceYear
+      && Number.isFinite(plan.inheritanceAmount) ? Math.max(0, plan.inheritanceAmount) : 0,
     paymentMonths: payment ? Math.min(12, plan.mortgageMonths - years * 12) : 0,
     oneTime, care, payment, mortgageBalance: sold ? 0 : mortgage.remaining,
     costs: payment + care + oneTime,

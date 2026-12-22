@@ -69,7 +69,7 @@ function variants(kind, person, options) {
     const amount = Math.round(options.cap * index / 10)
     return {
       label: '$' + amount.toLocaleString('en-US'),
-      changes: { conversionBridge: amount, conversionMid: amount, conversionFinal: amount },
+      changes: { rothSchedule: null, conversionBridge: amount, conversionMid: amount, conversionFinal: amount },
     }
   })
 }

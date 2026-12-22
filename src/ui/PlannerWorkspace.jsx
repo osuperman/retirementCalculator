@@ -255,6 +255,7 @@ export function YearInspector({ row, rows, onSelect, real, inflation, firstYear,
     ? withdrawalKeys.reduce((sum, key) => sum + (row[key] ?? 0), 0) : undefined;
   const summary = [
     ['Spending', row.spending], ['Income taxes and penalties', row.tax],
+    ...(row.inheritanceReceived > 0 ? [['Inheritance deposited to cash', row.inheritanceReceived]] : []),
     ['Account withdrawals', withdrawals], ['Modified adjusted gross income', row.magi],
     ['Portfolio at year end', row.total, 'portfolio'],
     ...(row.unmetCashFlow > 0 ? [['Unfunded need', row.unmetCashFlow, 'shortfall']] : []),

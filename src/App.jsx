@@ -1,3 +1,4 @@
+import RothOptimizer from './ui/RothOptimizer.jsx';
 import PlanningPanel from './ui/PlanningPanel.jsx';
 import CashFlowPanel from './ui/CashFlowPanel.jsx';
 import RiskPanel from './ui/RiskPanel.jsx';
@@ -133,7 +134,7 @@ function TermLabel({ children, info }) {
   );
 }
 
-function NumberInput({ label, value, onChange, prefix, suffix, step = 1, hint, info }) {
+function NumberInput({ label, value, onChange, prefix, suffix, step = 1, hint, info, nullable = false }) {
   const id = useId();
   return (
     <div className="mb-3">
@@ -148,6 +149,7 @@ function NumberInput({ label, value, onChange, prefix, suffix, step = 1, hint, i
         )}
         <NumericField
           id={id}
+          nullable={nullable}
           aria-describedby={hint ? `${id}-hint` : undefined}
           value={value}
           onValue={onChange}
@@ -186,6 +188,35 @@ function TextInput({ label, value, onChange, hint }) {
       />
       {hint && <p id={`${id}-hint`} className="text-xs text-slate-500 mt-1">{hint}</p>}
     </div>
+  );
+}
+
+function InheritanceInputs({ plan, change, years }) {
+  const start = plan.projectionStartYear ?? PROJECTION_START_YEAR;
+  const end = start + years;
+  const { inheritanceYear: year, inheritanceAmount: amount } = plan;
+  const included = plan.includeInheritance !== false;
+  const validYear = Number.isInteger(year) && year >= start && year <= end;
+  return (
+    <Section title="Potential inheritance" badge="Optional">
+      <NumberInput label="Expected net cash inheritance" prefix="$" step={1000}
+        value={amount ?? 0} onChange={value => change('inheritanceAmount')(Math.max(0, value))}
+        hint="Enter your share after taxes and costs, in dollars you expect to receive that year. Exclude assets already counted elsewhere." />
+      <NumberInput label="Anticipated year of inheritance" nullable
+        value={year} onChange={value => change('inheritanceYear')(value == null ? null : Math.max(0, Math.round(value)))}
+        hint="Choose the year the cash becomes available. The plan adds it once to Cash / HYSA at the start of that year." />
+      <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+        <input type="checkbox" checked={included}
+          onChange={event => change('includeInheritance')(event.target.checked)} />
+        Include inheritance in projections
+      </label>
+      <p className="mt-2 text-xs text-slate-600" role="status">
+        {!included ? 'Excluded from projections. Your estimate is saved in these fields.'
+          : amount > 0 && validYear ? `One deposit of ${fmtMoneyFull(amount)} in ${year}. Uncheck to test your plan without it.`
+          : amount > 0 || year != null ? `No deposit included. Enter a positive amount and a year from ${start} to ${end}.`
+          : 'Leave blank if uncertain. Inherited retirement accounts may have separate tax and withdrawal rules.'}
+      </p>
+    </Section>
   );
 }
 
@@ -894,6 +925,9 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
         ["Taxable Brokerage", fmtMoney(coupleExport.shared.balanceTaxable)],
         ["Taxable Cost Basis %", fmtPct(coupleExport.shared.taxableBasisPct)],
         ["Credit Card Debt", fmtMoney(coupleExport.shared.creditCardDebt)],
+        ["Expected net cash inheritance", fmtMoney(coupleExport.shared.inheritanceAmount)],
+        ["Anticipated year of inheritance", fmtNum(coupleExport.shared.inheritanceYear)],
+        ["Include inheritance", fmtBool(coupleExport.shared.includeInheritance)],
         [
           "Cash Withdrawal Strategy",
           (CASH_STRATEGY_OPTIONS.find((o) => o.value === (coupleExport.shared.cashStrategy || "cashFirst"))?.label || "Use cash first (default)"),
@@ -954,6 +988,9 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
         ["Roth Contributions to Date", fmtMoney(exportInputs.rothBasis || 0)],
         ["HSA", fmtMoney(exportInputs.balanceHsa)],
         ["Credit Card Debt", fmtMoney(exportInputs.creditCardDebt)],
+        ["Expected net cash inheritance", fmtMoney(exportInputs.inheritanceAmount)],
+        ["Anticipated year of inheritance", fmtNum(exportInputs.inheritanceYear)],
+        ["Include inheritance", fmtBool(exportInputs.includeInheritance)],
       ],
     },
     ...((exportInputs.balanceInherited || 0) > 0
@@ -1081,7 +1118,12 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
     },
     {
       title: "Roth Conversions",
-      rows: [
+      rows: exportInputs.rothSchedule ? [
+        ["Applied strategy", exportInputs.rothSchedule.name],
+        ["Other years", "$0"],
+        ...Object.entries(exportInputs.rothSchedule.amounts).map(([age, value]) =>
+          ["Age " + age + " (today’s dollars)", "$" + value.toLocaleString()]),
+      ] : [
         ["Retirement through 59 / Year", fmtMoney(exportInputs.conversionBridge)],
         ["Ages 60-64 / Year", fmtMoney(exportInputs.conversionMid)],
         ["Age 65 until SS / Year", fmtMoney(exportInputs.conversionFinal)],
@@ -3354,6 +3396,8 @@ function CoupleInputs({ couple, updateCouple, penaltyImpact = null }) {
           </label>
         </div>
       </Section>
+      <InheritanceInputs plan={shared} change={sharedChange}
+        years={Math.max(primary.planThroughAge - primary.currentAge, spouse.planThroughAge - spouse.currentAge)} />
       {(() => {
         // Staggered retirement: the household starts drawing down when the
         // FIRST spouse retires. If the other spouse keeps working but has no
@@ -4176,6 +4220,7 @@ export default function RetirementPlanner() {
               <DebtTerms plan={inputs} change={update} />
             </Section>
 
+            <InheritanceInputs plan={inputs} change={update} years={inputs.planThroughAge - inputs.currentAge} />
             <Section title="Inherited BCO Account" badge="Beneficiary" icon="🎗️">
               <NumberInput
                 label="Inherited Account Balance"
@@ -4758,41 +4803,8 @@ export default function RetirementPlanner() {
             </Section>
 
             <Section title="Roth Conversions" badge="Strategy" icon="🔄">
-              <div className="mb-3 text-xs text-slate-500 leading-relaxed">
-                A <span className="font-medium">Roth conversion</span> moves
-                money from your 401k/IRA into a Roth IRA. You pay income tax
-                on the amount you move <em>this year</em>; after that it grows
-                tax-free with no required withdrawals. Converting works best
-                in low-income years (after retiring, before Social Security).
-                Enter dollars to convert per year in each age range — $0 is a
-                perfectly fine choice. The model stops conversions once your
-                Social Security starts.
-              </div>
-              {(() => {
-                // Warn if annual conversion targets are a large % of 401k balance
-                // This prevents the "conversion destroys small portfolio" failure mode
-                const maxConversion = Math.max(
-                  inputs.conversionBridge || 0,
-                  inputs.conversionMid || 0,
-                  inputs.conversionFinal || 0,
-                );
-                const balance = inputs.balance401k || 0;
-                const ratio = balance > 0 ? maxConversion / balance : 0;
-                if (ratio > 0.15 && maxConversion > 0) {
-                  return (
-                    <div className="mb-3 p-2 bg-amber-50 border border-amber-300 rounded text-xs text-amber-900">
-                      <strong>⚠ Warning:</strong> Your largest Roth conversion
-                      target (${maxConversion.toLocaleString()}/yr) is{" "}
-                      {(ratio * 100).toFixed(0)}% of your 401k/403b balance ($
-                      {balance.toLocaleString()}). For small accounts, large
-                      conversions can drain the balance faster than tax savings
-                      justify. Consider smaller conversions (e.g., fill to top
-                      of 12% bracket only) or $0 if the account is under ~$500K.
-                    </div>
-                  );
-                }
-                return null;
-              })()}
+              <RothOptimizer inputs={inputs} apply={update("rothSchedule")} />
+              {!inputs.rothSchedule && <>
               <NumberInput
                 label="From retirement through 59 / Year"
                 value={inputs.conversionBridge}
@@ -4816,6 +4828,7 @@ export default function RetirementPlanner() {
                 step={5000}
                 hint="Last window — conversions stop once SS starts"
               />
+              </>}
             </Section>
 
             <Section

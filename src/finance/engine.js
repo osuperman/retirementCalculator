@@ -667,6 +667,7 @@ function totalTax(
   );
   const ny = stateRate == null ? nyStateTax(nyOrdinary + ltcg, year, inflation, filingStatus) : Math.max(0, magi) * stateRate;
   if (breakdown) {
+    breakdown.ordinaryAfterDeduction = ordinaryIncome - stdDed;
     breakdown.federalOrdinary = fedOrd;
     breakdown.federalGains = fedLtcg;
     breakdown.investmentTax = niit;
@@ -4643,7 +4644,7 @@ function simulate(inputs, options = {}) {
     const marketReturn = applyInvestmentFee(rawReturn, inputs.investmentFee);
     const rates = accountReturns(inputs, market, marketReturn);
     const schedule = annualSchedule(inputs, year, currentYear, inflMult);
-    bCash += schedule.proceeds;
+    bCash += schedule.proceeds + schedule.inheritance;
 
     if (isAccumulation) {
       const limits = getContributionLimits(age, year, inflation, householdSize);
@@ -4881,6 +4882,7 @@ function simulate(inputs, options = {}) {
         year,
         age,
         phase: "accumulation",
+        inheritanceReceived: schedule.inheritance,
         spending: debtDue,
         partTime: 0,
         ss: ssGrossAccum,
@@ -5013,13 +5015,14 @@ function simulate(inputs, options = {}) {
           )
         : 0;
 
-    // Determine Roth conversion target based on age phase. Conversions stop
-    // in every window once Social Security starts: SS stacks with conversion
-    // income (ordinary + provisional), and the strategy's purpose is filling
-    // the low-tax years before benefits begin.
+    // A reviewed schedule in today's dollars can extend beyond the manual windows.
     let conversion = 0;
     let strategy = "";
-    if (age >= ssClaimAge) {
+    if (inputs.rothSchedule?.amounts) {
+      const target = inputs.rothSchedule.amounts[age];
+      conversion = Number.isFinite(target) ? Math.max(0, Math.min(Math.round(target * inflMult), b401k)) : 0;
+      strategy = conversion ? "Scheduled Roth conversion" : "No scheduled conversion";
+    } else if (age >= ssClaimAge) {
       conversion = 0;
       strategy = "SS active | Roth preserved";
     } else if (age < 60) {
@@ -5434,8 +5437,11 @@ function simulate(inputs, options = {}) {
       age,
       phase,
       schedule, qcd,
+      inheritanceReceived: schedule.inheritance,
       ...solve.breakdown,
       spending: finalSpending,
+      medicalCost: Math.max(0, finalSpending - lifestyleAfterFlex),
+      flexCut,
       retirementWages, retiredPartTime, taxableWages,
       contribution401kApplied: Math.round(split.pretax + split.roth),
       contributionMatchApplied: Math.round(finalFunding.appliedMatch),
@@ -6148,7 +6154,7 @@ function simulateCouple(coupleInputs, options = {}) {
     const marketReturn = applyInvestmentFee(rawReturn, shared.investmentFee);
     const rates = accountReturns(shared, market, marketReturn);
     const schedule = annualSchedule(shared, year, currentYear, inflMult);
-    cash += schedule.proceeds;
+    cash += schedule.proceeds + schedule.inheritance;
 
     const primary401kLimit = getContributionLimits(
       primaryAge,
@@ -6454,6 +6460,7 @@ function simulateCouple(coupleInputs, options = {}) {
         primaryAge,
         spouseAge,
         phase: "accumulation",
+        inheritanceReceived: schedule.inheritance,
         spending: debtDue,
         wages: 0,
         ficaTax: 0,
@@ -7117,6 +7124,7 @@ function simulateCouple(coupleInputs, options = {}) {
       spouseAge,
       phase,
       schedule, qcd,
+      inheritanceReceived: schedule.inheritance,
       ...solve.breakdown,
       spending,
       // Spendable (after employee FICA); taxable wages appear inside magi.
@@ -7298,7 +7306,10 @@ function fmtPct(n) {
   return (n * 100).toFixed(1) + "%";
 }
 
+const inheritanceDefaults = { inheritanceAmount: 0, inheritanceYear: null, includeInheritance: true };
+
 const DEFAULT_INPUTS = {
+  ...inheritanceDefaults,
   ...POLICY_DEFAULTS,
   projectionStartYear: PROJECTION_START_YEAR,
   mode: "single",
@@ -7525,6 +7536,7 @@ const DEFAULT_COUPLE_INPUTS = {
     healthcarePost65: DEFAULT_INPUTS.healthcarePost65,
   },
   shared: {
+    ...inheritanceDefaults,
     balanceCash: DEFAULT_INPUTS.balanceCash,
     balanceTaxable: DEFAULT_INPUTS.balanceTaxable,
     taxableBasisPct: DEFAULT_INPUTS.taxableBasisPct,
