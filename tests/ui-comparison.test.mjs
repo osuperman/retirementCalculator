@@ -20,7 +20,7 @@ test('baseline independently retains nested spouse facts and histories', () => {
 test('baseline chart aligns calendar years, leaves missing years empty, and adjusts dollars', () => {
   const baseline={inputs:{...DEFAULT_INPUTS,inflation:0.1},results:{yearlyData:[{year:2026,total:100},{year:2027,total:110}]}};
   assert.deepEqual(baselineSeries(baseline,[{year:2027},{year:2028}]),[110,null]);
-  assert.ok(Math.abs(baselineSeries(baseline,[{year:2027}],true)[0]-100)<1e-9);
+  assert.ok(Math.abs(baselineSeries(baseline,[{year:2027}],true)[0]-110/(1.1**2))<1e-9);
 });
 
 test('restoring a baseline reproduces the complete projection after a spending experiment', () => {

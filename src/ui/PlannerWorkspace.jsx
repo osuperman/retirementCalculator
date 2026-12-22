@@ -240,7 +240,7 @@ export function SettingsWorkspace({ children, scope, historyRequest, sectionRequ
 
 const YEAR_GROUPS = [
   ['Income and spending', [['wages','Salary'],['partTimeGross','Part-time gross pay'],['partTime','Part-time spendable income'],['ss','Social Security'],['pension','Pension'],['spending','Spending'],['tax','Income taxes and penalties'],['ficaTax','Employee payroll tax'],['unmetCashFlow','Unfunded need']]],
-  ['Withdrawals and transfers', [['fromCash','Cash'],['fromTaxable','Taxable brokerage'],['from401k','Employer plan'],['fromIra','Traditional IRA (including SEPP)'],['fromRoth','Roth accounts'],['fromRoth401k','Included employer Roth'],['fromInherited','Inherited account'],['hsaWithdrawal','HSA'],['seppIncome','Included SEPP income'],['qcd','Direct charitable IRA gifts'],['debtPayment','Credit card payments'],['debtInterest','Credit card interest'],['conversion','Roth conversion (transfer)'],['surplusToCash','Surplus saved to cash']]],
+  ['Withdrawals and transfers', [['fromCash','Cash'],['fromTaxable','Taxable brokerage'],['from401k','Employer plan'],['fromIra','Traditional IRA (including SEPP)'],['fromRoth','Roth accounts'],['fromRoth401k','Included employer Roth'],['fromInherited','Inherited account'],['hsaWithdrawal','HSA'],['seppIncome','Included SEPP income'],['qcd','Direct charitable IRA gifts'],['debtPayment','Credit card payments'],['debtInterest','Credit card interest'],['conversion','Roth conversion (transfer)'],['surplusToCash','Surplus saved to cash'],['surplusToTaxable','Surplus invested'],['flexCut','Lifestyle reduction']]],
   ['Tax detail', [['magi','Modified adjusted gross income'],['federalOrdinary','Federal ordinary income tax'],['federalGains','Federal capital gains tax'],['investmentTax','Net investment income tax'],['stateTax','State income tax'],['recaptureTax','SEPP recapture and interest'],['taxableSs','Taxable Social Security'],['realizedGain','Realized capital gains'],['rmdAmount','Required distributions'],['inheritedRmdAmount','Inherited required distribution'],['taxableHsaWithdrawal','Taxable HSA withdrawal'],['irmaaSurcharge','IRMAA surcharge'],['acaSubsidy','ACA subsidy'],['earlyPenalty','Early withdrawal penalty']]],
   ['End-of-year accounts', [['cash','Cash'],['taxable','Taxable brokerage'],['k401','Employer plan'],['tradIra','Traditional IRA (including SEPP)'],['roth','Roth accounts'],['roth401k','Included employer Roth'],['hsa','HSA'],['inherited','Inherited account'],['seppBalance','Included SEPP account'],['debtBalance','Remaining credit card debt'],['total','Total portfolio']]],
 ];
@@ -249,6 +249,7 @@ export function YearInspector({ row, rows, onSelect, real, inflation, firstYear,
   const [showZeros, setShowZeros] = useState(true);
   if (!row) return null;
   const factor = real ? Math.pow(1 + inflation, row.year - firstYear) : 1;
+  const closingFactor = real ? factor*(1+inflation) : 1;
   const index = rows.findIndex(item => item.year === row.year);
   const withdrawalKeys = ['fromCash', 'fromTaxable', 'from401k', 'fromIra', 'fromRoth', 'fromInherited', 'hsaWithdrawal'];
   const withdrawals = withdrawalKeys.some(key => row[key] !== undefined)
@@ -266,7 +267,7 @@ export function YearInspector({ row, rows, onSelect, real, inflation, firstYear,
     const included = label.startsWith('Included ');
     return <div key={key} hidden={!showZeros && isZero && key !== 'total' && key !== 'unmetCashFlow'}
       className={`year-value${isZero ? ' is-zero' : ''}${included ? ' is-included' : ''}${key === 'total' ? ' is-total' : ''}${key === 'unmetCashFlow' && row[key] > 0 ? ' is-shortfall' : ''}`}>
-      <dt>{label}</dt><dd>{fmtMoneyFull(row[key] / factor)}</dd>
+      <dt>{label}</dt><dd>{fmtMoneyFull(row[key] / (YEAR_GROUPS[3][1].some(([field])=>field===key) ? closingFactor : factor))}</dd>
     </div>;
   })}</dl>{!showZeros && fields.every(([key]) => row[key] === undefined || row[key] === 0) && !fields.some(([key]) => key === 'total' || key === 'unmetCashFlow') && <p className="year-empty">No nonzero amounts this year.</p>}</>;
   const nestIncluded = fields => fields.filter(([key]) => !['seppIncome', 'seppBalance'].includes(key)).flatMap(field => {
@@ -282,7 +283,7 @@ export function YearInspector({ row, rows, onSelect, real, inflation, firstYear,
         <button type="button" aria-label="Next year" title="Next year" disabled={index < 0 || index === rows.length-1} onClick={() => onSelect(rows[index+1].year)}>›</button></div></div></div>
     {row.calculationNotice && <p role="status">{row.calculationNotice}</p>}
     <div className="year-summary" aria-label="Year summary"><dl>{summary.filter(([, value]) => value !== undefined).map(([label, value, tone]) =>
-      <div key={label} className={tone || ''}><dt>{label}</dt><dd>{fmtMoneyFull(value / factor)}</dd></div>
+      <div key={label} className={tone || ''}><dt>{label}</dt><dd>{fmtMoneyFull(value / (tone==='portfolio' ? closingFactor : factor))}</dd></div>
     )}</dl><p>Account withdrawals exclude Roth conversions and do not count included amounts twice. Surplus savings and unfunded need are detailed below.</p></div>
     {fundingExplanation}
     <div className="year-groups">{YEAR_GROUPS.map(([title, fields], groupIndex) => <section key={title} className={groupIndex === 3 ? 'year-portfolio-panel' : ''}><header><h3>{title}</h3><p>{descriptions[groupIndex]}</p></header>

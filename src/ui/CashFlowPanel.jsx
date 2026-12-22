@@ -5,12 +5,12 @@ import { fmtMoneyFull } from '../finance/engine.js';
 import './PlanningPanel.css';
 
 const sections = [
-  ['Housing and loans', 'Mortgage payments start now and enter the retirement budget from the first household retirement. Enter home sale proceeds after taxes, payoff and replacement housing. The sale closes in January.', [
+  ['Housing and loans', 'Mortgage payments start in the first projection year. Enter home sale proceeds after taxes, payoff and replacement housing. The sale closes in January.', [
     ['mortgageBalance', 'Mortgage principal ($)'], ['mortgageApr', 'Mortgage APR (%)', 100],
     ['mortgageMonths', 'Months remaining', 600], ['saleYear', 'Sale year', 2200],
     ['netProceeds', 'Net proceeds ($)'],
   ]],
-  ['Healthcare and other expenses', 'Enter costs beyond the base budget for retirement years. Care costs use today’s dollars. Leave medical inflation blank to follow plan inflation.', [
+  ['Healthcare and other expenses', 'Enter extra costs in working or retirement years. Care costs use today’s dollars. Leave medical inflation blank to follow plan inflation.', [
     ['healthInflation', 'Medical inflation (%)', 100], ['careYear', 'Care starts', 2200],
     ['careYears', 'Years of care', 99], ['careCost', 'Annual care ($)'],
     ['expenseYear', 'One-time expense year', 2200], ['expenseMonth', 'Month (1–12)', 12],
@@ -31,7 +31,7 @@ export default function CashFlowPanel({ inputs, results, update }) {
   const couple = inputs.mode === 'couple';
   const plan = couple ? inputs.couple.shared : inputs;
   const [year, setYear] = useState(null);
-  const rows = results.yearlyData.filter(row => row.phase !== 'accumulation');
+  const rows = results.yearlyData;
   const row = rows.find(item => item.year === year) ?? rows[0];
   const first = results.yearlyData[0];
   const owners = couple ? ['primary', 'spouse'] : ['individual'];
@@ -74,7 +74,25 @@ export default function CashFlowPanel({ inputs, results, update }) {
           {rows.map(item => <option key={item.year}>{item.year}</option>)}
         </select>
       </div>
-      <p>Nominal dollars. Positive gaps need portfolio funding. Recurring expenses and pensions are spread evenly. Salary, Social Security, loan payments and scheduled purchases use their selected months. Negative gaps indicate surplus. Tax reserves use four installments after withholding. January represents the prior year’s final installment at this year’s rate.</p>
+      <p>Nominal dollars. Positive gaps need portfolio funding. Monthly amounts approximate the annual totals. Recurring expenses and some income sources are spread evenly. Negative gaps indicate surplus. Tax reserves use four installments after withholding.</p>
+      {row.grossSalary>0 && <details className="my-3">
+        <summary className="cursor-pointer font-semibold">Annual pay and household cash</summary>
+        <p>Take-home pay is after payroll tax, salary income tax and employee contributions. In full working years the projection only adds tax above the salary baseline. In retirement years it includes all modeled income tax.</p>
+        <dl className="grid grid-cols-2 gap-1">{Object.entries({
+          'Gross salary':row.grossSalary, 'Payroll tax including part-time work':row.ficaTax,
+          'Salary income tax':row.salaryIncomeTax, 'Additional savings':row.payrollSavings,
+          'Take-home after savings':row.netSalary, 'Pay spent outside plan':row.unassignedPay,
+          'Pay assigned to household':row.wageContribution, 'Working living costs':row.workingCosts,
+          'Care':row.schedule.care, 'One-time purchases':row.schedule.oneTime,
+          'Card payments including upfront payoff':row.debtPayment, 'Unpaid scheduled installment':row.unpaidInstallment,
+          'Reinvested surplus':row.surplusToTaxable || row.surplusToCash, 'New unmet need':row.unmetCashFlow,
+        }).map(([name,value])=><div className="contents" key={name}><dt>{name}</dt><dd>{fmtMoneyFull(value || 0)}</dd></div>)}</dl>
+      </details>}
+      {row.excludedEstate>0 && <p>{fmtMoneyFull(row.excludedEstate)} in retirement assets was set aside at death pending confirmation of ownership.</p>}
+      {couple && ['primary','spouse'].map(key=>{
+        const detail=row.ownerDetails?.[key], b=detail?.benefits;
+        return b && (b.spousal>0 || b.survivor>0) ? <p key={key}>{detail.name || key} · Own Social Security {fmtMoneyFull(b.own)} · Spousal supplement {fmtMoneyFull(b.spousal)} · Survivor supplement {fmtMoneyFull(b.survivor)} · Additional amount withheld {fmtMoneyFull(b.withheld)}</p> : null;
+      })}
       {row.inheritanceReceived > 0 && <p>January inheritance of {fmtMoneyFull(row.inheritanceReceived)} is included in available cash. The gap shows how much you need to draw from savings.</p>}
       <div className="planning-scroll"><table>
         <thead><tr>{['Month', 'Income', 'Expenses', 'Tax reserve', 'Gap', 'Cumulative gap'].map(label => <th key={label}>{label}</th>)}</tr></thead>
@@ -83,7 +101,7 @@ export default function CashFlowPanel({ inputs, results, update }) {
           {[month.income, month.expenses, month.tax, month.need, month.running].map((amount, index) => <td key={index}>{fmtMoneyFull(amount)}</td>)}
         </tr>)}</tbody>
       </table></div>
-      <p>Mortgage payments {fmtMoneyFull(row.schedule.payment)} · Remaining principal {fmtMoneyFull(row.schedule.mortgageBalance)} · Net sale proceeds {fmtMoneyFull(row.schedule.proceeds)} · IRA gifts {fmtMoneyFull(row.qcd)} · Card interest {fmtMoneyFull(row.debtInterest)} · Card balance {fmtMoneyFull(row.debtBalance)}</p>
+      <p>Mortgage payments {fmtMoneyFull(row.schedule.payment)} · Remaining principal {fmtMoneyFull(row.schedule.mortgageBalance)} · Net sale proceeds {fmtMoneyFull(row.schedule.proceeds)} · IRA gifts {fmtMoneyFull(row.qcd || 0)} · Card interest {fmtMoneyFull(row.debtInterest)} · Card balance {fmtMoneyFull(row.debtBalance)}</p>
     </>}
   </div>;
 }

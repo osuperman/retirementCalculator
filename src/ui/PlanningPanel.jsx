@@ -6,9 +6,9 @@ import './PlanningPanel.css'
 const descriptions = {
   retirement: 'Fewest combined working years first, testing each future age through 75 or the planning horizon. Pension dates stay fixed.',
   social: 'Highest ending balance first. Tests ages 62–70 with the selected claim month. Past claiming ages stay fixed.',
-  roth: 'Lowest tax plus IRMAA less ACA credits first. Tests 11 annual 401(k) conversion targets per person from zero to the cap, from retirement until claiming.',
+  roth: 'Highest estimated after-tax wealth first. Tests 11 annual employer plan and traditional IRA conversion targets per person from zero to the cap, from retirement until claiming. The exit rate applies to remaining pretax balances only.',
   cash: 'Highest ending balance first. Reserve strategies use your existing cash floor.',
-  spending: 'Essentials scales base expenses only. Flexible spending cuts lifestyle costs 10% after a portfolio decline over 15%. Loss scenarios start retirement with a 30% investment loss.',
+  spending: 'Essentials scales household and survivor lifestyle spending together. Flexible spending uses the selected portfolio trigger and lifestyle cut. Loss scenarios start retirement with a 30% investment loss.',
   pension: 'Compare your entered pension with replacing it entirely by a pretax traditional IRA rollover today.',
   harvest: 'Enter eligible long-term losses after wash-sale adjustments. Both cases use your opening carryforward. Only the harvest case adds the new loss.',
   survivor: 'Assumes death in December and a spousal rollover. Uses your survivor benefit settings and the selected share of household base expenses.',
@@ -59,7 +59,8 @@ export default function PlanningPanel({ inputs }) {
   function run(event) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    const options = { kind, owner: form.get('owner') }
+    const options = { kind, deathOwner:form.get('deathOwner'), owner: form.get('owner') }
+    if(kind==='roth') options.exitRate = Number(form.get('exitRate'))
     for (const field of ['legacy', 'cap', 'lump', 'year', 'essential', 'survivor', 'loss', 'carry']) {
       options[field] = Number(form.get(field))
     }
@@ -85,8 +86,17 @@ export default function PlanningPanel({ inputs }) {
         </> : <label>Legacy goal ($ today)
           <input required type="number" name="legacy" defaultValue={0} min={0} />
         </label>}
+        {kind==='social' && couple && <>
+          <label>Survivor scenario<select name="deathOwner"><option value="">Use plan dates</option>
+            <option value="primary">Primary dies in December</option><option value="spouse">Spouse dies in December</option>
+          </select></label>
+          <label>Death year (scenario assumes transfer to spouse)<input type="number" name="year" min={start} max={end} defaultValue={Math.min(start+10,end)} required /></label>
+        </>}
         {kind === 'roth' && <label>Annual cap per person ($)
           <input required type="number" min={10} defaultValue={100000} name="cap" />
+        </label>}
+        {kind === 'roth' && <label>Estimated exit tax (%)
+          <input required type="number" min={0} max={100} defaultValue={22} name="exitRate" />
         </label>}
         {kind === 'pension' && <>
           {couple && <label>Owner<select name="owner"><option value="primary">Primary</option><option value="spouse">Spouse</option></select></label>}
@@ -108,7 +118,7 @@ export default function PlanningPanel({ inputs }) {
           <summary>Estimates use {notices.length} assumptions to review</summary>
           {notices.map(notice => <p key={notice}>{notice}</p>)}
         </details>}
-        <p>Funding and legacy goals take priority in ranked comparisons. Ending assets use today’s dollars before liquidation taxes. Other totals use nominal dollars across the projection. Tax includes modeled payroll taxes and excludes salary-only taxes while accumulating.</p>
+        <p>Funding and legacy goals take priority in ranked comparisons. Ending assets use today’s dollars {kind==='roth'?'after estimated tax on pretax accounts':'before liquidation taxes'}. Other totals use nominal dollars across the projection. Tax includes modeled payroll taxes.</p>
         <div className="planning-scroll">
           <table>
             <thead><tr>{['Scenario', 'Funding', 'Ending assets', 'Unfunded', 'Tax', 'IRMAA', 'ACA credits', 'Spending'].map(title => <th key={title}>{title}</th>)}</tr></thead>

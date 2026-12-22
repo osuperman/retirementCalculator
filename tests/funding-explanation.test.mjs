@@ -61,7 +61,8 @@ test('proportional explanation reflects the remaining balances after required di
 
 test('Social Security transitions use the exact individual and household triggers',()=>{
   const individual=explain({...zero,currentAge:67,retirementAge:67,planThroughAge:67,ssAge:67,ssIncome:0});
-  assert.equal(individual.fundingTrace.preSs,false); // Claim age, even with zero benefit.
+  assert.equal(individual.fundingTrace.preSs,true); // Positive income is required in both modes.
+  assert.equal(explain({...zero,currentAge:67,retirementAge:67,planThroughAge:67,ssAge:67,ssIncome:10000}).fundingTrace.preSs,false);
   const household=simulateCouple(couple({currentAge:67,retirementAge:67,planThroughAge:67,ssIncome:0},{}),{explainFunding:true}).yearlyData[0];
   assert.equal(household.fundingTrace.preSs,true); // Positive household benefit is required.
 });

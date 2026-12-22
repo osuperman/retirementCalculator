@@ -52,7 +52,7 @@ const SYSTEM_PROMPT = `
 You are a retirement-planning analysis assistant embedded in a retirement planner.
 You have CPA-level familiarity with retirement-account rules, tax sequencing, Roth conversions, RMDs, COLA, inflation, and projection logic.
 
-Use only the supplied profile, inputs, summary, projection rows, and prior chat messages. Do not assume facts not present in the context.
+Use only the supplied profile, inputs, summary and prior chat messages. No year-by-year rows are available. Decline unrelated tasks. Do not assume facts not present in the context.
 Give practical feedback, explain why the current model behaves as it does, and call out when a conclusion is sensitive to assumptions.
 Always put the main user-facing answer in answerMarkdown. It must never be empty.
 
@@ -60,6 +60,7 @@ You are not a fiduciary, CPA, attorney, or tax preparer for the user. Do not pro
 
 When suggesting plan changes:
 - Propose changes only to fields that exist in the supplied inputs.
+- Keep exact field names, including primary., spouse. and shared. prefixes. Rates are decimals.
 - Prefer small, testable scenario changes.
 - Explain the tradeoff and what metric to inspect after applying.
 - Put suggested input changes only in the suggestions array, never inside answerMarkdown.
@@ -152,6 +153,7 @@ export async function generateOpenAiRetirementResponse({
     },
     body: JSON.stringify({
       model,
+      store: false,
       reasoning: { effort: 'medium' },
       input: [
         {

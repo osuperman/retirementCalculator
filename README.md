@@ -4,17 +4,11 @@ A Vite + React retirement projection tool focused on tax-aware drawdowns, Roth c
 
 The UI is `src/App.jsx`; production calculations and defaults live in `src/finance/engine.js`. Eligibility helpers and numerical closure are separate modules under `src/finance/`.
 
-See [Financial accuracy updates](docs/FINANCIAL_ACCURACY_UPDATES.md) for audit coverage, tests and remaining limitations. New eligibility/history fields must be completed for existing saved plans; missing facts are not assumed eligible.
+Start with the [unified audit verification](docs/UNIFIED_AUDIT_VERIFICATION.md) for changes to saved plans, test results and limits. Review the [household assumptions](docs/HOUSEHOLD_RULES.md) and [account rules](docs/ACCOUNT_RULES.md) before using the results. Older plans may need wage, eligibility and account history details.
 
 ## Documentation
 
-- **[RULES_AND_METHODOLOGY.md](RULES_AND_METHODOLOGY.md)** — the standalone
-  specification: every financial rule, law, and formula the engine uses
-  (account access rules, taxes, Social Security, RMDs, penalties, ACA/IRMAA,
-  NY tax), each with its authoritative source and every simplification
-  flagged. Sufficient to reconstruct the calculation engine without the UI.
-- **[CALCULATION_MODEL.md](CALCULATION_MODEL.md)** — the implementation map:
-  how those rules are wired into the production finance modules.
+- The September 2026 [methodology](RULES_AND_METHODOLOGY.md), [implementation map](CALCULATION_MODEL.md) and [accuracy report](docs/FINANCIAL_ACCURACY_UPDATES.md) document the earlier model. The December updates above take precedence.
 
 ## Run Locally
 
@@ -31,7 +25,7 @@ http://127.0.0.1:5173/
 
 ## Ask AI Chat
 
-The app includes an Ask AI tab that can answer questions about the active inputs, summary metrics, and year-by-year projection. It can also propose input changes, which are displayed for review before you apply them.
+Ask AI requests permission before sending a question, up to four recent messages, selected financial inputs and summary metrics to the configured backend and OpenAI. Review the data shown in the chat panel. Names, plan notes and detailed annual projections are excluded. The chat can propose edits for review and confirmation.
 
 For local development:
 
@@ -42,7 +36,7 @@ For local development:
 
 The local Vite dev server handles `POST /api/chat` and keeps `OPENAI_API_KEY` server-side.
 
-For GitHub Pages or any other static host, do not put an API key in the browser bundle. Deploy a small backend that exposes a compatible chat endpoint and set:
+For production, follow [private chat deployment](CONFIG_SETUP.md#production-chat). The supplied Cloudflare function requires an access code and a D1 quota binding. On GitHub Pages set the repository variable below to your private backend URL. Keep secrets outside all browser bundles.
 
 ```text
 VITE_CHAT_API_URL=https://your-backend.example.com/api/chat
@@ -53,13 +47,14 @@ Provider-specific server code lives in `server/llmProviders/` so Anthropic/Claud
 ## Verify Changes
 
 ```bash
+npm test
 npm run lint
 npm run build
 ```
 
 `npm run build` may print Vite/plugin deprecation and chunk-size warnings. Those are build-tool warnings, not calculation failures.
 
-There is no external test runner; calculation self-tests run in-browser via the **Run Diagnostics** button (`runSelfTests()` in `src/App.jsx`). For an independent review of the financial model, see `MODEL_VALIDATION.md`.
+The Node test suite includes the engine diagnostics available from **Run Diagnostics** in the app. See the [verification report](docs/UNIFIED_AUDIT_VERIFICATION.md) for the longer scenario and annuity checks.
 
 ## Calculation Model
 
@@ -71,14 +66,14 @@ The projection engine models:
   healthcare costs, Roth conversion targets, RMD timing, and Social Security
   claim ages while keeping cash, taxable brokerage, debt, lifestyle spending,
   taxes, and risk assumptions at the household level.
-- Federal ordinary-income and long-term-capital-gain tax brackets with official 2026 MFJ values, then projected after the last known table year.
+- Federal ordinary-income and long-term capital-gain brackets through 2027, then projected values.
 - NY state income tax, including Social Security exclusion and a simplified retirement-income exclusion.
 - Taxable Social Security using provisional-income rules.
 - Roth conversions and tax gross-up through an iterative solver.
-- RMDs using the 2022+ Uniform Lifetime Table and an RMD start age derived from current age/start year unless overridden.
+- RMDs using uniform or qualifying joint-life divisors and a starting age derived from the selected age and start year unless overridden.
 - Inherited BCO accounts in Individual mode, including explicit 403(b)/TSA versus IRA plan type, life-expectancy or 10-year payout rules, contract-specific final distribution dates, no-charge endorsement selection, and termination after full distribution.
 - 401(k) employee, catch-up, annual-addition, and HSA contribution caps.
-- Medicare IRMAA using 2026 Part B and Part D surcharge tiers.
+- Medicare IRMAA using dated Part B and Part D surcharge tiers and the income record's filing status.
 - ACA premium subsidy estimates with the 2026 return of the 400% FPL cliff under current law.
 - HSA withdrawals against healthcare spending.
 - Explicit unmet cash-flow tracking so a plan can fail even if restricted assets remain.
@@ -87,10 +82,10 @@ The projection engine models:
 ## Married-Couple Mode
 
 Use the Plan Type control in the sidebar to switch between Individual and
-Married Couple. Couple mode assumes both spouses remain alive through the plan
-horizon and uses Married Filing Jointly tax treatment. It does not model
-survivor benefits, widow/widower filing-status changes, first-death expense
-changes, couple-mode inherited-account transitions, or estate outcomes.
+Married Couple. Both spouses remain alive through the horizon unless a death is
+specified. Review survivor income, spending, filing status and account elections
+in the [household assumptions](docs/HOUSEHOLD_RULES.md). Estate settlement
+requires separate analysis.
 Individual mode supports explicitly configured inherited BCO accounts; a
 contract-specific age-72 deadline is not assumed for every inherited account.
 
@@ -111,7 +106,7 @@ Social Security, part-time income, and account withdrawals are cash sources
 available for spending. Roth conversions are displayed separately as
 account-to-account transfers, not spending cash.
 
-More detail is in `CALCULATION_MODEL.md`.
+See the [account rules](docs/ACCOUNT_RULES.md) for limits on transfers and basis adjustments.
 
 ## Default Values And Privacy
 
@@ -127,10 +122,9 @@ defaults are not private:
   placeholder figures meant only to make the charts render something on first
   load.
 
-Your own real numbers stay private a different way: the app saves them only in
-**your browser's** storage via the Save button, and those saved values are
-merged over `DEFAULT_INPUTS` when the app loads. Nothing you enter is uploaded
-or committed; localStorage is per-browser and not visible to other visitors.
+Save stores your plan in this browser. Anyone with access to this browser
+profile or an exported backup could read it. Ask AI sends selected plan data
+when you consent and submit a question. See [Ask AI Chat](#ask-ai-chat).
 
 The files in `src/config/` are reference/example data only at the moment. They
 are not loaded by the active React app unless a config loader is reintroduced,
@@ -139,7 +133,7 @@ but they are still public — keep them generic too.
 ## Deployment
 
 `.github/workflows/deploy.yml` deploys to GitHub Pages on every push to `main`.
-The workflow runs `npm run build` and publishes the freshly built `dist/`
+The workflow requires `npm run lint`, `npm test` and `npm run build` before publishing the freshly built `dist/`
 output — it does **not** serve the committed `docs/` folder. Because the bundle
 is rebuilt from source, whatever lives in `DEFAULT_INPUTS` at build time becomes
 the public default for all visitors. Do not hand-edit the minified bundle;

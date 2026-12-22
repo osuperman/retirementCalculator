@@ -1,0 +1,52 @@
+import { rateLabel } from './useSpendingSearch.js';
+
+const money = amount => amount.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+const percent = p => (p*100).toFixed(1)+'%';
+
+export function SpendingEstimate({search, summary}) {
+  const amount = search?.amount;
+  return <div className="text-sm mt-3 mb-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-slate-700" aria-live="polite">
+    <strong>Annual lifestyle spending · today’s dollars</strong>
+    {!search ? <p>Checking spending levels…</p> : search.status==='missing' || search.error ?
+      <p>Resolve missing plan details before estimating spending.</p> : <>
+      <p>{amount!=null ? <><strong>{money(amount)}</strong> was the highest funded amount tested{search.status==='capped'?' and reached the search limit':''}.</> :
+        'No funded amount was confirmed on this grid.'}
+        {search.unresolved>0 && ' Some spending levels could not be resolved. The maximum is unknown.'}
+        {search.zeroFailed && ' The zero-lifestyle case still had an unpaid bill.'}</p>
+      <p className="text-xs mt-1">Fixed budget with steady returns through the plan horizon. Checks $500 increments up to {money(search.cap)}. Healthcare is separate. No legacy or market-risk buffer is required. A different budget can change premium assistance.</p>
+    </>}
+    {summary.calculationValid===false && <p className="mt-1 text-amber-800">The current projection needs review. {summary.modelNotices?.[0]}</p>}
+    {summary.fullRetirementYear && <p className="mt-1 text-xs">First full retirement year · {summary.fullRetirementYear} · {summary.fullWithdrawalRate==null?'No opening portfolio':percent(summary.fullWithdrawalRate)+' withdrawn from opening assets'}.</p>}
+  </div>;
+}
+
+export function RiskSummary({result}) {
+  return <div className="mb-4 text-sm" aria-live="polite">
+    <div className="grid grid-cols-2 gap-3">{[['Full budget',result.fixed],['Flexible budget',result.flexible]].map(([title,b])=>
+      <div className="p-3 rounded border border-slate-200" key={title}>{title}
+        <strong className="block text-lg">{rateLabel(b)}</strong>
+        <span className="text-xs">{b?.sampling ? '95% sampling interval '+b.sampling.map(percent).join('–') : 'Range includes unresolved paths'}</span>
+      </div>)}</div>
+    <p className="mt-2">Same {result.numSims} paths · seed {result.seed}. {result.cutCount} completed flexible paths cut spending.
+      {result.cutCount>0 && ' Among those paths, cuts averaged '+result.avgCutYears.toFixed(1)+' years and '+money(result.avgCutDollars)+' total in future dollars.'}</p>
+    <p className="text-xs mt-1">Sampling intervals measure simulation noise. Future market conditions, longevity and changes to the assumptions can have much larger effects.</p>
+  </div>;
+}
+
+export function RiskRules({inputs,onChange}) {
+  const plan = inputs.mode==='couple' ? inputs.couple.shared : inputs;
+  const set = changes => onChange(inputs.mode==='couple'
+    ? {...inputs,couple:{...inputs.couple,shared:{...plan,...changes}}} : {...inputs,...changes});
+  return <section data-settings-title="Spending and benefit assumptions" className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
+    <h2 className="font-semibold">Spending and benefit assumptions</h2>
+    <p className="my-2">Flexible simulations reduce lifestyle expenses for one year when the previous year’s total portfolio decline exceeds the trigger. Withdrawals count toward that decline. Medical bills, required debt payments and scheduled costs remain due.</p>
+    <div className="grid gap-3 sm:grid-cols-2">
+      {[['flexibleTriggerRate','Decline trigger',.15],['flexibleCutRate','Lifestyle cut',.1],['ssReductionRate','Social Security reduction',0]].map(([key,label,value])=>
+        <label key={key}>{label} (%)<input className="block border rounded p-2 w-full" type="number" min="0" max="100" step="any" value={+((plan[key]??value)*100).toFixed(6)}
+          onChange={e=>set({[key]:Number(e.target.value)/100})}/></label>)}
+      <label>First reduced benefit year<input type="number" className="block border rounded p-2 w-full" placeholder="No reduction" value={plan.ssReductionYear??''} onChange={e=>set({ssReductionYear:e.target.value?Number(e.target.value):null})}/></label>
+    </div>
+    {plan.ssReductionRate>0 && !plan.ssReductionYear && <p role="alert">Enter the first reduction year to apply the cut.</p>}
+    <p className="mt-2 text-xs">A benefit reduction is a stress assumption. Leave it at zero to use scheduled benefits.</p>
+  </section>;
+}

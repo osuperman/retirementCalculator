@@ -92,15 +92,16 @@ export function buildFundingExplanation(row) {
   });
   const phase = trace.couple
     ? trace.preSs ? 'Neither spouse receives Social Security this year.' : 'At least one spouse receives Social Security this year.'
-    : trace.preSs ? 'This year is before your modeled Social Security claim age.' : 'Your modeled Social Security claim age has been reached.';
+    : trace.preSs ? 'You receive no Social Security this year.' : 'You receive Social Security this year.';
+  const surplus = (row.surplusToCash || 0)+(row.surplusToTaxable || 0);
   return {
     trace, accounts, income, incomeTotal, cost, required, scheduled, medical, withdrawn, gap,
     strategy: STRATEGIES[trace.strategy] ?? trace.strategy,
     phase, order: trace.order.main.map(key => labels.get(key)),
     rothOrder: trace.order.roth.map(key => labels.get(key)),
-    surplus: row.surplusToCash || 0, shortfall: row.unmetCashFlow || 0,
+    surplus, surplusDestination:row.surplusToTaxable ? 'brokerage':'cash', shortfall: row.unmetCashFlow || 0,
     // Rounded annual fields may differ by a dollar from the unrounded trace.
-    reconciliation: incomeTotal+withdrawn-cost-(row.surplusToCash || 0)+(row.unmetCashFlow || 0),
+    reconciliation: incomeTotal+withdrawn-cost-surplus+(row.unmetCashFlow || 0),
     provisional: row.calculationValid === false,
   };
 }

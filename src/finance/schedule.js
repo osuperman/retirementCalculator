@@ -1,28 +1,31 @@
+import { firstClaimMonth } from './policy.js';
+
 // Dollar amounts for events are nominal unless explicitly indexed.
-export function mortgageYear(balance, apr, months, offset) {
+export function mortgageYear(balance, apr, months, offset, periodMonths = 12) {
   if (!(balance > 0 && months > 0) || offset >= months) return { payment: 0, remaining: 0 };
   const rate = apr / 12;
   const payment = rate ? balance * rate / -Math.expm1(-months * Math.log1p(rate)) : balance / months;
-  const count = Math.min(12, months - offset);
+  const count = Math.min(periodMonths, months - offset);
   const left = months - offset - count;
   const remaining = rate ? payment * -Math.expm1(-left * Math.log1p(rate)) / rate : payment * left;
   return { payment: count * payment, remaining };
 }
 
-export function annualSchedule(plan, year, start, inflationFactor) {
+export function annualSchedule(plan, year, start, inflationFactor, monthsAlive = 12) {
   const years = year - start;
   const moved = plan.moveYear > 0 && year >= plan.moveYear;
-  const mortgage = mortgageYear(plan.mortgageBalance, plan.mortgageApr || 0, plan.mortgageMonths, years * 12);
+  const mortgage = mortgageYear(plan.mortgageBalance, plan.mortgageApr || 0, plan.mortgageMonths, years * 12, monthsAlive);
   const care = year >= plan.careYear && year < plan.careYear + plan.careYears
-    ? (plan.careCost || 0) * inflationFactor : 0;
-  const oneTime = year === plan.expenseYear ? plan.expenseAmount || 0 : 0;
+    ? (plan.careCost || 0) * inflationFactor * monthsAlive/12 : 0;
+  const oneTime = year === plan.expenseYear && (plan.expenseMonth ?? 1) <= monthsAlive ? plan.expenseAmount || 0 : 0;
   const sold = plan.saleYear > 0 && year >= plan.saleYear;
+  const paymentMonths = mortgage.payment ? Math.min(monthsAlive,plan.mortgageMonths-years*12) : 0;
   const payment = sold ? 0 : mortgage.payment;
   return {
     inheritance: plan.includeInheritance !== false && year === plan.inheritanceYear
       && Number.isFinite(plan.inheritanceAmount) ? Math.max(0, plan.inheritanceAmount) : 0,
-    paymentMonths: payment ? Math.min(12, plan.mortgageMonths - years * 12) : 0,
-    oneTime, care, payment, mortgageBalance: sold ? 0 : mortgage.remaining,
+    paymentMonths: payment ? paymentMonths : 0,
+    oneTime, care, payment, monthsAlive, mortgageBalance: sold ? 0 : mortgage.remaining,
     costs: payment + care + oneTime,
     proceeds: year === plan.saleYear ? plan.netProceeds || 0 : 0,
     stateRate: moved ? plan.destinationRate || 0 : null,
@@ -41,14 +44,28 @@ export function medicalSchedule(person, age, year, factor, alive = 1) {
   const afterMonths = Math.max(0, last - afterStart + 1);
   const pre = person.healthcarePre65 * beforeMonths * factor / 12;
   const post = person.healthcarePost65 * afterMonths * factor / 12;
-  return { start, beforeEnd, beforeMonths, afterStart, last, pre, post, total: pre + post };
+  return { start, beforeEnd, beforeMonths, afterStart, last, pre, post, total: pre + post, factor, year };
 }
 
 export function acaCoverage(plan, first, second) {
   const overlap = second
     ? Math.max(0, Math.min(first.beforeEnd, second.beforeEnd) - Math.max(first.start, second.start) + 1) : 0;
   const months = first.beforeMonths + (second?.beforeMonths || 0) - overlap;
-  return { ...plan, acaCoverageMonths: Math.min(plan.acaCoverageMonths ?? 12, months) };
+  const cap = plan.acaCoverageYear != null && plan.acaCoverageYear !== first.year ? 12 : plan.acaCoverageMonths ?? 12;
+  const monthlyPrices = [];
+  const share = second ? plan.primaryPremiumShare ?? .5 : 1;
+  for (let m=1; m<=12 && monthlyPrices.length<cap; m++) {
+    const a = m>=first.start && m<=first.beforeEnd;
+    const b = second && m>=second.start && m<=second.beforeEnd;
+    if (!a && !b) continue;
+    const covered = ((a ? share : 0) + (b ? 1-share : 0)) * first.factor;
+    monthlyPrices.push({
+      premium: (plan.acaAnnualPremium || 0) * covered,
+      benchmark: (plan.acaBenchmarkPremium || 0) * covered,
+      cost: (a ? first.pre/first.beforeMonths : 0) + (b ? second.pre/second.beforeMonths : 0),
+    });
+  }
+  return { ...plan, monthlyPrices, acaCoverageMonths: Math.min(cap, months) };
 }
 
 export function accountReturns(plan, market, fallback) {
@@ -66,10 +83,11 @@ export function accountReturns(plan, market, fallback) {
 }
 
 // The user supplies the amount already checked for charitable eligibility.
-export function charitableGift(person, age, balance, annualAmount) {
+export function charitableGift(person, age, balance, annualAmount, year=2026, inflation=0) {
   const eligible = age > 70 || (age === 70 && (person.ssBirthMonth || 1) <= 6);
-  // Use the 2026 limit conservatively in projections (IRS Notice 2025-67).
-  return eligible ? Math.min(111000, balance, Math.max(0, annualAmount || 0)) : 0;
+  // IRS notices 2024-80, 2025-67 and 2026-66, prior to future-year estimates.
+  const limit = year>=2027 ? 1000*Math.round(114*(1+inflation)**(year-2027)) : year===2025 ? 108000 : 111000;
+  return eligible ? Math.min(limit, Math.max(0,balance), Math.max(0, annualAmount || 0)) : 0;
 }
 
 function spread(values, amount, start = 1, end = 12) {
@@ -87,11 +105,19 @@ export function monthlyBudget(row, plan, inputs = plan) {
     const age = owner ? row[owner + 'Age'] : row.age;
     const retirement = age === person.retirementAge ? person.retirementMonth || 1 : 1;
     const last = person.deathYear === row.year ? person.deathMonth : 12;
-    const claim = age === person.ssAge ? Math.max(person.ssClaimMonth || 1, age === 62 ? person.ssBirthMonth || 1 : 1) : 1;
-    spread(incomeByMonth, detail.ss, claim, person.deathYear === row.year ? last - 1 : last);
-    spread(incomeByMonth, detail.wages, 1, retirement > 1 ? retirement - 1 : last);
-    spread(incomeByMonth, detail.retiredPartTime ?? detail.partTime, retirement, last);
-    spread(incomeByMonth, detail.pension);
+    const claim = age === person.ssAge ? firstClaimMonth(person) : 1;
+    const b = detail.benefits;
+    if (b) {
+      spread(incomeByMonth,b.own,b.ownStart,b.ownEnd);
+      spread(incomeByMonth,Math.max(0,b.spousal-b.withheld),b.spousalStart,b.spousalEnd);
+      spread(incomeByMonth,b.survivor-Math.max(0,b.withheld-b.spousal),b.survivorStart,b.ownEnd);
+    } else spread(incomeByMonth, detail.ss, claim, person.deathYear === row.year ? last - 1 : last);
+    spread(incomeByMonth, detail.wages, 1, retirement > 1 ? Math.min(retirement - 1,last) : last);
+    const partTimeEnd = age===person.retirementAge+person.partTimeYears ? (person.retirementMonth || 1)-1 : 12;
+    spread(incomeByMonth, detail.retiredPartTime ?? detail.partTime, retirement, Math.min(last, partTimeEnd));
+    const pensionStart = age===person.pensionStartAge ? retirement : 1;
+    const pensionEnd = Math.min(row.schedule?.monthsAlive ?? 12, person.pensionSurvivorFraction ? 12 : last);
+    spread(incomeByMonth, detail.pension, pensionStart, pensionEnd);
   }
   const netIncome = (row.wages || 0) + (row.partTime || 0) + row.ss + row.pension;
   // Align per-person rounded amounts and household payroll deductions.
@@ -109,7 +135,7 @@ export function monthlyBudget(row, plan, inputs = plan) {
     spread(expenseByMonth, part.post, part.afterStart, part.last);
   }
   const recurring = row.spending - expenseByMonth.reduce((sum, value) => sum + value, 0);
-  spread(expenseByMonth, recurring);
+  spread(expenseByMonth, recurring, 1, row.schedule?.monthsAlive ?? 12);
   const monthlyTax = Math.max(0, row.tax - (plan.withholding || 0)) / 4;
   const withheld = Math.min(row.tax, plan.withholding || 0) / 12;
   let running = 0;

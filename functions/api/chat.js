@@ -1,70 +1,51 @@
-// Cloudflare Pages Function: serves POST /api/chat in production.
-//
-// This is the production counterpart to the Vite dev-server middleware in
-// vite.config.js. GitHub Pages (static hosting) cannot run server code, so the
-// deployed "Ask AI" chat had no backend to call. Cloudflare Pages runs this
-// function on the same origin as the static site, so the browser can keep
-// calling `${BASE_URL}api/chat` with no CORS setup and the OpenAI key stays
-// server-side (never shipped to the browser).
-//
-// The OpenAI provider uses the global `fetch` API only, so it runs unchanged on
-// the Cloudflare Workers runtime.
 import { generateOpenAiRetirementResponse } from '../../server/llmProviders/openai.mjs'
+import { allowedOrigin, readLimited, reserveChat, MAX_BYTES } from '../../server/chatPolicy.mjs'
 
-const MAX_BODY_BYTES = 1_000_000
-
-function json(payload, status = 200) {
-  return new Response(JSON.stringify(payload), {
+function reply(status,payload,origin) {
+  return new Response(status===204 ? null : JSON.stringify(payload), {
     status,
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type':'application/json',
+      'Cache-Control':'no-store',
+      'Vary':'Origin',
+      ...(origin ? {
+        'Access-Control-Allow-Origin':origin,
+        'Access-Control-Allow-Headers':'Authorization, Content-Type',
+        'Access-Control-Allow-Methods':'POST',
+      } : {}),
+    },
   })
 }
 
-// Only POST is exported, so Cloudflare answers other methods with 405 automatically.
-export async function onRequestPost({ request, env }) {
+export function onRequestOptions({request,env}) {
+  const origin=allowedOrigin(request,env)
+  return origin ? reply(204,null,origin) : reply(403,{error:'Origin denied.'})
+}
+
+export async function onRequestPost({request,env}) {
+  const origin=allowedOrigin(request,env)
+  const fail=(status,error)=>reply(status,{error},origin)
+  if (!origin) return fail(403,'Origin denied.')
+  if (!env.OPENAI_API_KEY || !env.CHAT_ACCESS_TOKEN || !env.CHAT_QUOTA || (env.LLM_PROVIDER || 'openai')!=='openai') {
+    return fail(503,'Private chat is not configured.')
+  }
+  if (request.headers.get('authorization')!=='Bearer '+env.CHAT_ACCESS_TOKEN) {
+    return fail(401,'Enter the private chat access code supplied by the site owner.')
+  }
+  if (request.headers.get('content-type')?.split(';')[0]!=='application/json') return fail(415,'JSON required.')
+  if (Number(request.headers.get('content-length'))>MAX_BYTES) return fail(413,'Request too large.')
   let body
   try {
-    const text = await request.text()
-    if (text.length > MAX_BODY_BYTES) {
-      return json({ error: 'Request body is too large.' }, 413)
-    }
-    body = text ? JSON.parse(text) : {}
-  } catch {
-    return json({ error: 'Invalid JSON request body.' }, 400)
-  }
-
-  if (!body?.question || typeof body.question !== 'string') {
-    return json({ error: 'Missing question.' }, 400)
-  }
-
-  const provider = env.LLM_PROVIDER || 'openai'
-  if (provider !== 'openai') {
-    return json({ error: `Provider "${provider}" is not implemented yet.` }, 501)
-  }
-
-  if (!env.OPENAI_API_KEY) {
-    return json(
-      {
-        error:
-          'OPENAI_API_KEY is not configured on the server. Add it as an encrypted environment variable in the Cloudflare Pages project settings.',
-      },
-      500,
-    )
-  }
-
-  try {
-    const result = await generateOpenAiRetirementResponse({
-      apiKey: env.OPENAI_API_KEY,
-      model: env.OPENAI_MODEL || 'gpt-5.4-mini',
-      question: body.question,
-      messages: Array.isArray(body.messages) ? body.messages : [],
-      profile: body.profile,
-    })
-    return json(result)
+    body=await readLimited(request.body)
   } catch (error) {
-    return json(
-      { error: error instanceof Error ? error.message : 'Unknown chat error.' },
-      500,
-    )
+    return fail(error instanceof RangeError ? 413 : 400,'Invalid chat request.')
   }
+  if (!body) return fail(400,'Check the question, plan and message length.')
+  try {
+    if (!await reserveChat(env.CHAT_QUOTA)) return fail(429,'Chat limit reached. Please try later.')
+    const result=await generateOpenAiRetirementResponse({
+      apiKey:env.OPENAI_API_KEY,model:env.OPENAI_MODEL || 'gpt-5.4-mini',...body,
+    })
+    return reply(200,result,origin)
+  } catch { return fail(503,'Chat service unavailable. Please try later.') }
 }

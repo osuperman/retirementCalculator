@@ -1,5 +1,7 @@
 # Rules and methodology
 
+> This September snapshot predates changes to taxes, benefits, account rules and risk calculations. See the [December audit and updated assumptions](docs/UNIFIED_AUDIT_VERIFICATION.md).
+
 Version: September 2026 financial-accuracy update. Scope: federal and New York retirement cash-flow planning, using published 2026 parameters and documented future projections.
 
 The current implementation map is [CALCULATION_MODEL.md](CALCULATION_MODEL.md). The [financial accuracy coverage report](docs/FINANCIAL_ACCURACY_UPDATES.md) contains the twenty-finding implementation matrix, concrete expected results, government source links and remaining model limits. Read those limits before using a sustainable-income or plan-success estimate.

@@ -14,7 +14,7 @@ export function baselineSeries(baseline, currentRows, real = false) {
   return currentRows.map(row => {
     const original = byYear.get(row.year);
     if (!original) return null;
-    return original.total / (real ? Math.pow(1 + settings.inflation, row.year - firstYear) : 1);
+    return original.total / (real ? Math.pow(1 + settings.inflation, row.year - firstYear + 1) : 1);
   });
 }
 

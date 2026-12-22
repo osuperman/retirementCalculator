@@ -17,6 +17,7 @@ src/config/config.local.json
 .claude/worktrees/
 .claude/settings.local.json
 .playwright-mcp/
+.playwright-cli/
 
 # Editor directories and files
 .vscode/*
