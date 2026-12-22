@@ -1,3 +1,4 @@
+import { marketplaceStatus } from './finance/marketplaceStatus.js';
 import { NumericField } from './ui/PlannerWorkspace.jsx';
 import { useContext, useId } from 'react';
 import { ReviewContext } from './ui/ReviewContext.js';
@@ -82,12 +83,16 @@ export default function FinancialDetails({values,onChange,household=false,person
         </fieldset>
       </>}
       {!personOnly && <>
-      <fieldset className="financial-group"><legend>Calendar and marketplace coverage</legend>
+      <fieldset id={household?'household-marketplace':'individual-marketplace'} className="financial-group"><legend>Calendar and Marketplace premium assistance</legend>
       {number('projectionStartYear','Projection starting calendar year',true)}
-      {check('acaEligible','Marketplace members are eligible for a premium credit (no disqualifying coverage)')}
-      {number('acaAnnualPremium','Actual annual marketplace premium ($)')}
-      {number('acaBenchmarkPremium','Applicable annual benchmark premium ($)')}
+      <p className="text-sm sm:col-span-2">You can buy a Marketplace plan at full price without a premium tax credit. These settings estimate help paying premiums before age 65. They do not determine whether you can enroll.</p>
+      {check('useAcaSubsidyEstimate','Estimate ACA Subsidy (pre-65)')}
+      {check('acaEligible','Assume no other coverage rules out premium assistance, such as an offer of affordable employer coverage that meets minimum standards')}
+      <p className="text-xs sm:col-span-2">The planner tests projected income each year. A Roth conversion may reduce the credit. Enter full-year prices before discounts in today’s dollars, even for partial coverage. Multiply monthly prices by 12.</p>
+      {number('acaAnnualPremium','Your plan’s annual premium before credits ($)')}
+      {number('acaBenchmarkPremium','Annual benchmark premium (second-lowest-cost Silver plan in your area) ($)')}
       {number('acaCoverageMonths','Marketplace coverage months (0–12)')}
+      <p role="status" className="text-sm sm:col-span-2">{marketplaceStatus(values)}</p>
       </fieldset><fieldset className="financial-group"><legend>Investment income and Medicare tax history</legend>
       {number('taxableOrdinaryYield','Brokerage ordinary dividend/interest yield (fraction, e.g. 0.02)')}
       {history('historicalMagi','Actual IRMAA lookback MAGI',[startYear-2,startYear-1])}

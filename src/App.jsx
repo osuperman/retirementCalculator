@@ -3372,29 +3372,6 @@ function CoupleInputs({ couple, updateCouple, penaltyImpact = null }) {
             </div>
           </label>
         </div>
-        <div className="mb-3 mt-2 p-2 bg-slate-50 rounded border border-slate-200">
-          <label className="flex items-start gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={shared.useAcaSubsidyEstimate === true}
-              onChange={(e) =>
-                sharedChange("useAcaSubsidyEstimate")(e.target.checked)
-              }
-              className="mt-0.5"
-            />
-            <div>
-              <div className="text-xs font-medium text-slate-700">
-                <TermLabel info={TERM_HELP.aca}>
-                  Estimate ACA Subsidy
-                </TermLabel>
-              </div>
-              <div className="text-xs text-slate-500 mt-0.5">
-                Couple v1 keeps this setting for compatibility; detailed
-                household ACA subsidy iteration remains approximate.
-              </div>
-            </div>
-          </label>
-        </div>
       </Section>
       <InheritanceInputs plan={shared} change={sharedChange}
         years={Math.max(primary.planThroughAge - primary.currentAge, spouse.planThroughAge - spouse.currentAge)} />
@@ -4803,15 +4780,14 @@ export default function RetirementPlanner() {
             </Section>
 
             <Section title="Roth Conversions" badge="Strategy" icon="🔄">
-              <RothOptimizer inputs={inputs} apply={update("rothSchedule")} />
-              {!inputs.rothSchedule && <>
+              <RothOptimizer inputs={inputs} apply={update("rothSchedule")}>
               <NumberInput
                 label="From retirement through 59 / Year"
                 value={inputs.conversionBridge}
                 onChange={update("conversionBridge")}
                 prefix="$"
                 step={5000}
-                hint={`Tip: many people size this so taxable income stays inside the 12% federal bracket (about ${inputs.filingStatus === "mfj" ? "$100,800 for a couple" : "$50,400 for a single filer"} in 2026)`}
+                hint="Skip this if you retire at 60 or later."
               />
               <NumberInput
                 label="Ages 60-64 / Year"
@@ -4828,7 +4804,7 @@ export default function RetirementPlanner() {
                 step={5000}
                 hint="Last window — conversions stop once SS starts"
               />
-              </>}
+              </RothOptimizer>
             </Section>
 
             <Section
@@ -4844,32 +4820,6 @@ export default function RetirementPlanner() {
                 onChange={update("rmdStartAge")}
                 hint={`Derived default is ${results.summary.rmdStartAge} from current age/start year`}
               />
-              <div className="mb-3 mt-2 p-2 bg-slate-50 rounded border border-slate-200">
-                <label className="flex items-start gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={inputs.useAcaSubsidyEstimate === true}
-                    onChange={(e) =>
-                      update("useAcaSubsidyEstimate")(e.target.checked)
-                    }
-                    className="mt-0.5"
-                  />
-                  <div>
-                    <div className="text-xs font-medium text-slate-700">
-                      <TermLabel info={TERM_HELP.aca}>
-                        Estimate ACA Subsidy (pre-65)
-                      </TermLabel>
-                    </div>
-                    <div className="text-xs text-slate-500 mt-0.5">
-                      Reduces pre-65 healthcare cost based on projected{" "}
-                      <TermLabel info={TERM_HELP.magi}>MAGI</TermLabel>.
-                      Note: large Roth conversions increase MAGI and reduce
-                      subsidy eligibility — there may be a tradeoff between
-                      conversion benefits and ACA savings.
-                    </div>
-                  </div>
-                </label>
-              </div>
               <NumberInput
                 label="Household Size"
                 value={inputs.householdSize}
