@@ -24,7 +24,8 @@
   .year-table-scroll th,.year-table-scroll td { min-width:0!important; padding:3px 1px!important; white-space:normal!important; }
   .year-table-scroll .year-identity button { min-width:0; color:inherit; text-decoration:none; }
   .retirement-outlook { break-inside:avoid; box-shadow:none; }.outlook-actions { display:none; }.outlook-main { grid-template-columns:1fr 1fr; gap:20px; }.outlook-metrics { grid-template-columns:repeat(4,minmax(0,1fr)); }.outlook-metrics .compact-metric > strong { font-size:19px; }
-  .composition-tooltip { display: none; }
+  .composition-tooltip,.year-list,.year-tabs { display:none!important; }
+  .year-inspector,.year-detail-table.is-closed,.year-tab-panel.is-closed { display:block!important; }
   .year-detail-table tr[data-year-row] > td { padding: 3px; min-width: 0; }
   .year-detail-table tr[data-year-row] > td:last-child { min-width: 0; }
   .year-composition-track { height: 8px; print-color-adjust: exact; }

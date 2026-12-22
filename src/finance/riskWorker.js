@@ -13,8 +13,8 @@ self.onmessage = ({ data: { inputs, settings } }) => {
         : {...inputs, ...changes};
       const result = runMonteCarlo(withHorizon(scenario,extend), episode ? 1 : settings.count,
         episode ? {...settings, episode, fullHistory, extraYears: 0} : settings);
-      const {successRate, bounds, legacyBounds, avgFailureGap, avgFailureYears, realMedianEnd, medianFirstGap, invalidRunCount, avgCutYears,avgCutDollars} = result;
-      return {label,successRate,bounds,legacyBounds,avgFailureGap,avgFailureYears,realMedianEnd,medianFirstGap,invalidRunCount,avgCutYears,avgCutDollars};
+      const {successRate, bounds, legacyBounds, avgFailureGap, avgFailureYears, realMedianEnd, medianFirstGap, invalidRunCount, numSims, blockers, avgCutYears,avgCutDollars} = result;
+      return {label,successRate,bounds,legacyBounds,avgFailureGap,avgFailureYears,realMedianEnd,medianFirstGap,invalidRunCount,numSims,blockers,avgCutYears,avgCutDollars};
     };
     const budget = inputs.mode === 'couple' ? inputs.couple.shared : inputs;
     const start = plan.projectionStartYear ?? new Date().getFullYear();

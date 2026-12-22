@@ -1,12 +1,6 @@
 import { fmtMoneyFull, isShortfallYear } from '../finance/engine.js';
 
 export function CompactYearTable({ rows, adjustRow, summary, selectedYear, onSelect }) {
-  const inspect = year => {
-    onSelect(year);
-    const inspector = document.querySelector('.year-inspector');
-    inspector?.scrollIntoView({ block: 'start' });
-    inspector?.querySelector('select')?.focus({ preventScroll: true });
-  };
   return <div className="compact-year-view">
     <p>Select a year for its complete breakdown. Withdrawals exclude Roth conversions; income shows spendable pay, Social Security and pension.</p>
     <table className="compact-year-table">
@@ -17,7 +11,7 @@ export function CompactYearTable({ rows, adjustRow, summary, selectedYear, onSel
         const withdrawals = ['fromCash', 'fromTaxable', 'from401k', 'fromIra', 'fromRoth', 'fromInherited', 'hsaWithdrawal'].reduce((sum, key) => sum + (row[key] || 0), 0);
         const shortfall = isShortfallYear(raw, summary);
         return <tr key={row.year} data-shortfall={shortfall} data-selected={selectedYear === row.year}>
-          <th scope="row"><button aria-label={`Inspect year ${row.year}`} onClick={() => inspect(row.year)}>{row.year}<small>Age {Math.round(row.primaryAge ?? row.age)}{row.spouseAge != null ? ` / ${Math.round(row.spouseAge)}` : ''}</small></button>
+          <th scope="row"><button aria-label={`Inspect year ${row.year}`} onClick={() => onSelect(row.year)}>{row.year}<small>Age {Math.round(row.primaryAge ?? row.age)}{row.spouseAge != null ? ` / ${Math.round(row.spouseAge)}` : ''}</small></button>
             {shortfall && <span className="compact-year-warning">SHORTFALL</span>}</th>
           {[['Income', income], ['Withdrawals', withdrawals], ['Spending + tax', (row.spending || 0) + (row.tax || 0)], ['Ending balance', row.total]].map(([label, value]) => <td key={label} data-label={label}>{fmtMoneyFull(value)}</td>)}
         </tr>;

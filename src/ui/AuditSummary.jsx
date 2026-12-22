@@ -20,6 +20,24 @@ export function SpendingEstimate({search, summary}) {
   </div>;
 }
 
+// Replaces results that hold no information because runs were rejected.
+export function RiskBlocked({blockers, partial = false, onSetting, onReview}) {
+  return <div role="status" className="mb-4 rounded border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+    <h3 className="text-base font-bold">{partial ? 'Some market tests could not be completed' : 'We can’t test this plan yet'}</h3>
+    {blockers.length ? <>
+      <p className="mt-1">{blockers.length === 1 ? 'One setting needs' : `${blockers.length} settings need`} your attention first. This does not mean your plan is failing.</p>
+      <ul className="mt-3 space-y-3">{blockers.map(item => <li key={item.owner+item.fields[0]}>
+        <p>{item.message}</p>
+        <button type="button" className="min-h-11 font-semibold text-indigo-700 underline" aria-label={`Go to this setting: ${item.message}`} onClick={() => onSetting(item)}>Go to this setting</button>
+      </li>)}</ul>
+      <p className="mt-2">Then come back here and run the test again.</p>
+    </> : <>
+      <p className="mt-1">The tax calculation could not find an answer in any of the market tests, so there is no result to show. This does not mean your plan is failing.</p>
+      <button type="button" className="min-h-11 font-semibold text-indigo-700 underline" onClick={onReview}>Review your financial details</button>
+    </>}
+  </div>;
+}
+
 export function RiskSummary({result}) {
   return <div className="mb-4 text-sm" aria-live="polite">
     <div className="grid grid-cols-2 gap-3">{[['Full budget',result.fixed],['Flexible budget',result.flexible]].map(([title,b])=>

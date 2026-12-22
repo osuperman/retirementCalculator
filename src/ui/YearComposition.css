@@ -4,8 +4,6 @@
 .year-detail-table > div:first-child p { font-size: 13px; line-height: 1.7; }
 .year-badge-help { margin-top: 12px; max-width: 850px; }
 .year-badge-help summary { width: fit-content; cursor: pointer; padding: 7px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--canvas); font-size: 12px; font-weight: 600; color: var(--ink-tertiary); }
-.year-dollar-toggle { margin-left: auto; background: var(--surface-muted); gap: 2px; }
-.year-dollar-toggle button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px var(--shadow-popup); }
 .composition-legend { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 15px; align-items: center; padding: 0 28px 22px; color: var(--ink-muted); font-size: 12px; }
 .composition-legend strong { font-size:12px; letter-spacing: .12em; text-transform: uppercase; }
 .composition-legend span, .composition-tooltip-account > span { display: inline-flex; align-items: center; gap: 7px; }
@@ -54,5 +52,4 @@
 @media (max-width: 640px) {
   .year-detail-table > div:first-child { padding: 18px 16px 14px; }
   .composition-legend { justify-content: flex-start; padding: 0 16px 16px; gap: 10px; }
-  .year-dollar-toggle { margin-left: 0; }
 }

@@ -2,7 +2,7 @@ import RothOptimizer from './ui/RothOptimizer.jsx';
 import PlanningPanel from './ui/PlanningPanel.jsx';
 import CashFlowPanel from './ui/CashFlowPanel.jsx';
 import { useSpendingSearch, rateLabel } from './ui/useSpendingSearch.js';
-import { RiskRules, RiskSummary, SpendingEstimate } from './ui/AuditSummary.jsx';
+import { RiskBlocked, RiskRules, RiskSummary, SpendingEstimate } from './ui/AuditSummary.jsx';
 import { scaledBudget } from './finance/fundingStatus.js';
 import AccountRules from './ui/AccountRules.jsx';
 import RiskPanel from './ui/RiskPanel.jsx';
@@ -13,7 +13,7 @@ import { useSidebarSize } from './ui/useSidebarSize.js';
 import WorkingBudget from './ui/WorkingBudget.jsx';
 import FinancialDetails from "./FinancialDetails.jsx";
 import { RetirementOutlook, CompactOutlook } from './ui/RetirementOutlook.jsx';
-import { accountColor, accountLabel } from './ui/accountPalette.js';
+import { accountColor, accountLabel, incomeColor, GAP_FILL, GAP_LABEL } from './ui/accountPalette.js';
 import { moneyMetric } from './ui/metricPresentation.js';
 import { FundingExplanation } from './ui/FundingExplanation.jsx';
 import { NumericField, WorkspaceNav, ScenarioDialog, SettingsWorkspace, BaselineControls, ExploreDetails, YearInspector, CompactMetric } from './ui/PlannerWorkspace.jsx';
@@ -1545,6 +1545,8 @@ function SpendableCashLedger({ rows }) {
 }
 
 // Small color chip matching the series color used in the chart + legend.
+const NEED_KEY = "What you need (spending + tax)";
+
 function SeriesSwatch({ color }) {
   return (
     <span
@@ -1566,7 +1568,6 @@ function CashFlowTooltip({ active, payload, isCouple, showNeedBreakdown = false 
     (item) => item.value != null && item.value !== 0,
   );
   const seriesColor = (item) => item.color || item.fill || "#64748b";
-  const NEED_NAME = "Need (Spending + Tax)";
   const INCOME_NAMES = new Set(["Salary", "Part-Time", "Social Security", "Pension"]);
 
   const incomeItems = [];
@@ -1575,7 +1576,8 @@ function CashFlowTooltip({ active, payload, isCouple, showNeedBreakdown = false 
   let needItem = null;
   for (const item of visiblePayload) {
     const name = String(item.name ?? item.dataKey);
-    if (name === NEED_NAME) needItem = item;
+    if (name === NEED_KEY) needItem = item;
+    else if (name === GAP_LABEL) continue; // shown below the need, not as a withdrawal
     else if (name === "Annual Spending") spendingItems.push(item);
     else if (INCOME_NAMES.has(name)) incomeItems.push(item);
     else accountItems.push(item);
@@ -1652,7 +1654,7 @@ function CashFlowTooltip({ active, payload, isCouple, showNeedBreakdown = false 
                   <SeriesSwatch
                     color={needItem ? seriesColor(needItem) : "#ef4444"}
                   />
-                  {NEED_NAME}
+                  {NEED_KEY}
                 </span>
               </td>
               <td className="pt-1.5 pb-0.5 text-right font-mono tabular-nums font-semibold text-slate-900">
@@ -1676,6 +1678,19 @@ function CashFlowTooltip({ active, payload, isCouple, showNeedBreakdown = false 
                 {fmtMoneyFull(row.tax)}
               </td>
             </tr>
+            {row[GAP_LABEL] > 0 && (
+              <tr>
+                <td className="py-0.5 pr-4 font-semibold text-rose-700">
+                  <span className="inline-flex items-center gap-1.5">
+                    <SeriesSwatch color={GAP_FILL} />
+                    {GAP_LABEL}
+                  </span>
+                </td>
+                <td className="py-0.5 text-right font-mono tabular-nums font-semibold text-rose-700">
+                  {fmtMoneyFull(row[GAP_LABEL])}
+                </td>
+              </tr>
+            )}
             {row.conversion > 0 && (
               <tr>
                 <td className="py-0.5 pr-4 text-indigo-700">
@@ -3235,7 +3250,8 @@ export default function RetirementPlanner() {
   const [historyRequest, setHistoryRequest] = useState(0);
   const [settingsTarget, setSettingsTarget] = useState(null);
   const [selectedYear, setSelectedYear] = useState(null);
-  const [fullYearTable, setFullYearTable] = useState(true);
+  const [fullYearTable, setFullYearTable] = useState(false);
+  const [showAllYears, setShowAllYears] = useState(false);
   const sidebarSize = useSidebarSize();
   const [scenarioRequest, setScenarioRequest] = useState(null);
   const [chatOpen, setChatOpen] = useState(false);
@@ -3603,6 +3619,12 @@ export default function RetirementPlanner() {
   const retirementRows = results.yearlyData.filter(row => row.phase !== 'accumulation');
   const inspectedRow = results.yearlyData.find(row => row.year === selectedYear) ?? retirementRows[0] ?? results.yearlyData[0];
   const fundingRow = retirementRows.find(row => row.year === selectedYear) ?? retirementRows[0];
+  const openYear = year => {
+    setSelectedYear(year);
+    setShowAllYears(false);
+    requestAnimationFrame(() => { window.scrollTo({top:0}); document.querySelector('.year-inspector h2')?.focus({preventScroll:true}); });
+  };
+  const openSetting = target => { navigate('settings'); setSettingsTarget({ owner: target.owner, fields: target.fields }); };
   const openWithdrawalSettings = () => {
     navigate('settings');
     setSettingsTarget(isCouple ? 'Household' : 'Cash Strategy');
@@ -3699,7 +3721,8 @@ export default function RetirementPlanner() {
       Roth: d.fromRoth,
       HSA: d.hsaWithdrawal,
       Spending: d.spending,
-      "Need (Spending + Tax)": d.spending + d.tax,
+      [NEED_KEY]: d.spending + d.tax,
+      [GAP_LABEL]: d.unmetCashFlow,
       ownerDetails: d.ownerDetails,
     }); });
   const chartAxisTicks = isCouple ? buildReadableAxisTicks(chartData, 7)
@@ -3738,6 +3761,10 @@ export default function RetirementPlanner() {
   const retirementCompositionMaximum = Math.max(1, ...results.yearlyData
     .filter(row => row.phase !== 'accumulation')
     .map(row => adjustRow(row).total));
+  const yearChoices = results.yearlyData.map(row => ({
+    year: row.year, age: row.spouseAge != null ? `${Math.round(row.primaryAge ?? row.age)} / ${Math.round(row.spouseAge)}` : row.age,
+    balance: fmtMoney(adjustRow(row).total), short: hasYearGap(row, results.summary), working: row.phase === 'accumulation',
+  }));
   const yearDetailColSpan =
     (displayInputs.pensionIncome > 0 ? 16 : 15) + (showInheritedCol ? 1 : 0);
   // For an already-retired user the "portfolio at retirement" metric describes
@@ -3801,7 +3828,7 @@ export default function RetirementPlanner() {
             <button onClick={handleDeleteScenario} disabled={!activeScenario}>Delete scenario</button>
             {canRestore && <button onClick={restoreBackup}>Restore backup</button>}
             <button onClick={() => setShowImport(true)}>Import settings</button>
-            <button disabled={!!validationIssue} onClick={() => { navigate('years'); requestAnimationFrame(() => {
+            <button disabled={!!validationIssue} onClick={() => { navigate('plan'); requestAnimationFrame(() => {
               const section = document.getElementById('settings-export');
               const toggle = section?.querySelector('button');
               if (toggle?.getAttribute('aria-expanded') === 'false') toggle.click();
@@ -3844,7 +3871,7 @@ export default function RetirementPlanner() {
         <div className="overview-heading"><h2 ref={activeTab === 'plan' ? workspaceRef : undefined} tabIndex={-1}>Your retirement outlook</h2>
           <div className="dollar-switch" role="group" aria-label="Display dollars"><button aria-pressed={!showRealDollars} onClick={() => setShowRealDollars(false)}>Future dollars</button><button aria-pressed={showRealDollars} onClick={() => setShowRealDollars(true)}>Today's dollars</button></div></div>
         {showCharts && <RetirementOutlook rows={chartData} shortfall={shortfall} summary={s} retirementAge={retirementDisplayAge} isCouple={isCouple} real={showRealDollars}
-          onYears={() => { setSelectedYear(shortfall.firstShortfallYear ?? null); navigate('years'); }} onReview={() => navigate('history')}>
+          onYears={() => { setShowAllYears(false); setSelectedYear(shortfall.firstShortfallYear ?? null); navigate('years'); }} onReview={() => navigate('history')}>
           {overviewMetrics}
         </RetirementOutlook>}
         {activeTab==='plan' && <SpendingEstimate search={spendingResult} summary={s}/>}
@@ -3859,7 +3886,7 @@ export default function RetirementPlanner() {
       </div>}
 
         <div className={activeTab === 'settings' ? 'settings-view print:hidden' : 'settings-view hidden print:hidden'}>
-        <SettingsWorkspace indexTarget={settingsIndexTarget} scope={isCouple ? 'couple' : 'individual'} inputs={inputs} active={activeTab === 'settings'} sectionRequest={settingsTarget} historyRequest={historyRequest} notices={s.modelNotices} onYear={year => {setSelectedYear(year); navigate('years');}}>
+        <SettingsWorkspace indexTarget={settingsIndexTarget} scope={isCouple ? 'couple' : 'individual'} inputs={inputs} active={activeTab === 'settings'} sectionRequest={settingsTarget} historyRequest={historyRequest} notices={s.modelNotices} onYear={year => {setShowAllYears(false); setSelectedYear(year); navigate('years');}}>
           <div className="bg-white rounded-lg border border-slate-200 p-5 shadow-sm">
             <h2 className="text-base font-bold text-slate-900 mb-1">
               Household and filing status
@@ -4900,12 +4927,12 @@ export default function RetirementPlanner() {
                 />
                 <ReferenceLine
                   x={ssAxisValue}
-                  stroke="#6366f1"
+                  stroke={incomeColor('ss')}
                   strokeDasharray="3 3"
                   label={{
                     value: "SS",
                     position: "top",
-                    fill: "#6366f1",
+                    fill: incomeColor('ss'),
                     fontSize: 12,
                   }}
                 />
@@ -5008,10 +5035,10 @@ export default function RetirementPlanner() {
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 xl:justify-end">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Income</span>
                   {[
-                    { label: 'Salary', color: '#047857' },
-                    { label: 'Part-Time', color: '#059669' },
-                    { label: 'Social Security', color: '#6366f1' },
-                    ...(displayInputs.pensionIncome > 0 ? [{ label: 'Pension', color: '#0f766e' }] : []),
+                    { label: 'Salary', color: incomeColor('wages') },
+                    { label: 'Part-Time', color: incomeColor('partTime') },
+                    { label: 'Social Security', color: incomeColor('ss') },
+                    ...(displayInputs.pensionIncome > 0 ? [{ label: 'Pension', color: incomeColor('pension') }] : []),
                   ].map(({ label, color }) => (
                     <span key={label} className="inline-flex items-center gap-1.5 whitespace-nowrap"><SeriesSwatch color={color} />{label}</span>
                   ))}
@@ -5024,8 +5051,11 @@ export default function RetirementPlanner() {
                 </div>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="inline-block w-5 border-t-[3px] border-[#ef4444]" aria-hidden="true" />
-                  Need (Spending + Tax)
+                  {NEED_KEY}
                 </span>
+                {flowData.some((row) => row[GAP_LABEL] > 0) && (
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-rose-700"><SeriesSwatch color={GAP_FILL} />Not covered: bills the plan cannot pay</span>
+                )}
               </div>
             </div>
             {showCharts && <ResponsiveContainer width="100%" height={260}>
@@ -5054,11 +5084,11 @@ export default function RetirementPlanner() {
                     />
                   )}
                 />
-                <Bar dataKey="Salary" stackId="sources" fill="#047857" />
-                <Bar dataKey="Part-Time" stackId="sources" fill="#059669" />
-                <Bar dataKey="Social Security" stackId="sources" fill="#6366f1" />
+                <Bar dataKey="Salary" stackId="sources" fill={incomeColor('wages')} />
+                <Bar dataKey="Part-Time" stackId="sources" fill={incomeColor('partTime')} />
+                <Bar dataKey="Social Security" stackId="sources" fill={incomeColor('ss')} />
                 {displayInputs.pensionIncome > 0 && (
-                  <Bar dataKey="Pension" stackId="sources" fill="#0f766e" />
+                  <Bar dataKey="Pension" stackId="sources" fill={incomeColor('pension')} />
                 )}
                 <Bar dataKey="Cash" stackId="sources" fill={accountColor('cash')} name={accountLabel('cash', isCouple)} />
                 <Bar dataKey="Taxable" stackId="sources" fill={accountColor('taxable')} name={accountLabel('taxable', isCouple)} />
@@ -5073,9 +5103,16 @@ export default function RetirementPlanner() {
                 <Bar dataKey="IRA" stackId="sources" fill={accountColor('tradIra')} name={accountLabel('tradIra', isCouple)} />
                 <Bar dataKey="Roth" stackId="sources" fill={accountColor('roth')} name={accountLabel('roth', isCouple)} />
                 <Bar dataKey="HSA" stackId="sources" fill={accountColor('hsa')} name={accountLabel('hsa', isCouple)} />
+                <defs>
+                  <pattern id="gap-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <rect width="6" height="6" fill="#fee2e2" />
+                    <rect width="2" height="6" fill="#dc2626" />
+                  </pattern>
+                </defs>
+                <Bar dataKey={GAP_LABEL} stackId="sources" fill="url(#gap-hatch)" />
                 <Line
                   type="monotone"
-                  dataKey="Need (Spending + Tax)"
+                  dataKey={NEED_KEY}
                   stroke="#ef4444"
                   strokeWidth={3}
                   dot={false}
@@ -5092,7 +5129,7 @@ export default function RetirementPlanner() {
           </div>
           <details className="plan-explanation"><summary>Plan explanation, retirement phases and withdrawal strategy</summary>
           <div className="space-y-6 explanation-body">
-          <p className="text-sm text-slate-600">The phase guide below is general background. “Why these accounts?” under Annual Cash Flow and in Year by year explains the actual amounts, required distributions, and withdrawal order for your selected year.</p>
+          <p className="text-sm text-slate-600">The phase guide below is general background. “Why these accounts?” under Annual Cash Flow, and the Accounts tab in Year by year, explain the actual amounts, required distributions, and withdrawal order for your selected year.</p>
           <PlanStatusBanner shortfall={shortfall} zeroFailed={spendingResult?.zeroFailed} planThroughAge={displayInputs.planThroughAge} isCouple={isCouple} maxSustainableSpending={maxSustainableSpending} plannedSpending={displayInputs.baseExpenses} />
           <PlanNarrative narrative={planNarrative} />
           {/* Phase Guide — ranges derived from the same boundaries the engine uses */}
@@ -5243,24 +5280,28 @@ export default function RetirementPlanner() {
 
           </div></details>
           <div className="year-workspace space-y-6">
-          <YearInspector row={inspectedRow} rows={results.yearlyData} onSelect={setSelectedYear} real={showRealDollars} inflation={displayInputs.inflation} firstYear={currentYear}
-            fundingExplanation={<FundingExplanation row={inspectedRow} real={showRealDollars} inflation={displayInputs.inflation} firstYear={currentYear} onSettings={openWithdrawalSettings} provisional={s.calculationValid === false} />}>
+          <YearInspector row={inspectedRow} rows={results.yearlyData} years={yearChoices} active={activeTab === 'years'} hidden={showAllYears} couple={isCouple}
+            onSelect={setSelectedYear} onShowAll={() => { setShowAllYears(true); window.scrollTo({top:0}); }}
+            real={showRealDollars} inflation={displayInputs.inflation} firstYear={currentYear}
+            composition={inspectedRow.total > 0 && <><YearComposition row={adjustRow(inspectedRow)} maximum={retirementCompositionMaximum} real={showRealDollars} couple={isCouple} /><CompositionLegend rows={[inspectedRow]} couple={isCouple} /></>}
+            fundingExplanation={inspectedRow.phase !== 'accumulation' && <FundingExplanation title="Step by step" row={inspectedRow} real={showRealDollars} inflation={displayInputs.inflation} firstYear={currentYear} onSettings={openWithdrawalSettings} provisional={s.calculationValid === false} />}>
             {isCouple && <CoupleOwnerDetailGrid ownerDetails={adjustRow(inspectedRow).ownerDetails} />}
           </YearInspector>
           {/* Year-by-year table */}
-          <div className="year-detail-table bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden print:shadow-none print:border-slate-300 print-page-break">
+          <div className={`year-detail-table${showAllYears ? '' : ' is-closed'} bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden print:shadow-none print:border-slate-300 print-page-break`}>
             <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap justify-between items-start gap-3">
               <div>
+                <button type="button" className="year-show-all mb-4 print:hidden" onClick={() => openYear(inspectedRow.year)}>‹ Back to one year</button>
                 <h2 className="text-lg font-bold text-slate-900">
-                  Year-by-Year Detail
-                </h2>
+                  All years
+                </h2><p className="metric-basis">{dollarBasis}</p>
                 <div className="year-view-switch print:hidden" role="group" aria-label="Year table view">
                   <span>Table view</span>
-                  <button aria-pressed={fullYearTable} onClick={() => setFullYearTable(true)}>Full detail</button>
                   <button aria-pressed={!fullYearTable} onClick={() => setFullYearTable(false)}>Compact view</button>
+                  <button aria-pressed={fullYearTable} onClick={() => setFullYearTable(true)}>Full detail</button>
                 </div>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Each row balances:{" "}
+                  In most years:{" "}
                   <span className="text-emerald-700 font-medium">
                     income + withdrawals
                   </span>{" "}
@@ -5268,7 +5309,7 @@ export default function RetirementPlanner() {
                   <span className="text-slate-700 font-medium">
                     spending + tax
                   </span>
-                  .{" "}
+                  . Bills can go unpaid in a shortfall year, and extra money can be saved.{" "}
                   <span className="text-indigo-700 font-medium">
                     Roth conversions
                   </span>{" "}
@@ -5301,33 +5342,9 @@ export default function RetirementPlanner() {
                   = 10% early-withdrawal penalty before 59½. Hover for details.
                 </p></details>
               </div>
-              <div className="year-dollar-toggle flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg p-1">
-                <button
-                  aria-pressed={!showRealDollars}
-                  onClick={() => setShowRealDollars(false)}
-                  className={`text-xs px-3 py-1.5 rounded font-medium transition ${
-                    !showRealDollars
-                      ? "bg-indigo-600 text-white shadow-sm"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  Nominal $
-                </button>
-                <button
-                  aria-pressed={showRealDollars}
-                  onClick={() => setShowRealDollars(true)}
-                  className={`text-xs px-3 py-1.5 rounded font-medium transition ${
-                    showRealDollars
-                      ? "bg-indigo-600 text-white shadow-sm"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  Today's $
-                </button>
-              </div>
             </div>
 
-            {!fullYearTable && <CompactYearTable rows={results.yearlyData} adjustRow={adjustRow} summary={results.summary} selectedYear={selectedYear ?? results.yearlyData.find(row => row.phase !== 'accumulation')?.year} onSelect={setSelectedYear} />}
+            {!fullYearTable && <CompactYearTable rows={results.yearlyData} adjustRow={adjustRow} summary={results.summary} selectedYear={inspectedRow.year} onSelect={openYear} />}
             <div className={fullYearTable ? 'full-year-view' : 'full-year-view full-year-hidden'}>
             <CompositionLegend rows={results.yearlyData.filter(row => row.phase !== 'accumulation')} couple={isCouple} />
             {isCouple && <p className="year-couple-note">Couple rows show year, then primary/spouse ages underneath.</p>}
@@ -5454,7 +5471,7 @@ export default function RetirementPlanner() {
                               : "border-b border-slate-100 hover:bg-slate-50"
                           }
                         >
-                          <td className="year-identity px-3 py-1.5 font-semibold"><button aria-label={`Inspect year ${d.year}`} onClick={() => { setSelectedYear(d.year); document.querySelector('.year-inspector')?.scrollIntoView({block:'start'}); }}>
+                          <td className="year-identity px-3 py-1.5 font-semibold"><button aria-label={`Inspect year ${d.year}`} onClick={() => openYear(d.year)}>
                             {isCouple && d.spouseAge != null
                               ? (
                                 <span className="inline-flex flex-col leading-tight">
@@ -5876,7 +5893,7 @@ export default function RetirementPlanner() {
           {activeTab === 'strategies' && !validationIssue && <PlanningPanel inputs={inputs} />}
           {activeTab === 'budget' && <CashFlowPanel inputs={inputs} results={results}
             update={isCouple ? key => updateCouple('shared', key) : update} />}
-          {activeTab === 'risk' && !validationIssue && <RiskPanel inputs={inputs} />}
+          {activeTab === 'risk' && !validationIssue && <RiskPanel inputs={inputs} onSetting={openSetting} onReview={() => navigate('history')} />}
           {activeTab === "compare" && (
             <ScenarioComparison
               scenarios={scenarios}
@@ -5897,6 +5914,8 @@ export default function RetirementPlanner() {
               mcRunning={mcRunning}
               adjust={adjust}
               showRealDollars={showRealDollars}
+              onSetting={openSetting}
+              onReview={() => navigate('history')}
               onAssumptions={() => { navigate('settings'); setSettingsTarget('Risk Assumptions'); }}
             />
           )}
@@ -6599,6 +6618,8 @@ function RiskAnalysis({
   mcRunning,
   showRealDollars,
   onAssumptions,
+  onSetting,
+  onReview,
 }) {
   const firstYear = results.yearlyData[0]?.year ?? PROJECTION_START_YEAR;
   const endYear = results.yearlyData.at(-1)?.year ?? firstYear;
@@ -6614,6 +6635,7 @@ function RiskAnalysis({
       }))
     : [];
 
+  const noResults = mcResults != null && mcResults.invalidRunCount === mcResults.numSims;
   const diagnosis = mcResults && Number.isFinite(mcResults.successRate)
     ? diagnoseSuccessRate(inputs, results, mcResults)
     : null;
@@ -6686,6 +6708,8 @@ function RiskAnalysis({
                 </p>
               </div>
             )}
+            {(noResults || mcResults.blockers.length > 0) && <RiskBlocked blockers={mcResults.blockers} partial={!noResults} onSetting={onSetting} onReview={onReview} />}
+            {!noResults && <>
             <div className="risk-assumptions mb-4">
               <span><strong>Simulation assumptions:</strong> volatility {fmtPct(inputs.portfolioVolatility)} · taxable annual drag {fmtPct(inputs.taxableAnnualTaxDrag)} · flexible spending {inputs.flexibleSpending ? 'on' : 'off'}.</span>
               <button className="text-action" onClick={onAssumptions}>Edit risk assumptions</button>
@@ -6930,6 +6954,7 @@ function RiskAnalysis({
                 how much margin you actually have.
               </p>
             </div>
+            </>}
           </>
         )}
       </div>

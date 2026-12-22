@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { fmtMoneyFull } from '../finance/engine.js';
 import { buildReviewItems } from './reviewModel.js';
 import { ReviewContext } from './ReviewContext.js';
+import { YearList } from './YearList.jsx';
+import { yearAnswer } from './yearAnswer.js';
 
 export function NumericField({ value, onValue, nullable = false, ...props }) {
   const [draft, setDraft] = useState(value ?? '');
@@ -157,6 +159,11 @@ function revealSection(element, focusInput = false) {
   });
 }
 
+function revealTarget(root, target) {
+  const field = target.fields.map(key => root.querySelector(`[data-review-owner="${target.owner}"] [data-review-field="${key}"]`)).find(Boolean);
+  revealSection(field ?? root.querySelector(`.financial-details[data-review-owner="${target.owner}"]`), Boolean(field));
+}
+
 export function SettingsWorkspace({ children, scope, historyRequest, sectionRequest, notices = [], inputs, active = true, onYear, indexTarget }) {
   const root = useRef(null);
   const reviewHeading = useRef(null);
@@ -179,6 +186,7 @@ export function SettingsWorkspace({ children, scope, historyRequest, sectionRequ
   }, [active, historyRequest]);
   useEffect(() => {
     if (!active || !sectionRequest) return;
+    if (sectionRequest.fields) return revealTarget(root.current, sectionRequest);
     const target = sections.find(section => section.title === sectionRequest);
     if (target) revealSection(target.element);
     else if (sectionRequest === 'Risk Assumptions') {
@@ -212,11 +220,6 @@ export function SettingsWorkspace({ children, scope, historyRequest, sectionRequ
       element.removeEventListener('toggle', update, true);
     };
   }, [active, sections]);
-  const reviewTarget = target => {
-    const owner = root.current.querySelector(`[data-review-owner="${target.owner}"]`);
-    const field = target.fields.map(key => owner?.querySelector(`[data-review-field="${key}"]`)).find(Boolean);
-    revealSection(field ?? owner, Boolean(field));
-  };
   const sectionIndex = <nav className={indexTarget ? 'rail-settings-index' : 'settings-index'} aria-label="Settings sections">
       <strong>Jump to a section</strong>
       {sections.map(section => <button key={section.index} aria-current={currentSection === section.index ? 'location' : undefined} onClick={() => revealSection(section.element)}>{section.title}</button>)}
@@ -229,7 +232,7 @@ export function SettingsWorkspace({ children, scope, historyRequest, sectionRequ
         <p>Each note describes a current assumption or limitation. Reviewing a field does not confirm it automatically.</p>
         <ul className="review-list">{reviews.map(item => <li className="review-item" key={item.id}>
           <p>{item.message}</p><p><strong>Affects:</strong> {item.impact}</p>
-          <div className="review-actions">{item.targets.length ? item.targets.map(target => <button type="button" key={target.owner} onClick={() => reviewTarget(target)}>
+          <div className="review-actions">{item.targets.length ? item.targets.map(target => <button type="button" key={target.owner} onClick={() => revealTarget(root.current, target)}>
             {item.action}{target.owner !== 'individual' ? ` · ${target.owner === 'shared' ? 'Household' : target.owner === 'primary' ? 'Primary' : 'Spouse'}` : ''}
           </button>) : <button type="button" onClick={() => item.year ? onYear?.(item.year) : revealSection(root.current.querySelector('.financial-details'))}>{item.action}</button>}</div>
         </li>)}</ul></div>}
@@ -245,22 +248,30 @@ const YEAR_GROUPS = [
   ['End-of-year accounts', [['cash','Cash'],['taxable','Taxable brokerage'],['k401','Employer plan'],['tradIra','Traditional IRA (including SEPP)'],['roth','Roth accounts'],['roth401k','Included employer Roth'],['hsa','HSA'],['inherited','Inherited account'],['seppBalance','Included SEPP account'],['debtBalance','Remaining credit card debt'],['total','Total portfolio']]],
 ];
 
-export function YearInspector({ row, rows, onSelect, real, inflation, firstYear, children, fundingExplanation }) {
-  const [showZeros, setShowZeros] = useState(true);
+const YEAR_TABS = [['summary','Summary'],['accounts','Accounts'],['taxes','Income and taxes']];
+
+function FlowBar({ title, amount, items, scale, money }) {
+  return <div className="year-flow">
+    <h3>{title} <strong>{money(amount)}</strong></h3>
+    <div className="year-flow-track" aria-hidden="true">{items.map(item => <span key={item.key} style={{ width: `${item.amount/scale*100}%`, background: item.color }} />)}</div>
+    <ul>{items.map(item => <li key={item.key} className={item.key === 'gap' ? 'is-gap' : ''}><i style={{ background: item.color }} aria-hidden="true" />{item.label} <strong>{money(item.amount)}</strong></li>)}</ul>
+  </div>;
+}
+
+export function YearInspector({ row, rows, years, active, hidden, onSelect, onShowAll, real, inflation, firstYear, couple, composition, children, fundingExplanation }) {
+  const [showZeros, setShowZeros] = useState(false);
+  const [tab, setTab] = useState('summary');
+  const id = useId();
   if (!row) return null;
   const factor = real ? Math.pow(1 + inflation, row.year - firstYear) : 1;
   const closingFactor = real ? factor*(1+inflation) : 1;
   const index = rows.findIndex(item => item.year === row.year);
-  const withdrawalKeys = ['fromCash', 'fromTaxable', 'from401k', 'fromIra', 'fromRoth', 'fromInherited', 'hsaWithdrawal'];
-  const withdrawals = withdrawalKeys.some(key => row[key] !== undefined)
-    ? withdrawalKeys.reduce((sum, key) => sum + (row[key] ?? 0), 0) : undefined;
-  const summary = [
-    ['Spending', row.spending], ['Income taxes and penalties', row.tax],
-    ...(row.inheritanceReceived > 0 ? [['Inheritance deposited to cash', row.inheritanceReceived]] : []),
-    ['Account withdrawals', withdrawals], ['Modified adjusted gross income', row.magi],
-    ['Portfolio at year end', row.total, 'portfolio'],
-    ...(row.unmetCashFlow > 0 ? [['Unfunded need', row.unmetCashFlow, 'shortfall']] : []),
-  ];
+  const money = value => fmtMoneyFull(value/factor);
+  const answer = yearAnswer(row, { money, closingMoney: value => fmtMoneyFull(value/closingFactor), couple, short: years.find(item => item.year === row.year)?.short });
+  const sum = items => items.reduce((total, item) => total+item.amount, 0);
+  const { income, withdrawals, gap, out } = answer.flow;
+  const moneyIn = [...income,...withdrawals];
+  const scale = Math.max(1, sum(moneyIn)+sum(gap), sum(out));
   const descriptions = ['Income and annual costs.', 'Account withdrawals and transfers.', row.phase === 'accumulation' ? 'Incremental taxes above the salary-only baseline.' : 'Income measures, taxes and surcharges.', 'Balances after withdrawals, transfers and growth.'];
   const renderFields = fields => <><dl>{fields.filter(([key]) => row[key] !== undefined).map(([key, label]) => {
     const isZero = row[key] === 0;
@@ -275,29 +286,63 @@ export function YearInspector({ row, rows, onSelect, real, inflation, firstYear,
     const included = fields.find(([key]) => key === includedKey);
     return included ? [field, included] : [field];
   });
-  return <section className="year-inspector" aria-label="Selected year breakdown">
-    <div className="year-inspector-heading"><div><h2>{row.year} in detail</h2><p>Age {row.age}{row.spouseAge != null ? ` · Spouse age ${row.spouseAge}` : ''} · {real ? "Today's dollars" : 'Future dollars'}</p></div>
-      <div className="year-tools"><label className="year-zero-toggle"><input type="checkbox" checked={showZeros} onChange={event => setShowZeros(event.target.checked)} />Show zero values</label>
-      <div className="year-picker"><button type="button" aria-label="Previous year" title="Previous year" disabled={index <= 0} onClick={() => onSelect(rows[index-1].year)}>‹</button>
-        <label><span className="sr-only">Year</span><select value={row.year} onChange={event => onSelect(Number(event.target.value))}>{rows.map(item => <option key={item.year} value={item.year}>{item.year} · Age {item.age}</option>)}</select></label>
-        <button type="button" aria-label="Next year" title="Next year" disabled={index < 0 || index === rows.length-1} onClick={() => onSelect(rows[index+1].year)}>›</button></div></div></div>
-    {row.calculationNotice && <p role="status">{row.calculationNotice}</p>}
-    <div className="year-summary" aria-label="Year summary"><dl>{summary.filter(([, value]) => value !== undefined).map(([label, value, tone]) =>
-      <div key={label} className={tone || ''}><dt>{label}</dt><dd>{fmtMoneyFull(value / (tone==='portfolio' ? closingFactor : factor))}</dd></div>
-    )}</dl><p>Account withdrawals exclude Roth conversions and do not count included amounts twice. Surplus savings and unfunded need are detailed below.</p></div>
-    {fundingExplanation}
-    <div className="year-groups">{YEAR_GROUPS.map(([title, fields], groupIndex) => <section key={title} className={groupIndex === 3 ? 'year-portfolio-panel' : ''}><header><h3>{title}</h3><p>{descriptions[groupIndex]}</p></header>
+  const group = index => {
+    const [title, fields] = YEAR_GROUPS[index];
+    return <section className={index === 3 ? 'year-portfolio-panel' : ''}><header><h3>{title}</h3><p>{descriptions[index]}</p></header>
       <div className="year-panel-body">
-      {groupIndex === 0 ? <>
+      {index === 0 ? <>
         <h4>Income</h4>{renderFields(fields.slice(0, 5))}
         <h4>Spending and taxes</h4>{renderFields(fields.slice(5, 8))}
         <h4>Shortfall</h4>{renderFields(fields.slice(8))}
       </> : renderFields(nestIncluded(fields))}
       </div>
-    </section>)}</div>
-    {children}
-    <details className="raw-year"><summary>All calculated fields for this year</summary><p>Unadjusted engine output in future dollars; includes flags and per-owner detail.</p><pre>{JSON.stringify(row,null,2)}</pre></details>
-    <p className="muted">Roth conversions transfer assets between accounts; they are not spending withdrawals. Employer Roth is included in the Roth total, and SEPP is included in the traditional IRA total. These breakdowns and tax components must not be added twice.</p>
+    </section>;
+  };
+  const zeroToggle = <label className="year-zero-toggle"><input type="checkbox" checked={showZeros} onChange={event => setShowZeros(event.target.checked)} />Show zero values</label>;
+  const moveTab = event => {
+    const step = {ArrowRight:1, ArrowLeft:-1}[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = YEAR_TABS[(YEAR_TABS.findIndex(([key]) => key === tab)+step+YEAR_TABS.length)%YEAR_TABS.length][0];
+    setTab(next);
+    document.getElementById(`${id}-${next}`)?.focus();
+  };
+  const panel = (key, content) => <div role="tabpanel" id={`${id}-${key}-panel`} aria-labelledby={`${id}-${key}`} className={`year-tab-panel${tab === key ? '' : ' is-closed'}`}>{content}</div>;
+  return <section className={`year-inspector${hidden ? ' is-closed' : ''}`} aria-label="Selected year breakdown">
+    <YearList years={years} selected={row.year} onSelect={onSelect} active={active && !hidden} />
+    <div className="year-detail">
+      <div className="year-inspector-heading"><div><h2 tabIndex={-1}>Age {row.age}{row.spouseAge != null ? ` / ${row.spouseAge}` : ''} in {row.year}</h2><p>{real ? "Today's dollars" : 'Future dollars'}</p></div>
+        <div className="year-tools">
+          <div className="year-picker"><button type="button" aria-label="Previous year" title="Previous year" disabled={index <= 0} onClick={() => onSelect(rows[index-1].year)}>‹</button>
+            <label><span className="sr-only">Year</span><select value={row.year} onChange={event => onSelect(Number(event.target.value))}>{years.map(item => <option key={item.year} value={item.year}>{item.year} · Age {item.age}{item.short ? ' · Unpaid bills' : ''}</option>)}</select></label>
+            <button type="button" aria-label="Next year" title="Next year" disabled={index < 0 || index === rows.length-1} onClick={() => onSelect(rows[index+1].year)}>›</button></div>
+          <button type="button" className="year-show-all" onClick={onShowAll}>See all years</button>
+        </div></div>
+      <div className="year-answer" aria-live="polite"><p>{answer.text}</p>
+        {answer.notes.map(note => <p key={note} className={note.includes('not covered') ? 'is-shortfall' : ''}>{note}</p>)}</div>
+      {row.calculationNotice && <p role="status">{row.calculationNotice}</p>}
+      <div className="year-tabs" role="tablist" aria-label="Year details" onKeyDown={moveTab}>{YEAR_TABS.map(([key, label]) =>
+        <button type="button" role="tab" key={key} id={`${id}-${key}`} aria-controls={`${id}-${key}-panel`} aria-selected={tab === key} tabIndex={tab === key ? 0 : -1} onClick={() => setTab(key)}>{label}</button>)}</div>
+      {panel('summary', <>
+        {row.phase !== 'accumulation' && <>
+          <FlowBar title="Money in" amount={sum(moneyIn)} items={[...moneyIn,...gap]} scale={scale} money={money} />
+          <FlowBar title={gap.length ? 'Bills and taxes due' : 'Money out'} amount={sum(out)} items={out} scale={scale} money={money} />
+        </>}
+        <div className="year-flow"><h3>Left in savings at year end <strong>{fmtMoneyFull(row.total/closingFactor)}</strong></h3>{composition}</div>
+      </>)}
+      {panel('accounts', <>
+        {zeroToggle}
+        <div className="year-groups">{group(1)}{group(3)}</div>
+        {children}
+        {fundingExplanation && <details className="year-why"><summary>How the planner chose these accounts</summary>{fundingExplanation}</details>}
+        <p className="muted">Roth conversions transfer assets between accounts; they are not spending withdrawals. Employer Roth is included in the Roth total, and SEPP is included in the traditional IRA total.</p>
+      </>)}
+      {panel('taxes', <>
+        {zeroToggle}
+        <div className="year-groups">{group(0)}{group(2)}</div>
+        <details className="raw-year"><summary>All calculated fields for this year</summary><p>Unadjusted engine output in future dollars; includes flags and per-owner detail.</p><pre>{JSON.stringify(row,null,2)}</pre></details>
+      </>)}
+    </div>
   </section>;
 }
 

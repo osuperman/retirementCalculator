@@ -1,29 +1,61 @@
 import {unsupportedNewSepp} from './policy.js';
-// Keep input completeness, numerical validity, eligibility and cash flow distinct.
-export function fundingStatus(inputs, rows, notices) {
+// Settings that stop the plan from being calculated, each with the field that fixes it.
+export function planBlockers(inputs, rows) {
   const couple = inputs.mode === 'couple';
   const shared = couple ? inputs.couple.shared : inputs;
-  const people = couple ? [inputs.couple.primary, inputs.couple.spouse] : [inputs];
+  const household = couple ? 'shared' : 'individual';
+  const people = (couple ? ['primary','spouse'] : ['individual']).map(owner => ({owner, p: couple ? inputs.couple[owner] : inputs}));
+  const blockers = [];
+  const add = (owner, field, message) => {
+    const name = owner === 'primary' ? inputs.couple.primary.name || 'Primary' : owner === 'spouse' ? inputs.couple.spouse.name || 'Spouse' : '';
+    // The SEPP checkbox is the fallback because its fields are hidden while it is off.
+    blockers.push({owner, fields: field.startsWith('sepp') ? [field,'useSepp'] : [field], message: name ? `${name}: ${message}` : message});
+  };
+  if (shared.workingBudgetVersion===1 && people.some(({p})=>
+    p.currentAge<p.retirementAge || (p.currentAge===p.retirementAge && p.retirementMonth>1)))
+    add(household,'workingBudgetVersion','This saved plan uses an older salary rule. Switch it to the updated working budget. Your projected balances may change.');
+  if (shared.useAcaSubsidyEstimate && people.some(({p}) => p.retirementAge<65 && p.currentAge<65 && p.healthcarePre65>0)) {
+    if (!shared.acaEligible) add(household,'acaEligible','Help paying for health insurance is on, but you have not confirmed that no other coverage rules it out. Confirm it, or turn off “Estimate ACA Subsidy”.');
+    if (!(shared.acaAnnualPremium>0)) add(household,'acaAnnualPremium','Your health insurance plan’s yearly price is missing. Enter it, or turn off “Estimate ACA Subsidy”.');
+    if (!(shared.acaBenchmarkPremium>0)) add(household,'acaBenchmarkPremium','The yearly price of the benchmark Silver health plan in your area is missing. Enter it, or turn off “Estimate ACA Subsidy”.');
+  }
   // Use the balances actually excluded after the first death. A later death
   // after the horizon cannot change funding, and new savings can create a
   // transfer even if opening balances were zero.
-  const uncertainOwnership = couple && rows.some(r=>r.excludedEstate > 0);
-  const invalidSchedule = people.some(p =>
-    unsupportedNewSepp(p) ||
-    (p.useSepp && (!p.birthDate || !p.seppStartDate || !(p.seppAccountAmount>0) ||
-      (Number(p.seppStartDate.slice(0,4)) < shared.projectionStartYear && p.seppAnnualPayment == null))) ||
-    (p.seppModificationYear != null && (p.seppRecaptureTax == null || p.seppRecaptureInterest == null)));
-  const missingCoverage = shared.useAcaSubsidyEstimate && people.some(p => p.retirementAge<65 && p.currentAge<65 && p.healthcarePre65>0) &&
-    (!shared.acaEligible || !(shared.acaAnnualPremium>0 && shared.acaBenchmarkPremium>0));
+  const excluded = couple && rows.find(r=>r.excludedEstate > 0);
+  if (excluded) for (const {owner,p} of people) if (p.deathYear != null && p.deathYear<=excluded.year && p.spouseInheritance!=='own')
+    add(owner,'spouseInheritance','A year of death is entered, but not what happens to this person’s retirement accounts. Choose the spousal retirement-account election.');
+  for (const {owner,p} of people) {
+    if (p.useSepp) {
+      const startYear = Number(p.seppStartDate?.slice(0,4));
+      if (!p.birthDate) add(owner,'birthDate','Early retirement account payments (SEPP) are on, but the date of birth is missing.');
+      if (!p.seppStartDate) add(owner,'seppStartDate','Early retirement account payments (SEPP) are on, but the first payment date is missing.');
+      if (!(p.seppAccountAmount>0)) add(owner,'seppAccountAmount','Early retirement account payments (SEPP) are on, but the account amount is missing.');
+      if (p.birthDate && p.seppStartDate && p.seppAnnualPayment == null) {
+        const age = startYear-Number(p.birthDate.slice(0,4));
+        if (startYear<shared.projectionStartYear) add(owner,'seppAnnualPayment','Early retirement account payments (SEPP) have already started, but the established yearly payment is missing.');
+        else if (!(age>=18 && age<60)) add(owner,'seppStartDate','New early retirement account payments (SEPP) must start between ages 18 and 59. Check the first payment date and date of birth.');
+        else if (unsupportedNewSepp(p)) add(owner,'seppRateCeiling','The interest rate for early retirement account payments (SEPP) is above the confirmed limit. Enter the verified federal rate, or lower the SEPP rate.');
+      }
+    }
+    if (p.seppModificationYear != null) {
+      if (p.seppRecaptureTax == null) add(owner,'seppRecaptureTax','A SEPP change year is entered, but the tax owed for that change is missing.');
+      if (p.seppRecaptureInterest == null) add(owner,'seppRecaptureInterest','A SEPP change year is entered, but the interest owed for that change is missing.');
+    }
+  }
+  return blockers;
+}
+
+// Keep input completeness, numerical validity, eligibility and cash flow distinct.
+export function fundingStatus(inputs, rows, notices) {
   const unresolved = !rows.length || rows.some(r=>r.calculationValid===false || !Number.isFinite(r.total));
-  const previousPayroll = shared.workingBudgetVersion===1 && people.some(p=>
-    p.currentAge<p.retirementAge || (p.currentAge===p.retirementAge && p.retirementMonth>1));
-  const blocked = previousPayroll || uncertainOwnership || invalidSchedule || missingCoverage;
+  const blockers = planBlockers(inputs, rows);
+  const blocked = blockers.length > 0;
   const modelNotices = [...notices];
   if (rows.some(r=>r.multipleCredits)) modelNotices.push('Multiple premium and withdrawal combinations are feasible. This projection uses the largest verified credit.');
   if (rows.some(r=>r.lowMarketplaceIncome)) modelNotices.push('Check Medicaid or state coverage eligibility at this income. Marketplace estimates do not include those programs.');
   if (rows.some(r=>r.taxStep)) modelNotices.push('A tax threshold required rounding the withdrawal up. The unused amount remains in the plan.');
-  return {modelNotices, calculationValid: !unresolved && !blocked, blocked,
+  return {modelNotices, calculationValid: !unresolved && !blocked, blocked, blockers,
     calculationStatus: blocked ? 'missing' : unresolved ? 'unresolved' : modelNotices.length ? 'estimate' : 'complete'};
 }
 
@@ -55,7 +87,7 @@ export function fundingBounds(success, unresolved, total) {
 }
 
 export function emptyProjection(message) {
-  return {yearlyData:[],summary:{modelNotices:[message], calculationValid:false, blocked:true,
+  return {yearlyData:[],summary:{modelNotices:[message], calculationValid:false, blocked:true, blockers:[],
     calculationStatus:'missing', currentTotal:0, portfolioAtRetirement:null,portfolioAtEnd:null,
     totalUnmetCashFlow:0, year1WithdrawalRate:0,year1Spending:0,totalTaxesPaid:0,totalConverted:0,depleted:false}};
 }
