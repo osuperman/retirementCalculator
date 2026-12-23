@@ -9,19 +9,19 @@ export function makeScenarioId() {
 }
 
 function checkInputs(inputs) {
-  if (inputError(inputs) || Object.keys(inputs).length===0) throw Error('Invalid scenario inputs.');
+  if (inputError(inputs) || Object.keys(inputs).length===0) throw Error('This saved plan has details that can’t be read.');
 }
 
 function readStore(raw) {
   const store=JSON.parse(raw);
-  if (store?.version !== 1 || !Array.isArray(store.scenarios)) throw Error('Invalid scenario file.');
+  if (store?.version !== 1 || !Array.isArray(store.scenarios)) throw Error('The saved plans file can’t be read.');
   const ids=new Set();
   for (const item of store.scenarios) {
-    if (!item || typeof item.name!=='string' || typeof item.id!=='string' || ids.has(item.id)) throw Error('Invalid scenario.');
+    if (!item || typeof item.name!=='string' || typeof item.id!=='string' || ids.has(item.id)) throw Error('A saved plan can’t be read.');
     ids.add(item.id);
     checkInputs(item.inputs);
   }
-  if (store.activeScenarioId!=null && !ids.has(store.activeScenarioId)) throw Error('Invalid active scenario.');
+  if (store.activeScenarioId!=null && !ids.has(store.activeScenarioId)) throw Error('The plan you had open can’t be found.');
   return store;
 }
 

@@ -12,30 +12,30 @@ function AccountFields({person, set, couple, year}) {
     <label className="block"><input type="checkbox" checked={!!person[field]} onChange={e=>set({[field]:e.target.checked})}/> {label}</label>;
   return <div className="space-y-3">
     <div className="grid gap-3 sm:grid-cols-2">
-      {number('tradIraBasis','Unused after-tax traditional IRA basis ($)')}
-      <label>Annual contribution growth
+      {number('tradIraBasis','After-tax money in your traditional IRA ($)')}
+      <label>How your yearly savings grow
         <select className="mt-1 block w-full rounded-lg border border-slate-300 p-2" value={person.contributionGrowth || 'flat'} onChange={e=>set({contributionGrowth:e.target.value})}>
-          <option value="flat">Flat dollars</option><option value="inflation">Inflation</option><option value="salary">Salary growth</option>
+          <option value="flat">Same amount every year</option><option value="inflation">Go up with inflation</option><option value="salary">Go up with your salary</option>
         </select>
       </label>
-      {number('contribTradIra','Nondeductible IRA saving per working year ($)')}
-      {number('contribRothIra','Direct Roth IRA saving per working year ($)')}
-      {number('contribTaxable','Brokerage saving per working year ($)')}
+      {number('contribTradIra','Yearly after-tax savings to a traditional IRA while working ($)')}
+      {number('contribRothIra','Yearly savings to a Roth IRA while working ($)')}
+      {number('contribTaxable','Yearly savings to a brokerage account while working ($)')}
     </div>
-    {person.contribRothIra>0 && check('iraRothEligible','I verified this Roth amount is allowed at my expected income.')}
-    {person.pensionIncome>0 && check('pensionNyExempt','My pension qualifies for a full New York exemption. Clear this for a private pension subject to the limited exclusion.')}
-    <p>Salary grows with inflation. The growth setting applies to employee contributions, match and extra savings. The shared IRA limit applies to nondeductible deposits first. Unconfirmed direct Roth deposits are excluded. Review future income eligibility each year.</p>
-    {couple && <>{check('spouseSoleIra','My spouse is sole beneficiary of my traditional IRA.')}
-      {check('spouseSole401k','My spouse is sole beneficiary of my employer plan.')}
-      <p>For a spouse more than ten years younger, confirmed accounts use the joint life table.</p></>}
+    {person.contribRothIra>0 && check('iraRothEligible','I checked that my income lets me add this much to a Roth IRA.')}
+    {person.pensionIncome>0 && check('pensionNyExempt','New York does not tax my pension. Untick this for a private pension, where only part is tax-free.')}
+    <p className="help-note">Your growth choice applies to work savings, employer match and these extra savings. We assume your salary rises with inflation. Roth IRA savings count only if you tick the box about your income. One yearly limit covers both IRAs, and we fill the traditional IRA first.</p>
+    {couple && <>{check('spouseSoleIra','My spouse is the only person who inherits my traditional IRA.')}
+      {check('spouseSole401k','My spouse is the only person who inherits my work plan.')}
+      <p className="help-note">Tick these only if they are true. If your spouse is more than 10 years younger, they can lower the withdrawals the law requires.</p></>}
     {person.balanceInherited>0 && (person.inheritedRelationship==='spouse' ?
-      check('inheritedSpouseUniform','My inherited plan allows the surviving spouse uniform lifetime election.') :
-      check('inheritedEligibleBeneficiary','I verified eligibility to use lifetime distributions for this inherited account.'))}
-    {person.useSepp && <>{number('seppRateCeiling','Verified 120% federal mid-term rate (%)',100)}
-      <p>New fixed-amortization schedules use the greater of 5% or the eligible rate from either of the two preceding months. Enter an established annual payment for existing schedules.</p></>}
-    {person.balanceRoth>0 && !person.rothFirstContributionYear && <p>Unknown first contribution year. This projection assumes {year} as the latest possible start. Enter the actual tax year to refine early withdrawals.</p>}
+      check('inheritedSpouseUniform','My inherited plan lets a surviving spouse use the longer payment schedule (Uniform Lifetime Table).') :
+      check('inheritedEligibleBeneficiary','I checked that I can take yearly lifetime payments from this inherited account.'))}
+    {person.useSepp && <>{number('seppRateCeiling','Federal rate limit you confirmed (120% of the mid-term rate) (%)',100)}
+      <p className="help-note">This is for early retirement account payments (SEPP). You can use up to 5%, or this limit if it is higher. Use the rate from one of the two months before payments start.</p></>}
+    {person.balanceRoth>0 && !person.rothFirstContributionYear && <p className="help-note">We don’t know when you first put money in a Roth IRA, so we assume {year}. Enter the real year under “Tax and account details” if you know it.</p>}
     {(person.rmdOverride || person.rmdStartAge!==defaultRmdStartAge(person.currentAge,year)) &&
-      <button type="button" className="underline text-indigo-700" onClick={()=>set({rmdOverride:false,rmdStartAge:defaultRmdStartAge(person.currentAge,year)})}>Restore statutory RMD age ({defaultRmdStartAge(person.currentAge,year)})</button>}
+      <button type="button" className="underline text-indigo-700" onClick={()=>set({rmdOverride:false,rmdStartAge:defaultRmdStartAge(person.currentAge,year)})}>Use the age set by law for required withdrawals ({defaultRmdStartAge(person.currentAge,year)})</button>}
   </div>;
 }
 
@@ -45,24 +45,24 @@ export default function AccountRules({inputs,onChange,rows=[]}) {
   const update = (key,changes) => onChange(couple ? {...inputs,couple:{...inputs.couple,[key]:{...inputs.couple[key],...changes}}} : {...inputs,...changes});
   const year=shared.projectionStartYear ?? new Date().getFullYear();
   const deposits = rows.filter(r=>r.additionalSavingsRequested>0);
-  return <details data-settings-title="Account rules and savings" className="col-span-full my-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
-    <summary className="cursor-pointer font-semibold">Account rules and extra savings</summary>
+  return <details data-settings-title="Extra savings and account rules" className="col-span-full my-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
+    <summary className="cursor-pointer font-semibold">Extra savings and account rules</summary>
     <div className="mt-4 space-y-4">
       {(couple ? ['primary','spouse'] : ['individual']).map(key=><fieldset key={key} data-review-owner={key} className="space-y-2">
         {couple && <legend className="font-semibold">{inputs.couple[key].name || (key==='primary'?'Primary':'Spouse')}</legend>}
         <AccountFields person={couple ? inputs.couple[key] : inputs} set={changes=>update(key,changes)} year={year} couple={couple}/>
       </fieldset>)}
-      {couple && <label className="block">Brokerage share eligible for a basis adjustment at first death (%)
+      {couple && <label className="block">Share of the brokerage account whose gains become tax-free when one spouse dies (%)
         <input className="ml-2 rounded border p-1" type="number" min="0" max="100" value={Number(((shared.stepUpShare||0)*100).toFixed(3))} onChange={e=>update('shared',{stepUpShare:Math.max(0,Math.min(100,Number(e.target.value)))/100})}/>
       </label>}
-      <label className="block"><input type="checkbox" checked={!!shared.reinvestSurplus} onChange={e=>update('shared',{reinvestSurplus:e.target.checked})}/> Invest retirement surplus in brokerage after taxes. Otherwise keep it in cash.</label>
-      {deposits.length>0 && <details><summary>Extra savings by year in nominal dollars</summary>
-        <table className="w-full text-right"><thead><tr><th>Year</th><th>Requested</th><th>Credited</th></tr></thead><tbody>
+      <label className="block"><input type="checkbox" checked={!!shared.reinvestSurplus} onChange={e=>update('shared',{reinvestSurplus:e.target.checked})}/> Invest any extra money in retirement in the brokerage account. If unticked, it stays in cash.</label>
+      {deposits.length>0 && <details><summary>Extra savings by year (future dollars)</summary>
+        <table className="w-full text-right"><thead><tr><th>Year</th><th>You asked for</th><th>Counted</th></tr></thead><tbody>
           {deposits.map(r=><tr key={r.year}><td>{r.year}</td><td>{Math.round(r.additionalSavingsRequested)}</td><td>{Math.round(r.additionalSavings)}</td></tr>)}
         </tbody></table>
       </details>}
-      <p>Federal tax, savings limits, Social Security earnings limits, Marketplace and Medicare tables through 2027. Later years are estimates. Uses the standard deduction. Confirm New York pension exemptions and review itemization, state changes and beneficiary elections separately. Outside New York, the flat-rate approximation may differ from state rules.</p>
-      <p>Brokerage tax drag is an additional annual cost. Reduce it if your explicit ordinary yield already captures those taxes. Realized losses are tracked without modeling tax-loss carryforwards. First-death adjustments use the next opening balance as an estimate.</p>
+      <p className="help-note">We use tax, savings, Social Security, health insurance and Medicare rules through 2027, and estimate later years. We use the standard deduction. We use New York state tax rules, unless your plan includes a move to another state.</p>
+      <p className="help-note">“Brokerage growth lost to taxes each year” is an extra cost. Lower it if you also entered interest and dividends, so the same tax isn’t counted twice. We don’t use investment losses to lower your taxes.</p>
     </div>
   </details>;
 }

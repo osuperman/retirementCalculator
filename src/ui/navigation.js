@@ -1,0 +1,19 @@
+import { createContext } from 'react';
+
+// Menu groups and page titles. The menu and each page heading read the same names.
+export const NAV_GROUPS = [
+  ['Your plan', [['settings', 'Your information'], ['budget', 'Home, care and big costs']]],
+  ['Your results', [['plan', 'Summary'], ['years', 'Year by year']]],
+  ['What if?', [['compare', 'Retire sooner or spend more'], ['strategies', 'Ways to improve your plan'], ['risk', 'What if markets fall?']]],
+];
+export const PAGE_TITLES = Object.fromEntries(NAV_GROUPS.flatMap(([, items]) => items));
+
+export const SETTINGS_PAGES = [
+  ['basics', 'Basics', 'Who the plan is for, your ages, and how fast money grows.'],
+  ['savings', 'Savings', 'What you have now, what you add each year, and when to use your cash.'],
+  ['income', 'Income', 'Pay, Social Security and pensions.'],
+  ['spending', 'Spending', 'What you spend now and after you retire, including healthcare.'],
+  ['taxes', 'Taxes and health', 'Details that make the tax, Medicare and health insurance numbers more accurate.'],
+  ['special', 'Special situations', 'Inheritances, bad markets and possible benefit cuts. Skip anything that doesn’t apply to you.'],
+];
+export const SettingsPageContext = createContext('basics');

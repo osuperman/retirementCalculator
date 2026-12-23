@@ -1,7 +1,7 @@
 export function marketplaceStatus(plan) {
-  if (!plan.useAcaSubsidyEstimate) return 'Marketplace premium assistance is off. The planner assumes no credit.';
-  if (!plan.acaEligible) return 'No credit modeled. The other-coverage assumption is unchecked.';
-  if (!(plan.acaAnnualPremium > 0 && plan.acaBenchmarkPremium > 0)) return 'No credit modeled. Enter both annual premiums to estimate assistance.';
-  if ((plan.acaCoverageMonths ?? 12) <= 0) return 'No credit modeled because coverage months are zero.';
-  return 'Marketplace premium assistance is estimated each year. The credit may be $0 depending on income.';
+  if (!plan.useAcaSubsidyEstimate) return 'Help paying for health insurance is off. Your plan counts none.';
+  if (!plan.acaEligible) return 'No help counted yet. Tick the box about having no other option.';
+  if (!(plan.acaAnnualPremium > 0 && plan.acaBenchmarkPremium > 0)) return 'No help counted yet. Enter both yearly prices.';
+  if ((plan.acaCoverageMonths ?? 12) <= 0) return 'No help counted, because the months of insurance are set to zero.';
+  return 'We estimate this help for each year. It may be $0, depending on income.';
 }

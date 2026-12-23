@@ -54,7 +54,7 @@ npm run build
 
 `npm run build` may print Vite/plugin deprecation and chunk-size warnings. Those are build-tool warnings, not calculation failures.
 
-The Node test suite includes the engine diagnostics available from **Run Diagnostics** in the app. See the [verification report](docs/UNIFIED_AUDIT_VERIFICATION.md) for the longer scenario and annuity checks.
+The Node test suite includes the engine diagnostics available from **Test the calculator** (Your information → Special situations). See the [verification report](docs/UNIFIED_AUDIT_VERIFICATION.md) for the longer scenario and annuity checks.
 
 ## Calculation Model
 
@@ -81,7 +81,7 @@ The projection engine models:
 
 ## Married-Couple Mode
 
-Use the Plan Type control in the sidebar to switch between Individual and
+Use “Who is this plan for?” under Your information → Basics to switch between Individual and
 Married Couple. Both spouses remain alive through the horizon unless a death is
 specified. Review survivor income, spending, filing status and account elections
 in the [household assumptions](docs/HOUSEHOLD_RULES.md). Estate settlement

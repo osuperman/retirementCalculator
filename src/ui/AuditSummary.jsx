@@ -55,16 +55,16 @@ export function RiskRules({inputs,onChange}) {
   const plan = inputs.mode==='couple' ? inputs.couple.shared : inputs;
   const set = changes => onChange(inputs.mode==='couple'
     ? {...inputs,couple:{...inputs.couple,shared:{...plan,...changes}}} : {...inputs,...changes});
-  return <section data-settings-title="Spending and benefit assumptions" className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
-    <h2 className="font-semibold">Spending and benefit assumptions</h2>
-    <p className="my-2">Flexible simulations reduce lifestyle expenses for one year when the previous year’s total portfolio decline exceeds the trigger. Withdrawals count toward that decline. Medical bills, required debt payments and scheduled costs remain due.</p>
+  return <section data-settings-title="Possible spending and Social Security cuts" className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
+    <h2 className="font-semibold">Possible spending and Social Security cuts</h2>
+    <p className="help-note">If your savings drop a lot in one year, the plan can cut your everyday spending the next year. Money you take out counts as part of the drop. Health costs, debt payments and one-time costs are never cut. “What if markets fall?” uses this if “Spend less after a bad year” is ticked.</p>
     <div className="grid gap-3 sm:grid-cols-2">
-      {[['flexibleTriggerRate','Decline trigger',.15],['flexibleCutRate','Lifestyle cut',.1],['ssReductionRate','Social Security reduction',0]].map(([key,label,value])=>
+      {[['flexibleTriggerRate','How big a drop starts the cut',.15],['flexibleCutRate','How much to cut spending',.1],['ssReductionRate','Cut to Social Security',0]].map(([key,label,value])=>
         <label key={key}>{label} (%)<input className="block border rounded p-2 w-full" type="number" min="0" max="100" step="any" value={+((plan[key]??value)*100).toFixed(6)}
           onChange={e=>set({[key]:Number(e.target.value)/100})}/></label>)}
-      <label>First reduced benefit year<input type="number" className="block border rounded p-2 w-full" placeholder="No reduction" value={plan.ssReductionYear??''} onChange={e=>set({ssReductionYear:e.target.value?Number(e.target.value):null})}/></label>
+      <label>Year the Social Security cut starts<input type="number" className="block border rounded p-2 w-full" placeholder="No cut" value={plan.ssReductionYear??''} onChange={e=>set({ssReductionYear:e.target.value?Number(e.target.value):null})}/></label>
     </div>
-    {plan.ssReductionRate>0 && !plan.ssReductionYear && <p role="alert">Enter the first reduction year to apply the cut.</p>}
-    <p className="mt-2 text-xs">A benefit reduction is a stress assumption. Leave it at zero to use scheduled benefits.</p>
+    {plan.ssReductionRate>0 && !plan.ssReductionYear && <p role="alert" className="help-note">Enter the year the cut starts, or it won’t be used.</p>}
+    <p className="help-note">Use this to see what happens if Social Security pays less than promised. Leave it at 0 for full benefits.</p>
   </section>;
 }

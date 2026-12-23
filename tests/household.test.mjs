@@ -83,7 +83,7 @@ test('death before filing blocks worker payments and age-ineligible survivor est
   assert.equal(rows[5].ss,36000);
   const old=simulateCouple(couple(deceased,{...retired,survivorSsAnnual:36000})).yearlyData;
   assert.equal(old[0].ownerDetails.spouse.ss,21000);
-  assert.equal(financialNotices({mode:'couple',couple:couple(deceased,young)}).some(x=>x.includes('SSA survivor benefit')),false);
+  assert.equal(financialNotices({mode:'couple',couple:couple(deceased,young)}).some(x=>x.includes('survivor benefit from Social Security')),false);
 });
 
 test('survivor costs begin during work, unresolved assets are segregated and last death stops bills',()=>{

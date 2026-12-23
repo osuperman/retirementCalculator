@@ -38,69 +38,69 @@ export default function RothOptimizer({inputs, apply, children}) {
     group.querySelector('input[type=checkbox]')?.focus({preventScroll:true});
   }
   return <div className="col-span-full min-w-0 space-y-3 text-sm text-slate-700">
-    <p>Convert from an employer plan, then a traditional IRA, after setting aside required withdrawals. Inherited accounts are excluded. Enter any nondeductible IRA basis under Account rules. Qualified Roth withdrawals are tax-free.</p>
+    <p className="help-note">You can move money from your 401k or traditional IRA to a Roth IRA. You pay income tax on it now, and usually none when you take it out later. This is called a Roth conversion. We move work plan money first, then your traditional IRA. Inherited accounts can’t be moved.</p>
     {active && <div className="rounded-lg bg-indigo-50 p-3">
-      <strong>Applied schedule · {active.name}</strong>
-      <p>These age-based targets stay fixed until you apply a new comparison. Review after changing your plan.</p>
-      <details><summary>Targets in today’s dollars</summary>
+      <strong>In your plan now · {active.name}</strong>
+      <p>These amounts stay the same until you choose new ones. Compare again if you change your plan.</p>
+      <details><summary>Amounts at today’s prices</summary>
         {Object.entries(active.amounts).map(([age,value])=><div key={age}>Age {age} · {money(value)}</div>)}
         All other ages · $0
       </details>
     </div>}
-    {!active && <strong className="block">Current plan · {manual?'Manual amounts':'No conversions'}</strong>}
+    {!active && <strong className="block">In your plan now · {manual?'Your own amounts':'Not moving any money'}</strong>}
     <div className="flex flex-wrap items-center gap-4">
-      <button type="button" className="primary-action" aria-expanded={open} onClick={()=>{select('');setEditing(false);setOpen(!open)}}>{open?'Close comparison':'Recommend a strategy for me'}</button>
-      <button type="button" className="underline" onClick={()=>applyChoice({name:'No conversions',amounts:{}})}>Use no conversions</button>
-      <button type="button" className="underline" onClick={()=>applyChoice({amounts:null})}>{active && manual?'Restore my manual amounts':'Enter my own amounts'}</button>
+      <button type="button" className="primary-action" aria-expanded={open} onClick={()=>{select('');setEditing(false);setOpen(!open)}}>{open?'Close comparison':'Find the best option for me'}</button>
+      <button type="button" className="underline" onClick={()=>applyChoice({name:'No conversions',amounts:{}})}>Don’t move any money</button>
+      <button type="button" className="underline" onClick={()=>applyChoice({amounts:null})}>{active && manual?'Go back to my own amounts':'Enter my own amounts'}</button>
     </div>
     {editing && !active && !open && <>
-      <p>Enter how much to move each year in today’s dollars. The planner adjusts for inflation. For example, $10,000 at ages 60–64 means $10,000 each year you’re retired in that range until Social Security starts. Leave unused periods at $0.</p>
+      <p className="help-note">Enter how much to move each year, at today’s prices. For example, $10,000 for ages 60 to 64 means $10,000 in each of those years once you retire, until Social Security starts. Leave the rest at $0.</p>
       {children}
     </>}
     {open && <div className="space-y-3 rounded-xl border border-indigo-200 p-4">
-      <p>{marketplaceStatus(inputs)} <button type="button" className="underline" onClick={showCoverage}>Review Marketplace settings</button></p>
-      <details><summary className="cursor-pointer">Advanced assumptions · {rate}% estimated tax on remaining savings</summary>
-      <p>This rate estimates future tax on balances left at the end of your plan. Change it to see if the recommendation holds. It does not set your conversion bracket.</p>
-      <label className="block">Estimated tax on remaining pretax savings
+      <p>{marketplaceStatus(inputs)} <button type="button" className="underline" onClick={showCoverage}>Check health insurance help</button></p>
+      <details><summary className="cursor-pointer">More options · {rate}% tax on what is left</summary>
+      <p>Money left in your 401k and IRA at the end will still be taxed when someone takes it out. This is our guess at that tax rate. Try another number to see if the answer changes.</p>
+      <label className="block">Tax rate on money left in your 401k and IRA
         <select className="ml-2 rounded border p-1" value={rate} onChange={e=>setRate(Number(e.target.value))}>
           {[0,10,12,15,20,22,24,28,30,32,35,37,40].map(n=><option key={n} value={n}>{n}%</option>)}
         </select>
       </label>
-      <label className="block"><input type="checkbox" checked={protect} onChange={e=>setProtect(e.target.checked)}/> Avoid further reductions below my cash reserve</label>
-      <p className="text-xs">All totals in today’s dollars. Estimated exit tax applies to pretax balances after remaining IRA and annuity basis. Taxable assets stay invested. Every strategy sends surplus to {inputs.reinvestSurplus ? 'brokerage' : 'cash'}. Change that policy under Account rules. Health costs cover retirement. SS means Social Security.</p>
+      <label className="block"><input type="checkbox" checked={protect} onChange={e=>setProtect(e.target.checked)}/> Don’t use the cash I want to keep untouched</label>
+      <p className="text-xs">All totals are at today’s prices. Extra money goes to your {inputs.reinvestSurplus ? 'brokerage account' : 'cash'}. You can change that under “Extra savings and account rules”. SS means Social Security.</p>
       </details>
-      {!ready ? <p role="status">Comparing projections…</p> : report.message ? <p role="status">{report.message}</p> : <>
+      {!ready ? <p role="status">Comparing options…</p> : report.message ? <p role="status">{report.message}</p> : <>
         <div className="rounded-lg bg-slate-50 p-3" role="status">
-          {best ? <><strong>Best estimated wealth among tested schedules · {best.name}</strong>
-            <p>{best===base?'No eligible alternative improved on keeping conversions at zero.':money(best.wealth-base.wealth)+' more than no conversions after modeled taxes and healthcare.'}</p>
-            {best.name.includes('%') && <p>Target the top of the {best.name.split(' · ')[0]} federal income tax bracket {best.name.endsWith('before SS')?'before Social Security starts':best.name.endsWith('65 onward')?'from age 65 onward':'throughout retirement'}. The amount can change each year.</p>}
-            <p>In today’s dollars, this moves {money(best.converted)} to Roth across retirement. Compared with no conversions, estimated lifetime taxes are {money(Math.abs(base.taxes-best.taxes))} {best.taxes<=base.taxes?'lower':'higher'} and health costs are {money(Math.abs(base.health-best.health))} {best.health<=base.health?'lower':'higher'}.</p>
-            <p>This funded projection ranks highest among those passing the checks. Run the risk simulation after applying to check market uncertainty.</p>
-            <button type="button" className="primary-action" onClick={()=>applyChoice(best)}>Use recommended strategy</button></> :
-            <strong>No strategy passed all checks. Review the flags before changing your plan.</strong>}
+          {best ? <><strong>Leaves you with the most money · {best.name}</strong>
+            <p>{best===base?'None of the options we tried beat leaving your money where it is.':money(best.wealth-base.wealth)+' more than not moving any money, after taxes and healthcare.'}</p>
+            {best.name.includes('%') && <p>Each year you move enough to reach the top of the {best.name.split(' · ')[0]} federal income tax bracket {best.name.endsWith('before SS')?'before Social Security starts':best.name.endsWith('65 onward')?'from age 65 onward':'throughout retirement'}. The amount can change each year.</p>}
+            <p>At today’s prices, this moves {money(best.converted)} to a Roth during retirement. Compared with not moving any money, total taxes are {money(Math.abs(base.taxes-best.taxes))} {best.taxes<=base.taxes?'lower':'higher'} and health costs are {money(Math.abs(base.health-best.health))} {best.health<=base.health?'lower':'higher'}.</p>
+            <p>This is an estimate that assumes steady growth. After you choose it, open “What if markets fall?” to see how it holds up in bad markets.</p>
+            <button type="button" className="primary-action" onClick={()=>applyChoice(best)}>Use this option</button></> :
+            <strong>Every option had a problem. Look at the “Problems” column below before you change your plan.</strong>}
         </div>
-        <details><summary className="cursor-pointer">Compare other strategies in today’s dollars</summary>
+        <details><summary className="cursor-pointer">Compare all options at today’s prices</summary>
         <div className="overflow-x-auto"><table className="w-full text-right text-xs tabular-nums">
-          <thead><tr>{['Preview strategy','Converted','Lifetime tax','Health','Ending wealth','Checks'].map(h=><th key={h} className="p-2">{h}</th>)}</tr></thead>
+          <thead><tr>{['Option','Moved to Roth','Total tax','Healthcare','Money left','Problems'].map(h=><th key={h} className="p-2">{h}</th>)}</tr></thead>
           <tbody>{report.choices.map(c=><tr key={c.name} className={view===c?'bg-indigo-50':'border-t'}>
             <td className="p-2 text-left"><button type="button" className="text-indigo-700 underline" aria-pressed={view===c} onClick={()=>select(c.name)}>{c.name}</button></td>
             {[c.converted,c.taxes,c.health,c.wealth].map((v,i)=><td key={i} className="p-2">{money(v)}</td>)}
-            <td className="p-2">{c.issues.join(', ')||'Pass'}</td>
+            <td className="p-2">{c.issues.join(', ')||'None'}</td>
           </tr>)}</tbody>
         </table></div>
-        <p className="text-xs">Percentages target the top of a federal ordinary income bracket. Marketplace and Medicare strategies target $100 below the income cutoffs for the premium credit and the first surcharge, respectively. Final benefits depend on eligibility. Amounts depend on withdrawals and available savings.</p>
+        <p className="text-xs">A percentage means moving enough to reach the top of that federal tax bracket. The Marketplace and Medicare options keep your income $100 below the limit for health insurance help or extra Medicare charges.</p>
         </details>
-        <strong className="block">Preview · {view.name}</strong>
-        {view!==best && best && <button type="button" className="underline" onClick={()=>select('')}>Return to recommended preview</button>}
-        <p>Projected Marketplace subsidies {money(view.subsidy)} · Medicare surcharges {money(view.surcharge)}</p>
-        <details><summary className="cursor-pointer">Annual projections in future dollars</summary>
+        <strong className="block">A closer look · {view.name}</strong>
+        {view!==best && best && <button type="button" className="underline" onClick={()=>select('')}>Go back to the best option</button>}
+        <p>Help with health insurance {money(view.subsidy)} · Extra Medicare charges {money(view.surcharge)}</p>
+        <details><summary className="cursor-pointer">Year by year (future dollars)</summary>
           <div className="overflow-x-auto"><table className="w-full text-right text-xs">
-            <thead><tr>{['Year','Age','Conversion','Tax','Health','Required withdrawals'].map(h=><th key={h}>{h}</th>)}</tr></thead>
+            <thead><tr>{['Year','Age','Moved to Roth','Tax','Healthcare','Required withdrawals'].map(h=><th key={h}>{h}</th>)}</tr></thead>
             <tbody>{view.rows.filter(r=>r.age>=inputs.retirementAge).map(r=><tr key={r.year}><td>{r.year}</td><td>{r.age}</td><td>{money(r.conversion)}</td><td>{money(r.tax)}</td><td>{money(r.medicalCost)}</td><td>{money(r.rmdAmount)}</td></tr>)}</tbody>
           </table></div>
         </details>
-        {view!==best && !view.issues.length && <button type="button" className="underline" onClick={()=>applyChoice(view)}>Apply alternative · {view.name}</button>}
-        <p className="text-xs">Applying changes this projection only. No money moves.</p>
+        {view!==best && !view.issues.length && <button type="button" className="underline" onClick={()=>applyChoice(view)}>Use this option instead · {view.name}</button>}
+        <p className="text-xs">This only changes your plan here. It does not move any real money.</p>
       </>}
     </div>}
   </div>;

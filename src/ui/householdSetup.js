@@ -17,7 +17,7 @@ export function previewMode(inputs, mode) {
     preReturn postReturn inflation cashReturn useAcaSubsidyEstimate acaEligible acaAnnualPremium acaBenchmarkPremium
     acaCoverageMonths historicalMagi irmaaApprovedMagi portfolioVolatility flexibleSpending cashStrategy
     cashReserveFloor allowReserveAsLastResort inheritanceAmount inheritanceYear includeInheritance
-    mortgageApr mortgageMonths mortgageBalance saleYear netProceeds careCost careYear careYears moveYear
+    homeInsurance homeSchoolTax homePropertyTax homeFees homeRepairs mortgageApr mortgageMonths mortgageBalance saleYear netProceeds careCost careYear careYears moveYear
     destinationRate expenseYear expenseMonth expenseAmount healthInflation investmentFee workingExpenses
     ssReductionRate ssReductionYear flexibleTriggerRate flexibleCutRate reinvestSurplus`.split(/\s+/));
   for (const [key,value] of Object.entries(inputs)) {
@@ -28,6 +28,6 @@ export function previewMode(inputs, mode) {
   const spouse={...defaults.spouse,healthcarePre65:0,healthcarePost65:0};
   return {
     next:{...inputs,mode,coupleInitialized:true,couple:{primary,shared,spouse}},
-    message:'Copy personal balances and income to Primary and move cash, brokerage, spending and plan assumptions into the household? Your individual plan stays separate. Enter the second person’s age, assets, income and healthcare after switching. Review joint coverage and household size.'+omitted,
+    message:'Switch to a plan for two? We copy your own accounts and income to the first person (Primary). Your cash, brokerage account and spending go to the shared household. Your individual plan is kept. Next, enter the second person’s age, savings, income and healthcare costs, and check your health insurance and the number of people on your tax return.'+omitted,
   };
 }

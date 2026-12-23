@@ -8,7 +8,7 @@ const descriptions = {
   social: 'Highest ending balance first. Tests ages 62–70 with the selected claim month. Past claiming ages stay fixed.',
   roth: 'Highest estimated after-tax wealth first. Tests 11 annual employer plan and traditional IRA conversion targets per person from zero to the cap, from retirement until claiming. The exit rate applies to remaining pretax balances only.',
   cash: 'Highest ending balance first. Reserve strategies use your existing cash floor.',
-  spending: 'Essentials scales household and survivor lifestyle spending together. Flexible spending uses the selected portfolio trigger and lifestyle cut. Loss scenarios start retirement with a 30% investment loss.',
+  spending: 'Essentials scales household and survivor lifestyle spending together. Flexible spending uses the selected portfolio trigger and lifestyle cut. Loss tests start retirement with a 30% investment loss.',
   pension: 'Compare your entered pension with replacing it entirely by a pretax traditional IRA rollover today.',
   harvest: 'Enter eligible long-term losses after wash-sale adjustments. Both cases use your opening carryforward. Only the harvest case adds the new loss.',
   survivor: 'Assumes death in December and a spousal rollover. Uses your survivor benefit settings and the selected share of household base expenses.',
@@ -70,8 +70,8 @@ export default function PlanningPanel({ inputs }) {
 
   const jointGrid = couple && ['retirement', 'social', 'roth'].includes(kind)
   return (
-    <section className="planning-study" aria-label="Strategy comparisons">
-      <h2>Compare retirement strategies</h2>
+    <section className="planning-study" aria-label="Ways to improve your plan">
+      <h2>Pick one thing to compare</h2>
       <form onSubmit={run} onChange={() => setJob(null)}>
         <label>Comparison
           <select value={kind} onChange={event => setSelection(event.target.value)}>
@@ -87,10 +87,10 @@ export default function PlanningPanel({ inputs }) {
           <input required type="number" name="legacy" defaultValue={0} min={0} />
         </label>}
         {kind==='social' && couple && <>
-          <label>Survivor scenario<select name="deathOwner"><option value="">Use plan dates</option>
+          <label>If one of you dies<select name="deathOwner"><option value="">Use plan dates</option>
             <option value="primary">Primary dies in December</option><option value="spouse">Spouse dies in December</option>
           </select></label>
-          <label>Death year (scenario assumes transfer to spouse)<input type="number" name="year" min={start} max={end} defaultValue={Math.min(start+10,end)} required /></label>
+          <label>Year of death (accounts go to the spouse)<input type="number" name="year" min={start} max={end} defaultValue={Math.min(start+10,end)} required /></label>
         </>}
         {kind === 'roth' && <label>Annual cap per person ($)
           <input required type="number" min={10} defaultValue={100000} name="cap" />
@@ -121,7 +121,7 @@ export default function PlanningPanel({ inputs }) {
         <p>Funding and legacy goals take priority in ranked comparisons. Ending assets use today’s dollars {kind==='roth'?'after estimated tax on pretax accounts':'before liquidation taxes'}. Other totals use nominal dollars across the projection. Tax includes modeled payroll taxes.</p>
         <div className="planning-scroll">
           <table>
-            <thead><tr>{['Scenario', 'Funding', 'Ending assets', 'Unfunded', 'Tax', 'IRMAA', 'ACA credits', 'Spending'].map(title => <th key={title}>{title}</th>)}</tr></thead>
+            <thead><tr>{['Choice', 'Funding', 'Ending assets', 'Unfunded', 'Tax', 'IRMAA', 'ACA credits', 'Spending'].map(title => <th key={title}>{title}</th>)}</tr></thead>
             <tbody>{output.rows.map(row => <tr key={row.label}>
               <th scope="row">{row.label}</th>
               {row.valid ? <>
