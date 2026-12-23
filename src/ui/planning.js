@@ -5,14 +5,28 @@ import { afterTaxWealth } from '../finance/accountRules.js'
 import { FILING_STATUS_PARAMS, getFederalTaxParams, totalTax } from '../finance/engine.js'
 
 export const studies = {
-  retirement: 'Retirement age',
-  social: 'Social Security claiming',
-  roth: 'Roth conversions',
-  cash: 'Withdrawal order',
-  spending: 'Spending guardrails',
-  pension: 'Pension or rollover',
-  harvest: 'Tax-loss harvesting',
-  survivor: 'Survivor income',
+  retirement: 'When to retire',
+  social: 'When to start Social Security',
+  roth: 'Moving money to a Roth',
+  cash: 'Which savings to use first',
+  spending: 'Spending less',
+  pension: 'Keep a pension or take one payment',
+  harvest: 'Selling investments at a loss to save tax',
+  survivor: 'If one of you dies',
+}
+
+// One plain sentence for the comparisons that comparePlans ranks best first.
+export function bestChoice(kind, [now, best]) {
+  if (!['retirement', 'social', 'roth', 'cash'].includes(kind) || !best) return null
+  if (!best.valid) return 'We could not work out a result for any of these choices.'
+  if (!best.funded) return `Your money runs short with every choice we tried. “${best.label}” leaves the smallest amount of unpaid bills.`
+  if (!best.meetsGoal) return 'Your money lasts, but no choice we tried leaves as much as you want to leave behind.'
+  if (kind === 'retirement') return `The fewest years of work where your money lasts: “${best.label}”.`
+  if (now.valid && !now.meetsGoal) return `“${best.label}” works, and your plan now does not. It leaves the most money of the choices we tried.`
+  const extra = Math.round(best.end - now.end)
+  return !now.valid ? `“${best.label}” leaves the most money of the choices we tried.`
+    : extra > 0 ? `“${best.label}” leaves the most money: $${extra.toLocaleString('en-US')} more than your plan now, at today’s prices.`
+      : 'No choice we tried leaves more money than your plan now.'
 }
 
 // Approximate Schedule D with only eligible long-term losses. Contrast identical
@@ -85,10 +99,10 @@ export function comparePlans(inputs, options) {
   if (kind === 'harvest') {
     const result = simulatePlan(inputs)
     if (!result.yearlyData.length || result.yearlyData.some(row => row.calculationValid === false)) {
-      throw new Error('Resolve projection errors before comparing losses.')
+      throw new Error('Your plan has a problem that must be fixed first. Open “Your information” to see what to fix.')
     }
     if (spouse && (primary.deathYear != null || spouse.deathYear != null)) {
-      throw new Error('Loss ownership after death requires individual tax records. Compare a plan without a death event.')
+      throw new Error('This comparison does not work when your plan includes a year of death. Remove it, then try again.')
     }
     return lossSchedule(result.yearlyData, base, options)
   }
@@ -130,33 +144,35 @@ export function comparePlans(inputs, options) {
       score: kind === 'retirement' ? workYears : -end,
     })
   }
-  add('Current plan')
+  add('Your plan now')
   if (kind === 'cash') {
     for (const [cashStrategy, label] of Object.entries({
-      cashFirst: 'Cash first', cashLast: 'Cash last', preserveReserve: 'Keep reserve', proportional: 'Proportional',
+      cashFirst: 'Cash first', cashLast: 'Cash last', preserveReserve: 'Keep some cash untouched', proportional: 'Use a bit from each account',
     })) add(label, {}, {}, { cashStrategy })
   } else if (kind === 'spending') {
-    add('Essentials', {}, {}, scaledBudget(shared,shared.baseExpenses * options.essential / 100))
-    add('Flexible', {}, {}, {}, { useFlexibleSpending: true })
+    add('Essentials only', {}, {}, scaledBudget(shared,shared.baseExpenses * options.essential / 100))
+    add('Spend less after a bad year', {}, {}, {}, { useFlexibleSpending: true })
     const yearlyReturns = Array(distributionYears(inputs, start)).fill(shared.postReturn)
     yearlyReturns[0] = -0.3
-    add('Loss · fixed', {}, {}, {}, { yearlyReturns })
-    add('Loss · flexible', {}, {}, {}, { yearlyReturns, useFlexibleSpending: true })
+    add('Big loss, spend the same', {}, {}, {}, { yearlyReturns })
+    add('Big loss, spend less after it', {}, {}, {}, { yearlyReturns, useFlexibleSpending: true })
   } else if (kind === 'pension') {
     const owner = options.owner === 'spouse' && couple ? spouse : primary
     const rollover = { balanceTradIra: owner.balanceTradIra + options.lump, pensionIncome: 0 }
-    add('IRA rollover', owner === primary ? rollover : {}, owner === spouse ? rollover : {})
+    add('One payment into an IRA', owner === primary ? rollover : {}, owner === spouse ? rollover : {})
   } else if (kind === 'survivor' && couple) {
     const death = { deathYear: options.year, deathMonth: 12, spouseInheritance: 'own' }
     const budget = { survivorBaseExpenses: shared.baseExpenses * options.survivor / 100 }
-    add('Primary dies', death, { deathYear: null }, budget)
-    add('Spouse dies', { deathYear: null }, death, budget)
+    add(`If ${primary.name} dies`, death, { deathYear: null }, budget)
+    add(`If ${spouse.name} dies`, { deathYear: null }, death, budget)
   } else if (['social', 'retirement', 'roth'].includes(kind)) {
     const first = variants(kind, primary, options)
     const second = couple ? variants(kind, spouse, options) : [{ changes: {} }]
+        const choice = a => couple ? primary.name + ' ' + a.label
+      : { retirement: 'Retire at ', social: 'Start at ', roth: '' }[kind] + a.label + (kind === 'roth' ? ' a year' : '')
     for (const a of first) {
       for (const b of second) {
-        add(couple ? a.label + ' / ' + b.label : String(a.label), a.changes, b.changes)
+        add(choice(a) + (couple ? ' · ' + spouse.name + ' ' + b.label : ''), a.changes, b.changes)
       }
     }
   }

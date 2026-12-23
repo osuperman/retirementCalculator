@@ -23,7 +23,7 @@ export function NumericField({ value, onValue, nullable = false, ...props }) {
 
 export function WorkspaceNav({ active, onNavigate, reviewCount = 0, page, onPage, onAssistant, assistantOpen, onChanges, changesOpen }) {
   return <nav className="workspace-nav" aria-label="Planner pages">
-    {NAV_GROUPS.map(([title, items]) => <div className="workspace-nav-group" key={title}>
+    {NAV_GROUPS.map(([title, items]) => <div className="workspace-nav-group" role="group" aria-label={title} key={title}>
       <p className="workspace-nav-title">{title}</p>
       {items.map(([key, label]) => <div className="workspace-nav-item" key={key}>
         <button aria-current={active === key ? 'page' : undefined} aria-expanded={key === 'settings' ? active === 'settings' : undefined}

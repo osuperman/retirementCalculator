@@ -40,14 +40,13 @@ export function RiskBlocked({blockers, partial = false, onSetting, onReview}) {
 
 export function RiskSummary({result}) {
   return <div className="mb-4 text-sm" aria-live="polite">
-    <div className="grid grid-cols-2 gap-3">{[['Full budget',result.fixed],['Flexible budget',result.flexible]].map(([title,b])=>
+    <div className="grid grid-cols-2 gap-3">{[['If you spend the same every year',result.fixed],['If you spend less after a bad year',result.flexible]].map(([title,b])=>
       <div className="p-3 rounded border border-slate-200" key={title}>{title}
-        <strong className="block text-lg">{rateLabel(b)}</strong>
-        <span className="text-xs">{b?.sampling ? '95% sampling interval '+b.sampling.map(percent).join('–') : 'Range includes unresolved paths'}</span>
+        <strong className="block text-lg">Lasted in {rateLabel(b)} of tests</strong>
+        <span className="text-xs">{b?.sampling ? 'Other random markets would usually give '+b.sampling.map(percent).join(' to ') : 'This is a range because some tests could not be finished'}</span>
       </div>)}</div>
-    <p className="mt-2">Same {result.numSims} paths · seed {result.seed}. {result.cutCount} completed flexible paths cut spending.
-      {result.cutCount>0 && ' Among those paths, cuts averaged '+result.avgCutYears.toFixed(1)+' years and '+money(result.avgCutDollars)+' total in future dollars.'}</p>
-    <p className="text-xs mt-1">Sampling intervals measure simulation noise. Future market conditions, longevity and changes to the assumptions can have much larger effects.</p>
+    {result.cutCount>0 && <p className="mt-2">With the second choice, spending was cut in {result.cutCount} of {result.numSims} tests. In those tests, the cuts lasted {result.avgCutYears.toFixed(1)} years on average and added up to {money(result.avgCutDollars)} in future dollars.</p>}
+    <p className="help-note">Both choices use the same random markets. Real life can turn out better or worse than any of these tests.</p>
   </div>;
 }
 

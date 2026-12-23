@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DEFAULT_INPUTS, DEFAULT_COUPLE_INPUTS, PROJECTION_START_YEAR } from '../src/finance/engine.js'
-import { comparePlans, lossSchedule } from '../src/ui/planning.js'
+import { bestChoice, comparePlans, lossSchedule } from '../src/ui/planning.js'
 
 test('loss comparison offsets gains, deducts available ordinary income and preserves excess', () => {
   const rows = lossSchedule([
@@ -33,7 +33,7 @@ test('comparison preserves the baseline and tests every remaining claim age pair
   const original = structuredClone(inputs)
   const rows = comparePlans(inputs, { kind: 'social', legacy: 0 })
   assert.equal(rows.length, 10)
-  assert.equal(rows[0].end, rows.find(row => row.label === '69 / 69').end)
+  assert.equal(rows[0].end, rows.find(row => row.label === 'Primary 69 · Spouse 69').end)
   assert.deepEqual(inputs, original)
   const survivor = comparePlans(inputs, { kind: 'survivor', year: PROJECTION_START_YEAR + 1, survivor: 75, legacy: 0 })
   assert.equal(survivor.length, 3)
@@ -46,8 +46,20 @@ test('strategy grids use real projections, check legacy and rank earliest funded
     const rows = comparePlans(inputs, { kind, legacy: 1e9, essential: 75, lump: 200000, cap: 100000 })
     assert.equal(rows.length, count)
     assert.ok(rows.every(row => row.valid && !row.meetsGoal))
-    if (kind === 'retirement') assert.equal(rows[1].label, '60')
+    if (kind === 'retirement') assert.equal(rows[1].label, 'Retire at 60')
     if (kind === 'spending') assert.ok(rows[1].spending < rows[0].spending)
     if (kind === 'pension') assert.ok(rows[1].end > rows[0].end)
   }
+})
+
+test('the one-sentence answer never recommends a choice that is worse or runs short', () => {
+  const row = (label, end, more = {}) => ({ label, end, valid: true, funded: true, meetsGoal: true, ...more })
+  const now = row('Your plan now', 100)
+  assert.match(bestChoice('social', [now, row('Start at 70', 350)]), /Start at 70.*\$250 more/)
+  assert.match(bestChoice('cash', [now, row('Cash last', 100)]), /No choice/)
+  assert.match(bestChoice('roth', [now, row('$0 a year', 0, { funded: false, meetsGoal: false })]), /runs short with every choice/)
+  assert.match(bestChoice('roth', [now, row('$0 a year', 0, { meetsGoal: false })]), /leave behind/)
+  assert.match(bestChoice('cash', [row('Your plan now', 0, { funded: false, meetsGoal: false }), row('Cash last', 9)]), /your plan now does not/)
+  assert.match(bestChoice('cash', [now, { label: 'x', valid: false }]), /could not/)
+  assert.equal(bestChoice('pension', [now, row('x', 1)]), null)
 })

@@ -8066,32 +8066,32 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
     factors.push({
       impact: "negative",
       severity: "high",
-      title: "Withdrawal rate is too high",
-      detail: `Pulling ${(wdRate * 100).toFixed(1)}% per year from your portfolio in Year 1 — the guideline for a ${horizonYears}-year retirement is about ${wdGuidelinePct}%. Rates this far above it significantly raise failure risk.`,
-      fix: "Reduce spending, earn more part-time income, or delay retirement 2-3 years.",
+      title: "You take out too much each year",
+      detail: `You take out ${(wdRate * 100).toFixed(1)}% of your savings early in retirement. A common guide for a ${horizonYears}-year retirement is about ${wdGuidelinePct}%. Taking out this much makes it much more likely that your money runs out.`,
+      fix: "Spend less, earn more part-time income, or retire 2 to 3 years later.",
     });
   } else if (wdRate > wdGuideline + 0.005) {
     factors.push({
       impact: "negative",
       severity: "medium",
-      title: "Withdrawal rate is above the safe zone",
-      detail: `Your ${(wdRate * 100).toFixed(1)}% Year-1 withdrawal is above the ~${wdGuidelinePct}% guideline for a ${horizonYears}-year retirement. Still workable, but little margin for sequence-of-returns shocks.`,
-      fix: "Even small spending cuts or extra part-time income tighten this up significantly.",
+      title: "You take out a little too much each year",
+      detail: `You take out ${(wdRate * 100).toFixed(1)}% of your savings early in retirement. A common guide for a ${horizonYears}-year retirement is about ${wdGuidelinePct}%. This can work, but it leaves little room for bad markets early on.`,
+      fix: "Even small spending cuts or a little part-time income can help.",
     });
   } else if (wdRate < wdGuideline) {
     factors.push({
       impact: "positive",
       severity: "high",
-      title: "Low withdrawal rate",
-      detail: `Your Year-1 withdrawal rate is ${(wdRate * 100).toFixed(1)}% — below the ~${wdGuidelinePct}% guideline for a ${horizonYears}-year retirement. This is the single biggest predictor of plan success.`,
+      title: "You take out a small share each year",
+      detail: `You take out ${(wdRate * 100).toFixed(1)}% of your savings early in retirement. That is below the common guide of about ${wdGuidelinePct}% for a ${horizonYears}-year retirement. This is one of the biggest things that helps money last.`,
       fix: null,
     });
   } else {
     factors.push({
       impact: "neutral",
       severity: "medium",
-      title: "Withdrawal rate is right at the guideline",
-      detail: `Your ${(wdRate * 100).toFixed(1)}% Year-1 withdrawal sits at the ~${wdGuidelinePct}% guideline for a ${horizonYears}-year retirement — workable, but with no cushion.`,
+      title: "You take out about as much as the common guide",
+      detail: `You take out ${(wdRate * 100).toFixed(1)}% of your savings early in retirement. A common guide for a ${horizonYears}-year retirement is about ${wdGuidelinePct}%. This can work, but there is no extra cushion.`,
       fix: null,
     });
   }
@@ -8102,16 +8102,16 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
     factors.push({
       impact: "negative",
       severity: "medium",
-      title: "Very long retirement horizon",
-      detail: `Planning for ${retYears} years is well beyond the typical 30-year horizon used in the 4% rule research. Small problems compound over that long a period.`,
-      fix: "Either reduce planning age or ensure withdrawal rate is below 3.5%.",
+      title: "Your money has to last a very long time",
+      detail: `Your plan covers ${retYears} years of retirement. Most research on safe spending looks at 30 years. Over a longer time, small problems grow.`,
+      fix: "Try to take out less than about 3.5% of your savings a year, or retire later.",
     });
   } else if (retYears > 35) {
     factors.push({
       impact: "negative",
       severity: "low",
-      title: "Long retirement horizon",
-      detail: `${retYears} years is a long time for a portfolio to last — longer than the 30-year horizon most historical "safe withdrawal" research uses.`,
+      title: "Your money has to last a long time",
+      detail: `Your plan covers ${retYears} years of retirement. Most research on safe spending looks at 30 years.`,
       fix: null,
     });
   }
@@ -8123,16 +8123,16 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
     factors.push({
       impact: "negative",
       severity: "medium",
-      title: `Long gap before Social Security (${gapYears} years)`,
-      detail: `You're self-funding ${gapYears} years before SS kicks in. The longer this gap, the more vulnerable your portfolio is to bad early-market years.`,
-      fix: "Consider claiming SS earlier (at 62-65) if the Monte Carlo keeps failing.",
+      title: `A long wait for Social Security (${gapYears} years)`,
+      detail: `Your savings and other income must pay your bills for ${gapYears} years before Social Security starts. Bad markets in those years do more harm.`,
+      fix: "Try a different Social Security age under “Ways to improve your plan”. Starting earlier means smaller checks for life.",
     });
   } else if (gapYears <= 7) {
     factors.push({
       impact: "positive",
       severity: "low",
-      title: "Short bridge to Social Security",
-      detail: `Only ${gapYears} years before SS starts covering a meaningful portion of your spending, which reduces portfolio strain.`,
+      title: "Social Security starts soon after you retire",
+      detail: `${gapYears <= 0 ? 'Social Security has started by the time you retire' : `Social Security starts within ${gapYears} year${gapYears === 1 ? '' : 's'} of retiring`}, so you need less from your savings.`,
       fix: null,
     });
   }
@@ -8144,17 +8144,17 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
     factors.push({
       impact: "positive",
       severity: "medium",
-      title: "Strong part-time income",
-      detail: `Your $${inputs.partTimeIncome.toLocaleString()}/year part-time income covers ${(ptCoverage * 100).toFixed(0)}% of early spending — this meaningfully reduces portfolio withdrawals during the bridge years.`,
+      title: "Part-time work pays a good share of your bills",
+      detail: `Your $${inputs.partTimeIncome.toLocaleString()} a year of part-time income covers ${(ptCoverage * 100).toFixed(0)}% of your early spending, so you take less out of your savings.`,
       fix: null,
     });
   } else if (ptCoverage < 0.1 && inputs.partTimeIncome < 10000) {
     factors.push({
       impact: "negative",
       severity: "low",
-      title: "Limited part-time income buffer",
-      detail: `Part-time income covers only ${(ptCoverage * 100).toFixed(0)}% of spending. Even a small amount of earned income during bad market years dramatically improves portfolio longevity.`,
-      fix: "Even $15-25K/year of part-time income in the early years makes a real difference.",
+      title: "Little or no part-time income",
+      detail: `Part-time income covers ${(ptCoverage * 100).toFixed(0)}% of your spending. Earning a little in bad market years helps your savings last longer.`,
+      fix: "If you can work, even $15,000 to $25,000 a year in the first years makes a real difference.",
     });
   }
 
@@ -8165,9 +8165,9 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
     factors.push({
       impact: "negative",
       severity: "low",
-      title: "High cash allocation",
-      detail: `${(cashPct * 100).toFixed(0)}% of your portfolio is in cash, which earns ~${(inputs.cashReturn * 100).toFixed(1)}%. Over 35+ years, this meaningfully underperforms a diversified portfolio and eats into long-term success.`,
-      fix: "Keep 2-3 years of spending in cash; invest the rest in a diversified portfolio.",
+      title: "A lot of your savings is in cash",
+      detail: `${(cashPct * 100).toFixed(0)}% of your savings is in cash, which earns about ${(inputs.cashReturn * 100).toFixed(1)}% a year in your plan. Over many years, cash usually grows more slowly than investments.`,
+      fix: "A common rule of thumb is to keep 2 to 3 years of spending in cash. See what a smaller cash amount does to your results.",
     });
   }
 
@@ -8178,8 +8178,8 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
     factors.push({
       impact: "neutral",
       severity: "medium",
-      title: "Spending is close to portfolio capacity",
-      detail: `Your annual spending (~$${totalSpending.toLocaleString()}) is ${(spendingRatio * 100).toFixed(1)}% of your portfolio. Even with returns, this is near the edge of sustainable.`,
+      title: "Your spending is high for the savings you have",
+      detail: `You plan to spend about $${totalSpending.toLocaleString()} a year. That is ${(spendingRatio * 100).toFixed(1)}% of the savings you have today, which is close to the limit of what usually lasts.`,
       fix: null,
     });
   }
@@ -8189,8 +8189,8 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
     factors.push({
       impact: "positive",
       severity: "low",
-      title: "Roth conversions reduce future RMD pressure",
-      detail: `Your plan converts $${(s.totalConverted / 1000).toFixed(0)}K from tax-deferred accounts to Roth during low-tax years. This reduces the tax-deferred balance subject to Required Minimum Distributions starting at age ${s.rmdStartAge || inputs.rmdStartAge || defaultRmdStartAge(inputs.currentAge)}, which can keep you in lower tax brackets later in life.`,
+      title: "Moving money to a Roth lowers later required withdrawals",
+      detail: `Your plan moves $${Math.round(s.totalConverted / 1000).toLocaleString()},000 from 401(k) and traditional IRA accounts to a Roth. The law makes you take money out of those accounts each year from age ${s.rmdStartAge || inputs.rmdStartAge || defaultRmdStartAge(inputs.currentAge)}. A smaller balance means smaller required withdrawals, which can lower your taxes later.`,
       fix: null,
     });
   }
@@ -8200,9 +8200,9 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
     factors.push({
       impact: "negative",
       severity: "low",
-      title: "High pre-Medicare healthcare costs",
-      detail: `$${inputs.healthcarePre65.toLocaleString()}/year for healthcare until 65 is a significant drain. ACA subsidies (if income is low enough) could reduce this dramatically.`,
-      fix: "Research ACA marketplace options with strategic income control for subsidy eligibility.",
+      title: "Healthcare before 65 costs a lot",
+      detail: `$${inputs.healthcarePre65.toLocaleString()} a year for healthcare until 65 takes a lot from your savings. You may get help paying for Marketplace health insurance if your income is low enough.`,
+      fix: "Check HealthCare.gov or your state’s Marketplace to see if you could get help with the cost.",
     });
   }
 
@@ -8211,19 +8211,19 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
   let verdictTone = "neutral";
   const sr = mcResults.successRate;
   if (sr >= 0.95) {
-    verdict = "In this model's assumptions, the plan looks robust. Positive factors outweigh negatives and most simulated scenarios survive.";
+    verdict = "Your plan looks strong. Your money lasted in almost every test.";
     verdictTone = "good";
   } else if (sr >= 0.85) {
-    verdict = "Plan is in the historically favorable range. Most simulated scenarios work out; the ones that don't are unusually unlucky sequences.";
+    verdict = "Your plan looks good. Your money lasted in most tests. It ran short mainly in unlucky markets.";
     verdictTone = "good";
   } else if (sr >= 0.75) {
-    verdict = "Plan is workable but has pressure points. Addressing the highlighted negatives would move it into a more comfortable range.";
+    verdict = "Your plan could work, but it has weak spots. Fixing the items marked “!” would help.";
     verdictTone = "warn";
   } else if (sr >= 0.6) {
-    verdict = "Plan has meaningful risk. The factors below create vulnerability — particularly in scenarios where markets underperform early.";
+    verdict = "Your plan has real risk. Your money ran short in many tests, often because markets did badly early on.";
     verdictTone = "warn";
   } else {
-    verdict = "Your plan is likely to fail in unfavorable market conditions. The negative factors below compound — each one alone might be manageable, but together they make the plan fragile.";
+    verdict = "Your plan is likely to run short if markets do badly. The items marked “!” add up, so you may need to fix more than one.";
     verdictTone = "bad";
   }
 
