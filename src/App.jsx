@@ -3523,7 +3523,7 @@ export default function RetirementPlanner() {
       worker.terminate();
     };
     worker.onmessage = ({data})=>finish(data);
-    worker.onerror = ()=>finish({error:'Simulation failed. Check the plan inputs.'});
+    worker.onerror = ()=>finish({error:'The market test did not finish. Check your plan details and try again.'});
     worker.postMessage({kind:'simulation', inputs});
   };
   const mcStale = mcResults != null && mcInputsRef.current !== inputs;
@@ -3845,7 +3845,7 @@ export default function RetirementPlanner() {
         <div className="overview-heading"><h2 ref={workspaceRef} tabIndex={-1}>{PAGE_TITLES[activeTab]}</h2>
           <div className="dollar-switch" role="group" aria-label="Display dollars"><button aria-pressed={!showRealDollars} onClick={() => setShowRealDollars(false)}>Future dollars</button><button aria-pressed={showRealDollars} onClick={() => setShowRealDollars(true)}>Today's dollars</button></div></div>
         <CompactOutlook rows={chartData} shortfall={shortfall} summary={s} isCouple={isCouple} scenario={activeScenario?.name || 'Unsaved plan'} onDashboard={() => navigate('plan')} onReview={() => navigate('history')}
-          simulationStatus={activeTab === 'risk' ? mcRunning ? 'Simulation running' : mcStale ? 'Simulation needs rerunning' : mcResults ? 'Simulation uses current inputs' : 'Simulation not run' : undefined} />
+          simulationStatus={activeTab === 'risk' ? mcRunning ? 'Running the market test…' : mcStale ? 'Your plan changed. Run the market test again.' : mcResults ? 'Market test is up to date' : 'Market test not run yet' : undefined} />
       </div>}
 
         <div className={activeTab === 'settings' ? 'settings-view print:hidden' : 'settings-view hidden print:hidden'}>
@@ -5793,7 +5793,6 @@ export default function RetirementPlanner() {
           {activeTab === 'strategies' && !validationIssue && <PlanningPanel inputs={inputs} />}
           {activeTab === 'budget' && <CashFlowPanel inputs={inputs} results={results}
             update={isCouple ? key => updateCouple('shared', key) : update} />}
-          {activeTab === 'risk' && !validationIssue && <RiskPanel inputs={inputs} onSetting={openSetting} onReview={() => navigate('history')} />}
           {activeTab === "compare" && (
             <ScenarioComparison
               scenarios={scenarios}
@@ -5819,6 +5818,7 @@ export default function RetirementPlanner() {
               onAssumptions={() => { navigate('settings'); setSettingsTarget('Market ups and downs'); }}
             />
           )}
+          {activeTab === 'risk' && !validationIssue && <RiskPanel inputs={inputs} onSetting={openSetting} onReview={() => navigate('history')} />}
 
                 </main>
         </div>
@@ -6279,11 +6279,11 @@ function RiskAnalysis({
   const chartData = mcResults
     ? mcResults.percentiles.map((p, index) => ({
         age: p.age,
-        "10th percentile": Math.round(adjustRisk(p.p10, results.yearlyData[index]?.year ?? firstYear + index)),
-        "25th %ile": Math.round(adjustRisk(p.p25, results.yearlyData[index]?.year ?? firstYear + index)),
-        "50th %ile (median)": Math.round(adjustRisk(p.p50, results.yearlyData[index]?.year ?? firstYear + index)),
-        "75th %ile": Math.round(adjustRisk(p.p75, results.yearlyData[index]?.year ?? firstYear + index)),
-        "90th percentile": Math.round(adjustRisk(p.p90, results.yearlyData[index]?.year ?? firstYear + index)),
+        "Very bad markets": Math.round(adjustRisk(p.p10, results.yearlyData[index]?.year ?? firstYear + index)),
+        "Bad markets": Math.round(adjustRisk(p.p25, results.yearlyData[index]?.year ?? firstYear + index)),
+        "Middle result": Math.round(adjustRisk(p.p50, results.yearlyData[index]?.year ?? firstYear + index)),
+        "Good markets": Math.round(adjustRisk(p.p75, results.yearlyData[index]?.year ?? firstYear + index)),
+        "Very good markets": Math.round(adjustRisk(p.p90, results.yearlyData[index]?.year ?? firstYear + index)),
       }))
     : [];
 
@@ -6296,25 +6296,13 @@ function RiskAnalysis({
     <div className="risk-analysis space-y-6">
       <div className="bg-white rounded-lg border border-slate-200 p-5 shadow-sm">
         <h2 className="text-lg font-bold text-slate-900 mb-1">
-          Sequence-of-returns simulation
+          Does your money last in good and bad markets?
         </h2>
-        <details className="risk-methodology"><summary>How this simulation works</summary>
-        <p className="text-xs text-slate-500 mb-2">
-          The main plan assumes steady {fmtPct(inputs.postReturn)} returns
-          every year in retirement. Real markets don't work that way — you
-          might get a devastating crash in your first year of retirement, or a
-          bull market for a decade. This simulation runs your plan through 500
-          possible market sequences to see how often it succeeds.
-        </p>
-        <p className="text-xs text-slate-500 italic mb-4">
-          Returns use the entered rates as annual arithmetic means. The steady projection compounds the same rates every year. Volatility generally reduces compound growth. Each simulation feeds randomized working-year and retirement returns into the
-          same full engine as the main plan — taxes, RMDs, IRMAA, early
-          withdrawal penalties, and your cash strategy all apply, and flexible
-          spending (if enabled) reacts to drops. Returns are drawn
-          independently from a normal distribution, so prolonged bear markets
-          and fat-tail crashes are represented only approximately.
-        </p>
-
+        <p className="help-note">Your plan assumes your savings grow by {fmtPct(inputs.postReturn)} every year in retirement. Real markets go up and down. This test runs your plan through 500 made-up markets, some good and some bad, and counts how often your money lasts.</p>
+        <details className="risk-methodology"><summary>How this test works</summary>
+          <p>Each test picks random yearly growth while you work and after you retire. It then runs your whole plan, with taxes, required withdrawals, Medicare charges, early withdrawal penalties and your choices about cash.</p>
+          <p>The growth rates you entered are used as averages. When growth jumps around, savings usually end up a bit lower than with steady growth. Each year is picked on its own, so long market slumps and extreme crashes happen less often here than they can in real life.</p>
+          <p>Bad years early in retirement hurt the most. You sell more investments while prices are low, so less is left to grow back.</p>
         </details>
 
         <div className="flex items-center gap-3 mb-4">
@@ -6324,10 +6312,10 @@ function RiskAnalysis({
             className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm px-4 py-2 rounded font-medium transition disabled:opacity-50"
           >
             {mcRunning
-              ? "Running 500 simulations..."
+              ? "Running 500 tests…"
               : mcStale && mcResults
-                ? "Re-run Monte Carlo (inputs changed)"
-                : "Run Monte Carlo (500 sims)"}
+                ? "Run the test again (your plan changed)"
+                : "Run 500 market tests"}
           </button>
 
         </div>
@@ -6335,8 +6323,7 @@ function RiskAnalysis({
         {!mcResults && !mcRunning && (
           <div className="bg-slate-50 border border-slate-200 rounded p-6 text-center">
             <p className="text-sm text-slate-600">
-              Click "Run Monte Carlo" to stress-test your plan against market
-              volatility. Takes a few seconds.
+              Press “Run 500 market tests” to see your results. It takes a few seconds.
             </p>
           </div>
         )}
@@ -6353,31 +6340,29 @@ function RiskAnalysis({
                 </span>
                 <p className="text-xs text-amber-900 leading-relaxed">
                   <span className="font-semibold">
-                    Inputs changed since this simulation ran.
+                    Your plan changed after this test ran.
                   </span>{" "}
-                  The results below reflect your previous inputs — re-run
-                  Monte Carlo to update them.
+                  The results below are for your old numbers. Run the test again to update them.
                 </p>
               </div>
             )}
             {(noResults || mcResults.blockers.length > 0) && <RiskBlocked blockers={mcResults.blockers} partial={!noResults} onSetting={onSetting} onReview={onReview} />}
             {!noResults && <>
             <div className="risk-assumptions mb-4">
-              <span><strong>Simulation assumptions:</strong> volatility {fmtPct(inputs.portfolioVolatility)} · taxable annual drag {fmtPct(inputs.taxableAnnualTaxDrag)} · flexible spending {inputs.flexibleSpending ? 'on' : 'off'}.</span>
-              <button className="text-action" onClick={onAssumptions}>Edit risk assumptions</button>
+              <span><strong>This test used:</strong> market ups and downs of {fmtPct(inputs.portfolioVolatility)} · {fmtPct(inputs.taxableAnnualTaxDrag)} a year lost to tax on brokerage growth · spend less after a bad year: {inputs.flexibleSpending!==false ? 'yes' : 'no'}.</span>
+              <button className="text-action" onClick={onAssumptions}>Change these</button>
             </div>
-            <p className="metric-basis mb-3">{showRealDollars ? "Today's dollars" : 'Future dollars'} · End balances in {endYear}. Success means no modeled funding shortfall through the plan horizon and no invalid calculation.</p>
-            {mcResults.isEstimate && <p role="status" className="risk-provisional">Estimates depend on the entered assumptions. {mcResults.invalidRunCount>0 && 'Some paths were unresolved. Ending percentiles are withheld.'}</p>}
+            {mcResults.isEstimate && <p role="status" className="risk-provisional">Some details in your plan are estimates, so treat these results as a rough guide. {mcResults.invalidRunCount>0 && `We couldn’t finish ${mcResults.invalidRunCount} of the tests, so we don’t show the amounts left at the end.`}</p>}
             <RiskSummary result={mcResults}/>
 
             <div
               className={`risk-results grid grid-cols-2 md:grid-cols-4 gap-3 mb-5 ${mcStale ? "opacity-60" : ""}`}
             >
               <MetricCard
-                label={inputs.flexibleSpending!==false ? "Flexible funding" : "Full budget funding"}
+                label="Your money lasted in"
                 emphasis
                 value={rateLabel(mcResults.bounds)}
-                sublabel={Number.isFinite(mcResults.successRate) ? `${Math.round(mcResults.successRate * mcResults.numSims)} of ${mcResults.numSims} simulations funded the plan${mcResults.isEstimate ? ' · provisional' : ''}` : 'Review calculation warnings'}
+                sublabel={Number.isFinite(mcResults.successRate) ? `${Math.round(mcResults.successRate * mcResults.numSims)} of ${mcResults.numSims} tests, through age ${inputs.planThroughAge}, ${inputs.flexibleSpending!==false ? 'spending less after a bad year' : 'spending the same every year'}` : 'Some tests could not be finished'}
                 tone={
                   !Number.isFinite(mcResults.successRate) ? "warn" : mcResults.successRate >= 0.85
                     ? "good"
@@ -6387,19 +6372,19 @@ function RiskAnalysis({
                 }
               />
               <MetricCard
-                label="Median End Balance"
-                value={Number.isFinite(mcResults.finalP50) ? fmtMoney(adjustRisk(mcResults.finalP50, endYear)) : "Unavailable"}
-                sublabel="50th percentile outcome"
+                label="Typical amount left"
+                value={Number.isFinite(mcResults.finalP50) ? fmtMoney(adjustRisk(mcResults.finalP50, endYear)) : "Not known"}
+                sublabel={mcResults.finalP50 === 0 ? 'The money ran out in at least half the tests' : `Half the tests left more, half left less. In ${endYear}, ${showRealDollars ? 'today’s' : 'future'} dollars`}
               />
               <MetricCard
-                label="Lower outcome"
-                value={Number.isFinite(mcResults.finalP10) ? fmtMoney(adjustRisk(mcResults.finalP10, endYear)) : "Unavailable"}
-                sublabel="10th percentile · not the worst case"
+                label="If markets do badly"
+                value={Number.isFinite(mcResults.finalP10) ? fmtMoney(adjustRisk(mcResults.finalP10, endYear)) : "Not known"}
+                sublabel={mcResults.finalP10 === 0 ? 'The money ran out in at least 1 in 10 tests' : '1 in 10 tests left less than this'}
               />
               <MetricCard
-                label="Upper outcome"
-                value={Number.isFinite(mcResults.finalP90) ? fmtMoney(adjustRisk(mcResults.finalP90, endYear)) : "Unavailable"}
-                sublabel="90th percentile · not the best case"
+                label="If markets do well"
+                value={Number.isFinite(mcResults.finalP90) ? fmtMoney(adjustRisk(mcResults.finalP90, endYear)) : "Not known"}
+                sublabel={mcResults.finalP90 === 0 ? 'The money ran out in at least 9 in 10 tests' : '1 in 10 tests left more than this'}
               />
             </div>
 
@@ -6410,7 +6395,7 @@ function RiskAnalysis({
               >
                 <div className="px-4 py-3 border-b border-slate-200 bg-slate-50">
                   <h3 className="text-sm font-bold text-slate-900">
-                    Why is your success rate {fmtPct(mcResults.successRate)}?
+                    Why did your money last in {fmtPct(mcResults.successRate)} of tests?
                   </h3>
                   <p
                     className={`text-xs mt-1 leading-relaxed ${
@@ -6434,15 +6419,15 @@ function RiskAnalysis({
                     const icon = iconMap[f.impact];
                     const severityBadge = {
                       high: {
-                        text: "High impact",
+                        text: "Big effect",
                         cls: "bg-slate-900 text-white",
                       },
                       medium: {
-                        text: "Medium impact",
+                        text: "Some effect",
                         cls: "bg-slate-200 text-slate-700",
                       },
                       low: {
-                        text: "Minor",
+                        text: "Small effect",
                         cls: "bg-slate-100 text-slate-600",
                       },
                     }[f.severity];
@@ -6479,21 +6464,13 @@ function RiskAnalysis({
                   })}
                 </div>
                 <div className="px-4 py-2 bg-slate-50 border-t border-slate-200 text-xs text-slate-500">
-                  Each factor above is based on the inputs used for this simulation. Use “Try changes” to adjust values, then re-run the simulation to see how
-                  the success rate changes.
+                  Want to see what helps? Change something in “Try changes”, then run the test again.
                 </div>
               </div>
             )}
 
-            {/* Historical Perspective — grounds the MC result in real data */}
-            <details className="risk-methodology">
-              <summary>Historical research and this simulation</summary>
-              <p>This view uses randomized returns. It does not replay your plan against historical market periods. Published withdrawal-rate research uses its own portfolios, time horizons, spending rules, and tax assumptions; its results are not a personalized success rate for this plan.</p>
-              <p>Use the same assumptions when comparing plans. Historical research and modeled outcomes answer different questions; neither guarantees a future result.</p>
-            </details>
-
             <h3 className="text-sm font-semibold text-slate-800 mb-2">
-              Portfolio Paths (range across 500 simulated markets)
+              Your savings at each age, in good and bad markets
             </h3>
             <ResponsiveContainer width="100%" height={350}>
               <AreaChart data={chartData}>
@@ -6518,21 +6495,21 @@ function RiskAnalysis({
                 <Legend wrapperStyle={{ fontSize: 12 }} />
                 <Area
                   type="monotone"
-                  dataKey="90th percentile"
+                  dataKey="Very good markets"
                   stroke="#059669"
                   fill="#6ee7b7"
                   fillOpacity={0.3}
                 />
                 <Area
                   type="monotone"
-                  dataKey="75th %ile"
+                  dataKey="Good markets"
                   stroke="#0284c7"
                   fill="#7dd3fc"
                   fillOpacity={0.3}
                 />
                 <Area
                   type="monotone"
-                  dataKey="50th %ile (median)"
+                  dataKey="Middle result"
                   stroke="#6366f1"
                   fill="#c7d2fe"
                   fillOpacity={0.5}
@@ -6540,14 +6517,14 @@ function RiskAnalysis({
                 />
                 <Area
                   type="monotone"
-                  dataKey="25th %ile"
+                  dataKey="Bad markets"
                   stroke="#f59e0b"
                   fill="#fde68a"
                   fillOpacity={0.3}
                 />
                 <Area
                   type="monotone"
-                  dataKey="10th percentile"
+                  dataKey="Very bad markets"
                   stroke="#dc2626"
                   fill="#fecaca"
                   fillOpacity={0.3}
@@ -6555,55 +6532,18 @@ function RiskAnalysis({
               </AreaChart>
             </ResponsiveContainer>
 
-            <div className="mt-5 p-4 bg-slate-50 border border-slate-200 rounded">
-              <p className="text-sm font-semibold text-slate-800 mb-2">
-                How to read this:
-              </p>
-              <ul className="text-xs text-slate-700 space-y-1.5 leading-relaxed list-disc list-inside">
-                <li>
-                  <span className="font-medium">Funding rate</span> = % of 500
-                  simulated markets with no modeled funding shortfall or invalid calculation through age{" "}
-                  {inputs.planThroughAge}.
-                </li>
-                <li>
-                  Planners often treat{" "}
-                  <span className="font-medium">85–90%+ as comfortable</span>.
-                  Very high rates (95%+) <em>can</em> mean you have room to
-                  retire earlier or spend more — or that your return
-                  assumptions are optimistic.
-                </li>
-                <li>
-                  The{" "}
-                  <span className="text-rose-700 font-medium">10th %ile line</span>{" "}
-                  marks the lower 10th percentile at each year. Outcomes can be worse; this line is not a guarantee or one specific simulated path.
-                </li>
-                <li>
-                  The{" "}
-                  <span className="text-indigo-700 font-medium">50th %ile</span>{" "}
-                  is the median — half the time you do better, half the time
-                  worse.
-                </li>
-                <li>
-                  A wider spread shows greater variation within this model. A narrow spread does not account for risks omitted from the assumptions.
-                </li>
+            <div className="mt-5 p-4 bg-slate-50 border border-slate-200 rounded text-sm text-slate-700">
+              <p className="font-semibold text-slate-800 mb-2">How to read this chart</p>
+              <ul className="space-y-1.5 leading-relaxed list-disc list-inside">
+                <li><strong>Middle result:</strong> half the tests had more than this, and half had less.</li>
+                <li><strong>Bad and good markets:</strong> 1 in 4 tests had less than the “Bad markets” line. 1 in 4 had more than the “Good markets” line.</li>
+                <li><strong>Very bad and very good markets:</strong> 1 in 10 tests had less than the lowest line, and 1 in 10 had more than the highest. Real life can still go past either one.</li>
               </ul>
             </div>
 
-            <div className="mt-4 p-4 bg-emerald-50 border border-emerald-200 rounded">
-              <p className="text-sm font-semibold text-emerald-900 mb-2">
-                What this means for your decision:
-              </p>
-              <p className="text-xs text-emerald-900 leading-relaxed">
-                A success rate well above 90% <em>may</em> mean you have more
-                margin than you need — a case for{" "}
-                <span className="font-medium">retiring earlier</span>,{" "}
-                <span className="font-medium">spending more per year</span>,
-                or <span className="font-medium">both</span>. Before acting on
-                it, stress-test the conclusion: lower the return assumption by
-                1% and re-run. If the rate stays high, try moving your
-                retirement age a year or two earlier in “Try changes” and watch
-                how much margin you actually have.
-              </p>
+            <div className="mt-4 p-4 bg-emerald-50 border border-emerald-200 rounded text-sm text-emerald-900">
+              <p className="font-semibold mb-2">What is a good result?</p>
+              <p className="leading-relaxed">Many planners are comfortable when the money lasts in about 85% to 90% of tests or more. Well above 90% <em>may</em> mean you could retire earlier or spend more. Check first: lower your growth rate by 1% and run the test again.</p>
             </div>
             </>}
           </>
@@ -6611,19 +6551,8 @@ function RiskAnalysis({
       </div>
 
       <p className="text-xs text-slate-500 italic">
-        Estimates only — this tool is for education, not financial, tax, or
-        investment advice. Verify important numbers with a professional before
-        acting.
+        These are estimates for learning, not financial, tax or investment advice. Check important numbers with a professional before you act.
       </p>
-
-      <div className="bg-white rounded-lg border border-slate-200 p-5 shadow-sm">
-        <h3 className="text-base font-bold text-slate-900 mb-3">
-          About Sequence-of-Returns Risk
-        </h3>
-        <p className="text-sm text-slate-700 leading-relaxed mb-3">
-          Early losses can force sales at lower prices, leaving fewer assets for the recovery. Compare the historical windows and the fixed and flexible budgets above.
-        </p>
-      </div>
     </div>
   );
 }

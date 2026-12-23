@@ -20,24 +20,24 @@ self.onmessage = ({ data: { inputs, settings } }) => {
     const start = plan.projectionStartYear ?? new Date().getFullYear();
     const stress = (label, changes) => project(label,{...changes,flexibleSpending:false});
     const rows = [
-      project('Fixed budget', { flexibleSpending: false }),
-      project('Flexible budget', { flexibleSpending: true }),
+      project('Spend the same every year', { flexibleSpending: false }),
+      project('Spend less after a bad year', { flexibleSpending: true }),
       project('Essentials only', { flexibleSpending: false, ...scaledBudget(budget, plan.baseExpenses*settings.essential) }),
     ];
     if (settings.stresses) {
       rows.push(
-        stress('Benefits down 22% from 2033',{ssReductionRate:.22,ssReductionYear:2033}),
-        stress('Medical inflation 7%',{healthInflation:.07}),
-        stress('Additional 1% fee',{investmentFee:Math.min(1,(budget.investmentFee||0)+.01)}),
-        stress('Care · $120k/yr for last 3 planned years',{careYear:Math.max(start,start+plan.planThroughAge-plan.currentAge-2),careYears:3,careCost:120000}),
-        project('Five more years',{flexibleSpending:false},null,false,5)
+        stress('Social Security cut by 22% from 2033',{ssReductionRate:.22,ssReductionYear:2033}),
+        stress('Health costs rise 7% a year',{healthInflation:.07}),
+        stress('Investment fees 1% higher',{investmentFee:Math.min(1,(budget.investmentFee||0)+.01)}),
+        stress('Care costs $120,000 a year for the last 3 years',{careYear:Math.max(start,start+plan.planThroughAge-plan.currentAge-2),careYears:3,careCost:120000}),
+        project('You live 5 years longer',{flexibleSpending:false},null,false,5)
       );
       if (budget.inheritanceAmount>0 && budget.includeInheritance!==false) rows.push(
-        stress('Inheritance five years late',{inheritanceYear:budget.inheritanceYear+5}),
-        stress('No cash inheritance',{includeInheritance:false})
+        stress('Inheritance comes 5 years late',{inheritanceYear:budget.inheritanceYear+5}),
+        stress('No inheritance',{includeInheritance:false})
       );
     }
-    const episodes = stressYears.map(year => project(year + ' start', {flexibleSpending:false}, year));
+    const episodes = stressYears.map(year => project('Retiring into ' + year, {flexibleSpending:false}, year));
     const duration = distributionYears(inputs, plan.projectionStartYear ?? new Date().getFullYear());
     const rolling = historicalStarts(duration).map(year =>
       project(year + '–' + (year + duration - 1), {flexibleSpending:false}, year, true));

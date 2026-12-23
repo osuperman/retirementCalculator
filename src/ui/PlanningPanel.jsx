@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react'
 import { getDisplayInputs, isCoupleMode, PROJECTION_START_YEAR } from '../finance/engine.js'
-import { studies } from './planning.js'
+import { bestChoice, studies } from './planning.js'
 import './PlanningPanel.css'
 
 const descriptions = {
-  retirement: 'Fewest combined working years first, testing each future age through 75 or the planning horizon. Pension dates stay fixed.',
-  social: 'Highest ending balance first. Tests ages 62–70 with the selected claim month. Past claiming ages stay fixed.',
-  roth: 'Highest estimated after-tax wealth first. Tests 11 annual employer plan and traditional IRA conversion targets per person from zero to the cap, from retirement until claiming. The exit rate applies to remaining pretax balances only.',
-  cash: 'Highest ending balance first. Reserve strategies use your existing cash floor.',
-  spending: 'Essentials scales household and survivor lifestyle spending together. Flexible spending uses the selected portfolio trigger and lifestyle cut. Loss tests start retirement with a 30% investment loss.',
-  pension: 'Compare your entered pension with replacing it entirely by a pretax traditional IRA rollover today.',
-  harvest: 'Enter eligible long-term losses after wash-sale adjustments. Both cases use your opening carryforward. Only the harvest case adds the new loss.',
-  survivor: 'Assumes death in December and a spousal rollover. Uses your survivor benefit settings and the selected share of household base expenses.',
+  retirement: 'We try each age you could retire, up to 75. The choice with the fewest years of work where your money lasts comes first. For a couple, we add both people’s years together. A pension still starts when you said it would.',
+  social: 'We try starting Social Security at each age from 62 to 70. The choice that leaves you the most money comes first. If you already started, your start age stays the same.',
+  roth: 'You can move money from a 401(k) or traditional IRA to a Roth account. You pay tax now, and usually none later. We try different yearly amounts, from the year you retire until Social Security starts. The choice that leaves you the most money after tax comes first.',
+  cash: 'We try using your savings in a different order. The choice that leaves you the most money comes first. “Keep some cash untouched” uses the cash amount you set under Your information.',
+  spending: 'See what happens if you spend less. The “Big loss” rows show your investments dropping 30% in the first year of retirement.',
+  pension: 'Compare getting your pension every year with taking one payment today and putting it all in a traditional IRA. Your employer can tell you the payment amount.',
+  harvest: 'If you sell an investment for less than you paid, the loss can lower your taxes. Enter only losses on investments you owned for more than a year, outside retirement accounts.',
+  survivor: 'See if the money lasts for the one left behind. We assume the death is in December and that retirement accounts go to the other person.',
 }
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
@@ -19,11 +19,16 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 function LossSchedule({ rows }) {
   const savings = rows.reduce((sum, row) => sum + row.savings, 0)
   return <>
-    <p><b>{money.format(savings)} estimated federal tax reduction</b> across the projection, with {money.format(rows.at(-1).remaining)} of losses left.</p>
-    <p>Losses offset realized gains first, then up to $3,000 of taxable ordinary income per year. This estimate holds projected income, sales and Social Security taxation fixed. It excludes replacement investment basis changes, future recapture, state taxes and benefit effects. Check purchases within 30 days before and after the sale for wash sales. <a href="https://www.irs.gov/taxtopics/tc409">IRS loss rules</a> · <a href="https://www.irs.gov/publications/p550">Wash sales</a></p>
+    <p role="status">{savings < 1 ? <b>This loss would not save you any federal tax. Your plan already shows no federal tax that it could lower.</b>
+      : <><b>This could save about {money.format(savings)} in federal tax</b> over your whole plan.</>} You would still have {money.format(rows.at(-1).remaining)} of losses left to use.</p>
+    <p>Losses first cancel out profits from other investments you sell. After that, they can lower your other income by up to $3,000 a year.</p>
+    <details><summary>What this leaves out</summary>
+      <p>If you buy the same or a very similar investment within 30 days before or after the sale, you usually can’t use the loss now. This is called a wash sale. <a href="https://www.irs.gov/publications/p550">IRS wash sale rules</a> · <a href="https://www.irs.gov/taxtopics/tc409">IRS loss rules</a></p>
+      <p>This estimate keeps your income, sales and the taxed part of Social Security the same. It leaves out state tax, changes to benefits, and the extra tax you may owe later if you buy a replacement investment and it grows.</p>
+    </details>
     <div className="planning-scroll">
       <table>
-        <thead><tr>{['Year', 'Gains', 'Offset', 'Income deduction', 'Loss carried', 'Without harvest', 'With harvest', 'Tax saved'].map(title => <th key={title}>{title}</th>)}</tr></thead>
+        <thead><tr>{['Year', 'Profit from sales', 'Profit canceled out', 'Taken off other income', 'Losses left for later', 'Tax without this loss', 'Tax with this loss', 'Tax saved'].map(title => <th key={title}>{title}</th>)}</tr></thead>
         <tbody>{rows.map(row => <tr key={row.year}>
           <th scope="row">{row.year}</th>
           {['gains', 'offset', 'deduction', 'remaining', 'beforeTax', 'tax', 'savings'].map(key => <td key={key}>{money.format(row[key])}</td>)}
@@ -51,7 +56,7 @@ export default function PlanningPanel({ inputs }) {
     if (!active) return
     const worker = new Worker(new URL('./planning.worker.js', import.meta.url), { type: 'module' })
     worker.onmessage = ({ data }) => setOutput(data)
-    worker.onerror = () => setOutput({ error: 'Could not run the comparison. Please retry.' })
+    worker.onerror = () => setOutput({ error: 'The comparison did not finish. Please try again.' })
     worker.postMessage({ inputs: JSON.parse(job.source), options: job.options })
     return () => worker.terminate()
   }, [job, active])
@@ -68,69 +73,71 @@ export default function PlanningPanel({ inputs }) {
     setJob({ source, options })
   }
 
-  const jointGrid = couple && ['retirement', 'social', 'roth'].includes(kind)
+    const names = couple ? [inputs.couple.primary.name, inputs.couple.spouse.name] : []
+  const best = active && output?.rows ? bestChoice(kind, output.rows) : null
   return (
     <section className="planning-study" aria-label="Ways to improve your plan">
       <h2>Pick one thing to compare</h2>
       <form onSubmit={run} onChange={() => setJob(null)}>
-        <label>Comparison
+        <label>What do you want to compare?
           <select value={kind} onChange={event => setSelection(event.target.value)}>
             {Object.entries(studies).filter(([key]) => key !== 'survivor' || couple).map(([key, title]) =>
               <option key={key} value={key}>{title}</option>)}
           </select>
         </label>
         {kind === 'harvest' ? <>
-          <label>Sale year<input required type="number" name="year" min={start} max={end} defaultValue={start} /></label>
-          <label>Opening loss carryforward ($)<input required type="number" name="carry" min={0} defaultValue={0} /></label>
-          <label>New loss ($)<input required type="number" name="loss" min={1} /></label>
-        </> : <label>Legacy goal ($ today)
+          <label>Year you sell<input required type="number" name="year" min={start} max={end} defaultValue={start} /></label>
+          <label>Unused losses from past tax returns ($)<input required type="number" name="carry" min={0} defaultValue={0} /></label>
+          <label>Loss from this sale ($)<input required type="number" name="loss" min={1} /></label>
+        </> : <label>Money you want to leave behind ($)
           <input required type="number" name="legacy" defaultValue={0} min={0} />
         </label>}
         {kind==='social' && couple && <>
-          <label>If one of you dies<select name="deathOwner"><option value="">Use plan dates</option>
-            <option value="primary">Primary dies in December</option><option value="spouse">Spouse dies in December</option>
+          <label>If one of you dies<select name="deathOwner"><option value="">Keep my plan as it is</option>
+            <option value="primary">{names[0]} dies first</option><option value="spouse">{names[1]} dies first</option>
           </select></label>
-          <label>Year of death (accounts go to the spouse)<input type="number" name="year" min={start} max={end} defaultValue={Math.min(start+10,end)} required /></label>
+          <label>Year of death, if you pick someone<input type="number" name="year" min={start} max={end} defaultValue={Math.min(start+10,end)} required /></label>
         </>}
-        {kind === 'roth' && <label>Annual cap per person ($)
+        {kind === 'roth' && <label>Most to move each year, per person ($)
           <input required type="number" min={10} defaultValue={100000} name="cap" />
         </label>}
-        {kind === 'roth' && <label>Estimated exit tax (%)
+        {kind === 'roth' && <label>Tax rate on what is left in the 401(k) and IRA (%)
           <input required type="number" min={0} max={100} defaultValue={22} name="exitRate" />
         </label>}
         {kind === 'pension' && <>
-          {couple && <label>Owner<select name="owner"><option value="primary">Primary</option><option value="spouse">Spouse</option></select></label>}
-          <label>Rollover today ($)<input required type="number" min={1} name="lump" /></label>
+          {couple && <label>Whose pension?<select name="owner"><option value="primary">{names[0]}</option><option value="spouse">{names[1]}</option></select></label>}
+          <label>One payment today ($)<input required type="number" min={1} name="lump" /></label>
         </>}
-        {kind === 'spending' && <label>Essential share (%)<input required type="number" min={0} max={100} defaultValue={75} name="essential" /></label>}
+        {kind === 'spending' && <label>How much of your spending is essential (%)<input required type="number" min={0} max={100} defaultValue={75} name="essential" /></label>}
         {kind === 'survivor' && <>
           <label>Year of death<input required type="number" name="year" min={start} max={end - 1} defaultValue={Math.min(start + 20, end - 1)} /></label>
-          <label>Survivor spending (%)<input required type="number" name="survivor" min={0} max={100} defaultValue={75} /></label>
+          <label>How much the other person would spend (%)<input required type="number" name="survivor" min={0} max={100} defaultValue={75} /></label>
         </>}
         <button disabled={pending}>{pending ? 'Comparing…' : 'Compare'}</button>
         {pending && <button type="button" onClick={() => setJob(null)}>Cancel</button>}
       </form>
-      <p>{descriptions[kind]} {jointGrid && 'Pairs show primary / spouse.'}</p>
+      <p className="help-note">{descriptions[kind]}</p>
+      {best && <p role="status"><b>{best}</b></p>}
       {active && output?.error && <p role="alert">{output.error}</p>}
       {active && output?.rows && kind === 'harvest' && <LossSchedule rows={output.rows} />}
       {active && output?.rows && kind !== 'harvest' && <>
         {notices.length > 0 && <details>
-          <summary>Estimates use {notices.length} assumptions to review</summary>
+          <summary>{notices.length} {notices.length === 1 ? 'thing' : 'things'} to check that could change these numbers</summary>
           {notices.map(notice => <p key={notice}>{notice}</p>)}
         </details>}
-        <p>Funding and legacy goals take priority in ranked comparisons. Ending assets use today’s dollars {kind==='roth'?'after estimated tax on pretax accounts':'before liquidation taxes'}. Other totals use nominal dollars across the projection. Tax includes modeled payroll taxes.</p>
         <div className="planning-scroll">
           <table>
-            <thead><tr>{['Choice', 'Funding', 'Ending assets', 'Unfunded', 'Tax', 'IRMAA', 'ACA credits', 'Spending'].map(title => <th key={title}>{title}</th>)}</tr></thead>
+            <thead><tr>{['Choice', 'Does the money last?', 'Money left at the end', 'Bills you can’t pay', 'Total taxes', 'Extra Medicare charges', 'Help paying for health insurance', 'Total spending'].map(title => <th key={title}>{title}</th>)}</tr></thead>
             <tbody>{output.rows.map(row => <tr key={row.label}>
               <th scope="row">{row.label}</th>
               {row.valid ? <>
-                <td>{row.meetsGoal ? 'Met' : row.funded ? 'Legacy gap' : 'Shortfall'}</td>
+                <td>{row.meetsGoal ? 'Yes' : row.funded ? 'Yes, but below your goal' : 'No'}</td>
                 {[row.end, row.gap, row.tax, row.irmaa, row.aca, row.spending].map((value, i) => <td key={i}>{money.format(value)}</td>)}
-              </> : <td colSpan={7}>Calculation unavailable</td>}
-            </tr>)}</tbody>
+              </> : <td colSpan={7}>We could not work this one out</td>}
+                        </tr>)}</tbody>
           </table>
         </div>
+        <p className="help-note">“Money left at the end” is at today’s prices{kind === 'roth' ? ', after our guess at the tax still owed on your 401(k) and IRA' : '. Tax may still be due when it is taken out of a 401(k) or IRA'}. The other amounts add up every year of your plan in future dollars, so they look bigger. Taxes include Social Security and Medicare tax taken from pay. This page never changes your plan.</p>
       </>}
     </section>
   )
