@@ -3,11 +3,12 @@ import { NumericField } from './PlannerWorkspace.jsx';
 import { mortgageYear, monthlyBudget } from '../finance/schedule.js';
 import { HOME_COSTS } from '../finance/policy.js';
 import { fmtMoneyFull } from '../finance/engine.js';
+import { COST_SECTIONS } from './navigation.js';
 import './PlanningPanel.css';
 
 const sections = [
   // Text between the fields is a heading.
-  ['Your home', 'Enter every cost of owning your home here. Skip this part if you rent.', [
+  [COST_SECTIONS[0], 'Enter every cost of owning your home here. Skip this part if you rent.', [
     'Bills you pay every year, at today’s prices',
     ['homeInsurance', 'Home insurance ($)'], ['homeSchoolTax', 'School taxes ($)'],
     ['homePropertyTax', 'City, town and county taxes ($)'], ['homeFees', 'HOA or condo fees ($)'],
@@ -18,17 +19,17 @@ const sections = [
     'If you plan to sell',
     ['saleYear', 'Year you sell', 2200], ['netProceeds', 'Money you keep from the sale ($)'],
   ]],
-  ['Care and one-time costs', 'Enter yearly care costs at today’s prices. Enter a one-time cost at the price you expect in that year. Leave the health cost rate blank to use your normal inflation rate.', [
+  [COST_SECTIONS[1], 'Enter yearly care costs at today’s prices. Enter a one-time cost at the price you expect in that year. Leave the health cost rate blank to use your normal inflation rate.', [
     ['healthInflation', 'How fast health costs rise each year (%)', 100], ['careYear', 'Year care starts', 2200],
     ['careYears', 'Years of care', 99], ['careCost', 'Yearly cost of care ($)'],
     ['expenseYear', 'Year of a one-time cost', 2200], ['expenseMonth', 'Month of that cost (1–12)', 12],
     ['expenseAmount', 'Amount of that cost ($)'],
   ]],
-  ['Moving, state taxes and giving', 'We use New York taxes until the year you move. After that, we use one flat rate on your income. Enter 0 if your new state has no income tax. For gifts sent straight from an IRA to a charity, enter only the yearly amount that qualifies. Gifts start once you are retired and 70½, count toward your required withdrawals, and are capped at $111,000 per person a year.', [
+  [COST_SECTIONS[2], 'We use New York taxes until the year you move. After that, we use one flat rate on your income. Enter 0 if your new state has no income tax. For gifts sent straight from an IRA to a charity, enter only the yearly amount that qualifies. Gifts start once you are retired and 70½, count toward your required withdrawals, and are capped at $111,000 per person a year.', [
     ['moveYear', 'Year you move to another state', 2200], ['destinationRate', 'Tax rate in the new state (%)', 100],
     ['withholding', 'Tax taken out of your payments each year ($)'], ['annualQcd', 'Yearly gift from your IRA to charity ($)'], ['spouseQcd', 'Yearly gift from your spouse’s IRA to charity ($)'],
   ]],
-  ['Investment fees and share in stocks', 'Fees come out of your investments each year. The stock shares are used only in the detailed tests under “What if markets fall?”. The rest is in bonds, reset once a year. Leave a box blank to use the overall mix.', [
+  [COST_SECTIONS[3], 'Fees come out of your investments each year. The stock shares are used only in the detailed tests under “What if markets fall?”. The rest is in bonds, reset once a year. Leave a box blank to use the overall mix.', [
     ['investmentFee', 'Yearly fee (%)', 100], ['taxableStockWeight', 'Brokerage account in stocks (%)', 100],
     ['employerStockWeight', 'Work plan in stocks (%)', 100], ['iraStockWeight', 'Traditional IRA in stocks (%)', 100],
     ['rothStockWeight', 'Roth accounts in stocks (%)', 100], ['hsaStockWeight', 'HSA in stocks (%)', 100],
@@ -48,10 +49,10 @@ export default function CashFlowPanel({ inputs, results, update }) {
   // Without a salary, the projection pays working-year bills from savings.
   const salaryMissing = people.some(p => p.currentAge < p.retirementAge) && !people.some(p => p.salaryIncome > 0);
   const owners = couple ? ['primary', 'spouse'] : ['individual'];
-  return <div className="planning-study bg-white rounded-lg border border-slate-200">
+  return <div className="planning-study cost-sections bg-white rounded-lg border border-slate-200">
     <h2>Big costs to plan for</h2>
     <p>Open the parts that apply to you. Skip the rest.</p>
-    {sections.map(([title, description, fields]) => <details key={title} open={title === 'Your home' || undefined} className="border-b border-slate-200 py-3">
+    {sections.map(([title, description, fields]) => <details key={title} data-settings-title={title} open={title === 'Your home' || undefined} className="my-3 rounded-lg border border-slate-200">
       <summary className="cursor-pointer font-semibold">{title}</summary>
       <p>{description}</p>
       <div className="flex flex-wrap gap-4">{fields.map(field => {
@@ -77,8 +78,9 @@ export default function CashFlowPanel({ inputs, results, update }) {
         <p>If your mortgage payment includes taxes and insurance (escrow), enter them only in the yearly bills above.</p>
       </div>}
     </details>)}
-    {first && <details className="border-b border-slate-200 py-3">
-      <summary className="cursor-pointer font-semibold">How much of your savings we count in {first.year}</summary>
+    {first && <details data-settings-title={COST_SECTIONS[4]} className="my-3 rounded-lg border border-slate-200">
+      <summary className="cursor-pointer font-semibold">{COST_SECTIONS[4]}</summary>
+      <p>The law limits how much you can put in some accounts. This is what you entered and what we count for {first.year}.</p>
       <div className="planning-scroll"><table>
         <thead><tr><th>Account</th><th>You entered</th><th>We count</th></tr></thead>
         <tbody>{owners.map(owner => {
@@ -92,8 +94,8 @@ export default function CashFlowPanel({ inputs, results, update }) {
         })}</tbody>
       </table></div>
     </details>}
-        {row && <details className="py-3">
-      <summary className="cursor-pointer font-semibold">See your budget month by month</summary>
+        {row && <details data-settings-title={COST_SECTIONS[5]} className="my-3 rounded-lg border border-slate-200">
+      <summary className="cursor-pointer font-semibold">{COST_SECTIONS[5]}</summary>
       <div className="flex items-center gap-4 mt-3">
         <strong>Year</strong>
         <select aria-label="Budget year" value={row.year} onChange={event => setYear(Number(event.target.value))}>

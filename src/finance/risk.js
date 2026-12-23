@@ -144,7 +144,12 @@ export function marketGenerator(plan, settings, working) {
   const weight = settings.stockWeight ?? .6;
   const correlation = settings.correlation ?? .15;
   const mix = (stock, bond) => stock*weight + bond*(1-weight);
-  const volatility = plan.portfolioVolatility ?? .09;
+    const volatility = plan.portfolioVolatility ?? .09;
+  // matchPlan keeps the gap between stocks and bonds, and moves both so that the
+  // mix grows and swings as much as the plan's own savings do.
+  const {stockVol = 0, bondVol = 0} = settings;
+  const mixVol = Math.sqrt((weight*stockVol)**2 + ((1-weight)*bondVol)**2 + 2*weight*(1-weight)*correlation*stockVol*bondVol);
+  const volScale = settings.matchPlan && mixVol > 0 ? volatility/mixVol : 1;
   const episode = Number(settings.episode);
   return years => {
     const extension = Math.floor(uniform() * (1 + (settings.extraYears ?? 0)));
@@ -179,8 +184,9 @@ export function marketGenerator(plan, settings, working) {
       if (settings.assets) {
         const bondShock = stockShock*correlation + normal()*Math.sqrt(1-correlation**2);
         const priceShock = -.25*bondShock + Math.sqrt(1-.25**2)*normal();
-        row.stockRate = Math.max(-1, settings.stockMean + settings.stockVol*stockShock*scale);
-        row.bondRate = Math.max(-1, settings.bondMean + settings.bondVol*bondShock*scale);
+                const shift = settings.matchPlan ? mean - mix(settings.stockMean, settings.bondMean) : 0;
+        row.stockRate = Math.max(-1, settings.stockMean + shift + stockVol*volScale*stockShock*scale);
+        row.bondRate = Math.max(-1, settings.bondMean + shift + bondVol*volScale*bondShock*scale);
         row.returnRate = mix(row.stockRate, row.bondRate);
         row.cashRate = Math.max(0, plan.cashReturn + settings.cashVol*(.5*priceShock + Math.sqrt(.75)*normal()));
         advance(plan.inflation + settings.inflationVol*priceShock);

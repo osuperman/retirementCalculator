@@ -17,7 +17,17 @@
 .review-actions button { color:var(--interactive); font-weight:600; text-decoration:underline; text-underline-offset:3px; }
 .settings-workspace { display:grid; gap:20px; }
 .settings-heading { grid-column:1/-1; }
-.settings-heading h2 { font-size:20px; font-weight:700; }
+.settings-heading h2 { font-size:22px; font-weight:700; }
+/* Every section starts with the same heading bar, so it reads as a heading below the page title. */
+:is(.settings-editor,.cost-sections) [data-settings-title] > button h3,:is(.settings-editor,.cost-sections) [data-settings-title] > summary,:is(.settings-editor,.cost-sections) [data-settings-title] > h3,:is(.settings-editor,.cost-sections) [data-settings-title] > p:first-child { font-size:16px; font-weight:700; letter-spacing:0; text-transform:none; color:var(--ink); }
+:is(.settings-editor,.cost-sections) details[data-settings-title] { padding:0!important; overflow:hidden; background:var(--surface)!important; }
+:is(.settings-editor,.cost-sections) details[data-settings-title] > :not(summary) { margin-left:20px; margin-right:20px; }
+:is(.settings-editor,.cost-sections) details[data-settings-title] > :last-child { margin-bottom:20px; }
+:is(.settings-editor,.cost-sections) details[data-settings-title] > summary { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0; padding:10px 12px; background:var(--surface-muted); list-style:none; }
+:is(.settings-editor,.cost-sections) details[data-settings-title] > summary::-webkit-details-marker { display:none; }
+:is(.settings-editor,.cost-sections) details[data-settings-title] > summary::after { content:"" / ""; flex:none; width:8px; height:8px; margin:0 4px 4px; border:solid var(--ink-disabled); border-width:0 2.5px 2.5px 0; transform:rotate(45deg); }
+:is(.settings-editor,.cost-sections) details[data-settings-title][open] > summary::after { margin-bottom:-4px; transform:rotate(225deg); }
+:is(.settings-editor,.cost-sections) [data-settings-title] > button { padding-top:10px; padding-bottom:10px; }
 .settings-heading p { margin-top:6px; color:var(--ink-muted); }
 .settings-editor { min-width:0; max-width:1120px; }
 .settings-section,.financial-details { scroll-margin-top:80px; }

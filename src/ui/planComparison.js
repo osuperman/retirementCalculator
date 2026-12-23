@@ -27,7 +27,12 @@ export function compareBaseline(baseline, inputs, results) {
   const beforeHorizon = baseline.results.yearlyData.at(-1)?.year ?? null;
   const afterHorizon = results.yearlyData.at(-1)?.year ?? null;
   const sameHorizon = beforeHorizon !== null && beforeHorizon === afterHorizon;
+  const at = (rows, info) => rows.find(row => row.age === info.firstShortfallAge);
   return {
+    beforeAge: at(baseline.results.yearlyData, before)?.age ?? null,
+    afterAge: at(results.yearlyData, after)?.age ?? null,
+    beforeEndAge: baseline.results.yearlyData.at(-1)?.age ?? null,
+    endAge: results.yearlyData.at(-1)?.age ?? null,
     changed: JSON.stringify(baseline.inputs) !== JSON.stringify(inputs),
     changes: baselineChanges(baseline.inputs, inputs),
     beforeHorizon,
@@ -40,7 +45,7 @@ export function compareBaseline(baseline, inputs, results) {
     beforeYear: before.firstShortfallYear,
     afterYear: after.firstShortfallYear,
     // Calendar-year comparison remains meaningful if current ages change.
-    beforeShortfall: baseline.results.yearlyData.find(row => row.age === before.firstShortfallAge)?.year ?? null,
-    afterShortfall: results.yearlyData.find(row => row.age === after.firstShortfallAge)?.year ?? null,
+    beforeShortfall: at(baseline.results.yearlyData, before)?.year ?? null,
+    afterShortfall: at(results.yearlyData, after)?.year ?? null,
   };
 }

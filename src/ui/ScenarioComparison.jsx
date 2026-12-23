@@ -4,10 +4,10 @@ import './ScenarioComparison.css';
 
 const SPENDING = ['Spend less', 'Spend the same', 'Spend more'];
 const STATUS = {
-  lasts: ['✓', 'Money lasts'],
-  close: ['!', 'Lasts, but close'],
-  short: ['✕', 'Not enough money'],
-  review: ['?', 'Needs checking'],
+  lasts: ['✓', until => `Money lasts to age ${until}`],
+  close: ['!', until => `Lasts to age ${until}, but close`],
+  short: ['✕', until => `Not enough to reach age ${until}`],
+  review: ['?', () => 'Needs checking'],
 };
 
 export default function ScenarioComparison({ scenarios, inputs, real, onReal, adjust }) {
@@ -36,16 +36,16 @@ export default function ScenarioComparison({ scenarios, inputs, real, onReal, ad
     <p className="scenario-answer">
       {couple ? `In your plan, ${who} retires at ${planAge} and you spend` : retired ? 'You are already retired. In your plan, you spend' : `In your plan, you retire at ${planAge} and spend`} {perYear(base)}, plus healthcare and any big costs you entered.{' '}
       <strong>{!base.valid ? 'We can’t work this out yet. Check “Your information” for missing details.'
-        : base.failed ? `Your money runs short${base.shortAge == null ? '' : ` at age ${base.shortAge}`}.`
-        : `At age ${until}, you would have ${fmtMoney(value(base))} left.`}</strong>
+        : base.failed ? `Your money runs short${base.shortAge == null ? '' : ` at age ${base.shortAge}`}, before your plan ends at age ${until}.`
+        : `Your money lasts to age ${until}, with ${fmtMoney(value(base))} left.`}</strong>
     </p>
     <h3>If you change one thing</h3>
     <ul className="scenario-changes">{changes.map(([title, s]) => <li key={title}>
-      <strong>{title}</strong><span>{scenarioChange(base, s, { value, money: fmtMoney })}</span>
+      <strong>{title}</strong><span>{scenarioChange(base, s, { value, money: fmtMoney, until })}</span>
     </li>)}</ul>
 
     <h3>All the combinations</h3>
-    <p>Each box shows the money left at age {until}, or the age your money runs short. {!retired && 'Go down to retire later. '}Go right to spend more. A longer bar means more money left.</p>
+    <p>Each box shows the money left at age {until}, or the age your money runs short. {!retired && 'Go down to retire later. '}Go right to spend more. A longer bar means more money left.{couple && ` Age ${until} is ${who}’s age when the plan ends.`}</p>
     <p className="help-note">{real
       ? 'Amounts are at today’s prices, so you can compare them with what things cost now.'
       : <>These are future dollars. They look large because prices rise over time. <button type="button" onClick={onReal}>Show today’s prices</button></>}</p>
@@ -63,18 +63,18 @@ export default function ScenarioComparison({ scenarios, inputs, real, onReal, ad
           const shown = kind === 'lasts' || kind === 'close';
           return <td key={label} data-label={`${label}, ${perYear(s)}`}><div className={`scenario-cell is-${kind}${s === base ? ' is-current' : ''}`}>
             {s === base && <span className="scenario-current">Your plan now</span>}
-            <strong>{shown ? fmtMoney(value(s)) : kind === 'short' && s.shortAge != null ? `Runs short at ${s.shortAge}` : '—'}</strong>
+            <strong>{shown ? fmtMoney(value(s)) : kind === 'short' && s.shortAge != null ? `Runs short at age ${s.shortAge}` : '—'}</strong>
             {shown && <span className="scenario-bar" aria-hidden="true"><i style={{ width: `${Math.max(2, value(s) / largest * 100)}%` }} /></span>}
-            <span className="scenario-status"><b aria-hidden="true">{icon}</b> {text}</span>
+            <span className="scenario-status"><b aria-hidden="true">{icon}</b> {text(until)}</span>
           </div></td>;
         })}
       </tr>)}</tbody>
     </table>
     <dl className="scenario-key">
-      <div><dt>✓ Money lasts</dt><dd>All bills are paid until age {until}.</dd></div>
-      <div><dt>! Lasts, but close</dt><dd>Bills are paid, but less than 5 years of spending is left. A bad market could change that.</dd></div>
-      <div><dt>✕ Not enough money</dt><dd>The age shown is when a bill first can’t be paid.</dd></div>
+      <div><dt>✓ Money lasts to age {until}</dt><dd>All your bills are paid to the end of your plan.</dd></div>
+      <div><dt>! Lasts to age {until}, but close</dt><dd>Your bills are paid, but less than 5 years of spending is left at age {until}. A bad market could change that.</dd></div>
+      <div><dt>✕ Not enough to reach age {until}</dt><dd>The age in the box is when a bill first can’t be paid.</dd></div>
     </dl>
-    <p className="muted">This assumes steady growth every year. Real markets go up and down, so open “What if markets fall?” to test your plan. Looking here does not change your plan. These are estimates, not financial advice.</p>
+    <p className="muted">This assumes steady growth every year. Real markets go up and down, so open “What if markets fall?” to test your plan. To plan for a longer or shorter life, change “Plan until age” under Your information → Basics. Looking here does not change your plan. These are estimates, not financial advice.</p>
   </section>;
 }

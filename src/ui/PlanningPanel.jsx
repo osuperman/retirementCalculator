@@ -74,7 +74,7 @@ export default function PlanningPanel({ inputs }) {
   }
 
     const names = couple ? [inputs.couple.primary.name, inputs.couple.spouse.name] : []
-  const best = active && output?.rows ? bestChoice(kind, output.rows) : null
+  const best = active && output?.rows ? bestChoice(kind, output.rows, display.planThroughAge) : null
   return (
     <section className="planning-study" aria-label="Ways to improve your plan">
       <h2>Pick one thing to compare</h2>
@@ -127,7 +127,7 @@ export default function PlanningPanel({ inputs }) {
         </details>}
         <div className="planning-scroll">
           <table>
-            <thead><tr>{['Choice', 'Does the money last?', 'Money left at the end', 'Bills you can’t pay', 'Total taxes', 'Extra Medicare charges', 'Help paying for health insurance', 'Total spending'].map(title => <th key={title}>{title}</th>)}</tr></thead>
+            <thead><tr>{['Choice', `Does the money last to age ${display.planThroughAge}?`, `Money left at age ${display.planThroughAge}`, 'Bills you can’t pay', 'Total taxes', 'Extra Medicare charges', 'Help paying for health insurance', 'Total spending'].map(title => <th key={title}>{title}</th>)}</tr></thead>
             <tbody>{output.rows.map(row => <tr key={row.label}>
               <th scope="row">{row.label}</th>
               {row.valid ? <>
@@ -137,7 +137,7 @@ export default function PlanningPanel({ inputs }) {
                         </tr>)}</tbody>
           </table>
         </div>
-        <p className="help-note">“Money left at the end” is at today’s prices{kind === 'roth' ? ', after our guess at the tax still owed on your 401(k) and IRA' : '. Tax may still be due when it is taken out of a 401(k) or IRA'}. The other amounts add up every year of your plan in future dollars, so they look bigger. Taxes include Social Security and Medicare tax taken from pay. This page never changes your plan.</p>
+        <p className="help-note">“Money left at age {display.planThroughAge}” is at today’s prices{kind === 'roth' ? ', after our guess at the tax still owed on your 401(k) and IRA' : '. Tax may still be due when it is taken out of a 401(k) or IRA'}. The other amounts add up every year of your plan in future dollars, so they look bigger. Taxes include Social Security and Medicare tax taken from pay. This page never changes your plan.</p>
       </>}
     </section>
   )

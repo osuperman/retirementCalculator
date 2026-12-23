@@ -44,10 +44,11 @@ function Comparison({rows}) {
   </div>;
 }
 
-export default function RiskPanel({inputs, onSetting, onReview}) {
+export default function RiskPanel({inputs, age, onSetting, onReview}) {
   const worker = useRef(null);
   const [result, setResult] = useState(null);
-  const [busy, setBusy] = useState(false);
+    const [busy, setBusy] = useState(false);
+  const [matchPlan, setMatchPlan] = useState(true);
   const scenario = JSON.stringify(inputs);
   useEffect(() => {
     setResult(null);
@@ -59,9 +60,10 @@ export default function RiskPanel({inputs, onSetting, onReview}) {
   function run(event) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const settings = { count:Number(data.get('count')), assets:true, stresses:data.has('stresses'), constantInflation:data.has('constantInflation'), fatTails:data.has('tails') };
+    const settings = { count:Number(data.get('count')), assets:true, stresses:data.has('stresses'), constantInflation:data.has('constantInflation'), fatTails:data.has('tails'), matchPlan };
     for (const [key, label] of assumptions) {
-      settings[key] = Number(data.get(key)) / (label.includes('(%)') ? 100 : 1);
+      // A greyed-out box is missing from the form data.
+      settings[key] = Number(data.get(key) ?? event.currentTarget.elements[key].value) / (label.includes('(%)') ? 100 : 1);
     }
     setBusy(true);
     setResult(null);
@@ -80,13 +82,13 @@ export default function RiskPanel({inputs, onSetting, onReview}) {
     task.postMessage({inputs, settings});
   }
     const fields = list => list.map(([key,label,value,min,max]) => <label key={key}>{label}
-    <input className="block w-full rounded border p-2" name={key} type="number" required min={min} max={max}
+    <input className="block w-full rounded border p-2 disabled:bg-slate-100 disabled:text-slate-500" name={key} type="number" required min={min} max={max} disabled={matchPlan && ['stockMean','stockVol','bondMean','bondVol'].includes(key)}
       step={label.includes('(%)') ? 'any' : 1} defaultValue={value} />
   </label>);
   return <section className="risk-analysis space-y-3 rounded-lg border border-slate-200 bg-white p-5 text-sm shadow-sm">
     <details>
     <summary className="cursor-pointer text-base font-bold">More detailed tests (optional)</summary>
-    <p className="help-note">This tests stocks, bonds, cash and inflation separately, while you work and after you retire. It also shows how your plan would have done in past markets. The numbers can differ from the test above because it uses its own market numbers.</p>
+    <p className="help-note">This tests stocks, bonds, cash and inflation separately, while you work and after you retire. It also shows how your plan would have done in past markets. It starts from the same growth numbers as the test above. The results will be close but not the same, because inflation and cash interest move here too.</p>
     <form onSubmit={run} onChange={() => setResult(null)}>
       <fieldset disabled={busy} className="space-y-3">
         <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-3">{fields(main)}
@@ -97,7 +99,8 @@ export default function RiskPanel({inputs, onSetting, onReview}) {
         <label className="block"><input type="checkbox" name="stresses" /> Also test bad news, such as higher medical costs, long-term care or a Social Security cut</label>
         <details onInvalidCapture={event => { event.currentTarget.open = true; }}>
           <summary className="cursor-pointer">Change the market numbers</summary>
-          <p className="help-note">You can leave these alone. A “swing” is how far one year can land from the average. A bigger swing means a bumpier ride.</p>
+                    <label className="my-2 block"><input type="checkbox" checked={matchPlan} onChange={event => setMatchPlan(event.target.checked)} /> Use my plan’s growth and market ups and downs (recommended)</label>
+          <p className="help-note">{matchPlan ? 'The greyed-out boxes only set how stocks and bonds differ. We move them so your whole mix grows and swings as much as your plan says. Untick the box above to use your own numbers. ' : 'The test now uses the numbers below instead of your plan’s, so its results can be very different from the test above. '}You can leave these alone. A “swing” is how far one year can land from the average. A bigger swing means a bumpier ride.</p>
           <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-3">{fields(market)}</div>
           <label className="mt-3 block"><input type="checkbox" name="tails" defaultChecked /> Include more very bad and very good years</label>
           <label className="mt-2 block"><input type="checkbox" name="constantInflation" /> In past markets, use your plan’s inflation instead of what really happened</label>
@@ -117,7 +120,7 @@ export default function RiskPanel({inputs, onSetting, onReview}) {
     {empty && <RiskBlocked blockers={result.rows[0].blockers} onSetting={onSetting} onReview={onReview}/>}
     {result?.rows && !empty && <>
       <Comparison rows={result.rows}/>
-      <p className="help-note">A higher “Money lasted” number is better. If it shows a range, some tests could not be finished. “Typical” means half the tests were higher and half were lower. The columns about running short only count the tests where that happened.</p>
+      <p className="help-note">“Money lasted” means every bill was paid to age {age}, or to the later age if you entered extra years. A higher number is better. If it shows a range, some tests could not be finished. “Typical” means half the tests were higher and half were lower. The columns about running short only count the tests where that happened.</p>
       <h4 className="font-semibold">What if you retired into a famous bad market?</h4>
       <p>Each row uses up to three years of real returns from that time, starting when you retire. Then your plan’s own growth numbers take over. {result.constantInflation ? 'Inflation stays at your plan’s number.' : 'Those years also use the real inflation from that time.'} Sources: <a className="underline" href="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html">NYU Stern returns</a> · <a className="underline" href="https://fred.stlouisfed.org/series/CPIAUCNS">BLS inflation</a></p>
       <Comparison rows={result.stress}/>
@@ -125,7 +128,7 @@ export default function RiskPanel({inputs, onSetting, onReview}) {
         <summary className="cursor-pointer font-semibold">Every {result.duration}-year stretch of past markets</summary>
         <p>We replay your whole retirement in every full stretch between 1928 and 2025, with your spending never cut and {result.constantInflation?'your plan’s inflation':'the real inflation from that time'}. The past does not promise the future.</p>
         {result.rolling.length ? <>
-          <p><strong>Your money lasted in {result.rolling.filter(row => row.successRate === 1).length} of {result.rolling.length} stretches.</strong>{unfinished > 0 && ` We couldn’t finish ${unfinished}.`}</p>
+          <p><strong>Your money lasted your whole retirement in {result.rolling.filter(row => row.successRate === 1).length} of {result.rolling.length} stretches.</strong>{unfinished > 0 && ` We couldn’t finish ${unfinished}.`}</p>
           <Comparison rows={result.rolling}/>
         </> : <p>Your retirement is longer than the market records we have.</p>}
       </details>

@@ -1,10 +1,11 @@
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { fmtMoneyFull } from '../finance/engine.js';
 import { buildReviewItems } from './reviewModel.js';
-import { NAV_GROUPS, PAGE_TITLES, SETTINGS_PAGES, SettingsPageContext } from './navigation.js';
+import { NAV_GROUPS, PAGE_TITLES, SETTINGS_PAGES, COST_SECTIONS, SettingsPageContext } from './navigation.js';
 import { ReviewContext } from './ReviewContext.js';
 import { YearList } from './YearList.jsx';
 import { yearAnswer } from './yearAnswer.js';
+import { findSection, revealSection, scrollToWorkspaceElement } from './revealSection.js';
 
 export function NumericField({ value, onValue, nullable = false, ...props }) {
   const [draft, setDraft] = useState(value ?? '');
@@ -21,18 +22,33 @@ export function NumericField({ value, onValue, nullable = false, ...props }) {
     }} />;
 }
 
-export function WorkspaceNav({ active, onNavigate, reviewCount = 0, page, onPage, onAssistant, assistantOpen, onChanges, changesOpen }) {
+// A page with its sections under it. The current page opens by itself; the arrow opens any other.
+function NavPage({ label, current, sections, section, onOpen, onSection, className, badge }) {
+  const [open, setOpen] = useState(current);
+  useEffect(() => setOpen(current), [current]);
+  const id = useId();
+  return <>
+    <div className="workspace-nav-row">
+      <button className={className} aria-current={current ? 'page' : undefined} onClick={() => { setOpen(true); onOpen(); }}><span>{label}</span>{badge}</button>
+      {sections.length > 0 && <button className="workspace-nav-toggle" aria-expanded={open} aria-controls={id} aria-label={`${open ? 'Hide' : 'Show'} the parts of ${label}`} title={`${open ? 'Hide' : 'Show'} the parts of ${label}`}
+        onClick={() => setOpen(!open)}><span aria-hidden="true">›</span></button>}
+    </div>
+    {sections.length > 0 && <ul id={id} className="workspace-nav-sections" hidden={!open}>{sections.map(title => <li key={title}>
+      <button aria-current={current && section === title ? 'location' : undefined} onClick={() => onSection(title)}>{title}</button></li>)}</ul>}
+  </>;
+}
+
+export function WorkspaceNav({ active, onNavigate, reviewCount = 0, page, sections = [], section, onSection, onPage, onAssistant, assistantOpen, onChanges, changesOpen }) {
   return <nav className="workspace-nav" aria-label="Planner pages">
     {NAV_GROUPS.map(([title, items]) => <div className="workspace-nav-group" role="group" aria-label={title} key={title}>
       <p className="workspace-nav-title">{title}</p>
       {items.map(([key, label]) => <div className="workspace-nav-item" key={key}>
-        <button aria-current={active === key ? 'page' : undefined} aria-expanded={key === 'settings' ? active === 'settings' : undefined}
-          className={active === key ? 'selected' : ''} onClick={() => onNavigate(key)}>
-          <span>{label}</span>
-          {key === 'settings' && reviewCount > 0 && <span className="workspace-nav-badge" aria-label={`${reviewCount} things to check`}>{reviewCount}</span>}
-        </button>
-        {key === 'settings' && active === 'settings' && <div className="workspace-subnav">{SETTINGS_PAGES.map(([id, name]) =>
-          <button key={id} aria-current={page === id ? 'step' : undefined} onClick={() => onPage(id)}>{name}</button>)}</div>}
+        <NavPage label={label} current={active === key} className={active === key ? 'selected' : ''} onOpen={() => onNavigate(key)}
+          sections={key === 'budget' ? COST_SECTIONS : []} section={section} onSection={title => onSection(key, title)}
+          badge={key === 'settings' && reviewCount > 0 && <span className="workspace-nav-badge" aria-label={`${reviewCount} things to check`}>{reviewCount}</span>} />
+        {key === 'settings' && <div className={`workspace-subnav${active === 'settings' ? ' is-active' : ''}`}>{SETTINGS_PAGES.map(([id, name]) =>
+          <NavPage key={id} label={name} current={active === 'settings' && page === id} onOpen={() => onPage(id)}
+            sections={sections.filter(item => item.page === id).map(item => item.title)} section={section} onSection={title => onSection(key, title)} />)}</div>}
       </div>)}
       {title === 'What if?' && <div className="workspace-nav-tools">
         <button id="try-changes-button" className="assistant-launch" aria-expanded={changesOpen} onClick={onChanges}>Try changes</button>
@@ -66,13 +82,14 @@ export function ScenarioDialog({ request, onSubmit, onClose }) {
 
 export function BaselineControls({ comparison, onCapture, onRestore, simulationStatus }) {
   const modeChanged = comparison?.changes.some(change => change.path === 'mode');
-  let timing = 'Your money lasts both ways.';
+  const { beforeAge, afterAge, beforeEndAge, endAge } = comparison ?? {};
+  let timing = beforeEndAge === endAge ? `Your money lasts to age ${endAge} both ways.` : 'Your money lasts to the end of the plan both ways.';
   if (comparison) {
     const { beforeShortfall: before, afterShortfall: after } = comparison;
-    if (before && after) timing = before === after ? 'Your money runs short in the same year.'
-      : `Your money runs short ${Math.abs(after - before)} year${Math.abs(after - before) === 1 ? '' : 's'} ${after < before ? 'sooner' : 'later'}.`;
-    else if (after) timing = `Your money now runs short in ${after}.`;
-    else if (before) timing = 'Your money no longer runs short.';
+    if (before && after) timing = before === after ? `Your money still runs short at age ${afterAge}.`
+      : `Your money runs short ${Math.abs(after - before)} year${Math.abs(after - before) === 1 ? '' : 's'} ${after < before ? 'sooner' : 'later'}, at age ${afterAge}.`;
+    else if (after) timing = `Your money now runs short at age ${afterAge}.`;
+    else if (before) timing = beforeEndAge === endAge ? `Your money now lasts to age ${endAge}.` : `Your plan now ends at age ${endAge} instead of ${beforeEndAge}, and your money lasts that long.`;
   }
   const signed = value => `${value > 0 ? '+' : value < 0 ? '−' : ''}${fmtMoneyFull(Math.abs(value))}`;
   const list = changes => <ul className="baseline-changes">{changes.map(change => <li key={change.path}><strong>{change.label}</strong>: {change.before} → {change.after}</li>)}</ul>;
@@ -82,11 +99,11 @@ export function BaselineControls({ comparison, onCapture, onRestore, simulationS
     {!comparison?.changed ? <p>Nothing yet. Move a slider to see what it does.</p> : <>
       <p role="status"><strong>{timing}</strong></p>
       <dl className="baseline-impact">
-        <div><dt>Year money runs short</dt><dd>{comparison.beforeShortfall ?? 'Never'} → {comparison.afterShortfall ?? 'Never'}</dd></div>
+        <div><dt>Age money runs short</dt><dd>{beforeAge ?? 'Never'} → {afterAge ?? 'Never'}</dd></div>
         {comparison.beforeEnding !== null && comparison.afterEnding !== null ? <>
-          <div><dt>Money left in {comparison.afterHorizon}</dt><dd>{fmtMoneyFull(comparison.beforeEnding)} → {fmtMoneyFull(comparison.afterEnding)}</dd></div>
+          <div><dt>Money left at age {endAge}</dt><dd>{fmtMoneyFull(comparison.beforeEnding)} → {fmtMoneyFull(comparison.afterEnding)}</dd></div>
           <div><dt>Difference</dt><dd>{signed(comparison.ending)}</dd></div>
-        </> : <div><dt>Year the plan ends</dt><dd>{comparison.beforeHorizon} → {comparison.afterHorizon}</dd></div>}
+        </> : <div><dt>Age the plan ends</dt><dd>{beforeEndAge} → {endAge}</dd></div>}
       </dl>
       <p className="muted">These are future dollars.</p>
       {comparison.changes.length > 0 ? list(comparison.changes.slice(0, shown)) : <p>You changed only details this plan does not use right now.</p>}
@@ -113,44 +130,6 @@ export function ExploreDetails({ onNavigate, noticeCount }) {
   </section>;
 }
 
-const workspaceScrollOffset = () => {
-  const header = document.querySelector('.planner-header');
-  const stickyHeader = header && ['sticky', 'fixed'].includes(getComputedStyle(header).position);
-  return (stickyHeader ? header.getBoundingClientRect().height : 0)
-    + (document.querySelector('.save-reminder')?.getBoundingClientRect().height || 0) + 24;
-};
-function scrollToWorkspaceElement(element) {
-  window.scrollTo({ top: window.scrollY + element.getBoundingClientRect().top - workspaceScrollOffset() });
-}
-let spotlight;
-function revealSection(element, focusInput = false) {
-  if (!element) return;
-  const ancestors = [];
-  for (let parent = element; parent; parent = parent.parentElement) {
-    if (parent.matches('[data-settings-title]')) ancestors.unshift(parent);
-    if (parent.tagName === 'DETAILS') parent.open = true;
-  }
-  ancestors.forEach(parent => {
-    const toggle = parent.querySelector(':scope > button[data-section-toggle]');
-    if (toggle?.getAttribute('aria-expanded') === 'false') toggle.click();
-  });
-    // Some sections keep their fields in a nested disclosure, such as Working budget.
-  const inner = focusInput ? null : element.querySelector(':scope > details');
-  if (inner) inner.open = true;
-  requestAnimationFrame(() => {
-    scrollToWorkspaceElement(inner ?? element);
-        spotlight?.cancel();
-    spotlight = (inner ?? element).animate([
-      { outline: '3px solid var(--interactive)', outlineOffset: '2px' },
-      { outline: '3px solid var(--interactive)', outlineOffset: '2px', offset: .7 },
-      { outline: '3px solid transparent', outlineOffset: '2px' },
-    ], 2500);
-    const target = inner ? inner.querySelector('summary') : focusInput ? element.querySelector('input[data-needs-review=true], select[data-needs-review=true], input, select, textarea, button, summary')
-      : element.querySelector(':scope > button, :scope > summary');
-    target?.focus({ preventScroll: true });
-  });
-}
-
 function targetElement(root, target) {
   const field = target.fields.map(key => root.querySelector(`[data-review-owner="${target.owner}"] [data-review-field="${key}"]`)).find(Boolean);
   return [field ?? root.querySelector(`.financial-details[data-review-owner="${target.owner}"]`), Boolean(field)];
@@ -161,7 +140,7 @@ export function SettingsPage({ id, children }) {
   return <div data-settings-page={id} hidden={useContext(SettingsPageContext) !== id}>{children}</div>;
 }
 
-export function SettingsWorkspace({ children, page, setPage, onPage, historyRequest, sectionRequest, notices = [], blockers = [], valid = true, inputs, active = true, onYear }) {
+export function SettingsWorkspace({ children, page, setPage, onPage, historyRequest, sectionRequest, onSections, notices = [], blockers = [], valid = true, inputs, active = true, onYear }) {
   const root = useRef(null);
   const reviewList = useRef(null);
   const [reveal, setReveal] = useState(null);
@@ -188,8 +167,14 @@ export function SettingsWorkspace({ children, page, setPage, onPage, historyRequ
   useEffect(() => {
     if (!active || !sectionRequest) return;
     if (sectionRequest.fields) show(...targetElement(root.current, sectionRequest));
-    else show(root.current.querySelector(`[data-settings-title="${sectionRequest}"]`));
+    else show(findSection(root.current, sectionRequest.title));
   }, [active, sectionRequest, show]);
+  // The menu lists what is really on each page, so it always matches the plan type and names.
+  useEffect(() => {
+    onSections?.([...root.current.querySelectorAll('[data-settings-title]')]
+      .filter(item => !item.parentElement.closest('[data-settings-title]'))
+      .map(item => ({ page: item.closest('[data-settings-page]').dataset.settingsPage, title: item.dataset.settingsTitle })));
+  }, [inputs, onSections]);
   const step = SETTINGS_PAGES.findIndex(([id]) => id === page);
   const [, title, description] = SETTINGS_PAGES[step];
   const [previous, next] = [SETTINGS_PAGES[step - 1], SETTINGS_PAGES[step + 1]];

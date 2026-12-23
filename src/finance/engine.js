@@ -8448,7 +8448,7 @@ function generatePlanNarrative(inputs, results, mcResults, maxSustainableSpendin
     );
   } else {
     reasons.push(
-      `The model funds spending through age ${inputs.planThroughAge} and still projects ${fmtMoney(s.portfolioAtEnd)} at the end of the plan.`,
+      `Your money lasts to age ${inputs.planThroughAge}, with ${fmtMoney(s.portfolioAtEnd)} left.`,
     );
   }
 
@@ -8482,7 +8482,7 @@ function generatePlanNarrative(inputs, results, mcResults, maxSustainableSpendin
     maxSustainableSpending > inputs.baseExpenses
   ) {
     reasons.push(
-      `Spending headroom: lifestyle spending of up to ≈${fmtMoney(maxSustainableSpending)}/yr (vs ${fmtMoney(inputs.baseExpenses)} planned, holding everything else constant) stays funded through age ${inputs.planThroughAge}.`,
+      `Spending headroom: lifestyle spending of up to ≈${fmtMoney(maxSustainableSpending)}/yr (vs ${fmtMoney(inputs.baseExpenses)} planned, holding everything else constant) still lasts to age ${inputs.planThroughAge}.`,
     );
   }
 

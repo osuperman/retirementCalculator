@@ -6,19 +6,20 @@ export function buildOutlook(rows, shortfall, calculationValid = true) {
     ? rows.find(row => row.year === shortfall.firstShortfallYear) : null;
   const depleted = shortfallRow?.total <= 0;
   const provisional = calculationValid === false;
+  const yearsBefore = shortfallRow ? Math.max(0, last.age - shortfallRow.age) : 0;
   const tone = provisional ? 'caution' : danger ? 'danger' : shortfall.status === 'warning' ? 'caution' : 'funded';
   return {
     first, last, shortfallRow, depleted, tone,
-    label: provisional ? 'Estimate needs review' : danger ? 'Projected shortfall' : shortfall.status === 'warning' ? 'Thin margin' : 'On track',
+    label: provisional ? 'Needs checking' : danger ? 'Not enough money' : shortfall.status === 'warning' ? 'Lasts, but close' : 'On track',
     headline: shortfallRow
-      ? depleted ? 'Projected to last until age' : 'Projected shortfall at age'
-      : provisional ? 'Calculation needs review' : danger ? 'Projected funding gap' : 'Plan funded through age',
+      ? depleted ? 'Your money runs out at age' : 'Your money runs short at age'
+      : provisional ? 'We can’t work this out yet' : danger ? 'Your plan runs short of money' : 'Your money lasts to age',
     age: shortfallRow?.age ?? (provisional || danger ? null : last?.age),
     detail: shortfallRow
-      ? `${Math.max(0, last.age - shortfallRow.age)} years short of your age ${last.age} target.${depleted ? '' : ' Some assets remain, but projected cash flow does not cover all needs.'}`
-      : provisional ? 'Review the financial details before relying on this estimate.'
-        : danger ? 'The plan has a shortfall outside the displayed years.'
-        : shortfall.status === 'warning' ? 'Projected needs are covered, with limited room for changes.' : 'Projected needs are covered through the end of your plan.',
+      ? `${yearsBefore === 0 ? 'That is the last year of your plan.' : `That is ${yearsBefore} ${yearsBefore === 1 ? 'year' : 'years'} before your plan ends at age ${last.age}.`}${depleted ? '' : ' You still have some savings then, but not enough you can use to pay every bill.'}`
+      : provisional ? 'Some details are missing or need checking first.'
+        : danger ? 'At least one bill can’t be paid.'
+        : shortfall.status === 'warning' ? `Your bills are paid to age ${last?.age}, but there is little room if things go wrong.` : `Your bills are paid every year to age ${last?.age}, when your plan ends.`,
     ticks: first && last ? [...new Set([first.age, ...(last.age - first.age > 15 ? [Math.round((first.age + last.age) / 2)] : []), last.age])] : [],
   };
 }

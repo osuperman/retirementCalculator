@@ -16,4 +16,6 @@ export const SETTINGS_PAGES = [
   ['taxes', 'Taxes and health', 'Details that make the tax, Medicare and health insurance numbers more accurate.'],
   ['special', 'Special situations', 'Inheritances, bad markets and possible benefit cuts. Skip anything that doesn’t apply to you.'],
 ];
+// The parts of “Home, care and big costs”, in page order. Your information is read from the page instead.
+export const COST_SECTIONS = ['Your home', 'Care and one-time costs', 'Moving, state taxes and giving', 'Investment fees and share in stocks', 'Savings we count this year', 'Your budget month by month'];
 export const SettingsPageContext = createContext('basics');

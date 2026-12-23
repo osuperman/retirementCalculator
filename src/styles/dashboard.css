@@ -14,11 +14,9 @@
 .risk-results { align-items:start; }
 .risk-analysis p { font-size:14px; line-height:1.6; }
 .risk-analysis .risk-results > div > p:nth-child(2) { font-size:24px; line-height:1.25; }
-.risk-analysis .risk-results > .risk-primary > p:nth-child(2) { font-size:36px; }
 .risk-provisional { margin:12px 0; color:var(--warning-ink); }
 .risk-analysis .risk-assumptions .text-action { margin-top:0; }
-.risk-results > :not(.risk-primary) { color:var(--ink); }
-.risk-primary strong { font-size:36px; }
+.risk-results > * { color:var(--ink); }
 .overview-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:20px; }
 .overview-heading h2 { font-size:23px; font-weight:700; letter-spacing:-.5px; outline:none; }
 .dollar-switch { display:flex; background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:3px; flex-shrink:0; }
