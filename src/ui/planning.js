@@ -16,12 +16,12 @@ export const studies = {
 }
 
 // One plain sentence for the comparisons that comparePlans ranks best first.
-export function bestChoice(kind, [now, best]) {
+export function bestChoice(kind, [now, best], until) {
   if (!['retirement', 'social', 'roth', 'cash'].includes(kind) || !best) return null
   if (!best.valid) return 'We could not work out a result for any of these choices.'
-  if (!best.funded) return `Your money runs short with every choice we tried. “${best.label}” leaves the smallest amount of unpaid bills.`
-  if (!best.meetsGoal) return 'Your money lasts, but no choice we tried leaves as much as you want to leave behind.'
-  if (kind === 'retirement') return `The fewest years of work where your money lasts: “${best.label}”.`
+  if (!best.funded) return `Your money runs short before age ${until} with every choice we tried. “${best.label}” leaves the smallest amount of unpaid bills.`
+  if (!best.meetsGoal) return `Your money lasts to age ${until}, but no choice we tried leaves as much as you want to leave behind.`
+  if (kind === 'retirement') return `The fewest years of work where your money lasts to age ${until}: “${best.label}”.`
   if (now.valid && !now.meetsGoal) return `“${best.label}” works, and your plan now does not. It leaves the most money of the choices we tried.`
   const extra = Math.round(best.end - now.end)
   return !now.valid ? `“${best.label}” leaves the most money of the choices we tried.`

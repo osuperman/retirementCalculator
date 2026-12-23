@@ -24,15 +24,25 @@
 .scenario-menu button { display:block; width:100%; padding:9px 12px; text-align:left; border-radius:4px; }
 .scenario-menu button:hover { background:var(--surface-muted); }
 .workspace-nav { display:block; margin-bottom:20px; }
-.workspace-nav-group { margin-bottom:18px; }
-.workspace-nav-title { font-size:15px; font-weight:750; color:var(--ink); padding:0 4px 6px; }
-.workspace-nav-item,.workspace-nav-tools { margin-left:10px; padding-left:10px; border-left:2px solid var(--line); }
-.workspace-nav button { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; padding:8px 10px; margin-bottom:2px; border-radius:7px; text-align:left; font-size:13.5px; font-weight:500; color:var(--ink-secondary); transition:background .15s,color .15s; }
+.workspace-nav-group { margin-bottom:14px; padding-top:12px; border-top:2px solid var(--line-strong); }
+.workspace-nav-group:first-child { padding-top:0; border-top:0; }
+.workspace-nav-title { font-size:17px; font-weight:800; color:var(--brand-header); padding:0 4px 6px; }
+.workspace-nav-item,.workspace-nav-tools { margin-left:4px; }
+.workspace-nav button { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; padding:8px 10px; margin-bottom:2px; border-radius:7px; text-align:left; font-size:14px; font-weight:650; color:var(--ink); transition:background .15s,color .15s; }
 .workspace-nav button:hover,.workspace-nav button.selected { background:var(--brand-tint); color:var(--interactive); }
 .workspace-nav button.selected { font-weight:700; }
-.workspace-subnav { margin:2px 0 10px 12px; padding-left:8px; border-left:2px solid var(--line); }
-.workspace-nav .workspace-subnav button { font-size:13px; }
-.workspace-nav .workspace-subnav button[aria-current=step] { background:var(--brand-tint); color:var(--interactive); font-weight:600; box-shadow:inset 3px 0 var(--interactive); }
+.workspace-nav-row { display:flex; align-items:flex-start; gap:2px; }
+.workspace-nav-row > button:first-child { flex:1; min-width:0; }
+.workspace-nav .workspace-nav-toggle { flex:none; justify-content:center; width:32px; padding:8px 0; color:var(--ink-muted); }
+.workspace-nav-toggle span { font-size:18px; line-height:20px; transition:transform .15s; }
+.workspace-nav-toggle[aria-expanded=true] span { transform:rotate(90deg); }
+.workspace-subnav { margin:0 0 8px 14px; }
+.workspace-nav-sections { margin:0 0 8px 12px; padding-left:8px; border-left:2px solid var(--line-strong); list-style:none; }
+.workspace-nav .workspace-nav-sections button { padding:5px 8px; font-size:12.5px; font-weight:400; line-height:1.35; color:var(--ink-tertiary); }
+.workspace-nav .workspace-nav-sections button:hover,.workspace-nav .workspace-nav-sections button[aria-current] { color:var(--interactive); text-decoration:underline; text-underline-offset:3px; }
+.workspace-nav .workspace-nav-sections button[aria-current] { font-weight:600; }
+.workspace-nav .workspace-subnav .workspace-nav-row button { font-size:13.5px; font-weight:500; color:var(--ink-secondary); }
+.workspace-nav .workspace-subnav button[aria-current=page] { background:var(--brand-tint); color:var(--interactive); font-weight:600; box-shadow:inset 3px 0 var(--interactive); }
 .workspace-nav-tools { display:grid; gap:6px; padding-top:8px; }
 .workspace-nav .assistant-launch { justify-content:center; }
 .workspace-nav .assistant-launch[aria-expanded=true] { background:var(--brand-tint); }
@@ -86,7 +96,11 @@
   .scenario-toolbar button { font-size:12px; padding:9px; }
   .scenario-menu summary { font-size:12px; }
   .workspace-nav { display:flex; flex-wrap:wrap; gap:6px; }
-  .workspace-nav-group,.workspace-nav-item { display:contents; }
+  .workspace-nav-group,.workspace-nav-item,.workspace-nav-row { display:contents; }
+  .workspace-nav-row > button:first-child { flex:none; }
+  .workspace-nav .workspace-nav-toggle,.workspace-subnav:not(.is-active) { display:none; }
+  .workspace-nav-sections:not([hidden]) { display:flex; flex-wrap:wrap; gap:0 6px; width:100%; margin:0; }
+  .workspace-nav .workspace-nav-sections button { background:none; font-size:13px; padding:8px; }
   
   .workspace-nav-title { width:100%; padding:6px 0 0; }
   .workspace-nav button { width:auto; background:var(--brand-tint); font-size:12px; padding:7px 10px; border-radius:999px; }

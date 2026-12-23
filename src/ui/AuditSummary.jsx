@@ -3,20 +3,20 @@ import { rateLabel } from './useSpendingSearch.js';
 const money = amount => amount.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
 const percent = p => (p*100).toFixed(1)+'%';
 
-export function SpendingEstimate({search, summary}) {
+export function SpendingEstimate({search, summary, age}) {
   const amount = search?.amount;
   return <div className="text-sm mt-3 mb-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-slate-700" aria-live="polite">
-    <strong>Annual lifestyle spending · today’s dollars</strong>
+    <strong>The most you could spend each year</strong>
     {!search ? <p>Checking spending levels…</p> : search.status==='missing' || search.error ?
-      <p>Resolve missing plan details before estimating spending.</p> : <>
-      <p>{amount!=null ? <><strong>{money(amount)}</strong> was the highest funded amount tested{search.status==='capped'?' and reached the search limit':''}.</> :
-        'No funded amount was confirmed on this grid.'}
-        {search.unresolved>0 && ' Some spending levels could not be resolved. The maximum is unknown.'}
-        {search.zeroFailed && ' The zero-lifestyle case still had an unpaid bill.'}</p>
-      <p className="text-xs mt-1">Fixed budget with steady returns through the plan horizon. Checks $500 increments up to {money(search.cap)}. Healthcare is separate. No legacy or market-risk buffer is required. A different budget can change premium assistance.</p>
+      <p>Some details are missing. Fill them in to see this number.</p> : <>
+      <p>{amount!=null ? <>You could spend up to about <strong>{money(amount)} a year</strong>{search.status==='capped'?' or more':''} and your money would still last to age {age}.</> :
+        'We couldn’t find a yearly amount that works.'}
+        {search.unresolved>0 && ' We couldn’t work out some amounts, so the real limit may be different.'}
+        {search.zeroFailed && ' Even with no everyday spending, at least one bill can’t be paid.'}</p>
+      <p className="text-xs mt-1">This is at today’s prices, and healthcare is extra. It assumes steady growth every year and leaves little or nothing at age {age}. Real markets go up and down, so spending less than this is safer.</p>
     </>}
     {summary.calculationValid===false && <p className="mt-1 text-amber-800">The current projection needs review. {summary.modelNotices?.[0]}</p>}
-    {summary.fullRetirementYear && <p className="mt-1 text-xs">First full retirement year · {summary.fullRetirementYear} · {summary.fullWithdrawalRate==null?'No opening portfolio':percent(summary.fullWithdrawalRate)+' withdrawn from opening assets'}.</p>}
+    {summary.fullRetirementYear && <p className="mt-1 text-xs">{summary.fullWithdrawalRate==null ? `You have no savings at the start of ${summary.fullRetirementYear}, your first full year of retirement.` : `In ${summary.fullRetirementYear}, your first full year of retirement, you take out ${percent(summary.fullWithdrawalRate)} of your savings.`}</p>}
   </div>;
 }
 
@@ -28,7 +28,7 @@ export function RiskBlocked({blockers, partial = false, onSetting, onReview}) {
       <p className="mt-1">{blockers.length === 1 ? 'One setting needs' : `${blockers.length} settings need`} your attention first. This does not mean your plan is failing.</p>
       <ul className="mt-3 space-y-3">{blockers.map(item => <li key={item.owner+item.fields[0]}>
         <p>{item.message}</p>
-        <button type="button" className="min-h-11 font-semibold text-indigo-700 underline" aria-label={`Go to this setting: ${item.message}`} onClick={() => onSetting(item)}>Go to this setting</button>
+        <button type="button" className="min-h-11 font-semibold text-indigo-700 underline"  onClick={() => onSetting(item)}>{item.fields[0] === 'workingBudgetVersion' ? 'Go to Working budget' : 'Go to this setting'}</button>
       </li>)}</ul>
       <p className="mt-2">Then come back here and run the test again.</p>
     </> : <>
@@ -38,16 +38,41 @@ export function RiskBlocked({blockers, partial = false, onSetting, onReview}) {
   </div>;
 }
 
-export function RiskSummary({result}) {
-  return <div className="mb-4 text-sm" aria-live="polite">
-    <div className="grid grid-cols-2 gap-3">{[['If you spend the same every year',result.fixed],['If you spend less after a bad year',result.flexible]].map(([title,b])=>
-      <div className="p-3 rounded border border-slate-200" key={title}>{title}
-        <strong className="block text-lg">Lasted in {rateLabel(b)} of tests</strong>
-        <span className="text-xs">{b?.sampling ? 'Other random markets would usually give '+b.sampling.map(percent).join(' to ') : 'This is a range because some tests could not be finished'}</span>
-      </div>)}</div>
-    {result.cutCount>0 && <p className="mt-2">With the second choice, spending was cut in {result.cutCount} of {result.numSims} tests. In those tests, the cuts lasted {result.avgCutYears.toFixed(1)} years on average and added up to {money(result.avgCutDollars)} in future dollars.</p>}
-    <p className="help-note">Both choices use the same random markets. Real life can turn out better or worse than any of these tests.</p>
+const share = b => rateLabel(b).replace(/\.0(?=%)/g, '');
+
+// One answer first. The other spending choice and the fixes support it.
+export function RiskSummary({result, flexible, age, stale}) {
+  const rate = result.successRate;
+  const known = Number.isFinite(rate);
+  const tone = !known ? 'text-amber-700' : rate >= .85 ? 'text-emerald-700' : rate >= .75 ? 'text-amber-700' : 'text-rose-700';
+  const chosen = flexible ? result.flexible : result.fixed;
+  const other = flexible ? result.fixed : result.flexible;
+  return <div className={`mb-5 rounded-lg border border-slate-200 p-4 ${stale ? 'opacity-60' : ''}`} aria-live="polite">
+    <p className={`font-bold ${tone}`} style={{fontSize:26, lineHeight:1.25}}>Your money lasted to age {age} in {known ? `${Math.round(rate*result.numSims)} of ${result.numSims}` : share(chosen) + ' of'} tests{known && ` (${share(chosen)})`}</p>
+    <p className="mt-1 text-sm">This is if you {flexible ? 'spend less after a bad year' : 'spend the same every year'}. If you {flexible ? 'spend the same every year' : 'spend less after a bad year'} instead, it lasted in {share(other)} of tests.</p>
+    {result.cutCount>0 && <p className="mt-1 text-sm">Spending less meant cuts in {result.cutCount} of the tests. Those cuts lasted {result.avgCutYears.toFixed(1)} years on average and added up to {money(result.avgCutDollars)} in future dollars.</p>}
+    <p className="mt-1 text-xs">{chosen?.sampling ? `With other random markets, the result would usually be ${chosen.sampling.map(percent).join(' to ')}. ` : 'This is a range because some tests could not be finished. '}Real life can turn out better or worse than any of these tests.</p>
   </div>;
+}
+
+export function RiskFixes({fixes, age, stale}) {
+  if (stale) return null;
+  if (!fixes) return <p role="status" className="mb-5 text-sm">Now testing what would help. This can take about 15 seconds…</p>;
+  const [now, ...choices] = fixes;
+  if (!choices.length) return null;
+  return <section className="mb-5 rounded-lg border border-slate-200 p-4 text-sm">
+    <h3 className="font-bold">How much would each change help?</h3>
+    <p>We ran the same markets again for each change. A “point” is 1 more test out of every 100 where your money lasts to age {age}.</p>
+    <ul className="mt-3 space-y-3">{fixes.map(fix => {
+      const gain = fix.rate == null || now.rate == null || fix === now ? null : Math.round(fix.rate*100)-Math.round(now.rate*100);
+      return <li key={fix.label}>
+        <div className="flex flex-wrap justify-between gap-x-4"><strong>{fix.label}</strong>
+          <span>{fix.rate == null ? 'We couldn’t finish these tests' : `Lasted to age ${age} in ${Math.round(fix.rate*100)}% of tests`}{gain != null && ` · ${gain === 0 ? 'about the same' : `${Math.abs(gain)} ${Math.abs(gain) === 1 ? 'point' : 'points'} ${gain > 0 ? 'better' : 'worse'}`}`}</span></div>
+        <div className="mt-1 h-2 rounded bg-slate-200" aria-hidden="true"><div className={`h-2 rounded ${fix === now ? 'bg-slate-500' : 'bg-indigo-600'}`} style={{width:`${(fix.rate ?? 0)*100}%`}} /></div>
+      </li>;
+    })}</ul>
+    <p className="mt-3">These are tests only. Your plan has not changed. To change it, use “Try changes” or Your information.</p>
+  </section>;
 }
 
 export function RiskRules({inputs,onChange}) {

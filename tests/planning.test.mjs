@@ -57,7 +57,7 @@ test('the one-sentence answer never recommends a choice that is worse or runs sh
   const now = row('Your plan now', 100)
   assert.match(bestChoice('social', [now, row('Start at 70', 350)]), /Start at 70.*\$250 more/)
   assert.match(bestChoice('cash', [now, row('Cash last', 100)]), /No choice/)
-  assert.match(bestChoice('roth', [now, row('$0 a year', 0, { funded: false, meetsGoal: false })]), /runs short with every choice/)
+  assert.match(bestChoice('roth', [now, row('$0 a year', 0, { funded: false, meetsGoal: false })], 95), /before age 95 with every choice/)
   assert.match(bestChoice('roth', [now, row('$0 a year', 0, { meetsGoal: false })]), /leave behind/)
   assert.match(bestChoice('cash', [row('Your plan now', 0, { funded: false, meetsGoal: false }), row('Cash last', 9)]), /your plan now does not/)
   assert.match(bestChoice('cash', [now, { label: 'x', valid: false }]), /could not/)

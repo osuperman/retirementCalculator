@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { scenarioChange, scenarioAges, scenarioStatus } from '../src/ui/scenarioComparison.js';
 
 const plan = (over = {}) => ({ valid:true, failed:false, baseExpenses:50000, end:1000000, ...over });
-const say = (base, next) => scenarioChange(base, next, { value:s => s.end, money:v => `$${v}` });
+const say = (base, next) => scenarioChange(base, next, { value:s => s.end, money:v => `$${v}`, until:95 });
 
 test('status separates lasting, close, short and unknown plans', () => {
   assert.equal(scenarioStatus(plan(), 250000), 'lasts');
@@ -12,10 +12,10 @@ test('status separates lasting, close, short and unknown plans', () => {
   assert.equal(scenarioStatus(plan({ valid:false, failed:true }), 0), 'review');
 });
 test('change text never quotes a balance for a plan that runs short', () => {
-  assert.match(say(plan(), plan({ end:1200000 })), /\$200000 more left/);
+  assert.match(say(plan(), plan({ end:1200000 })), /\$200000 more left at age 95/);
   assert.match(say(plan(), plan({ end:700000 })), /\$300000 less left/);
   assert.equal(say(plan(), plan({ failed:true, shortAge:83 })), 'It no longer works: your money runs short at age 83.');
-  assert.match(say(plan({ failed:true }), plan()), /Your money lasts, with \$1000000 left/);
+  assert.match(say(plan({ failed:true }), plan()), /Your money lasts to age 95, with \$1000000 left/);
   assert.match(say(plan({ failed:true }), plan({ failed:true, shortAge:88 })), /still doesn’t work/);
 });
 

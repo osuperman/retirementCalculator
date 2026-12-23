@@ -13,7 +13,7 @@ export function planBlockers(inputs, rows) {
   };
   if (shared.workingBudgetVersion===1 && people.some(({p})=>
     p.currentAge<p.retirementAge || (p.currentAge===p.retirementAge && p.retirementMonth>1)))
-    add(household,'workingBudgetVersion','This saved plan uses an older salary rule. Switch it to the updated working budget. Your projected balances may change.');
+    add(household,'workingBudgetVersion','This saved plan uses an old rule for your pay. Open Working budget and press “Update my working budget”.');
   if (shared.useAcaSubsidyEstimate && people.some(({p}) => p.retirementAge<65 && p.currentAge<65 && p.healthcarePre65>0)) {
     if (!shared.acaEligible) add(household,'acaEligible','Help paying for health insurance is on, but you have not confirmed that no other coverage rules it out. Confirm it, or turn off “Estimate help paying for health insurance”.');
     if (!(shared.acaAnnualPremium>0)) add(household,'acaAnnualPremium','Your health insurance plan’s yearly price is missing. Enter it, or turn off “Estimate help paying for health insurance”.');
