@@ -92,3 +92,29 @@ test('ACA credits stop at Medicare enrollment and preserve post-enrollment spend
   assert.equal(second.acaSubsidy, 0);
   assert.equal(monthlyBudget(first, plan)[6].expenses, 500);
 });
+
+test('home bills rise with inflation, outlast the mortgage and stop when the home is sold', () => {
+  const home = { homeInsurance: 2000, homeSchoolTax: 5000, homePropertyTax: 3000, homeFees: 600, homeRepairs: 1400 };
+  const owned = { ...home, mortgageBalance: 12000, mortgageMonths: 12, saleYear: 2029 };
+  assert.equal(annualSchedule(owned, 2026, 2026, 1).costs, 24000);
+  assert.equal(annualSchedule(owned, 2028, 2026, 1.5).costs, 18000);
+  assert.equal(annualSchedule(owned, 2029, 2026, 1.5).costs, 0);
+  assert.equal(annualSchedule(home, 2026, 2026, 1, 6).costs, 6000);
+
+  const couple = structuredClone(DEFAULT_COUPLE_INPUTS);
+  Object.assign(couple.primary, retired);
+  Object.assign(couple.spouse, retired, { balanceTradIra: 0 });
+  Object.assign(couple.shared, { baseExpenses: 0, balanceCash: 100000, balanceTaxable: 0, inflation: 0 });
+  const single = { ...retired, balanceCash: 100000, inflation: 0 };
+  for (const [plan, patched] of [[single, { ...single, ...home }],
+    [{ ...DEFAULT_INPUTS, mode: 'couple', couple }, { ...DEFAULT_INPUTS, mode: 'couple', couple: { ...couple, shared: { ...couple.shared, ...home } } }]]) {
+    const spending = p => simulatePlan(p).yearlyData.map(row => row.spending);
+    const before = spending(plan);
+    assert.deepEqual(spending(patched).map((value, i) => value - before[i]), before.map(() => 12000));
+    const row = simulatePlan(patched).yearlyData[0];
+    assert.ok(Math.abs(monthlyBudget(row, plan, patched)[5].expenses - row.spending / 12) < 1);
+  }
+  const saved = parseSettingsText('Scenario data v2: ' + JSON.stringify({ ...single, ...home }));
+  assert.equal(saved.updates.homeSchoolTax, 5000);
+  assert.equal(simulatePlan({ ...single, homeRepairs: -1 }).yearlyData.length, 0);
+});

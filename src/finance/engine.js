@@ -4947,7 +4947,7 @@ function simulate(inputs, options = {}) {
         ...incrementalTaxes(solve.breakdown, salaryBreakdown),
         strategy: "Accumulating",
         calculationValid: solve.converged,
-        calculationNotice: solve.converged ? null : "Accumulation tax calculation did not converge.",
+        calculationNotice: solve.converged ? null : "We could not work out the exact tax for this year.",
         cash: Math.round(bCash),
         taxable: Math.round(bTaxable),
         k401: Math.round(b401k),
@@ -5447,7 +5447,7 @@ function simulate(inputs, options = {}) {
       multipleCredits: priced.multiple,
       lowMarketplaceIncome: !!coverage && priced.acaIncome <= 2*federalPovertyLevel(householdSize, year, inputs.inflation),
       calculationValid: solve.converged && acaConverged && irmaaConverged,
-      calculationNotice: !irmaaConverged ? "IRMAA tiers did not converge; assessment needs validation." : !acaConverged ? "ACA subsidy did not converge; unsubsidized estimate used." : !solve.converged ? "Tax calculation did not converge." : null,
+      calculationNotice: !irmaaConverged ? "We could not work out the extra Medicare charge for this year." : !acaConverged ? "We could not work out the help with health insurance for this year, so we used the full price." : !solve.converged ? "We could not work out the exact tax for this year." : null,
       earlyPenalty: solve.earlyPenalty,
       cashFloor: cashPolicy.reserveNominal,
       reserveUsed: Math.round(solve.withdrawals.reserveUsed || 0),
@@ -6418,7 +6418,7 @@ function simulateCouple(coupleInputs, options = {}) {
         ...incrementalTaxes(solve.breakdown, salaryBreakdown),
         strategy: "Accumulating",
         calculationValid: solve.converged,
-        calculationNotice: solve.converged ? null : "Accumulation tax calculation did not converge.",
+        calculationNotice: solve.converged ? null : "We could not work out the exact tax for this year.",
         cash: Math.round(cash),
         taxable: Math.round(taxable),
         k401: Math.round(primaryState.b401k + spouseState.b401k),
@@ -6909,7 +6909,7 @@ function simulateCouple(coupleInputs, options = {}) {
       lowMarketplaceIncome: !!coverage && priced.acaIncome <= 2*federalPovertyLevel(shared.householdSize, year, shared.inflation),
       flexCut, medicalCost: Math.max(0,spending-lifestyleAfterFlex),
       calculationValid: solve.converged && acaConverged && irmaaConverged,
-      calculationNotice: !irmaaConverged ? "IRMAA tiers did not converge; assessment needs validation." : !acaConverged ? "ACA subsidy did not converge; unsubsidized estimate used." : !solve.converged ? "Tax calculation did not converge." : null,
+      calculationNotice: !irmaaConverged ? "We could not work out the extra Medicare charge for this year." : !acaConverged ? "We could not work out the help with health insurance for this year, so we used the full price." : !solve.converged ? "We could not work out the exact tax for this year." : null,
       earlyPenalty: solve.earlyPenalty,
       cashFloor: coupleCashPolicy.reserveNominal,
       reserveUsed: Math.round(withdrawals.reserveUsed || 0),
@@ -8513,10 +8513,10 @@ function generatePlanNarrative(inputs, results, mcResults, maxSustainableSpendin
   }
   if (!mcResults) {
     watchItems.push(
-      "Run Monte Carlo in Risk Analysis to test this deterministic plan against bad market sequences.",
+      "Open “What if markets fall?” to test this plan against bad markets.",
     );
   } else if (!Number.isFinite(mcResults.successRate)) {
-    watchItems.push("The market simulation could not give a success rate. Open Risk Analysis to see what needs fixing.");
+    watchItems.push("The market simulation could not give a success rate. Open “What if markets fall?” to see what needs fixing.");
   } else {
     watchItems.push(
       `Monte Carlo success rate is ${fmtPct(mcResults.successRate)}, with a median age-${inputs.planThroughAge} ending balance of ${fmtMoney(mcResults.finalP50)}.`,
@@ -8531,25 +8531,25 @@ const CASH_STRATEGY_OPTIONS = [
     value: "cashFirst",
     label: "Use cash first (default)",
     blurb:
-      "Cash first before Social Security; inherited and tax-deferred accounts first afterward. The reserve floor is ignored. See Why these accounts? for the order used each year.",
+      "Before Social Security starts, we spend your cash first. After that, we use inherited and pre-tax retirement accounts first. This choice does not keep any cash aside. The Accounts tab in Year by year shows what we used each year.",
   },
   {
     value: "preserveReserve",
-    label: "Preserve cash reserve",
+    label: "Keep some cash untouched",
     blurb:
-      "Protect the inflation-adjusted reserve unless last-resort access is enabled. Cash above it comes first before Social Security; inherited and tax-deferred accounts come first afterward.",
+      "We keep the amount below untouched, unless you let us use it when everything else runs out. Before Social Security starts, we spend any cash above it first. After that, we use inherited and pre-tax retirement accounts first.",
   },
   {
     value: "proportional",
-    label: "Use cash proportionally",
+    label: "Use a bit from each account",
     blurb:
-      "Split each year's draw across cash (above the reserve), taxable, and 401k/IRA in proportion to balances. Roth stays last.",
+      "Each year we take some from cash, brokerage, and your 401k and IRA. Bigger accounts pay more. We use Roth money last, and never go below the cash you keep untouched, unless you let us use it when everything else runs out.",
   },
   {
     value: "cashLast",
-    label: "Use cash only if required",
+    label: "Use cash last",
     blurb:
-      "Tap taxable and retirement accounts first; cash (above the reserve) is the final buffer before Roth.",
+      "We use brokerage and retirement accounts first, then cash. We use Roth money last.",
   },
 ];
 

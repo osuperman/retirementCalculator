@@ -16,11 +16,11 @@ test('explains nested owner facts, conversion records, history and explicit zero
   const changes = baselineChanges(before,after);
   assert.equal(changes.length,5);
   assert.deepEqual(changes.find(c => c.path === 'couple.spouse.historicalMagi.2024'), {
-    path:'couple.spouse.historicalMagi.2024', label:'Spouse · Historical MAGI · 2024', before:'Unconfirmed', after:'$0.00',
+    path:'couple.spouse.historicalMagi.2024', label:'Spouse · Past income · 2024', before:'Not entered', after:'$0.00',
   });
-  assert.equal(changes.find(c => c.path === 'couple.primary.retirementAge').label,'Primary · Retirement age');
+  assert.equal(changes.find(c => c.path === 'couple.primary.retirementAge').label,'Primary · Age you retire');
   assert.equal(changes.find(c => c.path === 'couple.spouse.priorEmployerWages').after,'$0.00');
-  assert.equal(changes.find(c => c.path.endsWith('taxableAmount')).label,'Spouse · Roth conversion history · Entry 1 · Taxable amount');
+  assert.equal(changes.find(c => c.path.endsWith('taxableAmount')).label,'Spouse · Past moves to Roth · Entry 1 · Taxable amount');
   assert.equal(changes.find(c => c.path.endsWith('inflation')).after,'3.125%');
   assert.deepEqual({before,after},snapshot);
 });
@@ -32,7 +32,7 @@ test('compares active mode assumptions only, explains a mode switch, and ignores
   const coupleBefore = {...before,mode:'couple'};
   assert.deepEqual(baselineChanges(coupleBefore,{...coupleBefore,currentAge:80}),[]);
   const changes = baselineChanges(before,coupleBefore);
-  assert.deepEqual(changes.find(c => c.path === 'mode'),{path:'mode',label:'Planning mode',before:'Individual',after:'Married couple'});
+  assert.deepEqual(changes.find(c => c.path === 'mode'),{path:'mode',label:'Who this plan is for',before:'Individual',after:'Married couple'});
   assert.ok(changes.some(c => c.path === 'couple.primary.currentAge'));
 });
 

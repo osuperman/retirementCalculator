@@ -1,3 +1,4 @@
+import { fieldLabel } from './fieldLabels.js';
 import { validateFinancialFacts } from './policy.js';
 
 // Fractions are stored as decimals. Percent display and parsing happen at the UI boundary.
@@ -36,25 +37,27 @@ const limits = {
   ssReductionYear:[1900,2300], inheritedDeathYear:[1800,2300], inheritedDeceasedBirthYear:[1800,2300],
 };
 
+const words = key => `“${fieldLabel(key)}”`;
+
 function sectionError(raw, person) {
   try { validateFinancialFacts(raw); } catch (e) { return e.message; }
   for (const key of Object.keys(raw)) {
     const value = raw[key];
     if (Object.hasOwn(limits,key) && (value != null || ['currentAge','retirementAge','planThroughAge','rmdStartAge','ssAge','householdSize'].includes(key))) {
       const [min,max] = limits[key];
-      if (!Number.isInteger(value) || value < min || value > max) return `Enter a whole number from ${min} to ${max} for ${key}.`;
+      if (!Number.isInteger(value) || value < min || value > max) return `Enter a whole number from ${min} to ${max} for ${words(key)}.`;
     }
-    if (fractions.has(key) && value != null && (!Number.isFinite(value) || value<0 || value>1)) return `Enter 0–100% for ${key}.`;
-    if (cents.has(key) && (!Number.isFinite(value) || value<0)) return `Enter a nonnegative amount for ${key}.`;
-    if (flags.has(key) && typeof value !== 'boolean') return `Invalid ${key} setting.`;
-    if (Object.hasOwn(selections,key) && !selections[key].includes(value)) return `Invalid choice for ${key}.`;
+    if (fractions.has(key) && value != null && (!Number.isFinite(value) || value<0 || value>1)) return `Enter 0–100% for ${words(key)}.`;
+    if (cents.has(key) && (!Number.isFinite(value) || value<0)) return `Enter 0 or more for ${words(key)}.`;
+    if (flags.has(key) && typeof value !== 'boolean') return `Check your entry for ${words(key)}.`;
+    if (Object.hasOwn(selections,key) && !selections[key].includes(value)) return `Check your entry for ${words(key)}.`;
     if (['cashReturn','preReturn','postReturn','inflation','pensionCola'].includes(key) &&
-      (!Number.isFinite(value) || value < -1 || value > 1 || (key === 'inflation' && value === -1))) return `Invalid rate for ${key}.`;
-    if (['name','employerPlanLabel','inheritedContractLabel','inheritedContractSourceNote'].includes(key) && typeof value!=='string') return `Invalid text for ${key}.`;
+      (!Number.isFinite(value) || value < -1 || value > 1 || (key === 'inflation' && value === -1))) return `Check your entry for ${words(key)}.`;
+    if (['name','employerPlanLabel','inheritedContractLabel','inheritedContractSourceNote'].includes(key) && typeof value!=='string') return `Check your entry for ${words(key)}.`;
   }
-  if (raw.planThroughAge < raw.currentAge || (!person && raw.retirementAge > raw.planThroughAge)) return 'Plan through age must cover current and retirement ages.';
+  if (raw.planThroughAge < raw.currentAge || (!person && raw.retirementAge > raw.planThroughAge)) return '“Plan until age” must be at least your age now and the age you retire.';
   for (const key of ['historicalMagi','irmaaApprovedMagi','irmaaSingleYears','irmaaApprovedSingleYears','ssMonthlyEarnings']) {
-    if (Object.keys(raw[key] || {}).some(year=>!/^\d{4}$/.test(year))) return `Invalid history year in ${key}.`;
+    if (Object.keys(raw[key] || {}).some(year=>!/^\d{4}$/.test(year))) return `Check the years under ${words(key)}.`;
   }
   if (raw.rothSchedule != null) {
     const amounts=raw.rothSchedule.amounts;
@@ -72,12 +75,12 @@ export function inputError(raw) {
   if (primary && spouse) {
     const horizon = Math.max(primary.planThroughAge-primary.currentAge,spouse.planThroughAge-spouse.currentAge);
     if ([primary,spouse].every(p=>p.retirementAge-p.currentAge>horizon))
-      return 'The household horizon must include at least one retirement.';
+      return 'At least one of you must retire before the plan ends. Raise “Plan until age” or lower a retirement age.';
   }
   for (const section of ['primary','spouse','shared']) {
     if (raw.couple[section] === undefined) continue;
     const error=sectionError(raw.couple[section],section !== 'shared');
-    if (error) return `${section} — ${error}`;
+    if (error) return `${raw.couple[section].name || fieldLabel(section)}: ${error}`;
   }
   return null;
 }

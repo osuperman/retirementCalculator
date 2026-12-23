@@ -1,4 +1,4 @@
-import { firstClaimMonth } from './policy.js';
+import { firstClaimMonth, HOME_COSTS } from './policy.js';
 
 // Dollar amounts for events are nominal unless explicitly indexed.
 export function mortgageYear(balance, apr, months, offset, periodMonths = 12) {
@@ -20,13 +20,14 @@ export function annualSchedule(plan, year, start, inflationFactor, monthsAlive =
   const oneTime = year === plan.expenseYear && (plan.expenseMonth ?? 1) <= monthsAlive ? plan.expenseAmount || 0 : 0;
   const sold = plan.saleYear > 0 && year >= plan.saleYear;
   const paymentMonths = mortgage.payment ? Math.min(monthsAlive,plan.mortgageMonths-years*12) : 0;
-  const payment = sold ? 0 : mortgage.payment;
+    const payment = sold ? 0 : mortgage.payment;
+  const home = sold ? 0 : HOME_COSTS.reduce((sum, key) => sum + (plan[key] || 0), 0) * inflationFactor * monthsAlive/12;
   return {
     inheritance: plan.includeInheritance !== false && year === plan.inheritanceYear
       && Number.isFinite(plan.inheritanceAmount) ? Math.max(0, plan.inheritanceAmount) : 0,
     paymentMonths: payment ? paymentMonths : 0,
-    oneTime, care, payment, monthsAlive, mortgageBalance: sold ? 0 : mortgage.remaining,
-    costs: payment + care + oneTime,
+    oneTime, care, home, payment, monthsAlive, mortgageBalance: sold ? 0 : mortgage.remaining,
+    costs: payment + home + care + oneTime,
     proceeds: year === plan.saleYear ? plan.netProceeds || 0 : 0,
     stateRate: moved ? plan.destinationRate || 0 : null,
     healthFactor: plan.healthInflation == null ? inflationFactor : (1 + plan.healthInflation) ** years,

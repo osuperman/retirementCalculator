@@ -1,5 +1,8 @@
 // Explicit eligibility inputs. Unknown facts are not affirmative eligibility.
 import { ACCOUNT_DEFAULTS } from './accountRules.js';
+// Yearly bills of owning a home, at today's prices. They stop when it is sold.
+export const HOME_COSTS = ['homeInsurance', 'homeSchoolTax', 'homePropertyTax', 'homeFees', 'homeRepairs'];
+
 export const POLICY_DEFAULTS = {
   ...ACCOUNT_DEFAULTS,
   salaryConfirmed: false,
@@ -95,7 +98,7 @@ export function validateFinancialFacts(raw) {
     if (raw[key] != null && (!Number.isFinite(raw[key]) || raw[key] < 0 || raw[key] > 1)) throw new Error('Invalid ' + key);
   }
   if (raw.includeInheritance !== undefined && typeof raw.includeInheritance !== 'boolean') throw new Error('Invalid inheritance setting');
-  for (const key of ['inheritanceAmount', 'mortgageBalance', 'netProceeds', 'careCost', 'expenseAmount', 'withholding',
+  for (const key of ['inheritanceAmount', 'mortgageBalance', 'netProceeds', 'careCost', 'expenseAmount', 'withholding', ...HOME_COSTS,
     'annualQcd', 'spouseQcd', 'debtAnnualPayment', 'creditCardApr']) {
     if (raw[key] != null && (!Number.isFinite(raw[key]) || raw[key] < 0)) throw new Error('Invalid ' + key);
   }
@@ -180,51 +183,52 @@ export function financialNotices(inputs,rows=[],includeAdvisories=true) {
   const add = message => {if(!notices.includes(message))notices.push(message);};
   for (const [i,p] of people.entries()) {
     const owner = couple ? `${p.name || (i===0?'Primary':'Spouse')}: ` : '';
-    if (p.currentEmployerPlan===false && p.balance401k>0 && p.currentAge<60) add(owner+'Prior-employer plan separation age is not modeled; early distributions conservatively retain the 10% additional tax.');
-    if (includeAdvisories && p.balanceRoth>0 && p.rothFirstContributionYear == null) add(owner+'Roth first contribution year unknown. The projection uses the start year as the latest possible year.');
+    if (p.currentEmployerPlan===false && p.balance401k>0 && p.currentAge<60) add(owner+'Money in a past employer’s plan may be free of the 10% early-withdrawal penalty. To be safe, we assume the penalty applies.');
+    if (includeAdvisories && p.balanceRoth>0 && p.rothFirstContributionYear == null) add(owner+'The year you first put money in a Roth IRA is missing. We assume it is the first year of this plan.');
     if (p.useSepp && p.seppAnnualPayment == null && ((p.seppRate ?? .05)>Math.max(.05,p.seppRateCeiling || 0) || (p.seppRate ?? .05)<0))
-      add(owner+'SEPP rate outside the confirmed limit. No payment modeled. Confirm the permitted 120% federal mid-term rate for one of the two preceding months.');
+      add(owner+'The interest rate for your early payments (SEPP) is outside the allowed range, so we can’t work out your plan. Use 5% or less, or enter a higher federal limit you have confirmed.');
     if (p.useSepp && p.seppAnnualPayment == null && p.seppStartDate && p.birthDate) {
       const startAge = +p.seppStartDate.slice(0,4)-Number(p.birthDate.slice(0,4));
-      if(startAge<18 || startAge>=60) add(owner+'New fixed-amortization SEPP requires age 18–59 in the first tax year.');
+      if(startAge<18 || startAge>=60) add(owner+'New early payments (SEPP) must start between ages 18 and 59. We can’t work out your plan until you change the dates.');
     }
-    if (includeAdvisories && p.contribRothIra>0 && !p.iraRothEligible) add(owner+'No direct Roth IRA deposit credited until income eligibility is confirmed.');
+    if (includeAdvisories && p.contribRothIra>0 && !p.iraRothEligible) add(owner+'Your yearly Roth IRA savings are not counted yet. Under “Extra savings and account rules”, confirm that your income lets you add to a Roth IRA.');
     if (includeAdvisories && p.balanceInherited>0 && p.inheritedRelationship!=='spouse' && p.inheritedPayoutRule==='lifeExpectancy' && p.inheritedDeathYear>=2020 && !p.inheritedEligibleBeneficiary)
-      add(owner+'Confirm eligibility for lifetime inherited distributions. Most non-spouse beneficiaries must empty the account within ten years.');
-    if (includeAdvisories && p.rmdOverride) add(owner+'Using a manual RMD age. Confirm it matches the account’s required beginning date.');
-    if (p.balanceRoth401k>0 && p.roth401kFirstYear == null) add(owner+'Employer Roth opening year is missing; distributions may be taxable.');
+      add(owner+'Check that you can take lifetime payments from your inherited account. Most people who are not the husband or wife must empty it within 10 years.');
+    if (includeAdvisories && p.rmdOverride) add(owner+'You changed the age when required withdrawals start. Check that it is right for your accounts.');
+    if (p.balanceRoth401k>0 && p.roth401kFirstYear == null) add(owner+'The year you first put Roth money in your work plan is missing. Some withdrawals may be taxed.');
     if (includeAdvisories && p.currentAge < p.retirementAge && !(p.salaryIncome > 0) && (p.contrib401k > 0 || p.contribMatch > 0 || p.contribHsa > 0))
-      add(owner+'Annual salary is missing or zero. Workplace contributions, employer match and HSA savings are limited to available wages.');
-    if (p.contrib401k>24500 && p.currentAge>=50 && p.priorEmployerWages == null) add(owner+'Prior-year employer wages are missing; mandatory Roth catch-up eligibility needs confirmation.');
-    if (p.contribHsa>0 && p.hsaCoverage==='unknown') add(owner+'HSA coverage is unknown; no new HSA contributions are credited.');
-    if (p.balanceHsa>0 && (p.healthcarePre65>0 || p.healthcarePost65>0) && !(p.hsaQualifiedExpenses>0 || p.hsaQualifiedPremiums>0)) add(owner+'Healthcare costs have not been classified for HSA reimbursement; no tax-free reimbursement is assumed.');
-    if (p.useSepp && (!p.birthDate || !p.seppStartDate || !(p.seppAccountAmount>0))) add(owner+'SEPP account allocation, birth date, and start date are required; no exemption is assumed.');
-    if (p.useSepp && p.seppStartDate && Number(p.seppStartDate.slice(0,4))<startYear && p.seppAnnualPayment == null) add(owner+'An existing SEPP requires its established annual payment and confirmation of compliance history.');
-    if (p.seppModificationYear != null && (p.seppRecaptureTax == null || p.seppRecaptureInterest == null)) add(owner+'SEPP modification recapture tax and interest are missing.');
+      add(owner+'Your salary is missing or zero. Without it, we can’t count your work savings, employer match or HSA savings.');
+    if (p.contrib401k>24500 && p.currentAge>=50 && p.priorEmployerWages == null) add(owner+'What this employer paid you last year is missing. We need it to know if your extra savings after age 50 must be Roth.');
+    if (p.contribHsa>0 && p.hsaCoverage==='unknown') add(owner+'Your HSA health plan is not entered. New HSA savings are not counted yet.');
+    if (p.balanceHsa>0 && (p.healthcarePre65>0 || p.healthcarePost65>0) && !(p.hsaQualifiedExpenses>0 || p.hsaQualifiedPremiums>0)) add(owner+'The health costs your HSA can pay are not entered. We assume your HSA pays none of them tax-free.');
+    if (p.useSepp && (!p.birthDate || !p.seppStartDate || !(p.seppAccountAmount>0))) add(owner+'Early payments (SEPP) need a date of birth, a first payment date and an account amount. We can’t work out your plan until you enter them.');
+    if (p.useSepp && p.seppStartDate && Number(p.seppStartDate.slice(0,4))<startYear && p.seppAnnualPayment == null) add(owner+'Your early payments (SEPP) have already started, so we need the yearly amount. Check that you have followed the payment schedule.');
+    if (p.seppModificationYear != null && (p.seppRecaptureTax == null || p.seppRecaptureInterest == null)) add(owner+'The tax or interest you owe for changing your early payments (SEPP) is missing. We can’t work out your plan until you enter it.');
     const other = people[1-i];
     if (couple && death(p)<death(other) && p.deathYear<=through) {
       if (p.spouseInheritance!=='own' && (rows.length ? rows.some(r=>r.excludedEstate>0) :
         p.balance401k || p.balanceTradIra || p.balanceHsa || p.balanceRoth || p.balanceRoth401k))
-        add(owner+'Survivor scenario requires confirmation of the spousal own-account transfer. The projection sets these assets aside after the death year.');
-      if (p.pensionIncome>0 && p.pensionSurvivorFraction==null) add(owner+'Pension survivor election is missing; continuation is set to zero.');
-      if (p.useSepp) add(owner+'Death-year SEPP timing and beneficiary distribution transition require review.');
+        add(owner+'Choose what happens to this person’s retirement accounts when they die. We can’t work out your plan until you do.');
+      if (p.pensionIncome>0 && p.pensionSurvivorFraction==null) add(owner+'The share of the pension the surviving spouse keeps is missing. We assume the pension stops.');
+      if (p.useSepp) add(owner+'Early payments (SEPP) follow different rules after a death. Ask a tax professional about that year.');
     }
     if (death(other)<death(p) && other.deathYear<=through && p.survivorSsAnnual==null && other.ssIncome>0)
-      add(owner+'Enter the SSA survivor benefit estimate. The automatic age-based amount is an approximation.');
-    if (p.deathYear != null && p.deathYear<startYear+p.retirementAge-p.currentAge) add(owner+'Death before retirement requires separate review of pre-retirement household spending and survivor pension eligibility.');
-    if (p.currentAge<=66 && p.ssIncome>0 && (p.salaryIncome>0 || p.partTimeIncome>0) && !Object.keys(p.ssMonthlyEarnings || {}).length) add(owner+'Social Security earnings-test timing uses evenly spread annual wages; enter monthly wages for first-year or FRA-year precision.');
-    if (p.currentAge>=65 && (![startYear-2,startYear-1].every(y=>shared.historicalMagi?.[y]!=null))) add(owner+'IRMAA lookback MAGI is missing for one or both pre-projection years; missing assessments use current-year income as an estimate.');
+      add(owner+'The survivor benefit from Social Security is our estimate. Ask Social Security for your real amount and enter it.');
+    if (p.deathYear != null && p.deathYear<startYear+p.retirementAge-p.currentAge) add(owner+'This person dies before they retire in this plan. Check what your household would spend, and if the pension would pay the surviving spouse.');
+    if (p.currentAge<=66 && p.ssIncome>0 && (p.salaryIncome>0 || p.partTimeIncome>0) && !Object.keys(p.ssMonthlyEarnings || {}).length) add(owner+'Working while you get Social Security can lower your benefit. We spread your pay evenly over the year. Enter pay by month for a closer estimate.');
+    if (p.currentAge>=65 && (![startYear-2,startYear-1].every(y=>shared.historicalMagi?.[y]!=null))) add(owner+'Your income for one or both of the last two years is missing. Medicare uses it to set extra charges. We use the current year’s income instead.');
   }
-  if (shared.useAcaSubsidyEstimate && (!shared.acaEligible || !(shared.acaAnnualPremium>0 && shared.acaBenchmarkPremium>0))) add('ACA eligibility and actual/benchmark premiums must be confirmed; no premium credit is assumed for missing inputs.');
-  if (couple && death(people[0])!==death(people[1]) && people.some(p=>p.deathYear != null && p.deathYear<=through) && shared.survivorBaseExpenses==null) add('Survivor lifestyle spending is missing. The full household budget continues.');
-  if (includeAdvisories && shared.workingBudgetVersion===1)
-    add('Review the updated working budget. This plan still assumes any salary surplus is saved after the first retirement.');
-  else if (includeAdvisories && shared.workingExpenses == null && people.some(p=>p.currentAge < p.retirementAge || (p.currentAge === p.retirementAge && p.retirementMonth>1)))
-    add('Working expenses are unknown. Affordability assumes unassigned pay covers working costs. Enter a working budget to test it.');
+  if (shared.useAcaSubsidyEstimate && (!shared.acaEligible || !(shared.acaAnnualPremium>0 && shared.acaBenchmarkPremium>0))) add('Help paying for health insurance is on, but some answers are missing. Fill them in, or turn this help off.');
+  if (couple && death(people[0])!==death(people[1]) && people.some(p=>p.deathYear != null && p.deathYear<=through) && shared.survivorBaseExpenses==null) add('Yearly spending for the surviving spouse is missing. We assume it stays the same as for two people.');
+    const working = people.some(p=>p.currentAge < p.retirementAge || (p.currentAge === p.retirementAge && p.retirementMonth>1));
+  if (includeAdvisories && working && shared.workingBudgetVersion===1)
+    add('This saved plan uses an older rule for leftover pay. Review it under “Working budget”.');
+  else if (includeAdvisories && working && shared.workingExpenses == null)
+    add('What you spend while working is not entered. We assume your leftover pay covers it. Enter it under “Working budget” to check.');
   if (includeAdvisories && shared.debtAnnualPayment > 0 && shared.debtAnnualPayment < (shared.creditCardDebt || 0) * (shared.creditCardApr || 0))
-    add('The annual payment may be less than card interest. Review the outstanding principal after any upfront payoff.');
+    add('Your yearly card payment may be less than the interest. If so, your card debt will keep growing.');
   if (includeAdvisories && couple && people.some((p,i)=>!p.ssIncludesSpousal && p.ssIncome < people[1-i].ssIncome/2))
-    add('The spousal supplement assumes eligibility on the other worker’s record. Confirm the estimates and claiming dates with SSA.');
+    add('We added a spousal benefit, based on the other person’s Social Security. Check with Social Security that you can get it and when.');
   for (const row of rows) if(row.calculationNotice)add(`${row.year}: ${row.calculationNotice}`);
   return notices;
 }

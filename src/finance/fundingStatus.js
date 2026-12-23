@@ -15,16 +15,16 @@ export function planBlockers(inputs, rows) {
     p.currentAge<p.retirementAge || (p.currentAge===p.retirementAge && p.retirementMonth>1)))
     add(household,'workingBudgetVersion','This saved plan uses an older salary rule. Switch it to the updated working budget. Your projected balances may change.');
   if (shared.useAcaSubsidyEstimate && people.some(({p}) => p.retirementAge<65 && p.currentAge<65 && p.healthcarePre65>0)) {
-    if (!shared.acaEligible) add(household,'acaEligible','Help paying for health insurance is on, but you have not confirmed that no other coverage rules it out. Confirm it, or turn off “Estimate ACA Subsidy”.');
-    if (!(shared.acaAnnualPremium>0)) add(household,'acaAnnualPremium','Your health insurance plan’s yearly price is missing. Enter it, or turn off “Estimate ACA Subsidy”.');
-    if (!(shared.acaBenchmarkPremium>0)) add(household,'acaBenchmarkPremium','The yearly price of the benchmark Silver health plan in your area is missing. Enter it, or turn off “Estimate ACA Subsidy”.');
+    if (!shared.acaEligible) add(household,'acaEligible','Help paying for health insurance is on, but you have not confirmed that no other coverage rules it out. Confirm it, or turn off “Estimate help paying for health insurance”.');
+    if (!(shared.acaAnnualPremium>0)) add(household,'acaAnnualPremium','Your health insurance plan’s yearly price is missing. Enter it, or turn off “Estimate help paying for health insurance”.');
+    if (!(shared.acaBenchmarkPremium>0)) add(household,'acaBenchmarkPremium','The yearly price of the second-cheapest Silver plan in your area is missing. Enter it, or turn off “Estimate help paying for health insurance”.');
   }
   // Use the balances actually excluded after the first death. A later death
   // after the horizon cannot change funding, and new savings can create a
   // transfer even if opening balances were zero.
   const excluded = couple && rows.find(r=>r.excludedEstate > 0);
   if (excluded) for (const {owner,p} of people) if (p.deathYear != null && p.deathYear<=excluded.year && p.spouseInheritance!=='own')
-    add(owner,'spouseInheritance','A year of death is entered, but not what happens to this person’s retirement accounts. Choose the spousal retirement-account election.');
+    add(owner,'spouseInheritance','A year of death is entered, but not what happens to this person’s retirement accounts. Choose what happens to them.');
   for (const {owner,p} of people) {
     if (p.useSepp) {
       const startYear = Number(p.seppStartDate?.slice(0,4));
@@ -52,9 +52,9 @@ export function fundingStatus(inputs, rows, notices) {
   const blockers = planBlockers(inputs, rows);
   const blocked = blockers.length > 0;
   const modelNotices = [...notices];
-  if (rows.some(r=>r.multipleCredits)) modelNotices.push('Multiple premium and withdrawal combinations are feasible. This projection uses the largest verified credit.');
-  if (rows.some(r=>r.lowMarketplaceIncome)) modelNotices.push('Check Medicaid or state coverage eligibility at this income. Marketplace estimates do not include those programs.');
-  if (rows.some(r=>r.taxStep)) modelNotices.push('A tax threshold required rounding the withdrawal up. The unused amount remains in the plan.');
+  if (rows.some(r=>r.multipleCredits)) modelNotices.push('More than one amount of help with health insurance was possible. We used the largest one.');
+  if (rows.some(r=>r.lowMarketplaceIncome)) modelNotices.push('In some years your income may be low enough for Medicaid or a state health program. We don’t count those programs, so check if you qualify.');
+  if (rows.some(r=>r.taxStep)) modelNotices.push('In some years we withdraw slightly more than you need because of how a tax limit works. The extra stays in your plan.');
   return {modelNotices, calculationValid: !unresolved && !blocked, blocked, blockers,
     calculationStatus: blocked ? 'missing' : unresolved ? 'unresolved' : modelNotices.length ? 'estimate' : 'complete'};
 }

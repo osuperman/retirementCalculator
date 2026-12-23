@@ -23,7 +23,7 @@ const dollars = value => value.toLocaleString('en-US', {style:'currency', curren
 function Comparison({rows}) {
   return <div style={{overflowX:'auto'}}>
     <table className="w-full text-right text-sm">
-      <thead><tr>{['Scenario', 'Funded', 'Funded + legacy', 'Median end ($ today)', 'Mean gap if failed ($ future)', 'Median first gap age', 'Mean years short if failed', 'Unresolved'].map(title =>
+      <thead><tr>{['Test', 'Funded', 'Funded + legacy', 'Median end ($ today)', 'Mean gap if failed ($ future)', 'Median first gap age', 'Mean years short if failed', 'Unresolved'].map(title =>
         <th key={title} className="p-2">{title}</th>)}</tr></thead>
       <tbody>{rows.map(row => <tr key={row.label} className="border-t">
         <th className="p-2 text-left">{row.label}</th>
@@ -90,7 +90,7 @@ export default function RiskPanel({inputs, onSetting, onReview}) {
       {busy ? <button type="button" onClick={() => {worker.current.terminate(); setBusy(false);}}>Cancel comparison</button>
         : <button className="rounded bg-slate-800 px-4 py-2 text-white" type="submit">Compare risks</button>}
     </form>
-    {busy && <p role="status">Running scenarios…</p>}
+    {busy && <p role="status">Running the tests…</p>}
     {result?.error && <p role="alert">{result.error}</p>}
     {empty && <RiskBlocked blockers={result.rows[0].blockers} onSetting={onSetting} onReview={onReview}/>}
     {result?.rows && !empty && <>

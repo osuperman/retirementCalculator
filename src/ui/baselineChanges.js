@@ -1,55 +1,13 @@
+import { fieldLabel } from '../finance/fieldLabels.js';
+import { HOME_COSTS } from '../finance/policy.js';
 // Presentation-only comparison of the inputs used by the active planning mode.
 // Inactive individual/couple settings remain saved but are not explanations of
 // changes to the displayed projection.
-const LABELS = {
-  inheritanceAmount: 'Expected net inheritance', inheritanceYear: 'Inheritance year', includeInheritance: 'Include inheritance',
-  mode: 'Planning mode', primary: 'Primary', spouse: 'Spouse', shared: 'Household',
-  currentAge: 'Current age', retirementAge: 'Retirement age', planThroughAge: 'Plan through age',
-  projectionStartYear: 'Projection start year', filingStatus: 'Tax filing status',
-  balanceCash: 'Cash balance', balanceTaxable: 'Taxable brokerage balance', balance401k: 'Traditional employer-plan balance',
-  balanceTradIra: 'Traditional IRA balance', balanceRoth: 'Roth IRA balance', balanceHsa: 'HSA balance',
-  balanceRoth401k: 'Roth employer-plan balance', balanceInherited: 'Inherited account balance',
-  rothBasis: 'Roth IRA contribution basis', roth401kBasis: 'Roth employer-plan basis',
-  rothFirstContributionYear: 'First Roth IRA contribution year', roth401kFirstYear: 'First Roth employer-plan contribution year',
-  preReturn: 'Return before retirement', postReturn: 'Return after retirement', cashReturn: 'Cash return',
-  inflation: 'Inflation', portfolioVolatility: 'Annual return volatility', taxableBasisPct: 'Taxable account basis percentage',
-  taxableAnnualTaxDrag: 'Annual taxable account tax drag', taxableOrdinaryYield: 'Taxable ordinary-income yield',
-  baseExpenses: 'Annual non-healthcare spending', healthcarePre65: 'Annual healthcare before age 65',
-  healthcarePost65: 'Annual healthcare from age 65', salaryIncome: 'Annual salary',
-  partTimeIncome: 'Annual part-time income', partTimeYears: 'Years of part-time income',
-  ssIncome: 'Annual Social Security at full retirement age', ssAge: 'Social Security claiming age',
-  ssBirthMonth: 'Birth month for Social Security', ssClaimMonth: 'Social Security claim month',
-  ssMonthlyEarnings: 'Monthly earnings history', ssPriorWithheldMonths: 'Social Security benefit months previously withheld',
-  pensionIncome: 'Annual pension', pensionStartAge: 'Pension start age', pensionCola: 'Pension cost-of-living adjustment',
-  pensionNyExempt: 'Pension exempt from New York tax', rmdStartAge: 'Required distribution start age',
-  contrib401k: 'Annual employer-plan contribution', contribMatch: 'Annual employer match', contribHsa: 'Annual HSA contribution',
-  conversionBridge: 'Annual Roth conversion from retirement through age 59', conversionMid: 'Annual Roth conversion ages 60–64',
-  conversionFinal: 'Annual Roth conversion from age 65 until Social Security', rothConversions: 'Roth conversion history',
-  historicalMagi: 'Historical MAGI', irmaaApprovedMagi: 'Approved IRMAA MAGI',
-  hsaCoverage: 'HSA coverage', hsaEligibleMonths: 'HSA eligible months', hsaPayroll: 'HSA contributions through Section 125 payroll',
-  hsaQualifiedExpenses: 'Qualified HSA expenses', hsaQualifiedPremiums: 'Qualified HSA premiums', hsaPremiumType: 'HSA premium type',
-  medicareStartYear: 'Medicare start year', medicareStartMonth: 'Medicare start month',
-  priorEmployerWages: 'Prior-year employer wages', rothCatchupAvailable: 'Employer plan accepts Roth catch-ups',
-  currentEmployerPlan: 'Traditional employer balance is in the current employer plan', fivePercentOwner: 'More-than-5% business owner',
-  acaEligible: 'ACA eligibility confirmed', acaAnnualPremium: 'Annual ACA premium', acaBenchmarkPremium: 'Annual ACA benchmark premium',
-  acaCoverageMonths: 'ACA coverage months', useAcaSubsidyEstimate: 'Estimate ACA subsidy', householdSize: 'Household size',
-  cashStrategy: 'Cash withdrawal strategy', cashReserveFloor: 'Cash reserve floor', allowReserveAsLastResort: 'Allow spending the cash reserve as a last resort',
-  flexibleSpending: 'Flexible spending', creditCardDebt: 'Credit card debt',
-  pensionSurvivorFraction: 'Survivor pension percentage', survivorSsAnnual: 'Annual survivor Social Security',
-  survivorBaseExpenses: 'Annual survivor spending', spouseInheritance: 'Spousal account election',
-  qualifyingSurvivingSpouse: 'Qualifying surviving spouse requirements met',
-  useSepp: 'Use SEPP withdrawals', seppRate: 'SEPP interest rate', seppAccountAmount: 'SEPP account amount',
-  seppAnnualPayment: 'Annual SEPP payment', seppFirstYearProrate: 'Prorate first-year SEPP payment',
-  seppRecaptureTax: 'SEPP recapture tax', seppRecaptureInterest: 'SEPP recapture interest',
-  inheritedBasis: 'Inherited account basis', inheritedNyEligible: 'Inherited distribution eligible for New York exclusion',
-  inheritedPartialWithdrawalMinimum: 'Inherited account partial withdrawal minimum',
-  amount: 'Amount', taxableAmount: 'Taxable amount', year: 'Year', name: 'Name', employerPlanLabel: 'Employer plan type',
-};
 const PERCENT_FIELDS = new Set(['preReturn','postReturn','cashReturn','inflation','portfolioVolatility','taxableBasisPct','taxableAnnualTaxDrag','taxableOrdinaryYield','pensionCola','pensionSurvivorFraction','seppRate']);
-const MONEY_FIELDS = new Set(['inheritanceAmount','rothBasis','roth401kBasis','inheritedBasis','creditCardDebt','baseExpenses','healthcarePre65','healthcarePost65','priorEmployerWages','cashReserveFloor','hsaQualifiedExpenses','hsaQualifiedPremiums','acaAnnualPremium','acaBenchmarkPremium','seppAccountAmount','seppAnnualPayment','seppRecaptureTax','seppRecaptureInterest','survivorSsAnnual','survivorBaseExpenses','inheritedPartialWithdrawalMinimum','amount','taxableAmount']);
+const MONEY_FIELDS = new Set([...HOME_COSTS,'mortgageBalance','netProceeds','inheritanceAmount','rothBasis','roth401kBasis','inheritedBasis','creditCardDebt','baseExpenses','healthcarePre65','healthcarePost65','priorEmployerWages','cashReserveFloor','hsaQualifiedExpenses','hsaQualifiedPremiums','acaAnnualPremium','acaBenchmarkPremium','seppAccountAmount','seppAnnualPayment','seppRecaptureTax','seppRecaptureInterest','survivorSsAnnual','survivorBaseExpenses','inheritedPartialWithdrawalMinimum','amount','taxableAmount']);
 const ENUMS = {
-  single: 'Individual', couple: 'Married couple', mfj: 'Married filing jointly', unknown: 'Unconfirmed',
-  cashFirst: 'Cash first', preserveReserve: 'Preserve cash reserve', proportional: 'Proportional withdrawals', cashLast: 'Cash last',
+  single: 'Individual', couple: 'Married couple', mfj: 'Married filing jointly', unknown: 'Not entered',
+  cashFirst: 'Cash first', preserveReserve: 'Keep some cash untouched', proportional: 'Use a bit from each account', cashLast: 'Cash last',
   self: 'Self-only', family: 'Family', none: 'None', own: 'Treat as own accounts',
   qualified: 'Qualified retirement account', nonqualified: 'Nonqualified annuity', lifeExpectancy: 'Life expectancy',
   tenYear: 'Ten-year rule', spouse: 'Surviving spouse', nonSpouse: 'Non-spouse beneficiary',
@@ -60,14 +18,9 @@ const ENUMS = {
 };
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 20 });
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 20 });
-function words(key) {
-  return (LABELS[key] || key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replaceAll('_', ' '))
-    .replace(/\bIra\b/g, 'IRA').replace(/\bHsa\b/g, 'HSA').replace(/\bSepp\b/g, 'SEPP')
-    .replace(/\bRmd\b/g, 'RMD').replace(/\bNy\b/g, 'New York').replace(/^./, char => char.toUpperCase());
-}
 function valueText(value, path) {
   if (value === undefined) return 'Not entered';
-  if (value === null) return 'Unconfirmed';
+  if (value === null) return 'Not entered';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (typeof value === 'number') {
     const key = path.at(-1);
@@ -79,7 +32,7 @@ function valueText(value, path) {
   }
   if (typeof value === 'object') {
     const entries = Object.entries(value);
-    return entries.length ? entries.map(([key, item]) => `${words(key)}: ${valueText(item, [...path,key])}`).join('; ') : 'No entries';
+    return entries.length ? entries.map(([key, item]) => `${fieldLabel(key)}: ${valueText(item, [...path,key])}`).join('; ') : 'No entries';
   }
   if (value === '') return 'Not entered';
   if (path.at(-1) === 'filingStatus' && value === 'single') return 'Single filer';
@@ -92,7 +45,7 @@ function activeInputs(inputs) {
 function labelFor(path) {
   return path.filter(key => key !== 'couple').map((key, index, parts) => {
     if (/^\d+$/.test(key)) return parts[index - 1] === 'rothConversions' ? `Entry ${Number(key) + 1}` : key;
-    return words(key);
+    return fieldLabel(key);
   }).join(' · ');
 }
 

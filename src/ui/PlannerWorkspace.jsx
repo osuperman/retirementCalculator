@@ -1,7 +1,7 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { fmtMoneyFull } from '../finance/engine.js';
 import { buildReviewItems } from './reviewModel.js';
+import { NAV_GROUPS, PAGE_TITLES, SETTINGS_PAGES, SettingsPageContext } from './navigation.js';
 import { ReviewContext } from './ReviewContext.js';
 import { YearList } from './YearList.jsx';
 import { yearAnswer } from './yearAnswer.js';
@@ -21,41 +21,23 @@ export function NumericField({ value, onValue, nullable = false, ...props }) {
     }} />;
 }
 
-const NAV_GROUPS = [
-  ['Your plan', [['settings', 'Your information']]],
-  ['Results', [['plan', 'Overview'], ['years', 'Year by year']]],
-  ['Explore', [['compare', 'Compare plans'], ['strategies', 'Strategy comparisons'], ['budget', 'Cash flow and taxes'], ['risk', 'Risk analysis']]],
-];
-
-export function WorkspaceNav({ active, onNavigate, reviewCount = 0, onAssistant, assistantOpen, settingsIndexRef }) {
-  const [sectionsExpanded, setSectionsExpanded] = useState(true);
-  const sectionsId = useId();
-  useEffect(() => {
-    if (active === 'settings') setSectionsExpanded(true);
-  }, [active]);
-  return <nav className="workspace-nav" aria-label="Planner workspaces">
+export function WorkspaceNav({ active, onNavigate, reviewCount = 0, page, onPage, onAssistant, assistantOpen, onChanges, changesOpen }) {
+  return <nav className="workspace-nav" aria-label="Planner pages">
     {NAV_GROUPS.map(([title, items]) => <div className="workspace-nav-group" key={title}>
       <p className="workspace-nav-title">{title}</p>
       {items.map(([key, label]) => <div className="workspace-nav-item" key={key}>
-        <div className="workspace-nav-link-row">
-        <button aria-current={active === key ? 'page' : undefined}
-          aria-expanded={key === 'settings' ? active === 'settings' && sectionsExpanded : undefined}
-          aria-controls={key === 'settings' ? sectionsId : undefined}
-          className={active === key ? 'selected' : ''} onClick={() => {
-            if (key === 'settings' && active === 'settings') setSectionsExpanded(value => !value);
-            else onNavigate(key);
-          }}>
+        <button aria-current={active === key ? 'page' : undefined} aria-expanded={key === 'settings' ? active === 'settings' : undefined}
+          className={active === key ? 'selected' : ''} onClick={() => onNavigate(key)}>
           <span>{label}</span>
-          {key === 'settings' && reviewCount > 0 && <span className="workspace-nav-badge" aria-label={`${reviewCount} details need review`}>{reviewCount}</span>}
+          {key === 'settings' && reviewCount > 0 && <span className="workspace-nav-badge" aria-label={`${reviewCount} things to check`}>{reviewCount}</span>}
         </button>
-        {key === 'settings' && active === 'settings' && <button className="workspace-nav-disclosure"
-          aria-label={sectionsExpanded ? 'Collapse information sections' : 'Expand information sections'}
-          aria-expanded={sectionsExpanded} aria-controls={sectionsId}
-          onClick={() => setSectionsExpanded(value => !value)}><span aria-hidden="true">{sectionsExpanded ? '⌃' : '⌄'}</span></button>}
-        </div>
-        {key === 'settings' && <div id={sectionsId} ref={settingsIndexRef} className="rail-settings-slot" hidden={active !== 'settings' || !sectionsExpanded} />}
+        {key === 'settings' && active === 'settings' && <div className="workspace-subnav">{SETTINGS_PAGES.map(([id, name]) =>
+          <button key={id} aria-current={page === id ? 'step' : undefined} onClick={() => onPage(id)}>{name}</button>)}</div>}
       </div>)}
-      {title === 'Explore' && <button className="assistant-launch" aria-expanded={assistantOpen} onClick={onAssistant}>Ask about this plan</button>}
+      {title === 'What if?' && <div className="workspace-nav-tools">
+        <button id="try-changes-button" className="assistant-launch" aria-expanded={changesOpen} onClick={onChanges}>Try changes</button>
+        <button className="assistant-launch" aria-expanded={assistantOpen} onClick={onAssistant}>Ask about this plan</button>
+      </div>}
     </div>)}
   </nav>;
 }
@@ -72,49 +54,49 @@ export function ScenarioDialog({ request, onSubmit, onClose }) {
   return <dialog ref={ref} className="workspace-dialog" aria-labelledby={id}
     onCancel={event => { event.preventDefault(); onClose(); }}>
     <form onSubmit={event => { event.preventDefault(); if (name.trim()) onSubmit(name.trim()); }}>
-      <h2 id={id}>{request.kind === 'delete' ? 'Delete saved scenario?' : request.kind === 'rename' ? 'Rename scenario' : 'Save a new scenario'}</h2>
-      <p>{request.kind === 'delete' ? `Delete “${request.initial}” from this browser? This cannot be undone. Export settings first if you need a copy.` : 'Keep this complete set of assumptions in this browser.'}</p>
-      {request.kind !== 'delete' && <><label htmlFor={`${id}-name`}>Scenario name</label>
+      <h2 id={id}>{request.kind === 'delete' ? 'Delete this plan?' : request.kind === 'rename' ? 'Rename plan' : 'Save a new plan'}</h2>
+      <p>{request.kind === 'delete' ? `Delete “${request.initial}” from this browser? This cannot be undone. Export the plan first if you need a copy.` : 'Your plan is saved in this browser only.'}</p>
+      {request.kind !== 'delete' && <><label htmlFor={`${id}-name`}>Plan name</label>
       <input id={`${id}-name`} autoFocus value={name} maxLength={100} onChange={event => setName(event.target.value)} /></>}
       <div className="dialog-actions"><button autoFocus={request.kind === 'delete'} type="button" onClick={onClose}>Cancel</button>
-        <button className="primary-action" disabled={!name.trim()}>{request.kind === 'delete' ? 'Delete scenario' : 'Save scenario'}</button></div>
+        <button className="primary-action" disabled={!name.trim()}>{request.kind === 'delete' ? 'Delete plan' : 'Save plan'}</button></div>
     </form>
   </dialog>;
 }
 
 export function BaselineControls({ comparison, onCapture, onRestore, simulationStatus }) {
   const modeChanged = comparison?.changes.some(change => change.path === 'mode');
-  let timing = 'No shortfall in either projection';
+  let timing = 'Your money lasts both ways.';
   if (comparison) {
     const { beforeShortfall: before, afterShortfall: after } = comparison;
-    if (before && after) timing = before === after ? 'Same first shortfall year'
-      : `First shortfall ${Math.abs(after - before)} year${Math.abs(after - before) === 1 ? '' : 's'} ${after < before ? 'earlier' : 'later'}`;
-    else if (after) timing = `New shortfall in ${after}`;
-    else if (before) timing = 'Projected shortfall removed';
+    if (before && after) timing = before === after ? 'Your money runs short in the same year.'
+      : `Your money runs short ${Math.abs(after - before)} year${Math.abs(after - before) === 1 ? '' : 's'} ${after < before ? 'sooner' : 'later'}.`;
+    else if (after) timing = `Your money now runs short in ${after}.`;
+    else if (before) timing = 'Your money no longer runs short.';
   }
   const signed = value => `${value > 0 ? '+' : value < 0 ? '−' : ''}${fmtMoneyFull(Math.abs(value))}`;
-  return <section className="baseline-controls" aria-label="Baseline comparison">
-    <div className="baseline-heading"><strong>Compared with baseline</strong>
-      <span>{comparison?.changed ? 'Working changes' : 'No changes'}</span></div>
-    <p>{comparison?.changed ? 'Changes to the deterministic projection:' : 'Adjust an assumption to explore a different outcome.'}</p>
-    {comparison?.changed && <>
-      <ul className="baseline-changes">{comparison.changes.slice(0,modeChanged ? 1 : 2).map(change => <li key={change.path}><strong>{change.label}</strong>: {change.before} → {change.after}</li>)}</ul>
-      {modeChanged && <p>Different planning modes use different input sets. The full comparison includes those newly active and inactive settings.</p>}
-      {comparison.changes.length > (modeChanged ? 1 : 2) && <details><summary>{modeChanged ? 'Compare full configurations' : `All ${comparison.changes.length} changed assumptions`}</summary><ul className="baseline-changes">{comparison.changes.map(change => <li key={change.path}><strong>{change.label}</strong>: {change.before} → {change.after}</li>)}</ul></details>}
-      {comparison.changes.length === 0 && <p>Only settings outside the active planning mode changed.</p>}
+  const list = changes => <ul className="baseline-changes">{changes.map(change => <li key={change.path}><strong>{change.label}</strong>: {change.before} → {change.after}</li>)}</ul>;
+  const shown = modeChanged ? 1 : 2;
+  return <section className="baseline-controls" aria-label="What changed">
+    <h3>What changed</h3>
+    {!comparison?.changed ? <p>Nothing yet. Move a slider to see what it does.</p> : <>
+      <p role="status"><strong>{timing}</strong></p>
       <dl className="baseline-impact">
-        <div><dt>First shortfall year</dt><dd>{comparison.beforeShortfall ?? 'None'} → {comparison.afterShortfall ?? 'None'}</dd></div>
+        <div><dt>Year money runs short</dt><dd>{comparison.beforeShortfall ?? 'Never'} → {comparison.afterShortfall ?? 'Never'}</dd></div>
         {comparison.beforeEnding !== null && comparison.afterEnding !== null ? <>
-          <div><dt>Ending balance ({comparison.afterHorizon})</dt><dd>{fmtMoneyFull(comparison.beforeEnding)} → {fmtMoneyFull(comparison.afterEnding)}</dd></div>
-          <div><dt>Ending balance change</dt><dd>{signed(comparison.ending)}</dd></div>
-        </> : <div><dt>Plan end years differ</dt><dd>{comparison.beforeHorizon} → {comparison.afterHorizon}</dd></div>}
-      </dl><p>{timing}. Ending balances use future dollars.</p>
-      {comparison.provisional && <p>Comparison is provisional: review unresolved financial details.</p>}
+          <div><dt>Money left in {comparison.afterHorizon}</dt><dd>{fmtMoneyFull(comparison.beforeEnding)} → {fmtMoneyFull(comparison.afterEnding)}</dd></div>
+          <div><dt>Difference</dt><dd>{signed(comparison.ending)}</dd></div>
+        </> : <div><dt>Year the plan ends</dt><dd>{comparison.beforeHorizon} → {comparison.afterHorizon}</dd></div>}
+      </dl>
+      <p className="muted">These are future dollars.</p>
+      {comparison.changes.length > 0 ? list(comparison.changes.slice(0, shown)) : <p>You changed only details this plan does not use right now.</p>}
+      {modeChanged && <p>A plan for one person and a plan for a couple use different details.</p>}
+      {comparison.changes.length > shown && <details><summary>See all {comparison.changes.length} changes</summary>{list(comparison.changes)}</details>}
+      {comparison.provisional && <p>Some details are missing, so these numbers may be wrong. See “Things to check” in Your information.</p>}
     </>}
     {simulationStatus && <p>{simulationStatus}</p>}
-    <div className="baseline-actions"><button onClick={onRestore} disabled={!comparison?.changed}>Restore baseline</button>
-      <button onClick={onCapture}>Set current as baseline</button></div>
-    <p className="muted">Baseline is temporary and used for comparison.</p>
+    <div className="baseline-actions"><button onClick={onRestore} disabled={!comparison?.changed}>Undo these changes</button>
+      <button onClick={onCapture} disabled={!comparison?.changed}>Compare from here instead</button></div>
   </section>;
 }
 
@@ -122,9 +104,9 @@ export function ExploreDetails({ onNavigate, noticeCount }) {
   return <section className="explore-details">
     <h2>Explore the details</h2>
     {[
-      ['years', 'Year-by-year breakdown', 'Income, tax, withdrawals and account balances'],
-      ['history', 'Tax and account history', noticeCount ? `Review ${noticeCount} financial notices` : 'Eligibility, account rules and historical inputs'],
-      ['risk', 'Risk analysis', 'Run 500 market simulations'],
+      ['years', PAGE_TITLES.years, 'Income, tax, withdrawals and account balances for each year'],
+      ['history', 'Things to check', noticeCount ? `${noticeCount} details may change your results` : 'Your information has nothing left to check'],
+      ['risk', PAGE_TITLES.risk, 'Test your plan against 500 possible futures'],
     ].map(([key, label, description]) => <button key={key} aria-label={label} onClick={() => onNavigate(key)}>
       <span><strong>{label}</strong><small>{description}</small></span><span aria-hidden="true">→</span>
     </button>)}
@@ -140,6 +122,7 @@ const workspaceScrollOffset = () => {
 function scrollToWorkspaceElement(element) {
   window.scrollTo({ top: window.scrollY + element.getBoundingClientRect().top - workspaceScrollOffset() });
 }
+let spotlight;
 function revealSection(element, focusInput = false) {
   if (!element) return;
   const ancestors = [];
@@ -151,94 +134,84 @@ function revealSection(element, focusInput = false) {
     const toggle = parent.querySelector(':scope > button[data-section-toggle]');
     if (toggle?.getAttribute('aria-expanded') === 'false') toggle.click();
   });
+    // Some sections keep their fields in a nested disclosure, such as Working budget.
+  const inner = focusInput ? null : element.querySelector(':scope > details');
+  if (inner) inner.open = true;
   requestAnimationFrame(() => {
-    scrollToWorkspaceElement(element);
-    const target = focusInput ? element.querySelector('input[data-needs-review=true], select[data-needs-review=true], input, select, textarea, button, summary')
+    scrollToWorkspaceElement(inner ?? element);
+        spotlight?.cancel();
+    spotlight = (inner ?? element).animate([
+      { outline: '3px solid var(--interactive)', outlineOffset: '2px' },
+      { outline: '3px solid var(--interactive)', outlineOffset: '2px', offset: .7 },
+      { outline: '3px solid transparent', outlineOffset: '2px' },
+    ], 2500);
+    const target = inner ? inner.querySelector('summary') : focusInput ? element.querySelector('input[data-needs-review=true], select[data-needs-review=true], input, select, textarea, button, summary')
       : element.querySelector(':scope > button, :scope > summary');
     target?.focus({ preventScroll: true });
   });
 }
 
-function revealTarget(root, target) {
+function targetElement(root, target) {
   const field = target.fields.map(key => root.querySelector(`[data-review-owner="${target.owner}"] [data-review-field="${key}"]`)).find(Boolean);
-  revealSection(field ?? root.querySelector(`.financial-details[data-review-owner="${target.owner}"]`), Boolean(field));
+  return [field ?? root.querySelector(`.financial-details[data-review-owner="${target.owner}"]`), Boolean(field)];
 }
 
-export function SettingsWorkspace({ children, scope, historyRequest, sectionRequest, notices = [], inputs, active = true, onYear, indexTarget }) {
+// Fields stay mounted on every page, so a link can find one before its page opens.
+export function SettingsPage({ id, children }) {
+  return <div data-settings-page={id} hidden={useContext(SettingsPageContext) !== id}>{children}</div>;
+}
+
+export function SettingsWorkspace({ children, page, setPage, onPage, historyRequest, sectionRequest, notices = [], blockers = [], valid = true, inputs, active = true, onYear }) {
   const root = useRef(null);
-  const reviewHeading = useRef(null);
-  const [sections, setSections] = useState([]);
-  const [currentSection, setCurrentSection] = useState(null);
-  const reviews = useMemo(() => buildReviewItems(notices, inputs), [notices, inputs]);
-  useEffect(() => {
-    const elements = [...root.current.querySelectorAll('[data-settings-title]')];
-    setSections(elements.map((element, index) => ({ element, index, title: element.dataset.settingsTitle })));
-  }, [scope, active]);
+  const reviewList = useRef(null);
+  const [reveal, setReveal] = useState(null);
+  const reviews = useMemo(() => buildReviewItems(notices, inputs, blockers), [notices, inputs, blockers]);
+  const show = useCallback((element, focusInput = false) => {
+        if (!element) return;
+    if (reviewList.current) reviewList.current.open = false;
+    setPage(element.closest('[data-settings-page]').dataset.settingsPage);
+    setReveal({ element, focusInput });
+  }, [setPage]);
+    useEffect(() => { if (reviewList.current) reviewList.current.open = false; }, [page]);
+  // Runs after the page holding the element is visible, so it can be scrolled to.
+  useEffect(() => { if (reveal) revealSection(reveal.element, reveal.focusInput); }, [reveal]);
   useEffect(() => {
     if (!active || !historyRequest) return;
+    if (!reviewList.current) return show(root.current.querySelector('.financial-details'));
     const frame = requestAnimationFrame(() => {
-      if (reviewHeading.current) {
-        scrollToWorkspaceElement(reviewHeading.current);
-        reviewHeading.current.focus({ preventScroll: true });
-      } else revealSection(root.current.querySelector('.financial-details'));
+      reviewList.current.open = true;
+      scrollToWorkspaceElement(reviewList.current);
+      reviewList.current.querySelector('summary').focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [active, historyRequest]);
+  }, [active, historyRequest, show]);
   useEffect(() => {
     if (!active || !sectionRequest) return;
-    if (sectionRequest.fields) return revealTarget(root.current, sectionRequest);
-    const target = sections.find(section => section.title === sectionRequest);
-    if (target) revealSection(target.element);
-    else if (sectionRequest === 'Risk Assumptions') {
-      const label = [...root.current.querySelectorAll('label[for]')].find(element => element.textContent.trim() === 'Portfolio Volatility');
-      if (label) revealSection(label.parentElement, true);
-    }
-  }, [active, sectionRequest, sections]);
-  useEffect(() => {
-    if (!active) return;
-    let frame;
-    const update = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const visible = sections.filter(section => section.element.getClientRects().length);
-        const passed = visible.filter(section => section.element.getBoundingClientRect().top <= workspaceScrollOffset() + 40);
-        setCurrentSection((passed.at(-1) ?? visible[0])?.index ?? null);
-      });
-    };
-    const observer = new ResizeObserver(update);
-    observer.observe(root.current);
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    const element = root.current;
-    element.addEventListener('toggle', update, true);
-    update();
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-      element.removeEventListener('toggle', update, true);
-    };
-  }, [active, sections]);
-  const sectionIndex = <nav className={indexTarget ? 'rail-settings-index' : 'settings-index'} aria-label="Settings sections">
-      <strong>Jump to a section</strong>
-      {sections.map(section => <button key={section.index} aria-current={currentSection === section.index ? 'location' : undefined} onClick={() => revealSection(section.element)}>{section.title}</button>)}
-    </nav>;
-  return <ReviewContext.Provider value={reviews}><section className="settings-workspace" aria-label="All plan settings">
-    <div className="settings-heading"><h2>Plan assumptions</h2><p>Every assumption, in one place. Changes update your active scenario.</p></div>
-    {indexTarget ? active && createPortal(sectionIndex, indexTarget) : sectionIndex}
+    if (sectionRequest.fields) show(...targetElement(root.current, sectionRequest));
+    else show(root.current.querySelector(`[data-settings-title="${sectionRequest}"]`));
+  }, [active, sectionRequest, show]);
+  const step = SETTINGS_PAGES.findIndex(([id]) => id === page);
+  const [, title, description] = SETTINGS_PAGES[step];
+  const [previous, next] = [SETTINGS_PAGES[step - 1], SETTINGS_PAGES[step + 1]];
+  return <ReviewContext.Provider value={reviews}><SettingsPageContext.Provider value={page}><section className="settings-workspace" aria-label="Your information">
+    <div className="settings-heading"><p>Page {step + 1} of {SETTINGS_PAGES.length}</p><h2>{title}</h2><p>{description}</p></div>
     <div ref={root} className="settings-editor">
-      {reviews.length > 0 && <div className="settings-notices"><h3 ref={reviewHeading} tabIndex={-1}>Financial details to review ({reviews.length})</h3>
-        <p>Each note describes a current assumption or limitation. Reviewing a field does not confirm it automatically.</p>
+      {reviews.length > 0 && <details ref={reviewList} className="settings-notices"><summary>Things to check ({reviews.length})</summary>
+        <p>{blockers.length ? 'We can’t work out your plan yet. Fix the items marked “Must fix” first.' : !valid ? 'We could not work out every year of your plan. Check these details.' : 'Your plan still works without these. Each one tells you what we assumed, and filling it in makes your results more accurate.'}</p>
         <ul className="review-list">{reviews.map(item => <li className="review-item" key={item.id}>
-          <p>{item.message}</p><p><strong>Affects:</strong> {item.impact}</p>
-          <div className="review-actions">{item.targets.length ? item.targets.map(target => <button type="button" key={target.owner} onClick={() => revealTarget(root.current, target)}>
+          <p>{item.blocking && <strong className="review-must">Must fix </strong>}{item.message}</p><p><strong>Affects:</strong> {item.impact}</p>
+          <div className="review-actions">{item.targets.length ? item.targets.map(target => <button type="button" key={target.owner} onClick={() => show(...targetElement(root.current, target))}>
             {item.action}{target.owner !== 'individual' ? ` · ${target.owner === 'shared' ? 'Household' : target.owner === 'primary' ? 'Primary' : 'Spouse'}` : ''}
-          </button>) : <button type="button" onClick={() => item.year ? onYear?.(item.year) : revealSection(root.current.querySelector('.financial-details'))}>{item.action}</button>}</div>
-        </li>)}</ul></div>}
+          </button>) : <button type="button" onClick={() => item.year ? onYear?.(item.year) : show(root.current.querySelector('.financial-details'))}>{item.action}</button>}</div>
+        </li>)}</ul></details>}
       {children}
+      <nav className="settings-steps" aria-label="Move between pages">
+        {previous ? <button type="button" onClick={() => onPage(previous[0])}>← {previous[1]}</button> : <span />}
+        {next ? <button type="button" className="primary-action" onClick={() => onPage(next[0])}>Next: {next[1]} →</button>
+          : <button type="button" className="primary-action" onClick={() => onPage(null)}>See your results →</button>}
+      </nav>
     </div>
-  </section></ReviewContext.Provider>;
+  </section></SettingsPageContext.Provider></ReviewContext.Provider>;
 }
 
 const YEAR_GROUPS = [
