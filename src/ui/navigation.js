@@ -4,6 +4,7 @@ import { createContext } from 'react';
 export const NAV_GROUPS = [
   ['Your results', [['plan', 'Summary'], ['decisions','Retirement decision center'], ['timeline', 'Financial timeline'], ['years', 'Year by year']]],
   ['Retirement planning', [['lifestyle','Retirement budget'], ['accounts','Accounts'], ['taxReport','Tax dashboard'], ['healthReport','Healthcare'], ['roth','Roth explorer']]],
+  ['Manage retirement', [['annual','Annual action plan'], ['snapshots','Plan history'], ['reports','Retirement reports'], ['estate','Estate and legacy'], ['property','Property and debt']]],
   ['Scenarios', [['center','Scenario center'], ['savedCompare', 'Compare plans'], ['forecast','Economic forecasts'], ['stress','Stress tests']]],
   ['Your finances', [['settings', 'Your information'], ['budget', 'Home, care and big costs']]],
   ['What if?', [['guardrails','Spending guardrails'], ['compare', 'Retire sooner or spend more'], ['strategies', 'Ways to improve your plan'], ['risk', 'What if markets fall?']]],

@@ -1,0 +1,207 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { computeShortfallInfo, getDisplayInputs, simulatePlan } from '../finance/engine.js';
+import { mortgageYear, propertyDebtError, propertyDebtPlan, propertyDebtYear, propertyHousehold } from '../finance/propertyDebt.js';
+import { COST_SECTIONS } from './navigation.js';
+import './PropertyDebt.css';
+
+const amount=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+const money=n=>Number.isFinite(n)?amount.format(n):'—';
+const initialLoan={name:'',startYear:null,balance:0,apr:0,months:0};
+const initialHome={...initialLoan,value:'',growth:0,annualCosts:0,annualRent:0,saleYear:null,saleCostRate:0};
+const empty={properties:[],debts:[]};
+const rateFields=['apr','growth','saleCostRate'];
+const monthly=item=>mortgageYear(item.balance,item.apr,item.months,0,1).payment;
+const asPercent=value=>Number((value*100).toPrecision(12));
+
+function EntryDialog({list,index,data,first,last,onAccept,onClose}) {
+  const property=list==='properties';
+  const original=data[list][index];
+  const [draft,setDraft]=useState(()=>{
+    const item=original || (property?initialHome:{...initialLoan,balance:'',months:''});
+    return Object.fromEntries(Object.entries(item).map(([key,value])=>[key,rateFields.includes(key)?asPercent(value):value]));
+  });
+  const [issue,setIssue]=useState('');
+  const dialog=useRef(null);
+  useEffect(()=>{
+    const modal=dialog.current;
+    modal.showModal();
+    modal.querySelector('input').focus();
+    return ()=>modal.close();
+  },[]);
+  const value=key=>{
+    if (key==='name') return draft.name.trim();
+    if (draft[key]==='' || draft[key]==null) return key.endsWith('Year')?null:NaN;
+    return Number(draft[key])/(rateFields.includes(key)?100:1);
+  };
+  const row=Object.fromEntries(Object.keys(draft).map(key=>[key,value(key)]));
+  const field=(key,label,extra={})=><label>{label}<input type="number" min={0} step="any"
+    value={draft[key] ?? ''} onChange={e=>{setIssue('');setDraft({...draft,[key]:e.target.value});}} required {...extra}/></label>;
+  function accept(e) {
+    e.preventDefault();
+    const next={...data,[list]:[...data[list]]};
+    next[list][index]=row;
+    const error=propertyDebtError(next);
+    if (error) setIssue(error);
+    else onAccept(next);
+  }
+  const pastStart=original?.startYear!=null && original.startYear<first;
+  return <dialog className="pd-dialog" ref={dialog} aria-labelledby="pd-title" onCancel={onClose}>
+    <form onSubmit={accept}>
+      <h3 id="pd-title">{original?'Edit':'Add'} {property?'property':'installment debt'}</h3>
+      <p>Use a nickname only. Names appear in saved plans and exports.</p>
+      <div className="pd-fields">
+        <label>Name<input required type="text" maxLength={80} value={draft.name} onChange={e=>{setIssue('');setDraft({...draft,name:e.target.value});}}/></label>
+        {field('startYear',property?'Purchase year':'Loan start year',{min:pastStart?original.startYear:first,max:Math.max(last,original?.startYear ?? 0),step:1,placeholder:'Already held',required:false})}
+      </div>
+      <p>Leave the start year blank for an existing {property?'property':'loan'}. Use its current amounts and months remaining. New purchases and loans start in January.</p>
+      {property && <>
+        <div className="pd-fields">
+          {field('value',row.startYear==null?'Current property value ($)':'Purchase price in that year ($)',{min:.01})}
+          {field('growth','Annual value change (%)',{min:-100,max:100})}
+          {field('annualCosts','Annual ownership costs ($)')}
+          {field('annualRent','Annual rent after taxes ($)')}
+          {field('saleYear','Sale year',{min:Math.min(first,original?.saleYear ?? first),max:Math.max(last,original?.saleYear ?? 0),step:1,placeholder:'Keep property',required:false})}
+          {field('saleCostRate','Sale fees and taxes (% of price)',{max:100})}
+        </div>
+        <p>Enter ownership costs and rent at today’s prices. Exclude the mortgage payment from costs. Enter rent after tax but before the costs above.</p>
+        <h4>Mortgage</h4>
+      </>}
+      <div className="pd-fields">
+        {field('balance',row.startYear==null?'Current loan balance ($)':'Amount financed ($)',{min:property?0:.01})}
+        {field('apr','Fixed annual interest (%)',{max:100})}
+        {field('months',row.startYear==null?'Months remaining':'Loan term in months',{step:1,min:row.balance>0?1:0,max:600})}
+      </div>
+      {!property && <p>Loan proceeds go directly to the purchase. Only installment bills affect the portfolio. Exclude these bills from your other budgets.</p>}
+      <p>Monthly payment <strong>{row.balance>0 && !row.months?'—':money(monthly(row))}</strong>
+        {property && row.startYear!=null && <> · Cash at purchase <strong>{money(row.value-row.balance)}</strong></>}</p>
+      {issue && <p role="alert">{issue}</p>}
+      <div className="pd-actions">
+        <button className="primary-action" type="submit">Preview effect</button>
+        <button type="button" onClick={onClose}>Cancel</button>
+      </div>
+    </form>
+  </dialog>;
+}
+
+function AnnualLedger({data,plan,projection,real,onYear,changed}) {
+  const [selected,select]=useState('all');
+  const items=['properties','debts'].flatMap(list=>data[list].map((item,index)=>({key:list+index,list,item})));
+  const choice=items.find(i=>i.key===selected);
+  const source=choice?propertyDebtPlan(plan,{...empty,[choice.list]:[choice.item]}):plan;
+  const display=getDisplayInputs(plan);
+  const columns=['Year','Rent','Cash from sale','Purchase cash','Ownership costs','Loan payments','Interest in payments','Sale payoff','Sale deficit','Property value','Mortgage left','Other loans left','Net value'];
+  const rows=projection.yearlyData.map(row=>{
+    const a=propertyDebtYear(source,row.year,row.schedule?.monthsAlive);
+    const growth=real?1+display.inflation:1;
+    const price=growth**(row.year-display.projectionStartYear);
+    const flows=[a.rent,a.sale,a.purchaseCash,a.annualCosts,a.payments,a.interest,a.salePayoff,a.saleDeficit].map(n=>n/price);
+    const balances=[a.propertyValue,a.mortgageBalance,a.debtBalance,a.net].map(n=>n/(price*growth));
+    return {year:row.year,cells:[...flows,...balances]};
+  });
+  return <section>
+    <h3>Annual schedule</h3>
+    <label>Show schedule for<select value={choice?.key ?? 'all'} onChange={e=>select(e.target.value)}>
+      <option value="all">All additional properties and debts</option>
+      {items.map(({item,key,list})=><option key={key} value={key}>{item.name} · {list==='properties'?'Property':'Debt'}</option>)}
+    </select></label>
+    <p>{real?'Today’s dollars':'Future dollars'}. Loan payments include interest. Cash from sale already excludes charges and the mortgage payoff. Net value is extra property equity minus other installment debt.</p>
+    <div className="pd-table" role="region" aria-label="Annual property and debt schedule" tabIndex={0}>
+      <table><thead><tr>{columns.map(title=><th scope="col" key={title}>{title}</th>)}</tr></thead>
+        <tbody>{rows.map(({year,cells})=><tr key={year}>
+          <th scope="row">{changed?year:<button type="button" onClick={()=>onYear(year,'accounts')}>{year} →</button>}</th>
+          {cells.map((n,i)=><td key={columns[i+1]}>{money(n)}</td>)}
+        </tr>)}</tbody>
+      </table>
+    </div>
+  </section>;
+}
+
+function Editor({inputs,results,real,onApply,onSave,onPage,onCost,onYear,existing}) {
+  const [draft,update]=useState(existing);
+  const [editing,edit]=useState(null);
+  const changed=JSON.stringify(existing)!==JSON.stringify(draft);
+  const plan=useMemo(()=>changed?propertyDebtPlan(inputs,draft):inputs,[inputs,draft,changed]);
+  const projection=useMemo(()=>changed?simulatePlan(plan):results,[plan,changed,results]);
+  const display=getDisplayInputs(inputs);
+  const start=display.projectionStartYear;
+  const end=start+display.planThroughAge-display.currentAge;
+  const valid=projection.summary.calculationValid && !!projection.yearlyData.length;
+  const discount=real?1+display.inflation:1;
+  const endValue=result=>result.summary.calculationValid?result.yearlyData.at(-1)?.total/discount**result.yearlyData.length:null;
+  const gap=result=>result.summary.calculationValid?computeShortfallInfo(result).firstShortfallYear ?? 'None':'—';
+  const last=projection.yearlyData.at(-1);
+  const held=last?.schedule?.additional?.net ?? 0;
+  function group(list) {
+    const property=list==='properties';
+    return <section>
+      <h3>{property?'Additional properties':'Installment debts'}</h3>
+      <p>{property?'Use this for a second home, rental or future purchase. Include its mortgage here only.':'Enter fixed-payment loans, such as a car or personal loan. Keep credit cards and mortgages in their own sections.'}</p>
+      {draft[list].map((row,index)=>{
+        const first=row.startYear ?? start;
+        const lastPayment=first+Math.floor((row.months-1)/12);
+        return <div key={index} className="pd-item">
+          <div>
+            <b>{row.name}</b>
+            <p>{row.startYear==null?'Already held':'Starts '+first}
+              {property && <> · {money(row.value)} {row.startYear==null?'value':'purchase'}{row.saleYear!=null?' · Sale in '+row.saleYear:''}</>}
+              {row.balance>0 && <> · {money(row.balance)} financed · {money(monthly(row))}/mo at {asPercent(row.apr)}% · {row.saleYear!=null && row.saleYear<=lastPayment?'Payoff at sale':'Last payment in '+lastPayment}</>}</p>
+            {(first>end || row.saleYear>end || (row.saleYear!=null && row.saleYear<start)) && <p className="pd-warn">A date falls outside the plan. Only in-plan events affect the projection.</p>}
+          </div>
+          <div className="pd-actions">
+            <button type="button" aria-label={'Edit '+row.name} onClick={()=>edit({list,index})}>Edit</button>
+            <button type="button" aria-label={'Remove '+row.name} onClick={()=>update({...draft,[list]:draft[list].filter((_,i)=>i!==index)})}>Remove</button>
+          </div>
+        </div>;
+      })}
+      <button className="pd-add" type="button" disabled={draft[list].length>=50} onClick={()=>edit({list,index:draft[list].length})}>
+        + Add {property?'property':'installment debt'}
+      </button>
+    </section>;
+  }
+  return <div className="pd-panel">
+    <div className="pd-intro">
+      <h3>Plan for another property or loan</h3>
+      <p>Your main home and credit card are separate. Leave out payments already included in your spending. Review the effects here before updating your working plan.</p>
+      {!changed && <div className="pd-actions">
+        <button type="button" onClick={()=>onCost(COST_SECTIONS[0])}>Main home and mortgage →</button>
+        <button type="button" onClick={()=>onPage('savings')}>Credit card settings →</button>
+      </div>}
+    </div>
+    {group('properties')}{group('debts')}
+    {(changed || draft.properties.length+draft.debts.length>0) && <>
+      <section>
+        <h3>{changed?'Preview changes':'Effect on your plan'}</h3>
+        {valid ? <>
+          <dl>
+            <div><dt>First unpaid bill</dt><dd>{gap(projection)}</dd>{changed && <small>Open plan · {gap(results)}</small>}</div>
+            <div><dt>Savings in {last.year}</dt><dd>{money(endValue(projection))}</dd>{changed && <small>Open plan · {money(endValue(results))}</small>}</div>
+            <div><dt>Extra net value in {last.year}</dt><dd>{money(held/discount**projection.yearlyData.length)}</dd><small>Outside the portfolio</small></div>
+          </dl>
+          <p>{real?'Today’s dollars':'Future dollars'}. Unsold property and outstanding loans are tracked separately from spendable accounts. Scheduled payments assume every bill is paid.</p>
+          {gap(projection)!=='None' && <p className="pd-warn">The projection has unpaid bills. It does not simulate loan default, missed-payment fees or foreclosure. Treat future equity as conditional on making all payments.</p>}
+        </> : <p role="alert">Review your plan before relying on the projection. {projection.summary.modelNotices?.[0]}</p>}
+        {changed && <>
+          <p role="status">Preview only. Apply changes or save a copy before leaving this page.</p>
+          <div className="pd-actions">
+            <button type="button" className="primary-action" onClick={()=>onApply(plan)}>Apply changes</button>
+            <button type="button" onClick={()=>onSave(plan,'Property and debt alternative')}>Save as new plan</button>
+            <button type="button" onClick={()=>update(existing)}>Discard preview</button>
+          </div>
+        </>}
+      </section>
+      {valid && !!(draft.properties.length+draft.debts.length) && <AnnualLedger key={JSON.stringify(draft)} {...{data:draft,plan,projection,real,onYear,changed}}/>}
+    </>}
+    <details>
+      <summary>How purchases, loans and rent affect savings</summary>
+      <p>A purchase uses the price less its mortgage as cash upfront. A January sale stops costs and rent and adds the sale price less charges and remaining loan to cash. If this is negative, the deficit becomes a bill.</p>
+      <p>Loans amortize monthly at a fixed rate with no additional fees. Yearly ownership costs and after-tax rent follow plan inflation. The yearly model credits rent to cash upfront. The monthly view spreads it across the year. Include any taxes in rent and sale assumptions. Separate rental tax, depreciation, deductions and benefit effects are outside this estimate.</p>
+    </details>
+    {editing && <EntryDialog {...editing} data={draft} first={start} last={end}
+      onClose={()=>edit(null)} onAccept={next=>{update(next);edit(null);}}/>}
+  </div>;
+}
+
+export function PropertyDebt(props) {
+  const existing=propertyHousehold(props.inputs).propertyDebt ?? empty;
+  return <Editor key={JSON.stringify(existing)} {...props} existing={existing}/>;
+}

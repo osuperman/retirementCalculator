@@ -5,6 +5,16 @@ import { stressOptions } from './stressModel.js';
 // Search covers actions and reports as well as the places to change inputs.
 // The parent area explains why a term can lead to several different results.
 const pages = {
+  annual: ['Track the tasks for a selected year, add reminders and check off completed actions.',
+    'annual review action plan checklist to do tasks goals retirement RMD required distributions Roth conversion Social Security Medicare withdrawals'],
+  snapshots: ['Record actual balances, compare plan snapshots and save a past version as a new plan.',
+    'financial history tracking progress snapshot portfolio performance actual savings assets milestones records restore backup'],
+  reports: ['Choose years and sections to print a retirement report or download a spreadsheet.',
+    'customizable reports customize PDF export CSV annual checklist balances cash flow healthcare estate Roth taxes conversions assumptions'],
+  estate: ['Estimate what may be left for your beneficiaries after taxes, debts, gifts and costs.',
+    'estate planning inheritance legacy heirs charity giving settlement bequest goal home equity beneficiary split deferred tax downside'],
+  property: ['Model additional homes, rental income, mortgages and installment loans.',
+    'real estate property second house properties debt car auto student loan payment interest payoff amortization sale proceeds rent investment mortgage equity'],
   plan: ['Review your retirement outlook, spending limit and total Roth conversions.',
     'summary dashboard retirement savings final balance year withdrawal rate how much spend afford retirement sustainable safe spending estimated chance success market simulations unpaid bills shortfall legacy'],
   timeline: ['Find milestones such as retirement, Medicare and the first projected Roth conversion.',

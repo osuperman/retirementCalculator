@@ -34,7 +34,7 @@ function valueText(value, path) {
     return number.format(value);
   }
   if (typeof value === 'object') {
-    const entries = Object.entries(value);
+    const entries = Object.entries(value).filter(([key])=>key!=='beneficiaries' && key!=='accountList');
     return entries.length ? entries.map(([key, item]) => `${fieldLabel(key)}: ${valueText(item, [...path,key])}`).join('; ') : 'No entries';
   }
   if (value === '') return 'Not entered';
@@ -57,6 +57,7 @@ export function baselineChanges(beforeInputs, afterInputs) {
   function visit(before, after, path = []) {
     // Compare aggregate balances, never the private account labels behind them.
     if (path.at(-1) === 'accountList') return;
+    if (path.includes('estatePlan') && path.at(-1)==='beneficiaries') return;
     if (Object.is(before, after)) return;
     const beforeObject = before !== null && typeof before === 'object';
     const afterObject = after !== null && typeof after === 'object';

@@ -33,6 +33,14 @@ export function yearAnswer(row, { money, closingMoney, couple = false, short = f
   if (short) notes.push(`${money(gap)} is not covered. The plan cannot pay all of this year’s bills.`);
   if ((row.earlyPenalty || 0) >= 1) notes.push(`Taxes include a ${money(row.earlyPenalty)} early-withdrawal penalty.`);
   if ((row.inheritanceReceived || 0) >= 1) notes.push(`An inheritance of ${money(row.inheritanceReceived)} was added to cash.`);
+  const extra = row.schedule?.additional;
+  const deposits = [
+    [row.schedule?.proceeds, 'from your home sale'],
+    [extra?.sale, 'from other property sales'],
+    [extra?.rent, 'in after-tax rent'],
+  ].filter(([amount]) => amount >= 1).map(([amount, label]) => `${money(amount)} ${label}`);
+  if (deposits.length) notes.push(`Cash includes ${join(deposits)}.`);
+  if (extra?.expenses >= 1) notes.push(`Bills include ${money(extra.expenses)} for additional properties and installment loans.`);
   if ((row.conversion || 0) >= 1) notes.push(`${money(row.conversion)} also moved into Roth. That is a transfer, not spending.`);
   if (row.phase === 'accumulation') return {
     text: `${couple ? 'You are both' : 'You are'} still working. ${drawn >= 1 ? `${money(drawn)} comes` : 'Nothing comes'} out of savings, which end the year at ${closingMoney(row.total)}.`, notes, flow,
@@ -45,7 +53,8 @@ export function yearAnswer(row, { money, closingMoney, couple = false, short = f
     : [...(flow.income.length ? [`${money(total(flow.income))} from income`] : []), `${money(drawn)} from savings`];
   const surplus = flow.out.find(item => item.key === 'saved');
   if (surplus) notes.push(`The extra ${money(surplus.amount)} is saved to ${(row.surplusToTaxable || 0) > 0 ? 'your brokerage account' : 'cash'}.`);
-  const text = !sources.length ? `You need ${need} this year, but no income or savings are available to pay it.`
+  const text = !sources.length && !(row.spending || row.tax) ? 'No bills or taxes are due this year.'
+    : !sources.length ? `You need ${need} this year, but no income or savings are available to pay it.`
     : short ? `You need ${need} this year, but the plan can pay only ${money(total(sources))}: ${join(parts)}.`
     : `You need ${need} this year: ${join(parts)}.`;
   return { text, notes, flow };

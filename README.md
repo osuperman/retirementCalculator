@@ -10,6 +10,22 @@ Start with the [unified audit verification](docs/UNIFIED_AUDIT_VERIFICATION.md) 
 
 - The September 2026 [methodology](RULES_AND_METHODOLOGY.md), [implementation map](CALCULATION_MODEL.md) and [accuracy report](docs/FINANCIAL_ACCURACY_UPDATES.md) document the earlier model. The December updates above take precedence.
 
+- The [account integration feasibility review](docs/ACCOUNT_INTEGRATION_FEASIBILITY.md) covers local reconciliation and the tradeoffs of a future bank connection.
+
+## Manage retirement
+
+Open **Manage retirement** in the planner menu or use Search.
+
+- **Annual action plan** builds a checklist from the selected year’s projection. Check off tasks, add reminders by month and save private notes. A checkmark records a review and has no effect on projections.
+- **Plan history** records dated actual balances and captures snapshots of the open plan. Compare snapshots and save an earlier version as a separate scenario. Recording an actual balance does not change opening balances.
+- **Retirement reports** lets you select a title, years, dollar basis and sections. Choose a preset, check the preview, then download CSV or print to PDF. The action checklist covers the first selected year. Personal task titles can appear in exports. Private journal notes and beneficiary names are omitted.
+- **Estate and legacy** estimates what beneficiaries could receive after debts, a deferred-tax allowance, settlement costs and giving. Adjust the legacy target, beneficiary shares and downside assumption. These estimates do not affect withdrawals or create legal documents.
+- **Property and debt** adds other properties, mortgages and installment loans to cash flows. Keep the primary residence and credit cards in their existing sections. Enter net after-tax rent and allow for selling costs and taxes. Sales occur at the start of the selected year and retire the mortgage. Scheduled payments are assumed made even when the projection flags a shortfall. The model does not simulate defaults or calculate rental income tax or depreciation.
+
+Save the plan to keep the journal in this browser. Before the first save, journal entries are temporary and disappear on reload. Saved entries belong to a scenario and household mode. Plan exports and copies exclude the journal. Clearing site data or deleting a plan removes its local history.
+
+**Roth explorer** starts with a short explanation, a worked example and a guide to the comparison. Use **Open Roth settings** to edit the plan. The bottom-center **Back to…** button and browser Back and Forward return to recent pages and their scroll positions. The app keeps nearby screens mounted for up to six steps back and three forward. Save important changes before switching plans or reloading.
+
 ## Run Locally
 
 ```bash

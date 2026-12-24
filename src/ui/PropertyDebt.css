@@ -1,0 +1,45 @@
+.pd-panel,.pd-dialog {
+  container-type:inline-size;
+  background:var(--surface);
+  color:var(--ink);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:clamp(14px,2vw,26px);
+  font-size:14px;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+.pd-panel h3,.pd-dialog h3 {font-size:18px;font-weight:700}
+.pd-panel section {padding:18px 0;border-top:1px solid var(--line)}
+.pd-panel p,.pd-dialog p {font-size:13px;line-height:1.6;color:var(--ink-tertiary);margin-top:7px}
+.pd-panel .pd-warn,.pd-panel [role=alert],.pd-dialog [role=alert] {padding:8px 12px;color:var(--warning-ink);background:var(--warning-bg);border-radius:7px}
+.pd-panel .pd-intro {margin-bottom:20px}
+.pd-panel .pd-item,.pd-actions {display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px;margin-top:10px}
+.pd-panel .pd-item {padding:12px 14px;background:var(--surface-muted);border-radius:8px;justify-content:space-between}
+.pd-item .pd-actions {margin:0}
+.pd-panel button:not(.primary-action),.pd-panel summary {color:var(--interactive);font-weight:600;font-size:14px;text-align:left;min-height:34px}
+.pd-panel button:not(.primary-action):hover,.pd-panel summary:hover {text-decoration:underline}
+.pd-panel .pd-add {margin-top:12px;border:1px solid var(--brand-border);background:var(--brand-surface);border-radius:8px;padding:8px 14px}
+.pd-panel dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0}
+.pd-panel dt,.pd-panel small {font-size:13px;color:var(--ink-tertiary)}
+.pd-panel dd {font-weight:700;font-size:clamp(16px,2.2cqw,23px)}
+.pd-panel label,.pd-dialog label {display:block;min-width:0;color:var(--ink-secondary);font-size:13px;font-weight:600;margin-top:12px}
+.pd-dialog input,.pd-panel select {display:block;max-width:100%;width:100%;padding:9px 10px;font-size:15px;font-weight:400;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:7px;margin-top:4px}
+.pd-panel select {width:min(100%,420px)}
+.pd-table {overflow:auto;max-height:400px;margin-top:12px}
+.pd-panel table {width:100%;white-space:nowrap;text-align:right;font-size:13px}
+.pd-panel th,.pd-panel td {padding:8px 10px;border-bottom:1px solid var(--line)}
+.pd-panel th {font-weight:600;background:var(--surface);position:sticky;left:0}
+.pd-panel thead th {top:0;left:auto;background:var(--surface-muted);z-index:1}
+.pd-panel thead th:first-child {left:0;z-index:2}
+.pd-dialog {width:min(660px,95vw);margin:auto;max-height:92dvh;box-shadow:0 12px 50px #13265a24}
+.pd-dialog::backdrop {background:var(--backdrop)}
+.pd-dialog h4 {font-size:15px;font-weight:700;margin-top:14px}
+.pd-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;align-items:end}
+.pd-dialog .pd-actions {margin-top:18px}
+@container(max-width:570px) {
+  .pd-panel dl {grid-template-columns:1fr}
+  .pd-fields {grid-template-columns:1fr}
+  .pd-dialog input,.pd-panel select {font-size:16px}
+  .pd-panel button {min-height:42px}
+}

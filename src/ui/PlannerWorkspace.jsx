@@ -44,6 +44,11 @@ function NavPage({ label, current, sections, section, onOpen, onSection, classNa
 }
 
 const icons = {
+  annual:'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16M8 15l3 3 5-5',
+  snapshots:'M3 12a9 9 0 1 0 3-7L3 8m0-5v5h5m4 0v5l4 2',
+  estate:'M12 20V4M5 20h14M3 6h18M7 6l-4 8h8L7 6m10 0-4 8h8l-4-8',
+  property:'M2 10l10-8 10 8M5 9v12h14V9m-9 12v-8h4v8',
+  reports:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h4',
   decisions: 'M12 21V9M12 13l-7-7m0 5V6h5M12 13l7-7m-5 0h5v5',
   guardrails: 'M4 4h16M4 20h16M3 15l5-5 5 4 8-7',
   lifestyle: 'M3 3h18v18H3z M3 9h18 M9 9v12 M13 13h4 M13 17h4',
@@ -115,7 +120,7 @@ export function ScenarioDialog({ request, onSubmit, onClose, error }) {
     onCancel={event => { event.preventDefault(); onClose(); }}>
     <form onSubmit={event => { event.preventDefault(); if (name.trim()) onSubmit(name.trim()); }}>
       <h2 id={id}>{request.kind === 'delete' ? 'Delete this plan?' : request.kind === 'rename' ? 'Rename plan' : 'Save a new plan'}</h2>
-      <p>{request.kind === 'delete' ? `Delete “${request.initial}” from this browser? This cannot be undone. Export the plan first if you need a copy.` : 'Your plan is saved in this browser only.'}</p>
+      <p>{request.kind === 'delete' ? `Delete “${request.initial}” and its action plans, snapshots and balance history from this browser? This cannot be undone. A plan export does not include these records.` : 'Your plan is saved in this browser only.'}</p>
       {request.kind === 'snapshot' && <p>This saves a separate copy. Your working plan stays open.</p>}
       {error && <p role="alert" className="save-error">{error}</p>}
       {request.kind !== 'delete' && <><label htmlFor={`${id}-name`}>Plan name</label>
@@ -186,7 +191,7 @@ export function SettingsPage({ id, children }) {
   return <div data-settings-page={id} hidden={useContext(SettingsPageContext) !== id}>{children}</div>;
 }
 
-export function SettingsWorkspace({ children, page, setPage, onPage, onCosts, historyRequest, sectionRequest, onSections, notices = [], blockers = [], valid = true, inputs, active = true, onYear }) {
+export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeReview, onCosts, historyRequest, sectionRequest, onSections, notices = [], blockers = [], valid = true, inputs, active = true, onYear }) {
   const root = useRef(null);
   const reviewList = useRef(null);
   const [reveal, setReveal] = useState(null);
@@ -234,9 +239,13 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onCosts, hi
         <ul className="review-list">{reviews.map(item => <li className="review-item" key={item.id}>
           <p className="review-impact">{item.blocking && <strong className="review-must">Must fix</strong>}Affects {item.impact}</p>
           <p id={item.id}>{item.message}</p>
-          <div className="review-actions">{item.targets.length ? item.targets.map(target => <button type="button" key={target.owner} aria-describedby={item.id} onClick={() => show(...targetElement(root.current, target))}>
+          <div className="review-actions">{item.targets.length ? item.targets.map(target => <button type="button" key={target.owner} aria-describedby={item.id} onClick={() => {onBeforeReview?.();show(...targetElement(root.current, target));}}>
             {item.action}{target.owner !== 'individual' ? ` · ${target.owner === 'shared' ? 'Household' : target.owner === 'primary' ? 'Primary' : 'Spouse'}` : ''}
-          </button>) : <button type="button" aria-describedby={item.id} onClick={() => item.year ? onYear?.(item.year) : show(root.current.querySelector('.financial-details'))}>{item.action}</button>}</div>
+          </button>) : <button type="button" aria-describedby={item.id} onClick={() => {
+            if (item.year) return onYear?.(item.year);
+            onBeforeReview?.();
+            show(root.current.querySelector('.financial-details'));
+          }}>{item.action}</button>}</div>
         </li>)}</ul></details>}
       {children}
       <nav className="settings-steps" aria-label="Move between pages">
