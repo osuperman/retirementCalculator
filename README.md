@@ -23,13 +23,23 @@ The development base path is `/` by default; the GitHub Pages build can set `VIT
 http://127.0.0.1:5173/
 ```
 
-## Compare two plans
+## Scenarios and forecasts
 
-Open **Your results → Compare plans**. Select two saved plans or choose **Current edits (unsaved)** for one side. Changing these selections leaves the open plan and saved copies intact. To keep a second version after editing, use **More → Save as new…**.
+**Scenario center** manages independent copies saved in this browser. Select a base to protect its financial inputs. With the base open, saving edits creates a new plan. Release the base to allow overwrites or deletion. Duplicating a saved entry uses its saved numbers. To include unsaved changes, choose **Save working plan as new**. Archived plans can be restored. Notes and archive status belong to the local library and are excluded from individual plan exports.
+
+**Economic forecasts** previews different rates throughout the open plan. Expected uses the working inputs unchanged. Conservative and Optimistic are editable sensitivity tests. Custom starts with Expected. Applied forecast edits last for the working session. To keep a preview, save it as a separate plan before switching plans or reloading. Its effective rates then become that copy’s Expected values. Non-rate edits such as moving retirement on the timeline change the working plan even during a preview.
+
+Social Security follows the original inflation index unless a separate annual increase is entered. Home appreciation is optional. It adjusts future net sale proceeds by the change in the supplied home value, with a floor of zero. Leave home value at zero if your proceeds already include expected appreciation. Saving a forecast captures the adjusted proceeds as a fixed future amount.
+
+**Financial timeline** links projected milestones to their settings and the full annual breakdown. **Stress tests** shows individual and combined setbacks. Save the result as a separate plan to compare it later. A first-year return override applies to the first projected retirement year before fees. Simulated markets and explicit return paths use their own returns instead. Remove an override on the Stress tests page.
+
+## Compare two to four plans
+
+Open **Scenarios → Compare plans**, or select plans in **Scenario center**. You can include the current draft or forecast preview. Changing selections leaves saved copies intact. Choose a comparison target to see differences against Plan A. The explanation reconciles cash flows to the ending balance difference. Growth and other effects includes timing, fees, interactions, and rounding. It does not isolate the causal effect of each setting.
 
 The summary and chart use each plan’s steady returns. The tax total includes the full modeled income tax in working years, including salary tax, and excludes payroll tax. The annual table aligns by calendar year. A dash indicates a missing value or a comparison with different time periods.
 
-Choose **Run 500 matched simulations** to test paying all bills without flexible spending cuts. The selected market source supplies both plans with the same annual investment returns before fees and the same cash rate. Each plan retains its own inflation, fees and retirement dates. The market source’s first retirement sets the year when its expected return changes. This test uses a single portfolio return and a repeatable seed of 721. The results can differ from a standalone test with different market assumptions.
+Choose **Run 500 matched simulations** to test paying all bills without flexible spending cuts. The selected market source supplies all plans with the same annual investment returns before fees and the same cash rate. Each plan retains its own inflation, fees and retirement dates. The market source’s first retirement sets the year when its expected return changes. This test uses a single portfolio return and a repeatable seed of 721. The results can differ from a standalone test with different market assumptions.
 
 Use **More → Save as PDF** on the comparison screen to print the selected comparison and annual figures.
 

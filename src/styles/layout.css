@@ -9,7 +9,13 @@
 .planner-app .save-reminder { top:var(--workspace-header-height,0px); }
 .planner-app .quick-sidebar { top:calc(var(--workspace-header-height,0px) + var(--workspace-save-height,0px) + 24px); }
 .workspace-heading p { max-width:78ch; margin-top:6px; color:var(--ink-muted); }
-.planner-header { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:18px 28px; color:var(--surface); background:var(--brand-header); }
+.planner-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:18px 28px; color:var(--surface); background:var(--brand-header); }
+.forecast-toolbar { display:flex; gap:10px; margin-left:auto; align-items:center; }
+.forecast-toolbar button { color:var(--ink-inverse); font-size:13px; font-weight:600; }
+.forecast-toolbar button:hover, .active-plan-label:hover { text-decoration:underline; }
+.preview-note, .copy-notice { background:var(--brand-tint); color:var(--brand-emphasis); padding:10px 14px; display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; font-size:13px; }
+.preview-note { margin-bottom:14px; border-left:3px solid var(--primary); }
+.preview-note button, .copy-notice button { font-weight:650; text-decoration:underline; }
 .planner-header h1 { font-size:23px; font-weight:700; letter-spacing:-.6px; white-space:nowrap; }
 .scenario-toolbar { display:flex; gap:12px; align-items:center; }
 .active-plan-label { color:var(--ink-inverse); font-size:13px; font-weight:600; }
@@ -17,14 +23,19 @@
 @media screen and (min-height:650px) and (min-width:761px) {
   .planner-header { position:sticky; top:0; z-index:35; padding-block:12px; }
 }
-@media (max-width:950px) {
-  .active-plan-label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-  .scenario-toolbar select { min-width:0; max-width:190px; }
+.scenario-toolbar select { min-width:180px; max-width:240px; padding:9px 12px; border:1px solid var(--brand-border-onfill); border-radius:6px; color:var(--surface); background:var(--brand-header-control); }
+@media (max-width:1100px) {
+  .active-plan-label,.forecast-toolbar button { display:none; }
+  .scenario-toolbar select { min-width:0; max-width:160px; }
 }
 @media (max-width:760px) {
+  .forecast-toolbar { margin-left:0; }
+  .forecast-toolbar .forecast-select { font-size:13px; padding:7px 4px; }
   .scenario-toolbar select { max-width:none; }
 }
-.scenario-toolbar select { min-width:180px; max-width:240px; padding:9px 12px; border:1px solid var(--brand-border-onfill); border-radius:6px; color:var(--surface); background:var(--brand-header-control); }
+@media (max-width:380px) {
+  .planner-app .planner-header h1 { font-size:17px; }
+}
 .scenario-toolbar option { color:var(--ink); background:var(--surface); }
 .save-state { font-size:12px; color:var(--focus-inverse); }
 .save-reminder { position:sticky; top:54px; z-index:34; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:12px 28px; color:var(--warning-ink); background:var(--warning-bg); border-bottom:1px solid var(--warning); }

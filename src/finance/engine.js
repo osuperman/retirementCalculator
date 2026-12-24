@@ -4662,7 +4662,8 @@ function simulate(inputs, options = {}) {
     // retirement) and overstated plan success for anyone not retiring this year.
     const market = options.marketPath?.[year - currentYear];
     const inflMult = market?.inflationFactor ?? Math.pow(1 + inflation, year - currentYear);
-    const ssFactor = (market?.ssIndex ?? Math.max(1,inflMult)) *
+    const ssFactor = (inputs.ssCola == null ? market?.ssIndex ?? Math.max(1,inflMult)
+      : (1 + inputs.ssCola) ** (year - currentYear)) *
       (year >= (inputs.ssReductionYear ?? Infinity) ? 1-(inputs.ssReductionRate ?? 0) : 1);
     const cashReturn = market?.cashRate ?? defaultCashReturn;
     const debtPayoffGainThisYear = pendingDebtPayoffGain;
@@ -4681,7 +4682,7 @@ function simulate(inputs, options = {}) {
     bTradIra += seppFlow.release;
     const rawReturn = market?.returnRate ?? (isAccumulation
       ? preReturn
-      : annualReturn(yearlyReturns, year - Math.max(currentYear, retirementYear), postReturn));
+      : annualReturn(yearlyReturns, year - Math.max(currentYear, retirementYear), postReturn, inputs.retirementShockRate));
     const marketReturn = applyInvestmentFee(rawReturn, inputs.investmentFee);
     const rates = accountReturns(inputs, market, marketReturn);
     const schedule = annualSchedule(inputs, year, currentYear, inflMult);
@@ -6090,7 +6091,8 @@ function simulateCouple(coupleInputs, options = {}) {
     // is retained only for the flexible-spending year-over-year guard below.
     const market = options.marketPath?.[year - currentYear];
     const inflMult = market?.inflationFactor ?? Math.pow(1 + shared.inflation, year - currentYear);
-    const ssFactor = (market?.ssIndex ?? Math.max(1,inflMult)) *
+    const ssFactor = (shared.ssCola == null ? market?.ssIndex ?? Math.max(1,inflMult)
+      : (1 + shared.ssCola) ** (year - currentYear)) *
       (year >= (shared.ssReductionYear ?? Infinity) ? 1-(shared.ssReductionRate ?? 0) : 1);
     const cashReturn = market?.cashRate ?? shared.cashReturn;
     const debtPayoffGainThisYear = pendingDebtPayoffGain;
@@ -6100,7 +6102,7 @@ function simulateCouple(coupleInputs, options = {}) {
     const debtDue = Math.min(unpaidDebt, Math.max(0, shared.debtAnnualPayment || 0) || unpaidDebt);
     const upfrontPayment = year === currentYear ? (shared.creditCardDebt || 0) - unpaidDebt + debtInterest : 0;
     const rawReturn = market?.returnRate ?? (householdRetired
-      ? annualReturn(yearlyReturns, year - Math.max(currentYear, firstRetirementYear), shared.postReturn)
+      ? annualReturn(yearlyReturns, year - Math.max(currentYear, firstRetirementYear), shared.postReturn, shared.retirementShockRate)
       : shared.preReturn);
     const marketReturn = applyInvestmentFee(rawReturn, shared.investmentFee);
     const rates = accountReturns(shared, market, marketReturn);

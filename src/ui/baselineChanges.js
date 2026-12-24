@@ -4,7 +4,7 @@ import { HOME_COSTS } from '../finance/policy.js';
 // Inactive individual/couple settings remain saved but are not explanations of
 // changes to the displayed projection.
 const PERCENT_FIELDS = new Set(['preReturn','postReturn','cashReturn','inflation','portfolioVolatility','taxableBasisPct','taxableAnnualTaxDrag','taxableOrdinaryYield','pensionCola','pensionSurvivorFraction','seppRate',
-  'creditCardApr','mortgageApr','healthInflation','investmentFee','destinationRate','ssReductionRate','flexibleTriggerRate','flexibleCutRate','primaryPremiumShare','stepUpShare','seppRateCeiling']);
+  'creditCardApr','mortgageApr','healthInflation','investmentFee','destinationRate','ssReductionRate','flexibleTriggerRate','flexibleCutRate','primaryPremiumShare','stepUpShare','seppRateCeiling','ssCola','retirementShockRate']);
 const MONEY_FIELDS = new Set([...HOME_COSTS,'mortgageBalance','netProceeds','inheritanceAmount','rothBasis','roth401kBasis','inheritedBasis','creditCardDebt','baseExpenses','healthcarePre65','healthcarePost65','priorEmployerWages','cashReserveFloor','hsaQualifiedExpenses','hsaQualifiedPremiums','acaAnnualPremium','acaBenchmarkPremium','seppAccountAmount','seppAnnualPayment','seppRecaptureTax','seppRecaptureInterest','survivorSsAnnual','survivorBaseExpenses','inheritedPartialWithdrawalMinimum','amount','taxableAmount']);
 for (const key of ['workingExpenses','workingContribution','tradIraBasis','careCost','expenseAmount','debtAnnualPayment','withholding']) MONEY_FIELDS.add(key);
 const ENUMS = {

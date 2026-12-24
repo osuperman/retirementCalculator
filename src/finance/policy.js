@@ -314,8 +314,9 @@ export function distributionYears(inputs, startYear) {
   return Math.max(0,last-first+1);
 }
 
-export function annualReturn(returns,index,fallback) {
-  if (returns == null) return fallback;
+export function annualReturn(returns,index,fallback,firstYearOverride) {
+  // Explicit paths take precedence over a saved deterministic stress test.
+  if (returns == null) return index === 0 ? firstYearOverride ?? fallback : fallback;
   if (!Number.isFinite(returns[index])) throw new RangeError(`Missing investment return for distribution year ${index+1}`);
   return Math.max(-1,returns[index]);
 }

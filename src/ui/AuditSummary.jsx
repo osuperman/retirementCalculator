@@ -3,18 +3,18 @@ import { rateLabel } from './useSpendingSearch.js';
 const money = amount => amount.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
 const percent = p => (p*100).toFixed(1)+'%';
 
-export function SpendingEstimate({search, summary, age, onSpending, onReview}) {
+export function SpendingEstimate({search, summary, age, onSpending, onReview, hasShock}) {
   const amount = search?.amount;
   const review = summary.calculationValid === false || search?.status === 'missing';
   return <section aria-live="polite">
-    <h3>Spending with steady returns</h3>
+    <h3>{hasShock ? 'Spending after the market shock' : 'Spending with steady returns'}</h3>
     {!search ? <p>Checking spending levels…</p> : search.error ? <p>The spending estimate is unavailable.</p> : review ?
       <p>Some details are missing. Fill them in to see this number.</p> : <>
       <p>{amount!=null ? <>You could spend up to about <strong>{money(amount)} a year</strong>{search.status==='capped'?' or more':''} and your money would still last to age {age}.</> :
         'We couldn’t find a yearly amount that works.'}
         {search.unresolved>0 && ' We couldn’t work out some amounts, so the real limit may be different.'}
         {search.zeroFailed && ' Even with no everyday spending, at least one bill can’t be paid.'}</p>
-      <p>Today’s prices, excluding healthcare. This estimate assumes steady growth and may leave little or no cushion.</p>
+      <p>Today’s prices, excluding healthcare. This estimate assumes {hasShock ? 'steady returns after the first retirement year' : 'steady growth'} and may leave little or no cushion.</p>
     </>}
     {summary.calculationValid===false && <p className="mt-1 text-amber-800">The current projection needs review. {summary.modelNotices?.[0]}</p>}
     {summary.fullRetirementYear && <p className="mt-1 text-xs">{summary.fullWithdrawalRate==null ? `You have no savings at the start of ${summary.fullRetirementYear}, your first full year of retirement.` : `In ${summary.fullRetirementYear}, your first full year of retirement, you take out ${percent(summary.fullWithdrawalRate)} of your savings.`}</p>}

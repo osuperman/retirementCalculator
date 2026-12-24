@@ -1,0 +1,94 @@
+import { useState } from 'react';
+import { fmtMoneyFull } from '../finance/engine.js';
+import { clearShock, stressFigures, stressOptions, stressTrial } from './stressModel.js';
+import './StressLab.css';
+
+function TrialResults({inputs,results,report,real,onSave,onYear}) {
+  const trials = [{name:'Open plan',plan:inputs,results},...report];
+  const figures = trials.map(trial => stressFigures(trial.results,trial.plan,real));
+  const tested = trials.at(-1);
+  const warnings = [...new Set(report.flatMap(trial => trial.results.summary.modelNotices ?? []))];
+  const cash = n => Number.isFinite(n) ? fmtMoneyFull(n) : '—';
+  return <section className="stress-results" aria-label="Stress results">
+    <h3>Which bills go unpaid?</h3>
+    <p>Each row tests one change against your open plan. {report.length > 1 && 'The last row combines all selected changes.'} These are specific projections, not probabilities.</p>
+    <div className="stress-scroll" role="region" aria-label="Stress comparison" tabIndex={0}>
+      <table>
+        <thead><tr><th scope="col">Test</th><th scope="col">First unpaid bill</th><th scope="col">Total unpaid</th><th scope="col">End year</th><th scope="col">Ending savings</th></tr></thead>
+        <tbody>{trials.map(({name},index) => {
+          const {firstGap,unpaid,end,total} = figures[index];
+          return <tr key={name}><th scope="row">{name}</th>
+            <td className={firstGap ? 'stress-gap' : ''}>{firstGap ?? 'None'}</td><td>{cash(unpaid)}</td>
+            <td>{end}</td><td>{cash(total)}</td>
+          </tr>;
+        })}</tbody>
+      </table>
+    </div>
+    <p>{real ? 'Today’s dollars, using each row’s inflation rate.' : 'Future dollars.'} {figures.some(item => item.end !== figures[0].end) && 'Longer plans cover more years. Compare end dates before using the totals.'}</p>
+    {warnings.length > 0 && <details><summary>Review {warnings.length} financial {warnings.length===1?'note':'notes'} from these tests</summary>
+      <ul>{warnings.map(item => <li key={item}>{item}</li>)}</ul>
+    </details>}
+    <div className="stress-actions">
+      <button type="button" className="primary-action" onClick={() => onSave(tested.plan,tested.name)}>Save {report.length > 1 ? 'combined test' : 'test'} as a new plan</button>
+      {figures[0].firstGap && <button type="button" onClick={() => onYear(figures[0].firstGap)}>Inspect {figures[0].firstGap} in open plan →</button>}
+    </div>
+  </section>;
+}
+
+export function StressLab({inputs,results,real,onApply,onSave,onYear}) {
+  const [draft,setDraft] = useState(null);
+  const current = draft?.inputs === inputs ? draft : {inputs,selected:['crash'],values:{}};
+  const {selected,values,error,report} = current;
+  const options = stressOptions(inputs);
+  const chosen = options.filter(option => selected.includes(option.id));
+  const shock = (inputs.mode === 'couple' ? inputs.couple.shared : inputs).retirementShockRate;
+  const update = patch => setDraft({inputs,selected,values,...patch});
+  const blocked = !results.summary.calculationValid || !results.yearlyData.length;
+  function run(event) {
+    event.preventDefault();
+    try {
+      const tests = chosen.map(({id,name}) => ({name,...stressTrial(inputs,[id],values)}));
+      if (chosen.length > 1) tests.push({name:'Combined stress',...stressTrial(inputs,selected,values)});
+      update({report:tests});
+    } catch (err) {update({error:err.message});}
+  }
+  return <div className="stress-lab">
+    <p>Test a single setback or combine several. Example values are editable. The open plan stays unchanged when you run a test.</p>
+    {shock != null && <div className="stress-current">
+      <span>Your plan already uses a {(shock*100).toLocaleString('en-US')}% first-year investment return in retirement. Other tests keep it unless overridden below.</span>
+      <button type="button" onClick={() => onApply(clearShock(inputs))}>Remove first-year override</button>
+    </div>}
+    {blocked && <p role="alert">Resolve the open plan’s calculation warnings before running stress tests.</p>}
+    <form onSubmit={run}>
+      <div className="stress-choices">
+        {options.map(({id,name,note,fields,disabled}) => {
+          const enabled = selected.includes(id);
+          return <div className="stress-option" key={id}>
+            <label className="stress-pick">
+              <input type="checkbox" checked={enabled} disabled={disabled}
+                onChange={() => update({selected:enabled ? selected.filter(item => item !== id) : [...selected,id]})} />
+              <strong>{name}</strong>
+            </label>
+            {disabled && <p>The planning age limit is 125.</p>}
+            {enabled && <>
+              <div className="stress-fields">
+                {fields.map(({field,value,label,min,max,percent}) => <label key={field}>{label}
+                  <input type="number" min={min} max={max} step={percent?'any':1} required
+                    value={values[field] ?? value} onChange={e => update({values:{...values,[field]:e.target.value}})} />
+                </label>)}
+              </div>
+              <p>{note}</p>
+            </>}
+          </div>;
+        })}
+      </div>
+      <div className="stress-actions">
+        <button className="primary-action" disabled={!selected.length || blocked}>Run {selected.length > 1 ? 'combined tests' : 'stress test'}</button>
+        <button type="button" onClick={() => update({selected:[],values:{}})}>Clear selections</button>
+        <span role="status">{report ? 'Results updated below.' : selected.length + ' selected'}</span>
+      </div>
+    </form>
+    {error && <p role="alert">{error}</p>}
+    {report && <TrialResults inputs={inputs} results={results} report={report} real={real} onSave={onSave} onYear={onYear}/>}
+  </div>;
+}
