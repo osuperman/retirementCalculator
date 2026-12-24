@@ -96,9 +96,9 @@ function ReviewCosts({health,plan,couple,rows,totals,onYear,onSetting,onPage,onC
   </section>;
 }
 
-function CostDashboard({health=false,inputs,results,real,onPage,onYear,onSetting,onCost}) {
-  const [period,setPeriod] = useState('all');
-  const [viewIndex,setViewIndex] = useState(0);
+function CostDashboard({health=false,inputs,results,real,onPage,onYear,onSetting,onCost,initialView=0}) {
+  const [period,setPeriod] = useState(!health && taxViews[initialView].retired ? 'retirement' : 'all');
+  const [viewIndex,setViewIndex] = useState(initialView);
   const plan = getDisplayInputs(inputs);
   const views = health ? healthViews : taxViews;
   const all = costRows(results.yearlyData,plan.inflation,real);

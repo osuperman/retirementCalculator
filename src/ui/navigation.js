@@ -2,11 +2,11 @@ import { createContext } from 'react';
 
 // Menu groups and page titles. The menu and each page heading read the same names.
 export const NAV_GROUPS = [
-  ['Your results', [['plan', 'Summary'], ['timeline', 'Financial timeline'], ['years', 'Year by year']]],
+  ['Your results', [['plan', 'Summary'], ['decisions','Retirement decision center'], ['timeline', 'Financial timeline'], ['years', 'Year by year']]],
   ['Retirement planning', [['lifestyle','Retirement budget'], ['accounts','Accounts'], ['taxReport','Tax dashboard'], ['healthReport','Healthcare'], ['roth','Roth explorer']]],
   ['Scenarios', [['center','Scenario center'], ['savedCompare', 'Compare plans'], ['forecast','Economic forecasts'], ['stress','Stress tests']]],
   ['Your finances', [['settings', 'Your information'], ['budget', 'Home, care and big costs']]],
-  ['What if?', [['compare', 'Retire sooner or spend more'], ['strategies', 'Ways to improve your plan'], ['risk', 'What if markets fall?']]],
+  ['What if?', [['guardrails','Spending guardrails'], ['compare', 'Retire sooner or spend more'], ['strategies', 'Ways to improve your plan'], ['risk', 'What if markets fall?']]],
 ];
 export const PAGE_TITLES = Object.fromEntries(NAV_GROUPS.flatMap(([, items]) => items));
 

@@ -23,6 +23,26 @@ The development base path is `/` by default; the GitHub Pages build can set `VIT
 http://127.0.0.1:5173/
 ```
 
+## Start a plan and find settings
+
+With no saved plans, the planner opens **Plan setup**. Enter your household and ages to start a personal plan. Balances, income and expenses start at zero. Review the default growth, inflation and other assumptions. Choose **Mark reviewed and continue** to work through the seven sections, then **Save plan** to keep the plan and checklist in this browser. You can also import a plan or explore the separate sample. An active saved plan reopens automatically. **More → Set up a new plan** returns to the starting screen.
+
+Choose **Search** in the header or press Ctrl+K, Command+K or / outside a text field. Try “Roth”, “401(k)”, “required minimum distributions” or “Social Security”. Each result identifies the surrounding area and explains what you can do there. Select a result or use the arrow keys and Enter. Escape closes search. Search uses local labels and a financial vocabulary. It never sends queries to a service.
+
+## Decision tools
+
+**Retirement decision center** highlights the open plan’s funding gaps, income assumptions, withdrawal timing and costs. The prompts link to the relevant settings, projection year or test. **Scenario ideas** uses fixed rules to test one change at a time with the existing projection engine. Review the annual path and financial notes, save an independent copy or explicitly apply the change to the working plan.
+
+**Find the smallest changes** tests a minimum ending savings goal in today’s dollars after covering projected bills. Select whose dates can change and set maximum extra work years, monthly spending cuts and Social Security delays. Zero locks a setting. The search tries whole years and $50 monthly steps within the displayed limits, up to 984 combinations including the open plan. Detailed budgets protect essential amounts. Check the salary and contribution assumptions for extra work years. Pension dates and separately entered survivor spending stay fixed.
+
+The ranking can protect spending or the retirement date first. It then prefers fewer changes, a smaller sum of changes relative to each limit, and higher ending savings. The table includes alternatives that can fall short. The best tested option depends on these bounds and projected returns. Use the market tests to explore uncertainty.
+
+**Stress tests** supports individual or combined setbacks, a range of up to 11 test values, and a comparison of 2–10 annual returns in forward and reverse order. The return sequences are previews. Saved plans support a first-year override and a long-term return. The stress lab’s matched markets retain an explicit first-year shock and use each plan’s own assumed returns with the same random draws.
+
+**Spending guardrails** compares spending with and without the existing flexible spending rule. Inspect cuts by year, try a temporary first-year loss, or compare 500 matched markets. Saving or applying the policy keeps the rule and leaves out the temporary test loss. The standard steady-return projection continues to show uncut spending.
+
+These tools run locally without any AI service or new network dependency.
+
 ## Retirement planning
 
 All five pages under **Retirement planning** work locally. No service, account connection or AI is needed. Saved plans and plan exports include your budget and account labels, so use nicknames and keep exports private.

@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { readChecks, savingDraft, setupKey, steps } from './planSetup.js';
 import './PlanSetup.css';
 
-export function PlanSetup({ active, page, onPage, onNavigate, scenarioId, mode, draftKey, saved }) {
+export function PlanSetup({ active, page, onPage, onNavigate, scenarioId, mode, draftKey, saved, guided }) {
   const id = useId();
   const [review, setReview] = useState(null);
   const [open, setOpen] = useState(false);
@@ -27,6 +27,7 @@ export function PlanSetup({ active, page, onPage, onNavigate, scenarioId, mode, 
   const { checked } = review;
   const current = steps.find(step => step.id === (active === 'settings' ? page : active));
   const next = steps.find(step => !checked.includes(step.id));
+  const following = steps.find(step => step !== current && !checked.includes(step.id));
   function visit(step) {
     setOpen(false);
     if (step.id === 'budget') onNavigate('budget');
@@ -41,7 +42,7 @@ export function PlanSetup({ active, page, onPage, onNavigate, scenarioId, mode, 
     setReview({ ...review, savedIds: saved.map(plan => plan.id), checked: updated, storageError });
   }
 
-  return <section aria-label="Plan setup" className="plan-setup print:hidden">
+  return <section aria-label="Plan setup" className={'plan-setup print:hidden'+(guided && next?' guided-setup':'')}>
     <div className="setup-bar">
       <button type="button" aria-expanded={open} aria-controls={id} className="setup-toggle" onClick={() => setOpen(!open)}>
         <span aria-hidden="true">›</span> Plan setup
@@ -49,14 +50,25 @@ export function PlanSetup({ active, page, onPage, onNavigate, scenarioId, mode, 
         <span aria-live="polite">{checked.length} of {steps.length} reviewed</span>
       </button>
       {current && !checked.includes(current.id)
-        ? <button type="button" onClick={() => toggle(current)}>Mark reviewed</button>
+        ? <button type="button" onClick={() => {
+          toggle(current);
+          if (guided) {
+            if (following) visit(following);
+            else onNavigate('plan');
+          }
+        }}>{guided ? following ? 'Mark reviewed and continue →' : 'Mark reviewed and see results →' : 'Mark reviewed'}</button>
         : next
           ? <button type="button" onClick={() => visit(next)}>{checked.length ? 'Continue' : 'Start'} with {next.label} →</button>
           : current && <button type="button" onClick={() => onNavigate('plan')}>See results →</button>}
     </div>
+    {guided && next && !open && <div className="setup-path">
+      {steps.map((step,i)=><button key={step.id} onClick={()=>visit(step)} aria-current={step===current?'step':undefined}>
+        {checked.includes(step.id)?'✓':i+1} {step.label}
+      </button>)}
+    </div>}
     {review.storageError && <p role="status">This browser couldn’t save your checklist. Check marks may reset when you switch plans.</p>}
     <div className="setup-list" id={id} hidden={!open}>
-      <p>Open each section, replace any sample values and check it off when reviewed. This tracks your review only. Financial warnings stay visible.</p>
+      <p>Open each section, enter or review your values and check it off when finished. This tracks your review only. Financial warnings stay visible.</p>
       <ol>{steps.map(step => <li key={step.id}>
         <input type="checkbox" aria-label={step.label + ' reviewed'} checked={checked.includes(step.id)} onChange={() => toggle(step)} />
         <button type="button" aria-current={current === step ? 'step' : undefined} onClick={() => visit(step)}>
