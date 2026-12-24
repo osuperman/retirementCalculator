@@ -1,0 +1,41 @@
+.start-page {min-height:100dvh;color:var(--ink);background:var(--canvas);font-size:15px;line-height:1.55}
+.start-page header {background:var(--brand-header);padding:15px 28px;color:white;font-weight:700;font-size:22px;letter-spacing:-.6px}
+.start-page main {width:min(100%,1010px);padding:clamp(28px,6vh,68px) 28px;margin:auto}
+.start-intro {margin-bottom:26px}
+.start-intro p:first-child {color:var(--brand-emphasis);font-size:13px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.start-page h1 {line-height:1.14;font-size:clamp(28px,4vw,40px);font-weight:700;letter-spacing:-.035em;margin:9px 0 12px}
+.start-page h2 {font-size:19px;font-weight:650}
+.start-page p,.start-page ul {color:var(--ink-tertiary)}
+.start-layout {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(255px,1fr);align-items:start;gap:26px}
+.start-layout form,.start-layout aside {padding:clamp(20px,3vw,32px);border:1px solid var(--line);border-radius:14px;background:white}
+.start-layout form {box-shadow:0 6px 22px #20124f08}
+.start-layout aside {background:var(--brand-surface);border-color:var(--brand-border)}
+.start-options,.start-ages {display:grid;gap:12px;margin:12px 0;grid-template-columns:1fr 1fr}
+.start-options button {padding:10px 6px;font-weight:600;border-radius:8px;border:1px solid var(--line-strong)}
+.start-options button[aria-pressed=true] {color:var(--brand-emphasis);box-shadow:inset 0 0 0 1px var(--primary);border-color:var(--primary);background:var(--brand-tint)}
+.start-ages {grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}
+.start-ages label {font-size:14px;font-weight:550}
+.start-ages input {display:block;border:1px solid var(--line-strong);border-radius:7px;padding:10px;width:100%;margin-top:5px;font-size:16px}
+.start-layout fieldset {margin-top:24px;min-width:0}
+.start-layout legend {font-size:16px;font-weight:650}
+.start-layout p {font-size:14px}
+.start-page [role=alert] {color:var(--negative-ink);padding:10px 0;font-weight:600}
+.start-layout .primary-action {margin:22px 0 12px;width:100%;min-height:46px}
+.start-layout aside ul {padding-left:18px;list-style:disc;margin:12px 0;font-size:14px}
+.start-layout li {margin-top:8px}
+.start-layout li::marker {color:var(--primary)}
+.start-layout hr {margin:21px 0;border-color:var(--brand-border)}
+.start-layout aside button {display:block;text-align:left;color:var(--interactive);font-weight:600;margin-top:10px;min-height:34px}
+.start-layout aside button:hover {text-decoration:underline}
+@media(max-width:800px) {
+  .start-layout {grid-template-columns:minmax(0,1fr);gap:14px}
+  .start-page main {padding:22px 16px}
+  .start-page header {padding:13px 16px;font-size:20px}
+  .start-intro {margin-bottom:16px}
+}
+@media(max-width:480px) {
+  .start-ages {grid-template-columns:1fr;gap:9px}
+  .start-ages label {display:flex;align-items:center;justify-content:space-between}
+  .start-ages input {margin:0;max-width:38%}
+  .start-options {font-size:14px;gap:8px}
+}

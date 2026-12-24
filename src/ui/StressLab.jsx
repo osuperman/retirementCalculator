@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { fmtMoneyFull } from '../finance/engine.js';
 import { clearShock, stressFigures, stressOptions, stressTrial } from './stressModel.js';
+import { Impact, StressRange, ReturnOrder } from './StressAnalysis.jsx';
 import './StressLab.css';
 
 function TrialResults({inputs,results,report,real,onSave,onYear}) {
   const trials = [{name:'Open plan',plan:inputs,results},...report];
   const figures = trials.map(trial => stressFigures(trial.results,trial.plan,real));
   const tested = trials.at(-1);
+  const [index,select]=useState(report.length-1);
+  const detail=report[index] ?? tested;
   const warnings = [...new Set(report.flatMap(trial => trial.results.summary.modelNotices ?? []))];
   const cash = n => Number.isFinite(n) ? fmtMoneyFull(n) : '—';
   return <section className="stress-results" aria-label="Stress results">
@@ -32,14 +35,23 @@ function TrialResults({inputs,results,report,real,onSave,onYear}) {
       <button type="button" className="primary-action" onClick={() => onSave(tested.plan,tested.name)}>Save {report.length > 1 ? 'combined test' : 'test'} as a new plan</button>
       {figures[0].firstGap && <button type="button" onClick={() => onYear(figures[0].firstGap)}>Inspect {figures[0].firstGap} in open plan →</button>}
     </div>
+    <label className="stress-choice">Compare with open plan
+      <select value={index} onChange={event=>select(Number(event.target.value))}>
+        {report.map((trial,i)=><option key={trial.name} value={i}>{trial.name}</option>)}
+      </select>
+    </label>
+    {detail!==tested && <button type="button" onClick={()=>onSave(detail.plan,detail.name)}>Save selected test as a new plan</button>}
+    <Impact key={detail.name} open={trials[0]} trial={detail} real={real} onYear={onYear}/>
   </section>;
 }
 
-export function StressLab({inputs,results,real,onApply,onSave,onYear}) {
+export function StressLab({inputs,results,real,onApply,onSave,onYear,initialMode='setbacks',initialStress='crash'}) {
+  const [mode,setMode]=useState(initialMode);
   const [draft,setDraft] = useState(null);
-  const current = draft?.inputs === inputs ? draft : {inputs,selected:['crash'],values:{}};
-  const {selected,values,error,report} = current;
   const options = stressOptions(inputs);
+  const first=options.find(o=>o.id===initialStress && !o.disabled)?.id ?? 'crash';
+  const current = draft?.inputs === inputs ? draft : {inputs,selected:[first],values:{}};
+  const {selected,values,error,report} = current;
   const chosen = options.filter(option => selected.includes(option.id));
   const shock = (inputs.mode === 'couple' ? inputs.couple.shared : inputs).retirementShockRate;
   const update = patch => setDraft({inputs,selected,values,...patch});
@@ -53,12 +65,19 @@ export function StressLab({inputs,results,real,onApply,onSave,onYear}) {
     } catch (err) {update({error:err.message});}
   }
   return <div className="stress-lab">
-    <p>Test a single setback or combine several. Example values are editable. The open plan stays unchanged when you run a test.</p>
+    <div role="group" className="stress-modes" aria-label="Test type">
+      {[['setbacks','Setbacks'],['limits','Test a range'],['sequence','Return order']].map(([id,label])=>
+        <button key={id} type="button" aria-pressed={mode===id} onClick={()=>setMode(id)}>{label}</button>)}
+    </div>
     {shock != null && <div className="stress-current">
       <span>Your plan already uses a {(shock*100).toLocaleString('en-US')}% first-year investment return in retirement. Other tests keep it unless overridden below.</span>
       <button type="button" onClick={() => onApply(clearShock(inputs))}>Remove first-year override</button>
     </div>}
     {blocked && <p role="alert">Resolve the open plan’s calculation warnings before running stress tests.</p>}
+    {!blocked && mode==='limits' && <StressRange key={JSON.stringify(inputs)} initialStress={first} inputs={inputs} results={results} real={real} onSave={onSave} onYear={onYear}/>}
+    {!blocked && mode==='sequence' && <ReturnOrder key={JSON.stringify(inputs)} inputs={inputs} results={results} real={real} onYear={onYear}/>}
+    {mode==='setbacks' && <>
+    <p>Test a single setback or combine several. Example values are editable. The open plan stays unchanged when you run a test.</p>
     <form onSubmit={run}>
       <div className="stress-choices">
         {options.map(({id,name,note,fields,disabled}) => {
@@ -90,5 +109,6 @@ export function StressLab({inputs,results,real,onApply,onSave,onYear}) {
     </form>
     {error && <p role="alert">{error}</p>}
     {report && <TrialResults inputs={inputs} results={results} report={report} real={real} onSave={onSave} onYear={onYear}/>}
+    </>}
   </div>;
 }

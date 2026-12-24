@@ -1,0 +1,67 @@
+import { useState } from 'react';
+import { startPlan } from './startPlan.js';
+import './PlanStart.css';
+
+function Ages({owner,title}) {
+  return <fieldset>
+    <legend>{title}</legend>
+    <div className="start-ages">
+      {Object.entries({currentAge:'Current age',retirementAge:'Retirement age',planThroughAge:'Plan through age'}).map(([key,label])=>
+        <label key={key}>{label}
+          <input name={owner+key} type="number" inputMode="numeric" required min={1} max={125} step={1}/>
+        </label>)}
+    </div>
+  </fieldset>;
+}
+
+export function PlanStart({onCreate,onSample,onImport,onBack,warning}) {
+  const [couple,setCouple]=useState(false);
+  const [error,setError]=useState('');
+  function submit(event) {
+    event.preventDefault();
+    const data=new FormData(event.currentTarget);
+    const ages=owner=>Object.fromEntries(['currentAge','retirementAge','planThroughAge'].map(key=>[key,Number(data.get(owner+key))]));
+    try { onCreate(startPlan(ages('primary'),couple ? ages('spouse') : null)); }
+    catch (err) { setError(err.message); }
+  }
+  return <div className="start-page">
+    <header>Retirement Planner</header>
+    <main>
+      <div className="start-intro">
+        <p>Plan setup</p>
+        <h1>Let’s build your retirement plan</h1>
+        <p>Start with your ages. Then add savings, income and expenses to see how long your money could last.</p>
+      </div>
+      {warning && <p role="alert">{warning}</p>}
+      <div className="start-layout">
+        <form onSubmit={submit} onChange={()=>setError('')}>
+          <h2>Who is this plan for?</h2>
+          <div className="start-options" role="group" aria-label="Household">
+            <button type="button" aria-pressed={!couple} onClick={()=>{setCouple(false);setError('');}}>Just me</button>
+            <button type="button" aria-pressed={couple} onClick={()=>{setCouple(true);setError('');}}>Married couple</button>
+          </div>
+          <Ages owner="primary" title="Your ages"/>
+          {couple && <Ages owner="spouse" title="Your spouse’s ages"/>}
+          <p>If already retired, enter the age you retired. “Plan through age” is the last age you want to include.</p>
+          {error && <p role="alert">{error}</p>}
+          <button className="primary-action">Continue to Basics →</button>
+          <p>Your balances, income and expenses start at zero. Review the default rates in Basics. Use Save plan to keep your work in this browser.</p>
+        </form>
+        <aside>
+          <h2>What you’ll need</h2>
+          <ul>
+            <li>Current account balances and contributions</li>
+            <li>Income, pension and Social Security estimates</li>
+            <li>Monthly spending, housing and health costs</li>
+          </ul>
+          <p>You can fill in missing details later.</p>
+          <hr/>
+          <h2>Other ways to start</h2>
+          <button type="button" onClick={onImport}>Import a plan →</button>
+          <button type="button" onClick={onSample}>Explore the sample plan →</button>
+          {onBack && <button type="button" onClick={onBack}>Back to the open plan</button>}
+        </aside>
+      </div>
+    </main>
+  </div>;
+}

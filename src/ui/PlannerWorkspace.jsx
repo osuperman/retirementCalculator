@@ -44,6 +44,8 @@ function NavPage({ label, current, sections, section, onOpen, onSection, classNa
 }
 
 const icons = {
+  decisions: 'M12 21V9M12 13l-7-7m0 5V6h5M12 13l7-7m-5 0h5v5',
+  guardrails: 'M4 4h16M4 20h16M3 15l5-5 5 4 8-7',
   lifestyle: 'M3 3h18v18H3z M3 9h18 M9 9v12 M13 13h4 M13 17h4',
   accounts: 'M3 9h18L12 3z M5 12v6 M12 12v6 M19 12v6 M3 21h18',
   taxReport: 'M5 3h14v18l-4-2-3 2-3-2-4 2z M9 15l6-8 M9 8h.5 M15 14h.5',
@@ -184,7 +186,7 @@ export function SettingsPage({ id, children }) {
   return <div data-settings-page={id} hidden={useContext(SettingsPageContext) !== id}>{children}</div>;
 }
 
-export function SettingsWorkspace({ children, page, setPage, onPage, historyRequest, sectionRequest, onSections, notices = [], blockers = [], valid = true, inputs, active = true, onYear }) {
+export function SettingsWorkspace({ children, page, setPage, onPage, onCosts, historyRequest, sectionRequest, onSections, notices = [], blockers = [], valid = true, inputs, active = true, onYear }) {
   const root = useRef(null);
   const reviewList = useRef(null);
   const [reveal, setReveal] = useState(null);
@@ -210,7 +212,8 @@ export function SettingsWorkspace({ children, page, setPage, onPage, historyRequ
   }, [active, historyRequest, show]);
   useEffect(() => {
     if (!active || !sectionRequest) return;
-    if (sectionRequest.fields) show(...targetElement(root.current, sectionRequest));
+    if (sectionRequest.element && root.current.contains(sectionRequest.element)) show(sectionRequest.element,true);
+    else if (sectionRequest.fields) show(...targetElement(root.current, sectionRequest));
     else show(findSection(root.current, sectionRequest.title));
   }, [active, sectionRequest, show]);
   // The menu lists what is really on each page, so it always matches the plan type and names.
@@ -223,7 +226,7 @@ export function SettingsWorkspace({ children, page, setPage, onPage, historyRequ
   const [, title, description] = SETTINGS_PAGES[step];
   const [previous, next] = [SETTINGS_PAGES[step - 1], SETTINGS_PAGES[step + 1]];
   return <ReviewContext.Provider value={reviews}><SettingsPageContext.Provider value={page}><section className="settings-workspace" aria-label="Your information">
-    <div className="settings-heading"><p>Page {step + 1} of {SETTINGS_PAGES.length}</p><h2>{title}</h2><p>{description}</p></div>
+    <div className="settings-heading"><p>{onCosts ? 'Step' : 'Page'} {step + 1} of {SETTINGS_PAGES.length+(onCosts?1:0)}</p><h2>{title}</h2><p>{description}</p></div>
     <div ref={root} className="settings-editor">
       {reviews.length > 0 && <details ref={reviewList} className="settings-notices plan-review"><summary>Things to check ({reviews.length})
         {blockers.length > 0 && <strong className="review-must">Plan blocked</strong>}</summary>
@@ -239,6 +242,7 @@ export function SettingsWorkspace({ children, page, setPage, onPage, historyRequ
       <nav className="settings-steps" aria-label="Move between pages">
         {previous ? <button type="button" onClick={() => onPage(previous[0])}>← {previous[1]}</button> : <span />}
         {next ? <button type="button" className="primary-action" onClick={() => onPage(next[0])}>Next: {next[1]} →</button>
+          : onCosts ? <button type="button" className="primary-action" onClick={onCosts}>Next · Home, care and big costs →</button>
           : <button type="button" className="primary-action" onClick={() => onPage(null)}>See your results →</button>}
       </nav>
     </div>

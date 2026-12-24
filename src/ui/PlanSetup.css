@@ -27,6 +27,16 @@
 .setup-list input { width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; }
 .setup-list button { text-align: left; flex: 1; min-height: 40px; padding: 8px 0; }
 .setup-list strong { color: var(--interactive); margin-right: 8px; }
+.guided-setup {padding:6px 14px 12px;border:1px solid var(--brand-border)}
+.guided-setup .setup-toggle {font-size:16px}
+.guided-setup .setup-toggle span:last-child {font-size:13px}
+.setup-path {display:flex;gap:3px 7px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--brand-border)}
+.setup-path button {min-height:34px;padding:5px 8px;border-radius:6px;color:var(--brand-emphasis);font-weight:550}
+.setup-path button:hover {text-decoration:underline}
+.setup-path [aria-current=step] {color:white;background:var(--interactive)}
+@container(max-width:540px) {
+  .setup-path button:not([aria-current=step]) {display:none}
+}
 .setup-list button:hover strong, .setup-bar button:hover { text-decoration: underline; }
 @container (max-width: 540px) {
   .setup-toggle progress { display: none; }

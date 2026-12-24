@@ -38,12 +38,12 @@ function LossSchedule({ rows }) {
   </>
 }
 
-export default function PlanningPanel({ inputs }) {
+export default function PlanningPanel({ inputs, initialKind='retirement' }) {
   const couple = isCoupleMode(inputs)
   const display = getDisplayInputs(inputs)
   const start = display.projectionStartYear ?? PROJECTION_START_YEAR
   const end = start + display.planThroughAge - display.currentAge
-  const [selection, setSelection] = useState('retirement')
+  const [selection, setSelection] = useState(initialKind)
   const kind = selection === 'survivor' && !couple ? 'retirement' : selection
   const [job, setJob] = useState(null)
   const [output, setOutput] = useState(null)

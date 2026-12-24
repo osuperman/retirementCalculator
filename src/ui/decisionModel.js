@@ -1,0 +1,117 @@
+import { computeShortfallInfo, fmtMoneyFull as money, getDisplayInputs, simulatePlan } from '../finance/engine.js';
+import { inputError } from '../finance/inputValidation.js';
+import { decisionLimits, decisionMetrics } from '../finance/decisionSearch.js';
+import { budgetForLevel } from '../finance/lifestyle.js';
+
+export function decisionOwners(inputs) {
+  return inputs.mode==='couple' ? ['primary','spouse'] : ['individual'];
+}
+
+export function ownerName(inputs,owner) {
+  return owner==='individual' ? 'You' : inputs.couple[owner].name || (owner==='primary'?'Primary':'Spouse');
+}
+
+const person = (inputs,owner)=>owner==='individual'?inputs:inputs.couple[owner];
+const edit = (inputs,owner,changes) => owner==='individual' ? {...inputs,...changes}
+  : {...inputs,couple:{...inputs.couple,[owner]:{...inputs.couple[owner],...changes}}};
+
+// Each note is tied to an observed cash flow or setting. Use opening prices
+// for flows, as in the tax and healthcare reports.
+export function decisionNotes(inputs,results) {
+  if (!results.summary.calculationValid || !results.yearlyData.length) return [];
+  const plan=getDisplayInputs(inputs);
+  const rows=results.yearlyData;
+  const info=computeShortfallInfo(results);
+  const base=decisionMetrics(inputs,results);
+  if (!base) return [];
+  const notes=[];
+  const add=(title,detail,link,target)=>notes.push({title,detail,link,target});
+  const real=(amount,row)=>amount / (1+plan.inflation)**(row.year-rows[0].year);
+  if (info.status==='danger') {
+    add('Check the first funding gap', money(base.unpaid)+' in bills go unpaid across the projection.'+
+      (info.protectedReserveCash?' The cash reserve also limits withdrawals. Review that rule before changing spending.':' Compare smaller adjustments to spending or timing.'),
+      'Find the smallest changes',{mode:'optimize'});
+  } else {
+    add('Check the cushion at the end', 'All modeled bills are covered under the current assumptions. The projection ends with '+money(base.ending)+'. Try a higher ending savings goal to test how much margin you have.',
+      'Test a savings goal',{mode:'optimize'});
+  }
+  const working=decisionOwners(inputs).filter(owner=>{
+    const p=person(inputs,owner);
+    return p.currentAge<p.retirementAge && !p.salaryIncome && !p.salaryConfirmed;
+  });
+  if (working.length) add('Check pay before comparing dates',
+    'No salary is confirmed for '+working.map(o=>o==='individual'?'your working years':ownerName(inputs,o)).join(' and ')+'. Changing retirement dates may shift contributions without adding pay.',
+    'Review income',{page:'income'});
+  if (plan.creditCardDebt>0) add('Review debt payments',
+    'Your opening credit card balance is '+money(plan.creditCardDebt)+'. Check the payment and interest rate before weighing cuts to retirement spending.',
+    'Review debt',{page:'savings'});
+  const first=rows.find(r=>r.phase!=='accumulation' && r.grossWithdrawal>0);
+  if (first) add('Test the start of withdrawals',
+    'The first retirement withdrawal is '+money(real(first.grossWithdrawal,first))+' in '+first.year+'. Try the same returns in a different order to see how early losses affect later bills.',
+    'Test return sequences',{tab:'stress',mode:'sequence'});
+  const extra=rows.filter(r=>r.irmaaSurcharge>0);
+  if (extra.length) add('Trace Medicare surcharges',
+    'Your first projected surcharge is in '+extra[0].year+'. Extra charges total '+money(extra.reduce((sum,r)=>sum+real(r.irmaaSurcharge,r),0))+' across '+extra.length+' years. Check the income history behind them.',
+    'See credits and surcharges',{tab:'healthReport',view:2});
+  const required=rows.find(r=>r.rmdAmount>0);
+  if (required) add('Look ahead to required withdrawals',
+    'The first required withdrawal from your own accounts is '+money(real(required.rmdAmount,required))+' in '+required.year+'. Compare how conversions affect taxes and later withdrawals.',
+    'Compare Roth schedules',{tab:'roth'});
+  if (decisionOwners(inputs).some(owner=>decisionLimits(inputs,owner).claim>0))
+    add('Check Social Security timing','The plan still has a future claiming decision. Compare later benefits with the extra savings needed before they start.',
+      'Compare claiming ages',{tab:'strategies',kind:'social'});
+  add('Set a limit on spending cuts',plan.lifestyleBudget?.enabled
+    ? 'Your detailed budget protects essentials. See how much flexible spending actually changes in a downturn.'
+    : 'Your plan uses a single annual budget. Check what a cut would mean in dollars and mark essential expenses in the retirement budget.',
+    'Test spending guardrails',{tab:'guardrails'});
+  return notes;
+}
+
+// Fixed, transparent variations of the current plan. Each is projected by
+// the same engine as the working plan. No financial facts are filled in.
+export function scenarioIdeas(inputs,results) {
+  const baseline=decisionMetrics(inputs,results);
+  if (!baseline) return null;
+  const choices=[];
+  let invalid=0;
+  const offer=(plan,title,reason)=>{
+    if (inputError(plan)) {invalid++;return;}
+    const projection=simulatePlan(plan);
+    const metrics=decisionMetrics(plan,projection);
+    if (!metrics) {invalid++;return;}
+    choices.push({...metrics,title,reason});
+  };
+  const household=inputs.mode==='couple'?'shared':'individual';
+  const shared=person(inputs,household);
+  for (const owner of decisionOwners(inputs)) {
+    const p=person(inputs,owner);
+    const who=owner==='individual'?'':ownerName(inputs,owner)+' · ';
+    const limits=decisionLimits(inputs,owner);
+    const earlier=baseline.meets && p.retirementAge>p.currentAge+1;
+    if (earlier || limits.delay>0) {
+      const retirementAge=p.retirementAge+(earlier?-1:1);
+      offer(edit(inputs,owner,{retirementAge}),who+'Retire at '+retirementAge,
+        'Move retirement one year '+(earlier?'earlier':'later')+'. Pay and contributions follow the plan’s work assumptions. Pension and benefit ages stay fixed.');
+    }
+    if (limits.claim>0) {
+      const ssAge=p.ssAge+1;
+      offer(edit(inputs,owner,{ssAge}),who+'Claim at '+ssAge,'Delay Social Security by one year. Check whether savings cover the longer wait.');
+    }
+  }
+  const budget=shared.lifestyleBudget;
+  if (budget?.enabled && budget.level==='desired' && budget.items.some(i=>i.desired>i.essential)) {
+    offer(edit(inputs,household,budgetForLevel(shared,'essential')),'Essentials only','Use essential amounts for every category and keep the same phases and other bills.');
+  } else if (!budget?.enabled && shared.baseExpenses>0) {
+    const baseExpenses=shared.baseExpenses*(baseline.meets?1.05:.95);
+    offer(edit(inputs,household,{baseExpenses}),baseline.meets?'Spend 5% more':'Spend 5% less',
+      'Test a lifestyle budget of '+money(baseExpenses)+' a year. Separate health, home and care inputs stay fixed.');
+  }
+  const strategy=shared.cashStrategy==='cashFirst'?'cashLast':'cashFirst';
+  if (shared.balanceCash>0) offer(edit(inputs,household,{cashStrategy:strategy}),strategy==='cashFirst'?'Use cash first':'Use cash last',
+    'Change the order of withdrawals and keep the existing reserve settings. Compare income taxes as well as ending savings.');
+  if (shared.includeInheritance!==false && shared.inheritanceAmount>0)
+    offer(edit(inputs,household,{includeInheritance:false}),'Without an inheritance','Exclude the expected cash inheritance and leave all current account balances unchanged.');
+  if (shared.retirementShockRate==null && shared.postReturn>-.2)
+    offer(edit(inputs,household,{retirementShockRate:-.2}),'A loss at retirement','Use a 20% investment loss before fees in the first retirement year, then return to the open plan’s rates.');
+  return {baseline,choices,invalid};
+}
