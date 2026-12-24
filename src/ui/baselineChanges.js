@@ -3,8 +3,10 @@ import { HOME_COSTS } from '../finance/policy.js';
 // Presentation-only comparison of the inputs used by the active planning mode.
 // Inactive individual/couple settings remain saved but are not explanations of
 // changes to the displayed projection.
-const PERCENT_FIELDS = new Set(['preReturn','postReturn','cashReturn','inflation','portfolioVolatility','taxableBasisPct','taxableAnnualTaxDrag','taxableOrdinaryYield','pensionCola','pensionSurvivorFraction','seppRate']);
+const PERCENT_FIELDS = new Set(['preReturn','postReturn','cashReturn','inflation','portfolioVolatility','taxableBasisPct','taxableAnnualTaxDrag','taxableOrdinaryYield','pensionCola','pensionSurvivorFraction','seppRate',
+  'creditCardApr','mortgageApr','healthInflation','investmentFee','destinationRate','ssReductionRate','flexibleTriggerRate','flexibleCutRate','primaryPremiumShare','stepUpShare','seppRateCeiling']);
 const MONEY_FIELDS = new Set([...HOME_COSTS,'mortgageBalance','netProceeds','inheritanceAmount','rothBasis','roth401kBasis','inheritedBasis','creditCardDebt','baseExpenses','healthcarePre65','healthcarePost65','priorEmployerWages','cashReserveFloor','hsaQualifiedExpenses','hsaQualifiedPremiums','acaAnnualPremium','acaBenchmarkPremium','seppAccountAmount','seppAnnualPayment','seppRecaptureTax','seppRecaptureInterest','survivorSsAnnual','survivorBaseExpenses','inheritedPartialWithdrawalMinimum','amount','taxableAmount']);
+for (const key of ['workingExpenses','workingContribution','tradIraBasis','careCost','expenseAmount','debtAnnualPayment','withholding']) MONEY_FIELDS.add(key);
 const ENUMS = {
   single: 'Individual', couple: 'Married couple', mfj: 'Married filing jointly', unknown: 'Not entered',
   cashFirst: 'Cash first', preserveReserve: 'Keep some cash untouched', proportional: 'Use a bit from each account', cashLast: 'Cash last',
@@ -24,7 +26,7 @@ function valueText(value, path) {
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (typeof value === 'number') {
     const key = path.at(-1);
-    if (PERCENT_FIELDS.has(key)) return `${number.format(Number((value * 100).toPrecision(15)))}%`;
+    if (PERCENT_FIELDS.has(key) || key.endsWith('StockWeight')) return `${number.format(Number((value * 100).toPrecision(15)))}%`;
     if (MONEY_FIELDS.has(key) || /^(balance|contrib|conversion)/.test(key) || /Income$/.test(key) || path.some(key => ['historicalMagi','irmaaApprovedMagi','ssMonthlyEarnings'].includes(key))) return currency.format(value);
     // Ages and calendar years should never acquire a thousands separator.
     if (/year|age|month/i.test(key)) return String(value);

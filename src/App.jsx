@@ -1,6 +1,7 @@
 import RothOptimizer from './ui/RothOptimizer.jsx';
 import PlanningPanel from './ui/PlanningPanel.jsx';
 import ScenarioComparison from './ui/ScenarioComparison.jsx';
+import ComparePlans from './ui/ComparePlans.jsx';
 import { scenarioAges } from './ui/scenarioComparison.js';
 import CashFlowPanel from './ui/CashFlowPanel.jsx';
 import { useSpendingSearch } from './ui/useSpendingSearch.js';
@@ -15,6 +16,8 @@ import { useSidebarSize } from './ui/useSidebarSize.js';
 import WorkingBudget, { PlanStartYear } from './ui/WorkingBudget.jsx';
 import FinancialDetails from "./FinancialDetails.jsx";
 import { RetirementOutlook, CompactOutlook } from './ui/RetirementOutlook.jsx';
+import { PlanSetup } from './ui/PlanSetup.jsx';
+import { MarketOutlook } from './ui/MarketOutlook.jsx';
 import { accountColor, accountLabel, incomeColor, GAP_FILL, GAP_LABEL } from './ui/accountPalette.js';
 import { moneyMetric } from './ui/metricPresentation.js';
 import { FundingExplanation } from './ui/FundingExplanation.jsx';
@@ -3186,10 +3189,11 @@ const focusOnOpen = element => element?.focus({ preventScroll: true });
 
 export default function RetirementPlanner() {
   const [inputs, setInputs] = useState(() => normalizeInputs(DEFAULT_INPUTS));
+  const sampleInputs = useRef(inputs);
   const [showRealDollars, setShowRealDollars] = useState(false);
   const [activeTab, setActiveTab] = useState("plan");
   const [printing, setPrinting] = useState(false);
-  const showCharts = activeTab === 'plan' || printing;
+  const showCharts = activeTab === 'plan' || (printing && activeTab !== 'savedCompare');
   useEffect(()=>{
     const media = window.matchMedia('print');
     const update = () => setPrinting(media.matches);
@@ -3200,6 +3204,7 @@ export default function RetirementPlanner() {
   const [historyRequest, setHistoryRequest] = useState(0);
   const [settingsTarget, setSettingsTarget] = useState(null);
   const [selectedYear, setSelectedYear] = useState(null);
+  const [yearTab, setYearTab] = useState('summary');
   const [fullYearTable, setFullYearTable] = useState(false);
   const [showAllYears, setShowAllYears] = useState(false);
   const sidebarSize = useSidebarSize();
@@ -3243,7 +3248,8 @@ export default function RetirementPlanner() {
   };
   const closeChanges = () => {
     setChangesOpen(false);
-    document.getElementById('try-changes-button')?.focus();
+    const opener = document.getElementById('try-changes-button');
+    (opener?.offsetWidth ? opener : document.querySelector('.planner-menu-toggle'))?.focus();
   };
   useEffect(() => {
     let opened = [];
@@ -3265,6 +3271,7 @@ export default function RetirementPlanner() {
   // Named scenarios persisted in this browser only.
   const [savedScenarios, setSavedScenarios] = useState([]);
   const [activeScenarioId, setActiveScenarioId] = useState(null);
+  const [setupDraftKey, setSetupDraftKey] = useState(0);
   const [saveBaseline, setSaveBaseline] = useState(() => normalizeInputs(DEFAULT_INPUTS));
   const [storeReady, setStoreReady] = useState(false);
   const savingRef = useRef(false);
@@ -3479,7 +3486,8 @@ export default function RetirementPlanner() {
   // Reset only the working inputs to built-in defaults; does not delete scenarios.
   const handleResetToDefaults = () => {
     if (savingRef.current) return;
-        setInputs(normalizeInputs(DEFAULT_INPUTS));
+    setSetupDraftKey(k => k + 1);
+    setInputs(normalizeInputs(DEFAULT_INPUTS));
     setMcResults(null);
     setBaselineInputs(captureBaseline(normalizeInputs(DEFAULT_INPUTS)));
     setSaveBaseline(normalizeInputs(DEFAULT_INPUTS));
@@ -3493,6 +3501,7 @@ export default function RetirementPlanner() {
   // results (Monte Carlo, diagnostics) are invalidated so they recompute.
   const handleImportSettings = (updates) => {
     if (savingRef.current) return;
+    setSetupDraftKey(k => k + 1);
     setInputs((prev) => normalizeInputs(updates.couple ? updates : { ...prev, ...updates }));
     setActiveScenarioId(null);
     setMcResults(null);
@@ -3581,6 +3590,10 @@ export default function RetirementPlanner() {
   const reset = handleResetToDefaults;
 
   const printReport = () => {
+    if (activeTab === 'savedCompare') {
+      window.print();
+      return;
+    }
     const previousTab = activeTab;
     const restore = () => setActiveTab(previousTab);
     window.addEventListener('afterprint', restore, {once:true});
@@ -3753,14 +3766,30 @@ export default function RetirementPlanner() {
     displayInputs.currentAge,
   );
   const dollarBasis = showRealDollars ? "Today's dollars" : 'Future dollars';
+  const scenarioLabel = activeScenario?.name ?? (hasSettingsChanges(inputs, sampleInputs.current) ? 'Unsaved plan' : 'Sample plan');
+  const inspectYear = (year, tab = 'summary') => {
+    setYearTab(tab);
+    setShowAllYears(false);
+    setSelectedYear(year ?? null);
+    navigate('years');
+  };
+  const firstRetired = isCouple ? retirementRows[0] : chartData.find(row => row.age === retirementDisplayAge) ?? retirementRows[0];
+  const inspectRetirement = () => inspectYear(firstRetired?.year);
+  const inspectRoth = () => openSection('settings', isCouple
+    ? `${inputs.couple.primary.name || 'Primary'}: required withdrawals and Roth moves`
+    : 'Moving money to a Roth IRA');
   const endingValue = Number.isFinite(s.portfolioAtEnd) ? adjust(s.portfolioAtEnd,(results.yearlyData.at(-1)?.year ?? currentYear)+1) : null;
   const depleted = s.currentTotal > 0 && s.portfolioAtEnd === 0 && shortfall.status === 'danger'
     && results.yearlyData.some(row => row.year === shortfall.firstShortfallYear && row.total <= 0);
   const overviewMetrics = <>
-    <CompactMetric label={`Savings when you retire, at age ${retirementDisplayAge}`} value={moneyMetric(Number.isFinite(s.portfolioAtRetirement) ? adjust(s.portfolioAtRetirement,currentYear+retirementDisplayAge-displayInputs.currentAge+1) : null)} basis={dollarBasis} tone="positive" detail={'This is what you would have at the end of your first year of retirement. You have '+fmtMoney(s.currentTotal)+' today.'} />
-    <CompactMetric label={`Savings left at age ${displayInputs.planThroughAge}, when your plan ends`} value={moneyMetric(endingValue, {depleted})} basis={dollarBasis} tone={depleted ? 'negative' : ''} detail={`This is what is left in all your accounts${Number.isFinite(endingValue) ? `: ${fmtMoneyFull(endingValue)}` : ''}. Money can be left here even if a bill went unpaid in an earlier year, so also check the message at the top.`} />
-    <CompactMetric label="Share of savings you use in your first year" value={fmtPct(s.year1WithdrawalRate)} tone="caution" detail={'This includes money taken out to pay taxes. A common guide for a '+shortfall.retirementYears+'-year retirement is about '+fmtPct(shortfall.guideline)+'. Lower is safer.'} />
-    <CompactMetric label="Money moved to Roth accounts" value={moneyMetric(s.totalConverted, {none:true})} basis="Whole plan · future dollars" detail={'You would move '+fmtMoneyFull(s.totalConverted)+' in total by age '+displayInputs.planThroughAge+'. Taxes over the whole plan come to '+fmtMoney(s.totalTaxesPaid)+'. Both are in future dollars, so they look bigger than they would today.'} />
+    <CompactMetric action="Retirement year" onOpen={inspectRetirement}
+      label={`Savings at age ${retirementDisplayAge}`} value={moneyMetric(Number.isFinite(s.portfolioAtRetirement) ? adjust(s.portfolioAtRetirement,currentYear+retirementDisplayAge-displayInputs.currentAge+1) : null)} basis={dollarBasis} tone="positive" detail={'This is what you would have at the end of your first year of retirement. You have '+fmtMoney(s.currentTotal)+' today.'} />
+    <CompactMetric action="Final year" onOpen={() => inspectYear(chartData.at(-1)?.year)}
+      label={`Savings at age ${displayInputs.planThroughAge} (end)`} value={moneyMetric(endingValue, {depleted})} basis={dollarBasis} tone={depleted ? 'negative' : ''} detail={`This is what is left in all your accounts${Number.isFinite(endingValue) ? `: ${fmtMoneyFull(endingValue)}` : ''}. Money can be left here even if a bill went unpaid in an earlier year, so also check the message at the top.`} />
+    <CompactMetric action="See withdrawals" onOpen={() => inspectYear(firstRetired?.year, 'accounts')}
+      label="First-year withdrawal rate" value={fmtPct(s.year1WithdrawalRate)} tone="caution" detail={'This includes money taken out to pay taxes. A common guide for a '+shortfall.retirementYears+'-year retirement is about '+fmtPct(shortfall.guideline)+'. Lower is safer.'} />
+    <CompactMetric action="Roth settings" onOpen={inspectRoth}
+      label="Total moved to Roth" value={moneyMetric(s.totalConverted, {none:true})} basis="Whole plan · future dollars" detail={'You would move '+fmtMoneyFull(s.totalConverted)+' in total by age '+displayInputs.planThroughAge+'. Taxes over the whole plan come to '+fmtMoney(s.totalTaxesPaid)+'. Both are in future dollars, so they look bigger than they would today.'} />
   </>;
 
   return (
@@ -3794,9 +3823,9 @@ export default function RetirementPlanner() {
       <header className="planner-header print:hidden">
         <h1>Retirement Planner</h1>
         <div className="scenario-toolbar">
-          <label className="sr-only" htmlFor="scenario-picker">Choose a plan</label>
-          <select id="scenario-picker" value={activeScenarioId ?? ''} onChange={event => handleSelectScenario(event.target.value)}>
-            {(!hasSavedScenarios || !activeScenarioId) && <option value="">Unsaved plan</option>}
+          <label className="active-plan-label" htmlFor="scenario-picker">Active plan</label>
+          <select id="scenario-picker" title={scenarioLabel} value={activeScenarioId ?? ''} onChange={event => handleSelectScenario(event.target.value)}>
+            {(!hasSavedScenarios || !activeScenarioId) && <option value="">{scenarioLabel}</option>}
             {savedScenarios.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
           <span className="save-state" role="status">{saveStatus === 'saving' ? 'Saving…' : isDirty ? 'Not saved' : saveStatus === 'saved' ? 'Saved' : activeScenario ? 'Saved' : 'No changes'}</span>
@@ -3843,22 +3872,31 @@ export default function RetirementPlanner() {
         </aside>
         <SidebarResize {...sidebarSize} />
         <div className="workspace-content">
+      <PlanSetup active={activeTab} page={settingsPage} onPage={openSettingsPage}
+        onNavigate={navigate} scenarioId={activeScenarioId} mode={inputs.mode} draftKey={setupDraftKey} saved={savedScenarios} />
       <div className={`dashboard-overview${activeTab !== 'plan' ? ' is-secondary' : ''}`}>
-        <div className="overview-heading"><h2 ref={activeTab === 'plan' ? workspaceRef : undefined} tabIndex={-1}>{PAGE_TITLES.plan}</h2>
+        <div className="overview-heading"><h2 ref={activeTab === 'plan' ? workspaceRef : undefined} tabIndex={-1}>{PAGE_TITLES.plan} <span className="summary-name">{scenarioLabel}</span></h2>
           <div className="dollar-switch" role="group" aria-label="Display dollars"><button aria-pressed={!showRealDollars} onClick={() => setShowRealDollars(false)}>Future dollars</button><button aria-pressed={showRealDollars} onClick={() => setShowRealDollars(true)}>Today's dollars</button></div></div>
         {showCharts && <RetirementOutlook rows={chartData} shortfall={shortfall} summary={s} retirementAge={retirementDisplayAge} isCouple={isCouple} real={showRealDollars}
-          onYears={() => { setShowAllYears(false); setSelectedYear(shortfall.firstShortfallYear ?? null); navigate('years'); }} onReview={() => navigate('history')}>
+          onYears={() => inspectYear(shortfall.firstShortfallYear)} onReview={() => navigate('history')}
+          onCompare={() => navigate('compare')}>
           {overviewMetrics}
         </RetirementOutlook>}
-        {activeTab==='plan' && <SpendingEstimate search={spendingResult} summary={s} age={displayInputs.planThroughAge}/>}
-        {activeTab==='risk' && simulationError && <p role="alert">{simulationError}</p>}
+        {activeTab==='plan' && <div className="dashboard-tests">
+          <SpendingEstimate search={spendingResult} summary={s} age={displayInputs.planThroughAge}
+            onSpending={() => openSettingsPage('spending')} onReview={() => navigate('history')} />
+          <MarketOutlook result={mcResults} running={mcRunning} stale={mcStale} error={simulationError}
+            blocked={!!validationIssue || s.blocked} flexible={displayInputs.flexibleSpending !== false}
+            age={displayInputs.planThroughAge} onRisk={() => navigate('risk')} onReview={() => navigate('history')} />
+        </div>}
       </div>
+      {activeTab==='risk' && simulationError && <p role="alert" className="save-error">{simulationError}</p>}
 
       {activeTab !== 'plan' && <div className="workspace-heading print:hidden">
         <div className="overview-heading"><h2 ref={workspaceRef} tabIndex={-1}>{PAGE_TITLES[activeTab]}</h2>
           <div className="dollar-switch" role="group" aria-label="Display dollars"><button aria-pressed={!showRealDollars} onClick={() => setShowRealDollars(false)}>Future dollars</button><button aria-pressed={showRealDollars} onClick={() => setShowRealDollars(true)}>Today's dollars</button></div></div>
-        <CompactOutlook rows={chartData} shortfall={shortfall} summary={s} isCouple={isCouple} scenario={activeScenario?.name || 'Unsaved plan'} onDashboard={() => navigate('plan')} onReview={() => navigate('history')}
-          simulationStatus={activeTab === 'risk' ? mcRunning ? 'Running the market test…' : mcStale ? 'Your plan changed. Run the market test again.' : mcResults ? 'Market test is up to date' : 'Market test not run yet' : undefined} />
+        {activeTab !== 'savedCompare' && <CompactOutlook rows={chartData} shortfall={shortfall} summary={s} isCouple={isCouple} scenario={scenarioLabel} onDashboard={() => navigate('plan')} onReview={() => navigate('history')}
+          simulationStatus={activeTab === 'risk' ? mcRunning ? 'Running the market test…' : mcStale ? 'Your plan changed. Run the market test again.' : mcResults ? 'Market test is up to date' : 'Market test not run yet' : undefined} />}
       </div>}
 
         <div className={activeTab === 'settings' ? 'settings-view print:hidden' : 'settings-view hidden print:hidden'}>
@@ -5194,7 +5232,7 @@ export default function RetirementPlanner() {
 
           </div></details>
           <div className="year-workspace space-y-6">
-          <YearInspector row={inspectedRow} rows={results.yearlyData} years={yearChoices} active={activeTab === 'years'} hidden={showAllYears} couple={isCouple}
+          <YearInspector tab={yearTab} setTab={setYearTab} row={inspectedRow} rows={results.yearlyData} years={yearChoices} active={activeTab === 'years'} hidden={showAllYears} couple={isCouple}
             onSelect={setSelectedYear} onShowAll={() => { setShowAllYears(true); window.scrollTo({top:0}); }}
             real={showRealDollars} inflation={displayInputs.inflation} firstYear={currentYear}
             composition={inspectedRow.total > 0 && <><YearComposition row={adjustRow(inspectedRow)} maximum={retirementCompositionMaximum} real={showRealDollars} couple={isCouple} /><CompositionLegend rows={[inspectedRow]} couple={isCouple} /></>}
@@ -5807,6 +5845,9 @@ export default function RetirementPlanner() {
           {activeTab === 'strategies' && !validationIssue && <PlanningPanel inputs={inputs} />}
           {activeTab === 'budget' && <CashFlowPanel inputs={inputs} results={results}
             update={isCouple ? key => updateCouple('shared', key) : update} />}
+          {activeTab === 'savedCompare' && <ComparePlans saved={savedScenarios} activeId={activeScenarioId}
+            draft={isDirty || !activeScenario ? inputs : null} real={showRealDollars}
+            onEdit={() => navigate('settings')} onSave={canSave ? handleSaveAsScenario : null} />}
           {activeTab === "compare" && (
             <ScenarioComparison
               scenarios={scenarios}

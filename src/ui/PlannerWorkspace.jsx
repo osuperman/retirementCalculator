@@ -6,6 +6,7 @@ import { ReviewContext } from './ReviewContext.js';
 import { YearList } from './YearList.jsx';
 import { yearAnswer } from './yearAnswer.js';
 import { findSection, revealSection, scrollToWorkspaceElement } from './revealSection.js';
+import './PlannerNavigation.css';
 
 export function NumericField({ value, onValue, nullable = false, ...props }) {
   const [draft, setDraft] = useState(value ?? '');
@@ -23,38 +24,70 @@ export function NumericField({ value, onValue, nullable = false, ...props }) {
 }
 
 // A page with its sections under it. The current page opens by itself; the arrow opens any other.
-function NavPage({ label, current, sections, section, onOpen, onSection, className, badge }) {
+function NavPage({ label, current, sections, section, onOpen, onSection, className, icon, children }) {
   const [open, setOpen] = useState(current);
   useEffect(() => setOpen(current), [current]);
   const id = useId();
   return <>
     <div className="workspace-nav-row">
-      <button className={className} aria-current={current ? 'page' : undefined} onClick={() => { setOpen(true); onOpen(); }}><span>{label}</span>{badge}</button>
-      {sections.length > 0 && <button className="workspace-nav-toggle" aria-expanded={open} aria-controls={id} aria-label={`${open ? 'Hide' : 'Show'} the parts of ${label}`} title={`${open ? 'Hide' : 'Show'} the parts of ${label}`}
+      <button className={className} aria-current={current ? 'page' : undefined} onClick={() => { setOpen(true); onOpen(); }}>
+        {icon && <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon}/></svg>}
+        <span>{label}</span>
+      </button>
+      {(sections.length > 0 || children) && <button className="workspace-nav-toggle" aria-expanded={open} aria-controls={id} aria-label={`${open ? 'Hide' : 'Show'} the parts of ${label}`} title={`${open ? 'Hide' : 'Show'} the parts of ${label}`}
         onClick={() => setOpen(!open)}><span aria-hidden="true">›</span></button>}
     </div>
+    {children && <div id={id} className="workspace-subnav" hidden={!open}>{children}</div>}
     {sections.length > 0 && <ul id={id} className="workspace-nav-sections" hidden={!open}>{sections.map(title => <li key={title}>
       <button aria-current={current && section === title ? 'location' : undefined} onClick={() => onSection(title)}>{title}</button></li>)}</ul>}
   </>;
 }
 
+const icons = {
+  plan: 'M3 3v17h18 M7 14l4-5 4 3 6-8',
+  years: 'M4 4h16v16H4z M4 9h16 M9 9v11 M4 14h16',
+  savedCompare: 'M10 5H3v14h7z M14 3h7v14h-7z',
+  settings: 'M4 6h5m5 0h6M4 12h10m5 0h1M4 18h2m5 0h9 M9 4h5v4H9z M14 10h5v4h-5z M6 16h5v4H6z',
+  budget: 'M2 11l10-8 10 8 M5 9v12h14V9 M10 21v-7h4v7',
+  compare: 'M6 3v4m12-4v4M3 10h18M3 5h18v16H3z M8 15h8m-3-3 3 3-3 3',
+  strategies: 'M5 20v-5a5 5 0 0 1 5-5h10m-4-4 4 4-4 4 M5 10V3M2 6l3-3 3 3',
+  risk: 'M3 6l7 7 4-4 7 8 M15 17h6v-6',
+};
+
 export function WorkspaceNav({ active, onNavigate, reviewCount = 0, page, sections = [], section, onSection, onPage, onAssistant, assistantOpen, onChanges, changesOpen }) {
-  return <nav className="workspace-nav" aria-label="Planner pages">
+  const [expanded, setExpanded] = useState(false);
+  const menu = useId();
+  const toggle = useRef(null);
+  const choose = callback => (...args) => { setExpanded(false); callback(...args); };
+  return <nav className="workspace-nav planner-navigation" aria-label="Planner pages" onKeyDown={event => {
+    if (event.key === 'Escape' && expanded && toggle.current.offsetWidth) {
+      setExpanded(false);
+      toggle.current.focus();
+    }
+  }}>
+    <button ref={toggle} className="planner-menu-toggle" aria-expanded={expanded} aria-controls={menu} onClick={() => setExpanded(!expanded)}>
+      <span>Planner menu</span><span>{PAGE_TITLES[active]} <span aria-hidden="true">{expanded ? '⌃' : '⌄'}</span></span>
+    </button>
+    <div id={menu} className="planner-menu-pages">
     {NAV_GROUPS.map(([title, items]) => <div className="workspace-nav-group" role="group" aria-label={title} key={title}>
       <p className="workspace-nav-title">{title}</p>
       {items.map(([key, label]) => <div className="workspace-nav-item" key={key}>
-        <NavPage label={label} current={active === key} className={active === key ? 'selected' : ''} onOpen={() => onNavigate(key)}
-          sections={key === 'budget' ? COST_SECTIONS : []} section={section} onSection={title => onSection(key, title)}
-          badge={key === 'settings' && reviewCount > 0 && <span className="workspace-nav-badge" aria-label={`${reviewCount} things to check`}>{reviewCount}</span>} />
-        {key === 'settings' && <div className={`workspace-subnav${active === 'settings' ? ' is-active' : ''}`}>{SETTINGS_PAGES.map(([id, name]) =>
-          <NavPage key={id} label={name} current={active === 'settings' && page === id} onOpen={() => onPage(id)}
-            sections={sections.filter(item => item.page === id).map(item => item.title)} section={section} onSection={title => onSection(key, title)} />)}</div>}
+        <NavPage label={label} icon={icons[key]} current={active === key} className={active === key ? 'selected' : ''} onOpen={choose(() => onNavigate(key))}
+          sections={key === 'budget' ? COST_SECTIONS : []} section={section} onSection={choose(title => onSection(key, title))}>
+          {key === 'settings' && SETTINGS_PAGES.map(([id, name]) =>
+            <NavPage key={id} label={name} current={active === 'settings' && page === id} onOpen={choose(() => onPage(id))}
+              sections={sections.filter(item => item.page === id).map(item => item.title)} section={section} onSection={choose(title => onSection(key, title))} />)}
+        </NavPage>
+        {key === 'settings' && reviewCount > 0 && <button className="nav-review-link" onClick={choose(() => onNavigate('history'))}>
+          Things to check <span className="workspace-nav-badge">{reviewCount}</span>
+        </button>}
       </div>)}
       {title === 'What if?' && <div className="workspace-nav-tools">
-        <button id="try-changes-button" className="assistant-launch" aria-expanded={changesOpen} onClick={onChanges}>Try changes</button>
-        <button className="assistant-launch" aria-expanded={assistantOpen} onClick={onAssistant}>Ask about this plan</button>
+        <button id="try-changes-button" className="assistant-launch" aria-expanded={changesOpen} onClick={choose(onChanges)}>Try changes</button>
+        <button className="assistant-launch" aria-expanded={assistantOpen} onClick={choose(onAssistant)}>Ask about this plan</button>
       </div>}
     </div>)}
+    </div>
   </nav>;
 }
 
@@ -146,12 +179,12 @@ export function SettingsWorkspace({ children, page, setPage, onPage, historyRequ
   const [reveal, setReveal] = useState(null);
   const reviews = useMemo(() => buildReviewItems(notices, inputs, blockers), [notices, inputs, blockers]);
   const show = useCallback((element, focusInput = false) => {
-        if (!element) return;
+    if (!element) return;
     if (reviewList.current) reviewList.current.open = false;
     setPage(element.closest('[data-settings-page]').dataset.settingsPage);
     setReveal({ element, focusInput });
   }, [setPage]);
-    useEffect(() => { if (reviewList.current) reviewList.current.open = false; }, [page]);
+  useEffect(() => { if (reviewList.current) reviewList.current.open = false; }, [page]);
   // Runs after the page holding the element is visible, so it can be scrolled to.
   useEffect(() => { if (reveal) revealSection(reveal.element, reveal.focusInput); }, [reveal]);
   useEffect(() => {
@@ -181,13 +214,15 @@ export function SettingsWorkspace({ children, page, setPage, onPage, historyRequ
   return <ReviewContext.Provider value={reviews}><SettingsPageContext.Provider value={page}><section className="settings-workspace" aria-label="Your information">
     <div className="settings-heading"><p>Page {step + 1} of {SETTINGS_PAGES.length}</p><h2>{title}</h2><p>{description}</p></div>
     <div ref={root} className="settings-editor">
-      {reviews.length > 0 && <details ref={reviewList} className="settings-notices"><summary>Things to check ({reviews.length})</summary>
-        <p>{blockers.length ? 'We can’t work out your plan yet. Fix the items marked “Must fix” first.' : !valid ? 'We could not work out every year of your plan. Check these details.' : 'Your plan still works without these. Each one tells you what we assumed, and filling it in makes your results more accurate.'}</p>
+      {reviews.length > 0 && <details ref={reviewList} className="settings-notices plan-review"><summary>Things to check ({reviews.length})
+        {blockers.length > 0 && <strong className="review-must">Plan blocked</strong>}</summary>
+        <p>{blockers.length ? 'Start with the items marked “Must fix” to get a projection.' : !valid ? 'Some years could not be calculated. Check these details before using your results.' : 'These assumptions can change your projection. Select an action to review the relevant entry.'}</p>
         <ul className="review-list">{reviews.map(item => <li className="review-item" key={item.id}>
-          <p>{item.blocking && <strong className="review-must">Must fix </strong>}{item.message}</p><p><strong>Affects:</strong> {item.impact}</p>
-          <div className="review-actions">{item.targets.length ? item.targets.map(target => <button type="button" key={target.owner} onClick={() => show(...targetElement(root.current, target))}>
+          <p className="review-impact">{item.blocking && <strong className="review-must">Must fix</strong>}Affects {item.impact}</p>
+          <p id={item.id}>{item.message}</p>
+          <div className="review-actions">{item.targets.length ? item.targets.map(target => <button type="button" key={target.owner} aria-describedby={item.id} onClick={() => show(...targetElement(root.current, target))}>
             {item.action}{target.owner !== 'individual' ? ` · ${target.owner === 'shared' ? 'Household' : target.owner === 'primary' ? 'Primary' : 'Spouse'}` : ''}
-          </button>) : <button type="button" onClick={() => item.year ? onYear?.(item.year) : show(root.current.querySelector('.financial-details'))}>{item.action}</button>}</div>
+          </button>) : <button type="button" aria-describedby={item.id} onClick={() => item.year ? onYear?.(item.year) : show(root.current.querySelector('.financial-details'))}>{item.action}</button>}</div>
         </li>)}</ul></details>}
       {children}
       <nav className="settings-steps" aria-label="Move between pages">
@@ -216,9 +251,8 @@ function FlowBar({ title, amount, items, scale, money }) {
   </div>;
 }
 
-export function YearInspector({ row, rows, years, active, hidden, onSelect, onShowAll, real, inflation, firstYear, couple, composition, children, fundingExplanation }) {
+export function YearInspector({ tab, setTab, row, rows, years, active, hidden, onSelect, onShowAll, real, inflation, firstYear, couple, composition, children, fundingExplanation }) {
   const [showZeros, setShowZeros] = useState(false);
-  const [tab, setTab] = useState('summary');
   const id = useId();
   if (!row) return null;
   const factor = real ? Math.pow(1 + inflation, row.year - firstYear) : 1;
@@ -304,8 +338,10 @@ export function YearInspector({ row, rows, years, active, hidden, onSelect, onSh
   </section>;
 }
 
-export function CompactMetric({ label, value, detail, tone, basis }) {
+export function CompactMetric({ label, value, detail, tone, basis, onOpen, action }) {
   return <div className={`compact-metric ${tone || ''}`}><span>{label}</span><strong>{value}</strong>
     {basis && <small className="metric-basis">{basis}</small>}
-    <details className="metric-detail"><summary>How to read this<span className="sr-only">: {label}</span></summary><p>{detail}</p></details></div>;
+    <details className="metric-detail"><summary>How to read this<span className="sr-only">: {label}</span></summary><p>{detail}</p></details>
+    {onOpen && action && <button type="button" className="metric-jump print:hidden" onClick={onOpen}>{action} <span aria-hidden="true">→</span></button>}
+  </div>;
 }
