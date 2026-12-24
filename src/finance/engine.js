@@ -4943,7 +4943,7 @@ function simulate(inputs, options = {}) {
         conversion: 0,
         // Incremental over the salary-only baseline; full-year MAGI (incl.
         // taxable wages) is in `magi`.
-        tax: incrementalTax,
+        tax: incrementalTax, fullYearTax: tax,
         ...incrementalTaxes(solve.breakdown, salaryBreakdown),
         strategy: "Accumulating",
         calculationValid: solve.converged,
@@ -6414,7 +6414,7 @@ function simulateCouple(coupleInputs, options = {}) {
         conversion: 0,
         // Incremental over the salary-only baseline; full-year MAGI (incl.
         // taxable wages) is in `magi`.
-        tax: incrementalTax,
+        tax: incrementalTax, fullYearTax: tax,
         ...incrementalTaxes(solve.breakdown, salaryBreakdown),
         strategy: "Accumulating",
         calculationValid: solve.converged,

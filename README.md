@@ -23,6 +23,16 @@ The development base path is `/` by default; the GitHub Pages build can set `VIT
 http://127.0.0.1:5173/
 ```
 
+## Compare two plans
+
+Open **Your results → Compare plans**. Select two saved plans or choose **Current edits (unsaved)** for one side. Changing these selections leaves the open plan and saved copies intact. To keep a second version after editing, use **More → Save as new…**.
+
+The summary and chart use each plan’s steady returns. The tax total includes the full modeled income tax in working years, including salary tax, and excludes payroll tax. The annual table aligns by calendar year. A dash indicates a missing value or a comparison with different time periods.
+
+Choose **Run 500 matched simulations** to test paying all bills without flexible spending cuts. The selected market source supplies both plans with the same annual investment returns before fees and the same cash rate. Each plan retains its own inflation, fees and retirement dates. The market source’s first retirement sets the year when its expected return changes. This test uses a single portfolio return and a repeatable seed of 721. The results can differ from a standalone test with different market assumptions.
+
+Use **More → Save as PDF** on the comparison screen to print the selected comparison and annual figures.
+
 ## Ask AI Chat
 
 Ask AI requests permission before sending a question, up to four recent messages, selected financial inputs and summary metrics to the configured backend and OpenAI. Review the data shown in the chat panel. Names, plan notes and detailed annual projections are excluded. The chat can propose edits for review and confirmation.
