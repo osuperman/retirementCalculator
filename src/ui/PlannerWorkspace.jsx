@@ -44,6 +44,11 @@ function NavPage({ label, current, sections, section, onOpen, onSection, classNa
 }
 
 const icons = {
+  lifestyle: 'M3 3h18v18H3z M3 9h18 M9 9v12 M13 13h4 M13 17h4',
+  accounts: 'M3 9h18L12 3z M5 12v6 M12 12v6 M19 12v6 M3 21h18',
+  taxReport: 'M5 3h14v18l-4-2-3 2-3-2-4 2z M9 15l6-8 M9 8h.5 M15 14h.5',
+  healthReport: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+  roth: 'M3 7h17l-4-4 M21 17H4l4 4 M16 11l4-4 M8 13l-4 4',
   center: 'M3 4h8v6H3z M14 4h7v6h-7z M3 14h8v6H3z M14 14h7v6h-7z',
   forecast: 'M3 18l6-6 4 2 8-10 M3 18l6-3 4 3 8-5 M3 18l6 1 4-1 8 3',
   timeline: 'M5 5h14M5 12h14M5 19h14M8 2v6M16 9v6M10 16v6',

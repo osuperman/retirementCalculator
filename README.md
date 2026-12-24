@@ -23,6 +23,22 @@ The development base path is `/` by default; the GitHub Pages build can set `VIT
 http://127.0.0.1:5173/
 ```
 
+## Retirement planning
+
+All five pages under **Retirement planning** work locally. No service, account connection or AI is needed. Saved plans and plan exports include your budget and account labels, so use nicknames and keep exports private.
+
+**Retirement budget** starts with the existing annual lifestyle amount. To switch to categories, enter monthly amounts at today’s prices. Desired spending includes essentials. A category applies from its start age through its end age, inclusive. Blank ages cover all retirement years. For couples, ages follow the primary person. Leave out healthcare, taxes, mortgage payments, debt payments, care and other bills already modeled elsewhere.
+
+Each phase sets a percentage of both amounts until the next phase. The starting percentage is 100%. Changing the base annual amount scales all categories together before applying age limits and phases. A separate survivor amount takes precedence during survivor years. Automatic cuts can reduce only spending above the essential floor and preserve a separately entered survivor amount.
+
+Use **Compare 500 markets** to check how often the plan pays all bills at each spending level under the same simulated returns, without automatic cuts. Choose **Apply budget** to update the working plan or **Save as new plan** to keep a separate copy. Save or apply edits before leaving. Restoring the simple annual amount retains the last applied categories for later use.
+
+**Accounts** lets you name accounts and institutions within each existing balance group. The projection still uses one total and one set of rules per group. Review basis and contribution settings when changing totals. After editing a total directly in Savings, use **Reconcile** to bring its breakdown up to date.
+
+**Tax dashboard** includes employee payroll tax and salary tax. The retirement breakdown uses years with full component data. Compare plans and Roth explorer report income tax and penalties separately from payroll tax. **Healthcare** shows net medical expenses, care, coverage periods, Marketplace assistance, Medicare surcharges and HSA payments. Both dashboards link to annual details and use the selected dollar basis.
+
+**Roth explorer** compares a set of conversion schedules and lets you enter annual targets for each retired person. Choose a ranking goal, inspect annual differences or run matched markets before applying a schedule or saving a copy. The ranking covers the tested candidates only. Applied targets stay fixed in today’s dollars by age. Recheck them after changing dates or assumptions. Clear a schedule in Roth settings to return to manual amounts.
+
 ## Scenarios and forecasts
 
 **Scenario center** manages independent copies saved in this browser. Select a base to protect its financial inputs. With the base open, saving edits creates a new plan. Release the base to allow overwrites or deletion. Duplicating a saved entry uses its saved numbers. To include unsaved changes, choose **Save working plan as new**. Archived plans can be restored. Notes and archive status belong to the local library and are excluded from individual plan exports.

@@ -1,4 +1,5 @@
 import { scaledBudget } from './fundingStatus.js';
+import { budgetForLevel } from './lifestyle.js';
 import { withHorizon } from './risk.js';
 import { getDisplayInputs, runMonteCarlo } from './engine.js';
 import { historicalStarts, stressYears } from './risk.js';
@@ -20,9 +21,10 @@ self.onmessage = ({ data: { inputs, settings } }) => {
     const start = plan.projectionStartYear ?? new Date().getFullYear();
     const stress = (label, changes) => project(label,{...changes,flexibleSpending:false});
     const rows = [
-      project('Spend the same every year', { flexibleSpending: false }),
+      project(budget.lifestyleBudget?.enabled ? 'Follow the planned budget' : 'Spend the same every year', { flexibleSpending: false }),
       project('Spend less after a bad year', { flexibleSpending: true }),
-      project('Essentials only', { flexibleSpending: false, ...scaledBudget(budget, plan.baseExpenses*settings.essential) }),
+      project('Essentials only', { flexibleSpending: false, ...(budget.lifestyleBudget?.enabled
+        ? budgetForLevel(budget,'essential') : scaledBudget(budget, plan.baseExpenses*settings.essential)) }),
     ];
     if (settings.stresses) {
       rows.push(

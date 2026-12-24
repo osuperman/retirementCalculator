@@ -27,7 +27,8 @@ function valueText(value, path) {
   if (typeof value === 'number') {
     const key = path.at(-1);
     if (PERCENT_FIELDS.has(key) || key.endsWith('StockWeight')) return `${number.format(Number((value * 100).toPrecision(15)))}%`;
-    if (MONEY_FIELDS.has(key) || /^(balance|contrib|conversion)/.test(key) || /Income$/.test(key) || path.some(key => ['historicalMagi','irmaaApprovedMagi','ssMonthlyEarnings'].includes(key))) return currency.format(value);
+    if (MONEY_FIELDS.has(key) || ['desired','essential','simpleAnnual'].includes(key) || path.includes('amounts') || /^(balance|contrib|conversion)/.test(key) || /Income$/.test(key) || path.some(key => ['historicalMagi','irmaaApprovedMagi','ssMonthlyEarnings'].includes(key))) return currency.format(value);
+    if (key === 'percent') return number.format(value)+'%';
     // Ages and calendar years should never acquire a thousands separator.
     if (/year|age|month/i.test(key)) return String(value);
     return number.format(value);
@@ -54,6 +55,8 @@ function labelFor(path) {
 export function baselineChanges(beforeInputs, afterInputs) {
   const changes = [];
   function visit(before, after, path = []) {
+    // Compare aggregate balances, never the private account labels behind them.
+    if (path.at(-1) === 'accountList') return;
     if (Object.is(before, after)) return;
     const beforeObject = before !== null && typeof before === 'object';
     const afterObject = after !== null && typeof after === 'object';

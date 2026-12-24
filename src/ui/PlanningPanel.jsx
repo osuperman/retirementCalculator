@@ -108,7 +108,9 @@ export default function PlanningPanel({ inputs }) {
           {couple && <label>Whose pension?<select name="owner"><option value="primary">{names[0]}</option><option value="spouse">{names[1]}</option></select></label>}
           <label>One payment today ($)<input required type="number" min={1} name="lump" /></label>
         </>}
-        {kind === 'spending' && <label>How much of your spending is essential (%)<input required type="number" min={0} max={100} defaultValue={75} name="essential" /></label>}
+        {kind === 'spending' && (display.lifestyleBudget?.enabled
+          ? <p>Essentials follow your retirement budget by age.</p>
+          : <label>How much of your spending is essential (%)<input required type="number" min={0} max={100} defaultValue={75} name="essential" /></label>)}
         {kind === 'survivor' && <>
           <label>Year of death<input required type="number" name="year" min={start} max={end - 1} defaultValue={Math.min(start + 20, end - 1)} /></label>
           <label>How much the other person would spend (%)<input required type="number" name="survivor" min={0} max={100} defaultValue={75} /></label>

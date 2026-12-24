@@ -1,4 +1,5 @@
 import { scaledBudget } from '../finance/fundingStatus.js'
+import { budgetForLevel } from '../finance/lifestyle.js'
 import { computeShortfallInfo, isCoupleMode, normalizeCoupleInputs, PROJECTION_START_YEAR, simulatePlan } from '../finance/engine.js'
 import { distributionYears } from '../finance/policy.js'
 import { afterTaxWealth } from '../finance/accountRules.js'
@@ -150,7 +151,8 @@ export function comparePlans(inputs, options) {
       cashFirst: 'Cash first', cashLast: 'Cash last', preserveReserve: 'Keep some cash untouched', proportional: 'Use a bit from each account',
     })) add(label, {}, {}, { cashStrategy })
   } else if (kind === 'spending') {
-    add('Essentials only', {}, {}, scaledBudget(shared,shared.baseExpenses * options.essential / 100))
+    add('Essentials only', {}, {}, shared.lifestyleBudget?.enabled
+      ? budgetForLevel(shared,'essential') : scaledBudget(shared,shared.baseExpenses * options.essential / 100))
     add('Spend less after a bad year', {}, {}, {}, { useFlexibleSpending: true })
     const yearlyReturns = Array(distributionYears(inputs, start)).fill(shared.postReturn)
     yearlyReturns[0] = -0.3

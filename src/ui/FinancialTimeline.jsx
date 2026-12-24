@@ -25,12 +25,13 @@ function DateEditor({event, inputs, start, end, onApply, close}) {
   </form>;
 }
 
-export function FinancialTimeline({inputs, results, real, onYear, onPage, onSection, onCost, onSetting, onStress, onApply}) {
+export function FinancialTimeline({inputs, results, real, onYear, onPage, onSection, onCost, onSetting, onStress, onApply, onBudget}) {
   const [editing, setEditing] = useState(null);
   const rows = results.yearlyData;
   const display = getDisplayInputs(inputs);
   const events = timelineEvents(inputs, results);
   const open = target => {
+    if (target.lifestyle) return onBudget();
     if (target.setting) return onSetting(target.setting);
     if (target.cost) return onCost(target.cost);
     if (target.page) return onPage(target.page);

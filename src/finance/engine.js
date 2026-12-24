@@ -1,5 +1,6 @@
 import { emptyProjection, fundingStatus, firstFullYear, scaledBudget, fundingBounds } from './fundingStatus.js';
 import { inputError } from './inputValidation.js';
+import { budgetAtAge, firstLifestyle } from './lifestyle.js';
 import { solveCoverage } from './coverageSolve.js';
 import { irmaaStatus, eligibleExpenses, marriedBenefits, partTimePay, pensionPay, workingLedger, debtTracking } from './household.js';
 import { accountDivisor, basisSold, iraRecovery, contributionScale, extraSaving, creditExtraSaving } from './accountRules.js';
@@ -5002,7 +5003,8 @@ function simulate(inputs, options = {}) {
     schedule.medical = [medical];
     const healthcareNominal = medical.total;
     const work = workingFraction(inputs, age);
-    const lifestyleSpending = Math.round(baseExpenses * inflMult * (1-work));
+    const budget = budgetAtAge(inputs,age);
+    const lifestyleSpending = Math.round((budget?.amount ?? baseExpenses) * inflMult * (1-work));
     const workingCosts = Math.round((inputs.workingExpenses || 0) * inflMult * work);
     const spendingBase = Math.round(lifestyleSpending + workingCosts + healthcareNominal + schedule.costs);
     // Flexible spending cuts DISCRETIONARY lifestyle only (10%), never the
@@ -5018,6 +5020,8 @@ function simulate(inputs, options = {}) {
         flexCut = Math.round(lifestyleSpending * (inputs.flexibleCutRate ?? .1));
       }
     }
+    if (budget && flexCut) flexCut = Math.min(flexCut, Math.max(0,
+      lifestyleSpending - Math.round(budget.essential * inflMult * (1-work))));
     const lifestyleAfterFlex = lifestyleSpending + workingCosts - flexCut + debtDue + schedule.costs;
     let spending = spendingBase - flexCut + debtDue;
 
@@ -5572,8 +5576,12 @@ function fundPersonContributions({
   return { applied401k, appliedMatch, appliedHsa, fica, ficaBase };
 }
 
-function personConversionTarget(person, age, inflMult) {
+function personConversionTarget(person, age, inflMult, year) {
   if (age < person.retirementAge) return 0;
+  if (person.rothSchedule?.amounts) {
+    if (person.deathYear != null && year > person.deathYear) return 0;
+    return Math.max(0,Math.round((person.rothSchedule.amounts[age] || 0)*inflMult));
+  }
   // Conversions stop in every window once this spouse's Social Security
   // starts, matching the individual engine (SS stacks with conversion income).
   if (age >= effectiveSsClaimAge(person.ssAge)) return 0;
@@ -6201,7 +6209,9 @@ function simulateCouple(coupleInputs, options = {}) {
     const bothAlive = Math.min(primaryAlive, spouseAlive);
     const survivorFraction = Math.max(primaryAlive, spouseAlive) - bothAlive;
     const beforeFirstRetirement = Math.min(primaryWork, spouseWork);
-    const survivorSpending = (shared.survivorBaseExpenses ?? shared.baseExpenses) * survivorFraction;
+    const budget = budgetAtAge(shared,primaryAge);
+    const annualLifestyle = budget?.amount ?? shared.baseExpenses;
+    const survivorSpending = (shared.survivorBaseExpenses ?? annualLifestyle) * survivorFraction;
     const grossSalary = primarySalaryNominal + spouseSalaryNominal;
     const salariesKnown = (!primaryWork || primary.salaryIncome > 0 || primary.salaryConfirmed) &&
       (!spouseWork || spouse.salaryIncome > 0 || spouse.salaryConfirmed);
@@ -6485,7 +6495,7 @@ function simulateCouple(coupleInputs, options = {}) {
     const primaryMedical = medicalSchedule(primary, primaryAge, year, schedule.healthFactor, primaryAlive);
     const spouseMedical = medicalSchedule(spouse, spouseAge, year, schedule.healthFactor, spouseAlive);
     schedule.medical = [primaryMedical, spouseMedical];
-    const lifestyleSpending = Math.round((shared.baseExpenses * (bothAlive - beforeFirstRetirement)
+    const lifestyleSpending = Math.round((annualLifestyle * (bothAlive - beforeFirstRetirement)
       + survivorSpending) * inflMult);
     const workingCosts = Math.round((shared.workingExpenses || 0) * beforeFirstRetirement * inflMult);
     // Flexible spending cuts discretionary lifestyle only — see the
@@ -6496,6 +6506,11 @@ function simulateCouple(coupleInputs, options = {}) {
       const yoyChange =
         (priorYearEndTotal - priorPriorYearEndTotal) / priorPriorYearEndTotal;
       if (yoyChange < -(shared.flexibleTriggerRate ?? .15)) flexCut = Math.round(lifestyleSpending * (shared.flexibleCutRate ?? .1));
+    }
+    if (budget && flexCut) {
+      const floor = budget.essential * (bothAlive - beforeFirstRetirement)
+        + (shared.survivorBaseExpenses ?? budget.essential) * survivorFraction;
+      flexCut = Math.min(flexCut,Math.max(0,lifestyleSpending - Math.round(floor * inflMult)));
     }
     const lifestyleAfterFlex = lifestyleSpending + workingCosts - flexCut + debtDue + schedule.costs;
     let spending = Math.round(
@@ -6583,8 +6598,8 @@ function simulateCouple(coupleInputs, options = {}) {
     };
     primaryState.bTradIra -= primaryGift;
     spouseState.bTradIra -= spouseGift;
-    const primaryTarget = personConversionTarget(primary,primaryAge,inflMult);
-    const spouseTarget = personConversionTarget(spouse,spouseAge,inflMult);
+    const primaryTarget = personConversionTarget(primary,primaryAge,inflMult,year);
+    const spouseTarget = personConversionTarget(spouse,spouseAge,inflMult,year);
     const primaryPlanConversion = Math.min(primaryTarget,Math.max(0,primaryState.b401k-primaryPlanDue));
     const spousePlanConversion = Math.min(spouseTarget,Math.max(0,spouseState.b401k-spousePlanDue));
     const iraConversion = {
@@ -8140,8 +8155,8 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
   }
 
   // Factor 4: Part-time income
-  const spendingFirst = (inputs.baseExpenses + inputs.healthcarePre65);
-  const ptCoverage = inputs.partTimeIncome / spendingFirst;
+  const spendingFirst = firstLifestyle(inputs) + inputs.healthcarePre65;
+  const ptCoverage = spendingFirst || !inputs.lifestyleBudget?.enabled ? inputs.partTimeIncome / spendingFirst : 0;
   if (ptCoverage >= 0.25) {
     factors.push({
       impact: "positive",
@@ -8174,7 +8189,7 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
   }
 
   // Factor 6: Spending-to-portfolio ratio
-  const totalSpending = inputs.baseExpenses + inputs.healthcarePre65;
+  const totalSpending = firstLifestyle(inputs) + inputs.healthcarePre65;
   const spendingRatio = totalSpending / total;
   if (spendingRatio > 0.05 && spendingRatio <= 0.06) {
     factors.push({
@@ -8410,7 +8425,7 @@ function generatePlanNarrative(inputs, results, mcResults, maxSustainableSpendin
   const s = results.summary;
   const retirementYears = computeShortfallInfo(results).retirementYears;
   const ssBridgeYears = Math.max(0, inputs.ssAge - inputs.retirementAge);
-  const spendingYearOne = inputs.baseExpenses + inputs.healthcarePre65;
+  const spendingYearOne = firstLifestyle(inputs) + inputs.healthcarePre65;
   const withdrawalRate = s.year1WithdrawalRate;
   const endingVsRetirement =
     s.portfolioAtRetirement > 0

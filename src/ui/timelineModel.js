@@ -17,6 +17,12 @@ export function timelineEvents(inputs, results) {
   const expense = { cost:COST_SECTIONS[1] };
   const sharedEdit = field => ({field, owner:couple ? 'shared' : 'individual'});
   add(start, 'Plan begins', {section:'Year your plan starts'});
+  if (shared.lifestyleBudget?.enabled) {
+    const primary = couple ? inputs.couple.primary : inputs;
+    for (const phase of shared.lifestyleBudget.phases) {
+      add(start + phase.age - primary.currentAge, phase.label + ' · spending at ' + phase.percent + '%', {lifestyle:true});
+    }
+  }
   for (const owner of couple ? ['primary', 'spouse'] : ['individual']) {
     const person = couple ? inputs.couple[owner] : inputs;
     const who = person.name || (owner === 'primary' ? 'Primary' : 'Spouse');
