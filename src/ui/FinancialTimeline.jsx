@@ -1,0 +1,77 @@
+import { useState } from 'react';
+import { fmtMoneyFull, getDisplayInputs } from '../finance/engine.js';
+import { COST_SECTIONS } from './navigation.js';
+import { moveEvent, timelineEvents } from './timelineModel.js';
+import './FinancialTimeline.css';
+
+function DateEditor({event, inputs, start, end, onApply, close}) {
+  const [error, setError] = useState('');
+  const {birthYear, field} = event.edit;
+  const claim = field === 'ssAge';
+  const min = claim ? Math.max(start,birthYear + 62) : start;
+  const max = claim ? Math.min(end,birthYear + 70) : end;
+  return <form className="tl-editor" onSubmit={e => {
+    e.preventDefault();
+    try {
+      const next = moveEvent(inputs, event.edit, Number(e.currentTarget.elements.year.value));
+      onApply(next);
+      close();
+    } catch (err) {setError(err.message);}
+  }}>
+    <label>New year <input name="year" type="number" min={min} max={max} step="1" defaultValue={event.year} required /></label>
+    <button type="submit" className="primary-action">Update plan</button>
+    <button type="button" onClick={close}>Cancel</button>
+    {error && <p role="alert">{error}</p>}
+  </form>;
+}
+
+export function FinancialTimeline({inputs, results, real, onYear, onPage, onSection, onCost, onSetting, onStress, onApply}) {
+  const [editing, setEditing] = useState(null);
+  const rows = results.yearlyData;
+  const display = getDisplayInputs(inputs);
+  const events = timelineEvents(inputs, results);
+  const open = target => {
+    if (target.setting) return onSetting(target.setting);
+    if (target.cost) return onCost(target.cost);
+    if (target.page) return onPage(target.page);
+    if (target.stress) return onStress();
+    onSection(target.section);
+  };
+  if (!rows.length) return <p>Check your plan details to see the timeline.</p>;
+  const start = rows[0].year;
+  const end = rows.at(-1).year;
+  const groups = rows.map(row => ({row, events:events.filter(event => event.year === row.year)})).filter(group => group.events.length);
+  return <section className="tl-view" aria-label="Plan milestones">
+    <p>Choose a year for the full breakdown. Change a date here or open the event to edit its assumptions.</p>
+    <div className="tl-add"><strong>Add or edit</strong>
+      <button onClick={() => onCost(COST_SECTIONS[0])}>Home sale or mortgage</button>
+      <button onClick={() => onCost(COST_SECTIONS[1])}>Care or one-time cost</button>
+      <button onClick={() => onCost(COST_SECTIONS[2])}>Move</button>
+      <button onClick={() => onSection('Possible inheritance')}>Inheritance</button>
+    </div>
+    <p className="tl-caption">Year-end savings in {real ? 'today’s dollars' : 'future dollars'}. {inputs.mode === 'couple' && 'Ages show the primary person first.'}</p>
+    {results.summary.calculationValid === false && <p role="alert">Some inputs or years need review. Balances are hidden until the projection is available.</p>}
+    <ol>{groups.map(({row, events:items}) => <li key={row.year} className="tl-year">
+      <button className="tl-year-link" onClick={() => onYear(row.year)}>
+        <strong>{row.year} <span aria-hidden="true">→</span></strong>
+        <span>{row.spouseAge != null ? 'Ages ' + row.age + ' / ' + row.spouseAge : 'Age ' + row.age}</span>
+        {results.summary.calculationValid && <span>{fmtMoneyFull(row.total / (real ? (1 + display.inflation) ** (row.year - start + 1) : 1))}</span>}
+      </button>
+      <div>{items.map((event,index) => {
+        const id = [event.year,event.label,index].join('-');
+        const active = editing?.inputs === inputs && editing.id === id;
+        return <div key={id} className="tl-event">
+          <div>
+            <button className={event.target.year ? 'tl-alert' : ''} onClick={() => event.target.year ? onYear(row.year) : open(event.target)}>
+              {event.label} <span aria-hidden="true">›</span>
+            </button>
+            {event.detail && <span>{event.detail}</span>}
+            {event.edit && <button className="tl-change" aria-expanded={active} aria-label={'Change year for ' + event.label}
+              onClick={() => setEditing(active ? null : {inputs,id})}>Change year</button>}
+          </div>
+          {active && <DateEditor event={event} inputs={inputs} start={start} end={end} onApply={onApply} close={() => setEditing(null)} />}
+        </div>;
+      })}</div>
+    </li>)}</ol>
+  </section>;
+}

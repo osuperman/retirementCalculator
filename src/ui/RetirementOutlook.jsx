@@ -4,17 +4,17 @@ import { fmtMoney, fmtMoneyFull } from '../finance/engine.js';
 import { buildOutlook } from './outlookModel.js';
 import './RetirementOutlook.css';
 
-export function CompactOutlook({ rows, shortfall, summary, scenario, isCouple, onDashboard, onReview, simulationStatus }) {
+export function CompactOutlook({ hasShock, rows, shortfall, summary, scenario, isCouple, onDashboard, onReview, simulationStatus }) {
   const outlook = buildOutlook(rows, shortfall, summary.calculationValid);
   return <div className="workspace-status print:hidden" aria-label="Active plan status">
-    <span><strong>{scenario}</strong> · Steady returns · {outlook.headline}{outlook.age != null && ` ${outlook.age}${isCouple ? ' (primary person)' : ''}`}{outlook.tone === 'caution' && outlook.age != null && (outlook.shortfallRow || summary.calculationValid === false ? ' · Needs checking' : ', but it’s close')}</span>
+    <span><strong>{scenario}</strong> · {hasShock ? 'Market shock' : 'Steady returns'} · {outlook.headline}{outlook.age != null && ` ${outlook.age}${isCouple ? ' (primary person)' : ''}`}{outlook.tone === 'caution' && outlook.age != null && (outlook.shortfallRow || summary.calculationValid === false ? ' · Needs checking' : ', but it’s close')}</span>
     {simulationStatus && <span>{simulationStatus}</span>}
     <button onClick={onDashboard}>Full outlook</button>
     {summary.modelNotices?.length > 0 && <button onClick={onReview}>Review {summary.modelNotices.length} financial notes</button>}
   </div>;
 }
 
-export function RetirementOutlook({ rows, shortfall, summary, retirementAge, isCouple, real, onYears, onReview, onCompare, children }) {
+export function RetirementOutlook({ hasShock, rows, shortfall, summary, retirementAge, isCouple, real, onYears, onReview, onCompare, children }) {
   const gradientId = useId().replaceAll(':', '');
   const outlook = buildOutlook(rows, shortfall, summary.calculationValid);
   const { first, last, shortfallRow, depleted, tone } = outlook;
@@ -31,7 +31,7 @@ export function RetirementOutlook({ rows, shortfall, summary, retirementAge, isC
   return <section className="retirement-outlook" aria-label="Retirement outlook summary">
     <div className="outlook-main">
       <div className="outlook-story">
-        <p className={`outlook-status ${tone}`}><span aria-hidden="true" />Steady returns · {outlook.label}</p>
+        <p className={`outlook-status ${tone}`}><span aria-hidden="true" />{hasShock ? 'Market shock' : 'Steady returns'} · {outlook.label}</p>
         <h3>{outlook.headline}{outlook.age != null && <> <span className={shortfallRow ? 'outlook-shortfall-age' : ''}>{outlook.age}</span></>}</h3>
         <p className="outlook-description">{outlook.detail}</p>
         {isCouple && <p className="outlook-basis">Ages shown are for the primary person.</p>}

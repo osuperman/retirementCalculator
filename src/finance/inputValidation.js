@@ -3,7 +3,7 @@ import { validateFinancialFacts } from './policy.js';
 
 // Fractions are stored as decimals. Percent display and parsing happen at the UI boundary.
 const fractions = new Set(`taxableBasisPct taxableAnnualTaxDrag taxableOrdinaryYield
-  portfolioVolatility seppRate seppRateCeiling pensionSurvivorFraction stepUpShare
+  portfolioVolatility seppRate seppRateCeiling pensionSurvivorFraction stepUpShare ssCola
   ssReductionRate flexibleCutRate flexibleTriggerRate primaryPremiumShare creditCardApr`.split(/\s+/));
 const cents = new Set(`balanceCash balanceTaxable balance401k balanceTradIra balanceRoth rothBasis
   balanceHsa creditCardDebt contrib401k contribMatch contribHsa baseExpenses healthcarePre65
@@ -43,6 +43,8 @@ function sectionError(raw, person) {
   try { validateFinancialFacts(raw); } catch (e) { return e.message; }
   for (const key of Object.keys(raw)) {
     const value = raw[key];
+    if (key === 'retirementShockRate' && value != null && (!Number.isFinite(value) || value < -1 || value > 0))
+      return 'Enter a first-year market loss between 0% and 100%.';
     if (Object.hasOwn(limits,key) && (value != null || ['currentAge','retirementAge','planThroughAge','rmdStartAge','ssAge','householdSize'].includes(key))) {
       const [min,max] = limits[key];
       if (!Number.isInteger(value) || value < min || value > max) return `Enter a whole number from ${min} to ${max} for ${words(key)}.`;

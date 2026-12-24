@@ -1,5 +1,6 @@
 // The name each saved field has on screen. Error messages and lists of changes share it.
 const LABELS = {
+  ssCola: 'Social Security annual increase', retirementShockRate: 'First retirement year return',
   mode: 'Who this plan is for', primary: 'Primary', spouse: 'Spouse', shared: 'Household', name: 'Name',
   currentAge: 'Age now', retirementAge: 'Age you retire', planThroughAge: 'Plan until age',
   projectionStartYear: 'Year your plan starts', filingStatus: 'How you file your taxes', householdSize: 'People on your tax return',

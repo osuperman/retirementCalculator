@@ -1,17 +1,19 @@
 import { computeShortfallInfo, getDisplayInputs, normalizeInputs, simulatePlan } from '../finance/engine.js';
 import { inputError } from '../finance/inputValidation.js';
 
-export function comparisonChoices(saved, activeId, draft, selected = []) {
+export function comparisonChoices(saved, activeId, draft, selected = [], draftLabel) {
   const choices = saved.map((item, i) => ({
     ...item, key: 'saved:' + item.id,
     label: saved.some(other => other !== item && other.name === item.name)
       ? item.name + ' (#' + (i+1) + ')' : item.name,
   }));
-  if (draft) choices.push({ key:'draft', label:'Current edits (unsaved)', inputs:draft });
+  if (draft) choices.push({ key:'draft', label:draftLabel || 'Current edits (unsaved)', inputs:draft });
   const byKey = key => choices.find(item => item.key === key);
-  const a = byKey(selected[0]) ?? byKey('saved:' + activeId) ?? choices[0];
-  const b = [byKey(selected[1]), ...choices].find(item => item && item !== a);
-  return { choices, a, b };
+  const active = byKey('saved:' + activeId);
+  const a = byKey(selected[0]) ?? choices.find(item=>item.isBase) ?? active ?? choices[0];
+  const b = [byKey(selected[1]), byKey('draft'), active, ...choices].find(item => item && item !== a);
+  const items = [...new Set([a, b, ...selected.slice(2).map(byKey)].filter(Boolean))].slice(0,4);
+  return { choices, a, b, items };
 }
 
 export function projectChoice(raw) {
@@ -38,8 +40,16 @@ export function projectChoice(raw) {
 
 export const measures = {
   total:'Year-end portfolio', income:'Income for the plan', spending:'Spending',
-  tax:'Taxes', withdrawal:'Withdrawals', gap:'Unpaid bills', inheritance:'Inheritance',
+  tax:'Taxes', medical:'Healthcare', withdrawal:'Withdrawals', contributions:'Contributions',
+  gap:'Unpaid bills', inheritance:'Inheritance',
 };
+
+// Employer Roth contributions already appear in the workplace total.
+function contributions(row) {
+  const people = row.ownerDetails ? Object.values(row.ownerDetails) : [row];
+  return people.reduce((sum, person) => sum + (person.contribution401kApplied || 0) +
+    (person.contributionMatchApplied || 0) + (person.contributionHsaApplied || 0), row.additionalSavings || 0);
+}
 
 function annualRows(plan, real) {
   const growth = real ? 1 + plan.display.inflation : 1;
@@ -51,6 +61,9 @@ function annualRows(plan, real) {
       year:row.year, total:row.total / (factor * growth),
       income:(row.wagesAvailable + row.partTime + row.ss + row.pension) / factor,
       spending:row.spending / factor, tax:(row.fullYearTax ?? row.tax) / factor,
+      contributions:contributions(row) / factor,
+      medical:(row.medicalCost ?? 0) / factor,
+      proceeds:(row.schedule?.proceeds ?? 0) / factor,
       withdrawal:row.grossWithdrawal / factor, gap:(row.unmetCashFlow ?? 0) / factor,
       inheritance:(row.inheritanceReceived ?? 0) / factor,
     };
@@ -58,16 +71,53 @@ function annualRows(plan, real) {
 }
 
 export function comparisonReport(a, b, real) {
-  const left = annualRows(a, real);
-  const right = annualRows(b, real);
-  const years = new Map(left.map(row => [row.year, {year:row.year, a:row}]));
-  for (const row of right) years.set(row.year, {...years.get(row.year), year:row.year, b:row});
-  const tax = rows => rows.reduce((sum, row) => sum + row.tax, 0);
+  const report = groupReport([a,b],real);
+  return {...report, years:report.years.map(({year,records}) => ({year,a:records[0],b:records[1]}))};
+}
+
+const sum = (rows,key) => rows.reduce((total,row) => total + row[key],0);
+
+export function groupReport(plans, real, target = 1) {
+  const series = plans.map(plan => annualRows(plan, real));
+  const years = new Map();
+  series.forEach((rows,i) => rows.forEach(row => {
+    if (!years.has(row.year)) years.set(row.year, {year:row.year,records:Array(plans.length).fill(undefined)});
+    years.get(row.year).records[i] = row;
+  }));
+  const sameStart = plans[0].start === plans[target].start;
+  const samePeriod = sameStart && plans[0].end === plans[target].end;
   return {
     years:[...years.values()].sort((x,y) => x.year - y.year),
-    sameStart:a.start === b.start,
-    samePeriod:a.start === b.start && a.end === b.end,
-    totals:[left.at(-1).total, right.at(-1).total],
-    taxes:[tax(left), tax(right)],
+    sameStart, samePeriod,
+    unequalPeriods:plans.some(p => p.start !== plans[0].start || p.end !== plans[0].end),
+    totals:series.map(rows => rows.at(-1).total),
+    taxes:series.map(rows => sum(rows,'tax')),
+    medical:series.map(rows => sum(rows,'medical')),
+    withdrawals:series.map(rows => sum(rows,'withdrawal')),
+    bridge:samePeriod ? explain(plans, series, target) : null,
   };
+}
+
+// Reconcile posted cash flows, rather than inferring causality from settings.
+// Withdrawals fund the costs below. Adding them again would double count costs.
+function explain(plans, series, target) {
+  function ledger(i) {
+    const rows = series[i];
+    return {
+      'Opening portfolio':plans[i].results.summary.currentTotal,
+      'Contributions and matches':sum(rows,'contributions'),
+      'Income after payroll deductions':sum(rows,'income'),
+      'Inheritance and home proceeds':sum(rows,'inheritance') + sum(rows,'proceeds'),
+      'Other spending':sum(rows,'medical') - sum(rows,'spending'),
+      'Healthcare':-sum(rows,'medical'),
+      'Taxes and penalties':-sum(rows,'tax'),
+      'Bills left unpaid':sum(rows,'gap'),
+    };
+  }
+  const a = ledger(0);
+  const b = ledger(target);
+  const net = Math.round(series[target].at(-1).total) - Math.round(series[0].at(-1).total);
+  const factors = Object.keys(a).map(label => ({label,value:Math.round(b[label]-a[label])}));
+  factors.push({label:'Growth and other effects',value:net-sum(factors,'value')});
+  return {net, factors:factors.filter(f=>f.value).sort((x,y)=>Math.abs(y.value)-Math.abs(x.value))};
 }

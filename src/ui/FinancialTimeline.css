@@ -1,0 +1,30 @@
+.tl-view { color:var(--ink-secondary); line-height:1.5; }
+.tl-view button { color:var(--interactive); font-weight:600; text-align:left; padding:7px 0; }
+.tl-view button:hover { text-decoration:underline; text-underline-offset:3px; }
+.tl-view .tl-add,.tl-view .tl-editor,.tl-event > div { display:flex; align-items:center; gap:4px 18px; flex-wrap:wrap; }
+.tl-add { margin:10px 0 18px; padding:8px 16px; border-radius:8px; background:var(--brand-tint); }
+.tl-caption { color:var(--ink-tertiary); font-size:13px; }
+.tl-view ol { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:0 22px; margin-top:10px; list-style:none; }
+.tl-year { display:grid; grid-template-columns:clamp(128px,18%,205px) minmax(0,1fr); align-items:start; }
+.tl-year + .tl-year { border-top:1px solid var(--line-soft); }
+.tl-view .tl-year-link { display:grid; font-variant-numeric:tabular-nums; padding:14px 8px 14px 0; overflow-wrap:anywhere; }
+.tl-year-link strong { font-size:18px; }
+.tl-year-link > span { font-weight:500; color:var(--ink-secondary); font-size:13px; }
+.tl-year > div { position:relative; display:grid; align-content:center; border-left:2px solid var(--brand-border); align-self:stretch; padding:8px 0 8px 24px; }
+.tl-year > div::before { content:""; background:var(--primary); border:3px solid var(--surface); width:16px; height:16px; border-radius:50%; position:absolute; top:calc(50% - 8px); left:-9px; }
+.tl-event button { overflow-wrap:anywhere; }
+.tl-event > div > button:first-child { color:var(--ink); font-size:15px; }
+.tl-event button span { color:var(--interactive); }
+.tl-event .tl-change { margin-left:auto; font-size:13px; }
+.tl-event + .tl-event { border-top:1px solid var(--line-soft); }
+.tl-view .tl-event button.tl-alert,.tl-view [role=alert] { color:var(--negative); }
+.tl-view .tl-editor { padding-block:10px; }
+.tl-editor input { width:92px; background:var(--surface); border:1px solid var(--line-strong); border-radius:6px; padding:7px; }
+.tl-editor .primary-action { color:var(--surface); padding:8px 14px; }
+@media (max-width:620px) {
+  .tl-view ol { padding:0 10px; }
+  .tl-year { grid-template-columns:110px minmax(0,1fr); }
+  .tl-year > div { padding-left:14px; }
+  .tl-event .tl-change { margin-left:0; }
+  .tl-event button { min-height:40px; }
+}

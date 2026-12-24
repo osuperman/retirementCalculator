@@ -1,0 +1,66 @@
+.forecast-select {
+  color:inherit;
+  background:transparent;
+  border:1px solid var(--brand-border-onfill);
+  border-radius:6px;
+  padding:9px 8px;
+  font-size:14px;
+  max-width:100%;
+}
+.forecast-select option { background:var(--surface); color:var(--ink); }
+.forecast-strip,.forecast-view {
+  container-type:inline-size;
+  font-size:14px;
+  color:var(--ink);
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:clamp(14px,2vw,24px);
+  font-variant-numeric:tabular-nums;
+}
+.forecast-strip { margin-top:16px; padding-block:14px; }
+.forecast-heading,.forecast-actions { display:flex; gap:4px 18px; flex-wrap:wrap; align-items:center; justify-content:space-between; }
+.forecast-strip h3,.forecast-view h3 { font-size:16px; font-weight:650; }
+.forecast-view h3 { font-size:18px; }
+.forecast-strip p,.forecast-view p,.forecast-actions span { font-size:13px; color:var(--ink-tertiary); margin-top:8px; line-height:1.55; }
+.forecast-cases { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:10px; }
+.forecast-cases div { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 10px; padding-inline:18px; font-size:13px; color:var(--ink-tertiary); }
+.forecast-cases div:first-child { padding-left:0; }
+.forecast-cases div:last-child { padding-right:0; }
+.forecast-cases div + div { border-left:1px solid var(--line); }
+.forecast-cases div > :first-child { width:100%; }
+.forecast-cases strong { color:var(--ink); font-weight:650; font-size:20px; overflow-wrap:anywhere; }
+.forecast-cases div[aria-current] strong { color:var(--interactive); }
+.forecast-grid { margin:18px 0 12px; }
+.forecast-row { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; align-items:center; gap:8px 16px; padding:14px; border-bottom:1px solid var(--line); }
+label.forecast-row { cursor:pointer; }
+label.forecast-row:hover { background:var(--brand-surface); }
+.forecast-row span { overflow-wrap:anywhere; }
+.forecast-row > :first-child { display:flex; align-items:center; gap:8px; font-weight:650; }
+.forecast-row > :nth-child(n+3) { text-align:right; }
+.forecast-grid input { accent-color:var(--primary); width:17px; height:17px; flex:none; }
+.forecast-row small { display:none; }
+.forecast-column-headings { background:var(--surface-muted); font-size:13px; font-weight:600; }
+.forecast-chosen { background:var(--brand-tint); color:var(--brand-emphasis); }
+.forecast-view details { margin-top:10px; }
+.forecast-view summary { width:fit-content; color:var(--interactive); font-size:13px; font-weight:600; }
+.forecast-view .forecast-warning { color:var(--warning-ink); border-left:3px solid var(--warning); padding-left:8px; }
+.forecast-editor { border-top:1px solid var(--line); margin:18px 0 12px; padding-top:18px; }
+.forecast-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); gap:14px 20px; margin:16px 0; }
+.forecast-fields label,.forecast-fields dt { font-size:13px; font-weight:550; color:var(--ink-tertiary); }
+.forecast-fields dd { font-size:17px; font-weight:650; }
+.forecast-fields label span { display:flex; align-items:center; gap:6px; margin-top:4px; }
+.forecast-fields input { width:100%; min-width:0; border:1px solid var(--line-strong); border-radius:6px; padding:8px; color:var(--ink); font-size:16px; font-weight:400; }
+.forecast-actions { justify-content:flex-start; margin-top:14px; }
+@container (max-width:680px) {
+  .forecast-row { grid-template-columns:1fr 1fr; padding:12px 6px; column-gap:8px; font-size:13px; }
+  .forecast-row span:nth-child(3) { text-align:left; }
+  .forecast-row span:nth-child(2) { text-align:right; }
+  .forecast-row small { display:block; font-size:12px; color:var(--ink-tertiary); }
+  .forecast-column-headings { display:none; }
+  .forecast-cases { display:block; }
+  .forecast-cases div { padding:8px 0; justify-content:space-between; }
+  .forecast-cases div + div { border:0; border-top:1px solid var(--line); }
+  .forecast-cases div > :first-child { width:auto; }
+  .forecast-cases strong { font-size:16px; margin-left:auto; }
+}

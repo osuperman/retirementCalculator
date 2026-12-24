@@ -44,6 +44,10 @@ function NavPage({ label, current, sections, section, onOpen, onSection, classNa
 }
 
 const icons = {
+  center: 'M3 4h8v6H3z M14 4h7v6h-7z M3 14h8v6H3z M14 14h7v6h-7z',
+  forecast: 'M3 18l6-6 4 2 8-10 M3 18l6-3 4 3 8-5 M3 18l6 1 4-1 8 3',
+  timeline: 'M5 5h14M5 12h14M5 19h14M8 2v6M16 9v6M10 16v6',
+  stress: 'M12 2l8 4v6c0 4-4 8-8 10-4-2-8-6-8-10V6z M12 7v6m0 3v1',
   plan: 'M3 3v17h18 M7 14l4-5 4 3 6-8',
   years: 'M4 4h16v16H4z M4 9h16 M9 9v11 M4 14h16',
   savedCompare: 'M10 5H3v14h7z M14 3h7v14h-7z',
@@ -91,7 +95,7 @@ export function WorkspaceNav({ active, onNavigate, reviewCount = 0, page, sectio
   </nav>;
 }
 
-export function ScenarioDialog({ request, onSubmit, onClose }) {
+export function ScenarioDialog({ request, onSubmit, onClose, error }) {
   const ref = useRef(null);
   const id = useId();
   const [name, setName] = useState(request.initial || '');
@@ -105,6 +109,8 @@ export function ScenarioDialog({ request, onSubmit, onClose }) {
     <form onSubmit={event => { event.preventDefault(); if (name.trim()) onSubmit(name.trim()); }}>
       <h2 id={id}>{request.kind === 'delete' ? 'Delete this plan?' : request.kind === 'rename' ? 'Rename plan' : 'Save a new plan'}</h2>
       <p>{request.kind === 'delete' ? `Delete “${request.initial}” from this browser? This cannot be undone. Export the plan first if you need a copy.` : 'Your plan is saved in this browser only.'}</p>
+      {request.kind === 'snapshot' && <p>This saves a separate copy. Your working plan stays open.</p>}
+      {error && <p role="alert" className="save-error">{error}</p>}
       {request.kind !== 'delete' && <><label htmlFor={`${id}-name`}>Plan name</label>
       <input id={`${id}-name`} autoFocus value={name} maxLength={100} onChange={event => setName(event.target.value)} /></>}
       <div className="dialog-actions"><button autoFocus={request.kind === 'delete'} type="button" onClick={onClose}>Cancel</button>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { baselineChanges } from './baselineChanges.js';
-import { comparisonChoices, comparisonReport, measures, projectChoice } from './savedComparison.js';
+import { comparisonChoices, groupReport, measures, projectChoice } from './savedComparison.js';
 import './ComparePlans.css';
 
 const dollars = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD', maximumFractionDigits:0});
@@ -11,28 +11,32 @@ const percent = n => (n*100).toFixed(1)+'%';
 const rate = s => s.unresolved ? percent(s.lower)+'–'+percent(s.upper) : percent(s.lower);
 const sign = n => n > 0 ? '+' : n < 0 ? '−' : '';
 const number = n => String(n);
+const letters = 'ABCD';
+const colors = ['#4932d9','#04766a','#b45309','#a31b64'];
+const strokes = [undefined,'7 4','2 4','9 3 2 3'];
+const classFor = i => 'cp-' + letters[i].toLowerCase();
 function difference(a, b, format = money) {
   if (![a,b].every(Number.isFinite)) return '—';
   const delta = Math.round(b)-Math.round(a);
   return sign(delta)+format(Math.abs(delta));
 }
 
-function Row({title, values, format=money, comparable=true, highlight=false}) {
+function Row({title, values, target, format=money, comparable=true, highlight=false}) {
   return <tr className={highlight ? 'cp-highlight' : undefined}>
     <th scope="row">{title}</th>
     {values.map((value, i) => <td key={i}>{value == null ? '—' : format(value)}</td>)}
-    <td>{comparable ? difference(...values, format) : '—'}</td>
+    <td>{comparable ? difference(values[0],values[target],format) : '—'}</td>
   </tr>;
 }
 
-function Head({title, names, difference=true}) {
+function Head({title, names, target}) {
   return <thead><tr><th scope="col">{title}</th>
-    {names.map((name,i) => <th scope="col" key={i} className={i ? 'cp-b' : 'cp-a'}>{i ? 'B' : 'A'} · {name}</th>)}
-    {difference && <th scope="col">B − A</th>}
+    {names.map((name,i) => <th scope="col" key={i} className={classFor(i)}>{letters[i]} · {name}</th>)}
+    {target && <th scope="col">{letters[target]} − A</th>}
   </tr></thead>;
 }
 
-function MarketTest({plans, names, samePeriod}) {
+function MarketTest({plans, names, target, samePeriod}) {
   const [source,setSource] = useState(0);
   const [job,setJob] = useState(null);
   const [state,setState] = useState({});
@@ -56,21 +60,22 @@ function MarketTest({plans, names, samePeriod}) {
   }, [job,plans]);
   const market = plans[source].display;
   const scores = current.scores;
-  const complete = scores?.every(s => !s.unresolved);
-  const delta = complete ? scores[1].funded-scores[0].funded : null;
+  const complete = scores && !scores[0].unresolved && !scores[target].unresolved;
+  const delta = complete ? scores[target].funded-scores[0].funded : null;
   return <section className="cp-market" aria-label="Matched market test">
     <div className="cp-flex">
       <h3>Chance of paying every bill</h3>
       <div className="cp-flex print:hidden">
         <label>Markets from <select value={source} onChange={e => {setJob(null); setSource(Number(e.target.value));}}>
-          <option value={0}>Plan A</option><option value={1}>Plan B</option>
+          {names.map((_,i) => <option value={i} key={i}>Plan {letters[i]}</option>)}
         </select></label>
         <button type="button" className="primary-action" onClick={() => {
           setState({}); setJob(running ? null : {plans,source});
         }}>{running ? 'Cancel test' : scores ? 'Run again' : 'Run 500 matched simulations'}</button>
       </div>
     </div>
-    <p>Both plans use Plan {source ? 'B' : 'A'}’s market assumptions for each calendar year. Each keeps its own fees and inflation. The test counts a plan as successful only if it covers every bill without spending cuts.</p>
+    <p>All plans use Plan {letters[source]}’s market assumptions for each calendar year. Each keeps its own fees and inflation. The test counts a plan as successful only if it covers every bill without spending cuts.</p>
+    {plans.some(p=>p.display.retirementShockRate != null) && <p className="cp-warning">Matched simulations replace the one-time retirement shock with a simulated return in that year.</p>}
     <details><summary>Market assumptions</summary>
       <p>Average return of {percent(market.preReturn)} before {market.projectionStartYear + Math.max(0,market.retirementAge-market.currentAge)} and {percent(market.postReturn)} from then on. Annual volatility is {percent(market.portfolioVolatility ?? .09)}. Cash earns {percent(market.cashReturn)}. All investment accounts use the same simulated return before fees.</p>
     </details>
@@ -78,24 +83,26 @@ function MarketTest({plans, names, samePeriod}) {
       {running && <div className="cp-flex"><progress value={current.done || 0} max={500}/>{current.done || 0} of 500 paired runs</div>}
       {current.error && <p className="cp-warning">{current.error}</p>}
       {scores && <>
-        <table aria-label="Full budget success"><Head title="Matched markets" names={names}/>
+        <div className="cp-grid"><table aria-label="Full budget success"><Head title="Matched markets" names={names} target={target}/>
           <tbody><tr className="cp-highlight"><th scope="row">All bills paid</th>
             {scores.map((s,i) => <td key={i}>{rate(s)}</td>)}
             <td>{complete && samePeriod ? sign(delta)+(Math.abs(delta)*100/scores[0].count).toFixed(1)+' pp' : '—'}</td></tr>
             <tr><th scope="row">95% sampling interval</th>
               {scores.map((s,i) => <td key={i}>{s.sampling?.map(percent).join('–') ?? '—'}</td>)}<td>—</td></tr>
           </tbody>
-        </table>
-        <p>500 paired runs · Seed {scores[0].seed}. Sampling intervals show simulation noise. Differences are in percentage points (pp).</p>
-        {!complete && <p className="cp-warning">Unresolved runs widen the success range. Plan A had {scores[0].unresolved} and Plan B had {scores[1].unresolved}.</p>}
+        </table></div>
+        <p>500 matched runs · Seed {scores[0].seed}. Sampling intervals show simulation noise. Differences are in percentage points (pp).</p>
+        {scores.some(s=>s.unresolved) && <p className="cp-warning">Unresolved runs widen the success range. {scores.map((s,i)=>'Plan '+letters[i]+' had '+s.unresolved).join(', ')}.</p>}
       </>}
     </div>
   </section>;
 }
 
-function AnnualComparison({report, names, real}) {
+function AnnualComparison({report, names, real, target}) {
   const [metric,setMetric] = useState('total');
-  const rows = report.years.map(row => ({year:row.year, a:row.a?.[metric] ?? null, b:row.b?.[metric] ?? null}));
+  const rows = report.years.map(({year,records}) => ({
+    year,...Object.fromEntries(records.map((row,i)=>[letters[i],row?.[metric] ?? null])),
+  }));
   const onePoint = key => rows.filter(row => row[key] != null).length === 1;
   return <section>
     <div className="cp-flex">
@@ -104,7 +111,7 @@ function AnnualComparison({report, names, real}) {
         {Object.entries(measures).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
       </select></label>
     </div>
-    <div className="cp-legend"><span className="cp-a">A · {names[0]}</span><span className="cp-b">B · {names[1]}</span></div>
+    <div className="cp-legend">{names.map((name,i) => <span className={classFor(i)} key={i}>{letters[i]} · {name}</span>)}</div>
     <div className="cp-chart" role="group" aria-label={measures[metric]+' by calendar year, values in table below'}>
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
         <LineChart data={rows} margin={{top:10, right:20, left:0, bottom:0}}>
@@ -112,18 +119,18 @@ function AnnualComparison({report, names, real}) {
           <XAxis dataKey="year" minTickGap={24} tickLine={false} axisLine={false} tick={{fontSize:12}}/>
           <YAxis width={68} tickFormatter={v => compact.format(v)} tickLine={false} axisLine={false} tick={{fontSize:12}}/>
           <Tooltip formatter={money} isAnimationActive={false} contentStyle={{borderRadius:6}}/>
-          <Line dataKey="a" name="Plan A" dot={onePoint('a')} stroke="#4932d9" strokeWidth={3} isAnimationActive={false}/>
-          <Line dataKey="b" name="Plan B" dot={onePoint('b')} stroke="#04766a" strokeDasharray="7 4" strokeWidth={3} isAnimationActive={false}/>
+          {names.map((_,i)=><Line key={i} dataKey={letters[i]} name={'Plan '+letters[i]} dot={onePoint(letters[i])}
+            stroke={colors[i]} strokeDasharray={strokes[i]} strokeWidth={3} isAnimationActive={false}/>)}
         </LineChart>
       </ResponsiveContainer>
     </div>
-    <p>{real ? 'Today’s dollars' : 'Future dollars'} · Steady returns using each plan’s own assumptions.</p>
+    <p>{real ? 'Today’s dollars' : 'Future dollars'} · Projected using each plan’s own assumptions.</p>
     {metric === 'income' && <p>Includes pay allocated to this plan after payroll deductions, part-time pay, Social Security and pensions, before income taxes. Inheritance and withdrawals are shown separately.</p>}
     {metric === 'spending' && <p>Includes healthcare and scheduled costs. Unassigned wages spent outside the plan are excluded.</p>}
     <details><summary>Annual figures · {measures[metric]}</summary>
       <div className="cp-scroll" tabIndex={0} role="region" aria-label="Annual comparison">
-        <table><Head title="Year" names={names}/>
-          <tbody>{rows.map(row => <Row key={row.year} title={row.year} values={[row.a,row.b]}
+        <table><Head title="Year" names={names} target={target}/>
+          <tbody>{rows.map(row => <Row key={row.year} title={row.year} values={names.map((_,i)=>row[letters[i]])} target={target}
             comparable={!real || report.sameStart}/>)}</tbody>
         </table>
       </div>
@@ -131,71 +138,118 @@ function AnnualComparison({report, names, real}) {
   </section>;
 }
 
-function Results({plans,names,real}) {
-  const [a,b] = plans;
+function Explanation({bridge, target, real}) {
+  const {net, factors} = bridge;
+  const max = Math.abs(factors[0]?.value ?? 1);
+  return <section className="cp-reasons">
+    <h3>Why ending savings differ</h3>
+    <p>Plan {letters[target]} ends with <strong>{net ? money(Math.abs(net)) + (net > 0 ? ' more' : ' less') : 'the same balance'}</strong> {net ? 'than' : 'as'} Plan A, in {real ? 'today’s' : 'future'} dollars.</p>
+    {factors.length ? <>
+      <p>Positive amounts add to the difference. Negative amounts reduce it. Lower expenses appear as a positive amount.</p>
+      <dl>
+        {factors.map(({label,value})=><div key={label}>
+          <dt>{label}</dt>
+          <dd className={value<0 ? 'cp-minus' : 'cp-plus'}>
+            <span aria-hidden="true" style={{width:Math.abs(value)*50/max+'%'}}/>
+            <strong>{sign(value)}{money(Math.abs(value))}</strong>
+          </dd>
+        </div>)}
+        <div className="cp-net"><dt>Net difference</dt><dd>{sign(net)}{money(Math.abs(net))}</dd></div>
+      </dl>
+      <p>Withdrawals fund the expenses shown and are counted only once. Unpaid bills can leave savings higher even when the plan falls short.</p>
+      <details><summary>How the amounts fit together</summary>
+        <p>These are differences in projected cash flows. Income excludes payroll deductions and unassigned pay. Contributions include employer matches and extra savings. Spending excludes the healthcare line shown separately.</p>
+        <p>Growth and other effects is the remainder needed to match the ending balances. It includes investment returns, timing, fees, changes in debt, transfers, interactions between assumptions, {real ? 'inflation adjustments, ' : ''}and rounding. The figures describe what changed without assigning a separate causal effect to each setting.</p>
+      </details>
+    </> : <p>No differences in the modeled totals after rounding.</p>}
+  </section>;
+}
+
+function Results({plans,names,real,target}) {
+  const a = plans[0];
+  const b = plans[target];
   const changes = useMemo(() => baselineChanges(a.inputs,b.inputs), [a,b]);
-  const valid = !a.issue && !b.issue;
-  const report = useMemo(() => valid ? comparisonReport(a,b,real) : null,[a,b,valid,real]);
-  const notices = plans.flatMap((plan,i) => (plan.results?.summary.modelNotices ?? []).map(text => (i ? 'B · ' : 'A · ')+text));
+  const valid = plans.every(plan => !plan.issue);
+  const report = useMemo(() => valid ? groupReport(plans,real,target) : null,[plans,valid,real,target]);
+  const notices = plans.flatMap((plan,i) => (plan.results?.summary.modelNotices ?? []).map(text => letters[i]+' · '+text));
+  const couples = plans.some(p=>p.spouseAge != null);
   return <>
     {plans.map((plan,i) => plan.issue && <p className="cp-warning" role="alert" key={i}>
-      <strong>{i ? 'B' : 'A'} · {names[i]}</strong> — {plan.issue} Review this plan before comparing results.
+      <strong>{letters[i]} · {names[i]}</strong> — {plan.issue} Review this plan before comparing results.
     </p>)}
     {valid && <>
-      {!report.samePeriod && <p className="cp-warning">These plans cover different years. Each result uses its own dates. Differences for totals and success rates are hidden.{real && !report.sameStart && ' Each plan uses its own start year for today’s dollars.'}</p>}
-      <table aria-label="Plan outcomes"><Head title="Steady returns" names={names}/>
+      {report.unequalPeriods && <p className="cp-warning">These plans cover different years. Each result uses its own dates. Differences in totals and success rates are hidden for mismatched periods.{real && ' Each plan uses its own start year for today’s dollars.'}</p>}
+      <div className="cp-grid"><table aria-label="Plan outcomes"><Head title="Projected outcomes" names={names} target={target}/>
         <tbody>
-          <Row title="Plan years" values={plans.map(p => p.start+'–'+p.end)} format={number} comparable={false}/>
-          <Row title={a.spouseAge != null || b.spouseAge != null ? 'Primary retirement age' : 'Retirement age'} values={plans.map(p => p.retirementAge)} format={number}/>
-          {(a.spouseAge != null || b.spouseAge != null) && <Row title="Spouse retirement age" values={plans.map(p => p.spouseAge)} format={number}/>}
-          <Row title="Annual lifestyle budget¹" values={plans.map(p => p.display.baseExpenses)} comparable={report.sameStart}/>
-          <Row title="First unpaid bill" values={plans.map(p => p.gap == null ? 'None' : p.gap+' (age '+(p.display.currentAge+p.gap-p.start)+')')} format={number} comparable={false}/>
-          <Row title="Taxes over plan²" values={report.taxes} comparable={report.samePeriod}/>
-          <Row title="Ending portfolio" values={report.totals} comparable={report.samePeriod} highlight/>
+          <Row target={target} title="Plan years" values={plans.map(p => p.start+'–'+p.end)} format={number} comparable={false}/>
+          <Row target={target} title={couples ? 'Primary retirement age' : 'Retirement age'} values={plans.map(p => p.retirementAge)} format={number}/>
+          {couples && <Row target={target} title="Spouse retirement age" values={plans.map(p => p.spouseAge)} format={number}/>}
+          <Row target={target} title="Annual lifestyle budget¹" values={plans.map(p => p.display.baseExpenses)} comparable={report.sameStart}/>
+          <Row target={target} title="First unpaid bill" values={plans.map(p => p.gap == null ? 'None' : p.gap+' (age '+(p.display.currentAge+p.gap-p.start)+')')} format={number} comparable={false}/>
+          <Row target={target} title="Taxes over plan²" values={report.taxes} comparable={report.samePeriod}/>
+          <Row target={target} title="Healthcare in retirement" values={report.medical} comparable={report.samePeriod}/>
+          <Row target={target} title="Total withdrawals" values={report.withdrawals} comparable={report.samePeriod}/>
+          <Row target={target} title="Ending portfolio" values={report.totals} comparable={report.samePeriod} highlight/>
         </tbody>
-      </table>
-      <p>¹ Today’s dollars, excluding healthcare. ² Includes income tax on wages and modeled penalties, excluding payroll tax. Projected totals use {real ? 'today’s' : 'future'} dollars.</p>
-      {(a.spouseAge != null || b.spouseAge != null) && <p>For couples, the age at the first unpaid bill is the primary person’s age.</p>}
+      </table></div>
+      <p>¹ Today’s dollars, excluding healthcare. ² Includes income tax on wages and modeled penalties, excluding payroll tax. Projected totals use {real ? 'today’s' : 'future'} dollars. Healthcare includes modeled retirement medical expenses. Separate long-term care costs are part of other spending.</p>
+      {couples && <p>For couples, the age at the first unpaid bill is the primary person’s age.</p>}
       {notices.length > 0 && <details><summary>Assumptions to review ({notices.length})</summary>
         <ul>{notices.map((n,i) => <li key={i}>{n}</li>)}</ul></details>}
     </>}
-    <details className="cp-diff"><summary>Different settings ({changes.length})</summary>
+    <details className="cp-diff"><summary>Different settings ({changes.length}) · {letters[target]} vs A</summary>
       {changes.length ? <div className="cp-scroll" tabIndex={0} role="region" aria-label="Changed settings">
-        <table><Head title="Setting" names={names} difference={false}/>
+        <table><thead><tr><th scope="col">Setting</th>
+          {[0,target].map(i=><th scope="col" key={i} className={classFor(i)}>{letters[i]} · {names[i]}</th>)}
+        </tr></thead>
           <tbody>{changes.map(c => <tr key={c.path}><th scope="row">{c.label}</th><td>{c.before}</td><td>{c.after}</td></tr>)}</tbody>
         </table>
       </div> : <p>The settings match.</p>}
     </details>
     {valid && <>
-      <MarketTest plans={plans} names={names} samePeriod={report.samePeriod}/>
-      <AnnualComparison report={report} names={names} real={real}/>
+      {report.bridge && <Explanation bridge={report.bridge} target={target} real={real}/>}
+      <MarketTest plans={plans} names={names} target={target} samePeriod={report.samePeriod}/>
+      <AnnualComparison report={report} names={names} real={real} target={target}/>
     </>}
   </>;
 }
 
-export default function ComparePlans({saved,activeId,draft,real,onEdit,onSave}) {
-  const [selected,setSelected] = useState([]);
-  const {choices,a,b} = comparisonChoices(saved,activeId,draft,selected);
-  const left = a?.inputs;
-  const right = b?.inputs;
-  const plans = useMemo(() => left && right ? [projectChoice(left),projectChoice(right)] : null,[left,right]);
-  if (!plans) return <section className="cp-view">
+export default function ComparePlans({saved,activeId,draft,draftLabel,real,onEdit,onSave,initialIds}) {
+  const [selected,setSelected] = useState(() => (initialIds ?? []).map(id=>'saved:'+id));
+  const [focus,setFocus] = useState(1);
+  const {choices,items} = comparisonChoices(saved,activeId,draft,selected,draftLabel);
+  const [a,b,c,d] = items.map(item=>item.inputs);
+  const plans = useMemo(() => [a,b,c,d].filter(Boolean).map(projectChoice),[a,b,c,d]);
+  if (plans.length < 2) return <section className="cp-view">
     <h3>{saved.length ? 'Try a second version' : 'Save your first plan'}</h3>
     <p>{saved.length ? 'Change a setting such as retirement age, then return here to compare your edits with the saved plan. Choose More → Save as new… to keep both.' :
       'Enter your information and save a plan. Then change a setting and return here to compare the two versions.'}</p>
     <button type="button" className="primary-action" onClick={onSave || onEdit}>{onSave ? 'Save as new…' : 'Your information'}</button>
   </section>;
-  return <div className="cp-view">
+  const target = focus < plans.length ? focus : 1;
+  const keys = items.map(item=>item.key);
+  const next = choices.find(option=>!keys.includes(option.key));
+  const swap = () => setSelected(keys.map((key,i)=>i === target ? keys[0] : i ? key : keys[target]));
+  return <div className={`cp-view cp-count-${plans.length}`}>
     <h2 className="cp-print-title">Compare plans · {real ? 'Today’s dollars' : 'Future dollars'}</h2>
     <div className="cp-choices print:hidden">
-      {[a,b].map((item,i) => <label key={i} className={i ? 'cp-b' : 'cp-a'}>Plan {i ? 'B' : 'A'}
-        <select value={item.key} onChange={event => setSelected(i ? [a.key,event.target.value] : [event.target.value,b.key])}>
-          {choices.map(option => <option key={option.key} value={option.key} disabled={option === (i ? a : b)}>{option.label}</option>)}
+      {items.map((item,i) => <label key={i} className={classFor(i)}>Plan {letters[i]}
+        <select value={item.key} onChange={event => setSelected(keys.map((key,j) => i === j ? event.target.value : key))}>
+          {choices.map(option => <option key={option.key} value={option.key} disabled={item.key !== option.key && keys.includes(option.key)}>{option.label}</option>)}
         </select>
       </label>)}
-      <button type="button" onClick={() => setSelected([b.key,a.key])}>Swap plans</button>
     </div>
-    <p className="print:hidden">Choosing plans here leaves your saved plans and current edits untouched. Differences show Plan B minus Plan A.</p>
-    <Results key={JSON.stringify([a.key,b.key])} plans={plans} names={[a.label,b.label]} real={real}/>
+    <div className="cp-actions print:hidden">
+      {next && items.length < 4 && <button onClick={()=>{setSelected([...keys,next.key]);setFocus(keys.length);}}>+ Add plan</button>}
+      {items.length > 2 && <button onClick={()=>{setSelected(keys.slice(0,-1));setFocus(Math.min(target,items.length-2));}}>Remove Plan {letters[items.length-1]}</button>}
+      <button onClick={swap}>{items.length === 2 ? 'Swap plans' : 'Swap A and '+letters[target]}</button>
+      {items.length > 2 && <label>Show difference from A
+        <select value={target} onChange={e=>setFocus(Number(e.target.value))}>
+          {items.slice(1).map((item,i)=><option key={item.key} value={i+1}>{letters[i+1]} · {item.label}</option>)}
+        </select>
+      </label>}
+    </div>
+    <p className="print:hidden">Choosing plans here leaves your saved plans and current edits untouched. Differences show Plan {letters[target]} minus Plan A.</p>
+    <Results key={JSON.stringify(keys)} plans={plans} names={items.map(item=>item.label)} real={real} target={target}/>
   </div>;
 }

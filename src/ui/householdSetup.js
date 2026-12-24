@@ -19,7 +19,7 @@ export function previewMode(inputs, mode) {
     cashReserveFloor allowReserveAsLastResort inheritanceAmount inheritanceYear includeInheritance
     homeInsurance homeSchoolTax homePropertyTax homeFees homeRepairs mortgageApr mortgageMonths mortgageBalance saleYear netProceeds careCost careYear careYears moveYear
     destinationRate expenseYear expenseMonth expenseAmount healthInflation investmentFee workingExpenses
-    ssReductionRate ssReductionYear flexibleTriggerRate flexibleCutRate reinvestSurplus`.split(/\s+/));
+    ssReductionRate ssReductionYear ssCola retirementShockRate flexibleTriggerRate flexibleCutRate reinvestSurplus`.split(/\s+/));
   for (const [key,value] of Object.entries(inputs)) {
     if (sharedKeys.has(key) || key.endsWith('StockWeight')) shared[key]=value;
     else if (Object.hasOwn(primary,key)) primary[key]=value;
