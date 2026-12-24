@@ -2,6 +2,7 @@ const workspaceScrollOffset = () => {
   const header = document.querySelector('.planner-header');
   const stickyHeader = header && ['sticky', 'fixed'].includes(getComputedStyle(header).position);
   return (stickyHeader ? header.getBoundingClientRect().height : 0)
+    + (document.querySelector('.return-path')?.getBoundingClientRect().height || 0)
     + (document.querySelector('.save-reminder')?.getBoundingClientRect().height || 0) + 24;
 };
 export function scrollToWorkspaceElement(element) {

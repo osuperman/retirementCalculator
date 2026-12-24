@@ -12,6 +12,17 @@ Start with the [unified audit verification](docs/UNIFIED_AUDIT_VERIFICATION.md) 
 
 - The [account integration feasibility review](docs/ACCOUNT_INTEGRATION_FEASIBILITY.md) covers local reconciliation and the tradeoffs of a future bank connection.
 
+## Explore the planner
+
+New personal plans start in **Beginner** view unless you already chose a view. The sample and existing plans initially use **Advanced**. Switch views beside **Page guide**. The choice is saved in this browser and never changes your financial inputs.
+
+- **Beginner** puts eight frequent tasks in the menu. Expand **More planning tools** for the rest. Search continues to find every page. Most guides open automatically on larger screens. Phones show a short introduction, and Roth explorer has its own walkthrough.
+- **Advanced** shows all pages in the menu and starts with the guides closed. **Page guide** works in either view. It gives three steps, definitions and a related action. During setup use **Mark reviewed and continue** to record progress.
+- **Explain my numbers** shows how the open projection produced a result. Pick a result and a year. **Inspect** opens that year for more detail. The Summary metrics also have a **Show the numbers** link inside **How to read this**.
+- **Glossary** includes definitions, examples, related terms and links back into the planner. Try searching for “What is IRMAA?” to go straight to a definition. The explanations and glossary run locally.
+
+See the [usability review and verification notes](docs/PHASE_6_USABILITY.md) for coverage and remaining limitations.
+
 ## Manage retirement
 
 Open **Manage retirement** in the planner menu or use Search.
@@ -24,7 +35,7 @@ Open **Manage retirement** in the planner menu or use Search.
 
 Save the plan to keep the journal in this browser. Before the first save, journal entries are temporary and disappear on reload. Saved entries belong to a scenario and household mode. Plan exports and copies exclude the journal. Clearing site data or deleting a plan removes its local history.
 
-**Roth explorer** starts with a short explanation, a worked example and a guide to the comparison. Use **Open Roth settings** to edit the plan. The bottom-center **Back to…** button and browser Back and Forward return to recent pages and their scroll positions. The app keeps nearby screens mounted for up to six steps back and three forward. Save important changes before switching plans or reloading.
+**Roth explorer** starts with a short explanation, a worked example and a guide to the comparison. Use **Open Roth settings** to edit the plan. The **Back to…** button stays centered near the top as you scroll. It and the browser’s Back and Forward buttons return to recent pages and their scroll positions. The app keeps nearby screens mounted for up to six steps back and three forward. Save important changes before switching plans or reloading.
 
 ## Run Locally
 

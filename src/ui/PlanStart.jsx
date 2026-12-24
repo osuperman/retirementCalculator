@@ -54,7 +54,7 @@ export function PlanStart({onCreate,onSample,onImport,onBack,warning}) {
             <li>Income, pension and Social Security estimates</li>
             <li>Monthly spending, housing and health costs</li>
           </ul>
-          <p>You can fill in missing details later.</p>
+          <p>You can fill in missing details later. Use Beginner view for step-by-step help or Advanced for the full menu. Both give the same results.</p>
           <hr/>
           <h2>Other ways to start</h2>
           <button type="button" onClick={onImport}>Import a plan →</button>

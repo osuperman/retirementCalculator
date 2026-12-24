@@ -1,4 +1,21 @@
 .planner-app { font-size:14px; }
+.skip-planner {
+  position:fixed;
+  left:50%;
+  top:6px;
+  transform:translate(-50%,-150%);
+  z-index:100;
+  color:var(--brand-header);
+  background:var(--surface);
+  padding:12px 16px;
+  border-radius:6px;
+  font-weight:650;
+}
+.skip-planner:focus { transform:translate(-50%,0); }
+.planner-app .overview-heading h2 {
+  scroll-margin-top:calc(var(--workspace-header-height,0px) + var(--workspace-save-height,0px) + 16px);
+}
+.planner-app .overview-heading h2:focus-visible {outline:2px solid var(--focus);outline-offset:4px}
 .workspace-status { display:flex; flex-wrap:wrap; align-items:center; gap:10px 20px; max-width:1800px; margin:auto; padding:18px 28px; color:var(--ink-secondary); font-size:14px; }
 .workspace-status button { color:var(--interactive); text-decoration:underline; text-underline-offset:3px; }
 .workspace-status .danger { color:var(--negative); }
@@ -38,7 +55,7 @@
 }
 .scenario-toolbar option { color:var(--ink); background:var(--surface); }
 .save-state { font-size:12px; color:var(--focus-inverse); }
-.save-reminder { position:sticky; top:54px; z-index:34; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:12px 28px; color:var(--warning-ink); background:var(--warning-bg); border-bottom:1px solid var(--warning); }
+.save-reminder { position:sticky; top:54px; z-index:34; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px 18px; padding:6px 16px; color:var(--warning-ink); background:var(--warning-bg); border-bottom:1px solid var(--warning); }
 .primary-action { background:var(--primary); border:1px solid var(--primary-border); border-radius:6px; color:var(--surface); font-weight:600; padding:9px 15px; }
 .primary-action:hover { background:var(--interactive); }
 .scenario-menu { position:relative; }
@@ -146,4 +163,21 @@
 @media (max-width:760px) {
   .workspace-heading { padding:18px 16px 0; }
   .workspace-status { padding:14px 16px; }
+  .planner-app .planner-header {gap:8px 10px;padding-block:10px}
+  .planner-app .save-reminder {font-size:13px;padding:4px 10px;gap:4px 10px}
+  .planner-app .save-reminder button {min-height:40px;padding:8px 10px}
+  .planner-app .planner-workspace {padding-top:12px;gap:12px}
+  .planner-app .scenario-menu > div {
+    max-height:min(60dvh,430px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  .planner-app .scenario-menu button,.planner-app .scenario-toolbar button,.planner-app .scenario-toolbar select,
+  .planner-app .dollar-switch button,.planner-app .settings-workspace input[type=number],
+  .planner-app .settings-workspace select,.planner-app .setup-bar button,
+  .start-page .start-layout aside button {min-height:44px}
+  .planner-app .settings-workspace input[type=number],.start-layout .start-ages input {font-size:16px}
+  .planner-app .workspace-content :is(button,input,select,textarea,a,summary) {
+    scroll-margin-top:calc(var(--workspace-header-height,0px) + var(--workspace-save-height,0px) + 10px);
+  }
 }

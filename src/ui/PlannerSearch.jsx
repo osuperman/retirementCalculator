@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { searchCatalog } from './searchCatalog.js';
 import { indexDestinations, searchDestinations } from './plannerSearch.js';
+import { withHelp } from './helpSearch.js';
 import './PlannerSearch.css';
 
 const suggestions = ['Roth', 'Social Security', 'Medicare', 'RMD', 'Inflation', 'Withdrawal order'];
@@ -35,7 +36,10 @@ function SearchDialog({index,query,changeQuery,close,onPick}) {
   const input = useRef(null);
   const list = useRef(null);
   const [active,setActive] = useState(0);
-  const {results,suggestion} = useMemo(()=>searchDestinations(index,query),[index,query]);
+  const {results,suggestion} = useMemo(()=>{
+    const matches=searchDestinations(index,query);
+    return {...matches,results:withHelp(matches.results,query)};
+  },[index,query]);
   const typed = !!query.trim();
   useEffect(()=>{
     const dialog=modal.current;
@@ -69,7 +73,7 @@ function SearchDialog({index,query,changeQuery,close,onPick}) {
   }
   const count = results.length;
   return <dialog className="planner-search" aria-label="Search the planner" ref={modal}
-    onCancel={close} onClick={e=>{if(e.target===modal.current)close();}}>
+    onCancel={e=>{e.preventDefault();modal.current.close();close();}} onClick={e=>{if(e.target===modal.current)close();}}>
     <div className="search-body">
       <div className="search-entry">
         <Magnifier/>
