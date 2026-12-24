@@ -1,0 +1,67 @@
+.explain-numbers {
+  position:fixed;
+  inset:0;
+  margin:auto;
+  width:min(610px, calc(100vw - 24px));
+  max-width:none;
+  max-height:calc(100dvh - 24px);
+  border:1px solid var(--line-strong);
+  border-radius:15px;
+  box-shadow:0 18px 75px #14103842;
+  color:var(--ink);
+  background:var(--surface);
+  font-size:14px;
+  line-height:1.5;
+  padding:0;
+  overscroll-behavior:contain;
+  overflow-wrap:anywhere;
+}
+.explain-numbers::backdrop {background:rgba(14,14,45,.44)}
+.explain-numbers h2 {font-size:20px;font-weight:700}
+.explain-numbers .explain-title {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  position:sticky;top:0;z-index:1;background:var(--surface);
+  padding:10px 22px;border-bottom:1px solid var(--line);
+}
+.explain-numbers button {
+  color:var(--interactive);font-weight:600;border-radius:7px;
+  padding:7px 10px;min-height:40px;
+}
+.explain-numbers button:hover {background:var(--brand-tint-hover)}
+.explain-body {padding:18px 22px 22px}
+.explain-choose {display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,.7fr);gap:10px}
+.explain-choose label {font-size:13px;font-weight:600}
+.explain-choose label:only-child {grid-column:1/-1}
+.explain-choose select {
+  display:block;width:100%;background:var(--surface);color:var(--ink);min-height:42px;
+  border-radius:7px;border:1px solid var(--line-strong);margin-top:4px;padding:6px;font-size:15px;font-weight:400;
+}
+.explain-dates,.explain-links {display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:8px}
+.explain-dates button {font-size:13px}
+.explain-dates button[aria-pressed=true] {background:var(--brand-tint);color:var(--brand-emphasis)}
+.explain-result {
+  background:var(--brand-tint);color:var(--brand-emphasis);border-radius:10px;padding:14px;
+  font-weight:600;margin:14px 0 10px;text-align:center;
+}
+.explain-result strong {display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.explain-body dl>div {
+  display:flex;flex-wrap:wrap;gap:4px 16px;padding:7px 2px;
+  border-bottom:1px solid var(--line);align-items:baseline;
+}
+.explain-body dd {margin-left:auto;font-weight:650;font-variant-numeric:tabular-nums}
+.explain-body p {margin-top:12px;color:var(--ink-secondary)}
+.explain-body .explain-basis {font-size:13px;color:var(--ink-tertiary)}
+.explain-body .explain-flag {background:var(--warning-bg);color:var(--warning-ink);padding:9px 12px}
+.explain-links {gap:10px;margin-top:18px}
+.explain-links button {border:1px solid var(--brand-border)}
+@media(max-width:520px) {
+  .explain-body {padding:12px 14px}
+  .explain-numbers .explain-title {padding:6px 14px}
+  .explain-numbers h2 {font-size:17px}
+  .explain-choose {grid-template-columns:1fr}
+  .explain-choose select {font-size:16px}
+  .explain-links button {width:100%}
+  .explain-numbers button {min-height:44px}
+  .explain-dates button {padding:5px 7px}
+}
+@media print {.explain-numbers {display:none!important}}

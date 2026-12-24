@@ -3,24 +3,43 @@ import { fmtMoneyFull } from '../finance/engine.js';
 import { buildReviewItems } from './reviewModel.js';
 import { NAV_GROUPS, PAGE_TITLES, SETTINGS_PAGES, COST_SECTIONS, SettingsPageContext } from './navigation.js';
 import { ReviewContext } from './ReviewContext.js';
+import { coreMenu, extraMenu, isExtra } from './learningMode.js';
 import { YearList } from './YearList.jsx';
 import { yearAnswer } from './yearAnswer.js';
 import { findSection, revealSection, scrollToWorkspaceElement } from './revealSection.js';
 import './PlannerNavigation.css';
 
-export function NumericField({ value, onValue, nullable = false, ...props }) {
+export function NumericField({ value, onValue, nullable = false, wholeRange, ...props }) {
   const [draft, setDraft] = useState(value ?? '');
-  useEffect(() => setDraft(value ?? ''), [value]);
-  return <input {...props} type="number" value={draft}
+  const [rejected, setRejected] = useState(false);
+  useEffect(() => { setDraft(value ?? ''); setRejected(false); }, [value]);
+  const [min,max] = wholeRange ?? [props.min,props.max];
+  return <><input {...props} type="number" value={draft} min={min} max={max}
+    onKeyDown={wholeRange ? event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        event.currentTarget.blur();
+      }
+    } : props.onKeyDown}
     onChange={event => {
       const text = event.target.value;
       setDraft(text);
+      // A single digit is part of typing a two-digit age, not a new projection.
+      if (wholeRange) {
+        setRejected(false);
+        if (!event.target.validity.valid) return;
+      }
       if (text !== '' && Number.isFinite(Number(text))) onValue(Number(text));
     }}
-    onBlur={() => {
+    onBlur={event => {
+      if (wholeRange) setRejected(draft === '' || !event.target.validity.valid);
       if (draft === '' && nullable) onValue(null);
       else setDraft(value ?? '');
-    }} />;
+    }} />
+    {rejected && <span className="block text-xs text-amber-800 mt-1" role="status">
+      Enter a whole number from {min} to {max}. Kept {value}.
+    </span>}
+  </>;
 }
 
 // A page with its sections under it. The current page opens by itself; the arrow opens any other.
@@ -70,22 +89,12 @@ const icons = {
   risk: 'M3 6l7 7 4-4 7 8 M15 17h6v-6',
 };
 
-export function WorkspaceNav({ active, onNavigate, reviewCount = 0, page, sections = [], section, onSection, onPage, onAssistant, assistantOpen, onChanges, changesOpen }) {
+export function WorkspaceNav({ beginner, active, onNavigate, reviewCount = 0, page, sections = [], section, onSection, onPage, onAssistant, assistantOpen, onChanges, changesOpen }) {
   const [expanded, setExpanded] = useState(false);
   const menu = useId();
   const toggle = useRef(null);
   const choose = callback => (...args) => { setExpanded(false); callback(...args); };
-  return <nav className="workspace-nav planner-navigation" aria-label="Planner pages" onKeyDown={event => {
-    if (event.key === 'Escape' && expanded && toggle.current.offsetWidth) {
-      setExpanded(false);
-      toggle.current.focus();
-    }
-  }}>
-    <button ref={toggle} className="planner-menu-toggle" aria-expanded={expanded} aria-controls={menu} onClick={() => setExpanded(!expanded)}>
-      <span>Planner menu</span><span>{PAGE_TITLES[active]} <span aria-hidden="true">{expanded ? '⌃' : '⌄'}</span></span>
-    </button>
-    <div id={menu} className="planner-menu-pages">
-    {NAV_GROUPS.map(([title, items]) => <div className="workspace-nav-group" role="group" aria-label={title} key={title}>
+  const renderGroup = ([title,items]) => <div className="workspace-nav-group" role="group" aria-label={title} key={title}>
       <p className="workspace-nav-title">{title}</p>
       {items.map(([key, label]) => <div className="workspace-nav-item" key={key}>
         <NavPage label={label} icon={icons[key]} current={active === key} className={active === key ? 'selected' : ''} onOpen={choose(() => onNavigate(key))}
@@ -98,11 +107,26 @@ export function WorkspaceNav({ active, onNavigate, reviewCount = 0, page, sectio
           Things to check <span className="workspace-nav-badge">{reviewCount}</span>
         </button>}
       </div>)}
-      {title === 'What if?' && <div className="workspace-nav-tools">
+    </div>;
+  return <nav className="workspace-nav planner-navigation" aria-label="Planner pages" onKeyDown={event => {
+    if (event.key === 'Escape' && expanded && toggle.current.offsetWidth) {
+      setExpanded(false);
+      toggle.current.focus();
+    }
+  }}>
+    <button ref={toggle} className="planner-menu-toggle" aria-expanded={expanded} aria-controls={menu} onClick={() => setExpanded(!expanded)}>
+      <span>Planner menu</span><span>{PAGE_TITLES[active]} <span aria-hidden="true">{expanded ? '⌃' : '⌄'}</span></span>
+    </button>
+    <div id={menu} className="planner-menu-pages">
+      {(beginner ? coreMenu : NAV_GROUPS).map(renderGroup)}
+      {beginner && <details className="more-planner-tools" key={isExtra(active)?active:'essentials'} open={isExtra(active)}>
+        <summary>More planning tools</summary>
+        {extraMenu.map(renderGroup)}
+      </details>}
+      <div className="workspace-nav-tools">
         <button id="try-changes-button" className="assistant-launch" aria-expanded={changesOpen} onClick={choose(onChanges)}>Try changes</button>
         <button className="assistant-launch" aria-expanded={assistantOpen} onClick={choose(onAssistant)}>Ask about this plan</button>
-      </div>}
-    </div>)}
+      </div>
     </div>
   </nav>;
 }
@@ -362,10 +386,15 @@ export function YearInspector({ tab, setTab, row, rows, years, active, hidden, o
   </section>;
 }
 
-export function CompactMetric({ label, value, detail, tone, basis, onOpen, action }) {
+export function CompactMetric({ label, value, detail, tone, basis, onOpen, action, onExplain }) {
   return <div className={`compact-metric ${tone || ''}`}><span>{label}</span><strong>{value}</strong>
     {basis && <small className="metric-basis">{basis}</small>}
-    <details className="metric-detail"><summary>How to read this<span className="sr-only">: {label}</span></summary><p>{detail}</p></details>
+    <details className="metric-detail"><summary>How to read this<span className="sr-only"> for {label}</span></summary>
+      <p>{detail}</p>
+      {onExplain && <button type="button" className="metric-jump print:hidden" aria-haspopup="dialog" onClick={onExplain}>
+        Show the numbers<span className="sr-only"> for {label}</span> →
+      </button>}
+    </details>
     {onOpen && action && <button type="button" className="metric-jump print:hidden" onClick={onOpen}>{action} <span aria-hidden="true">→</span></button>}
   </div>;
 }

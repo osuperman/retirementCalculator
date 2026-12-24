@@ -53,6 +53,8 @@
   .search-body {max-height:calc(100dvh - 18px)}
   .search-entry {gap:6px;padding:8px 10px}
   .search-entry input {font-size:16px}
+  .search-entry button,.search-topics button {min-height:44px}
+  .search-entry .search-close {width:44px}
   .planner-search footer {display:none}
 }
 @media(max-height:420px) {

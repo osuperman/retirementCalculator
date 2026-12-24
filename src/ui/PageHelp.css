@@ -1,0 +1,85 @@
+.page-help {
+  container-type:inline-size;
+  margin:0 0 16px;
+  color:var(--ink);
+  font-size:14px;
+  line-height:1.5;
+}
+.help-row, .help-actions, .help-mode, .help-links, .help-links div {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+}
+.help-row {
+  gap:8px 16px;
+  justify-content:space-between;
+  padding-bottom:10px;
+  border-bottom:1px solid var(--line);
+}
+.page-help button {
+  color:var(--interactive);
+  min-height:38px;
+  font-size:13px;
+  font-weight:600;
+  border-radius:6px;
+}
+.help-actions {gap:4px 10px}
+.help-actions button {display:inline-flex;align-items:center;gap:7px;padding:6px 9px}
+.help-actions button:first-child {margin-left:-6px}
+.help-actions button:hover,.help-actions button[aria-expanded=true] {background:var(--brand-tint)}
+.help-actions button[aria-expanded=true] span {transform:rotate(180deg)}
+.help-mode {font-size:13px;color:var(--ink-tertiary);gap:2px}
+.help-mode span {margin-right:6px}
+.help-mode button {padding:6px 12px;color:var(--ink-secondary);background:var(--surface);border:1px solid var(--line)}
+.help-mode button[aria-pressed=true] {color:var(--brand-emphasis);border-color:var(--primary);background:var(--brand-tint)}
+.help-mode button:hover {border-color:var(--interactive)}
+.help-guide {padding:16px 18px 8px;background:var(--surface);border-bottom:1px solid var(--line)}
+.help-guide h3 {font-size:16px;font-weight:650;line-height:1.4}
+.page-help .help-purpose {font-size:14px;color:var(--ink-secondary);margin:10px 0 0;line-height:1.5}
+.help-guide ol {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;margin:14px 0}
+.help-guide li {display:flex;gap:10px;color:var(--ink-secondary);overflow-wrap:anywhere}
+.help-guide li span {
+  display:grid;place-items:center;
+  width:23px;height:23px;flex:none;
+  font-size:13px;font-weight:700;
+  color:var(--brand-emphasis);background:var(--brand-tint);
+  border-radius:50%;
+}
+.help-links {border-top:1px solid var(--line);padding-top:6px;justify-content:space-between;gap:0 18px}
+.help-links div {gap:0 16px}
+.help-links span {color:var(--ink-tertiary);font-size:13px}
+.help-links button {text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--brand-border)}
+.help-links button:hover {text-decoration-color:currentColor}
+.help-links>button {font-size:14px}
+.more-planner-tools summary {
+  border-block:1px solid var(--line);
+  padding:13px 8px;
+  color:var(--interactive);
+  font-size:14px;
+  font-weight:650;
+}
+.more-planner-tools[open] summary {margin-bottom:8px}
+.more-planner-tools[open] .workspace-nav-group:first-of-type {border-top:0;padding-top:0}
+.workspace-heading .page-help + .workspace-status {border-top:0;padding-top:0}
+@container(max-width:765px) {
+  .help-guide ol {grid-template-columns:1fr;gap:9px}
+  .help-row {justify-content:center;gap:6px}
+  .help-actions {justify-content:center;gap:0 4px}
+  .help-actions button:first-child {margin-left:0}
+  .help-guide {padding-inline:12px}
+}
+@container(max-width:480px) {
+  .help-actions {width:100%;justify-content:space-between;flex-wrap:nowrap;gap:2px}
+  .help-actions button {padding:4px;font-size:13px;line-height:1.3;gap:3px;text-align:center}
+  .help-actions svg,.help-actions span {display:none}
+  .help-actions button:first-child {background:var(--brand-tint)}
+  .help-actions button[aria-expanded=true] {box-shadow:inset 0 -2px 0 var(--primary)}
+  .help-mode button {flex:1}
+  .help-mode {width:100%}
+  .help-links div {gap:0 12px}
+}
+@media (max-width:760px) {
+  .page-help {margin-bottom:12px}
+  .page-help button {min-height:44px}
+}
+@media print {.page-help {display:none!important}}
