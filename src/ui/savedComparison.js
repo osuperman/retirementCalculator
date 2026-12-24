@@ -63,7 +63,7 @@ function annualRows(plan, real) {
       spending:row.spending / factor, tax:(row.fullYearTax ?? row.tax) / factor,
       contributions:contributions(row) / factor,
       medical:(row.medicalCost ?? 0) / factor,
-      proceeds:(row.schedule?.proceeds ?? 0) / factor,
+      proceeds:((row.schedule?.proceeds ?? 0)+(row.schedule?.additional?.inflows ?? 0)) / factor,
       withdrawal:row.grossWithdrawal / factor, gap:(row.unmetCashFlow ?? 0) / factor,
       inheritance:(row.inheritanceReceived ?? 0) / factor,
     };
@@ -107,7 +107,7 @@ function explain(plans, series, target) {
       'Opening portfolio':plans[i].results.summary.currentTotal,
       'Contributions and matches':sum(rows,'contributions'),
       'Income after payroll deductions':sum(rows,'income'),
-      'Inheritance and home proceeds':sum(rows,'inheritance') + sum(rows,'proceeds'),
+      [plans.some(plan=>plan.display.propertyDebt) ? 'Inheritance and property inflows' : 'Inheritance and home proceeds']:sum(rows,'inheritance') + sum(rows,'proceeds'),
       'Other spending':sum(rows,'medical') - sum(rows,'spending'),
       'Healthcare':-sum(rows,'medical'),
       'Taxes and penalties':-sum(rows,'tax'),

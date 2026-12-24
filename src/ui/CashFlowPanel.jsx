@@ -36,6 +36,26 @@ const sections = [
   ]],
 ];
 
+function BudgetActivity({ row }) {
+  const extra = row.schedule.additional;
+  const deposits = [
+    ['Inheritance', row.inheritanceReceived],
+    ['Primary home sale', row.schedule.proceeds],
+    ['Other property sales after costs and payoff', extra?.sale],
+  ].filter(([, amount]) => amount > 0);
+  const costs = [
+    ['Ownership costs', extra?.annualCosts], ['Mortgage and installment payments', extra?.payments],
+    ['January purchase cash', extra?.purchaseCash], ['January sale shortfall', extra?.saleDeficit],
+  ].filter(([, amount]) => amount > 0);
+  const list = items => items.map(([name, amount]) => name + ' ' + fmtMoneyFull(amount)).join(' · ');
+  return <>
+    {deposits.length > 0 && <p><strong>January deposits to cash.</strong> {list(deposits)}. These deposits are available for bills and stay out of monthly income.</p>}
+    {extra?.rent > 0 && <p><strong>Rental income.</strong> The table spreads {fmtMoneyFull(extra.rent)} in after-tax rent across the year. The annual projection adds it to cash upfront.</p>}
+    {costs.length > 0 && <p><strong>Other property and debt included in bills.</strong> {list(costs)}.</p>}
+    {(extra?.mortgageBalance > 0 || extra?.debtBalance > 0) && <p>Other mortgages still owed {fmtMoneyFull(extra.mortgageBalance)} · Installment debt left {fmtMoneyFull(extra.debtBalance)}</p>}
+  </>;
+}
+
 export default function CashFlowPanel({ inputs, results, update }) {
   const couple = inputs.mode === 'couple';
   const plan = couple ? inputs.couple.shared : inputs;
@@ -43,12 +63,14 @@ export default function CashFlowPanel({ inputs, results, update }) {
   const rows = results.yearlyData;
   const row = rows.find(item => item.year === year) ?? rows[0];
   const first = results.yearlyData[0];
-    const homeBills = HOME_COSTS.reduce((sum, key) => sum + (plan[key] || 0), 0);
+  const homeBills = HOME_COSTS.reduce((sum, key) => sum + (plan[key] || 0), 0);
   const mortgage = mortgageYear(plan.mortgageBalance, plan.mortgageApr || 0, plan.mortgageMonths, 0).payment;
-    const people = couple ? [inputs.couple.primary, inputs.couple.spouse] : [inputs];
+  const people = couple ? [inputs.couple.primary, inputs.couple.spouse] : [inputs];
   // Without a salary, the projection pays working-year bills from savings.
   const salaryMissing = people.some(p => p.currentAge < p.retirementAge) && !people.some(p => p.salaryIncome > 0);
   const owners = couple ? ['primary', 'spouse'] : ['individual'];
+  const contributions = key => owners.reduce((sum, owner) =>
+    sum + ((couple ? row?.ownerDetails?.[owner] : row)?.[key] || 0), 0);
   return <div className="planning-study cost-sections bg-white rounded-lg border border-slate-200">
     <h2>Big costs to plan for</h2>
     <p>Open the parts that apply to you. Skip the rest.</p>
@@ -91,10 +113,13 @@ export default function CashFlowPanel({ inputs, results, update }) {
             ['HSA', person.contribHsa, amounts?.contributionHsaApplied]].map(([label, request, applied]) =>
               <tr key={owner + label}><td>{couple ? person.name + ' ' : ''}{label}</td>
                 <td>{fmtMoneyFull(request || 0)}</td><td>{fmtMoneyFull(applied || 0)}</td></tr>);
-        })}</tbody>
+        })}
+        {(first.additionalSavingsRequested > 0 || first.additionalSavings > 0) &&
+          <tr><td>Extra IRA and brokerage savings</td><td>{fmtMoneyFull(first.additionalSavingsRequested)}</td><td>{fmtMoneyFull(first.additionalSavings)}</td></tr>}
+        </tbody>
       </table></div>
     </details>}
-        {row && <details data-settings-title={COST_SECTIONS[5]} className="my-3 rounded-lg border border-slate-200">
+    {row && <details data-settings-title={COST_SECTIONS[5]} className="my-3 rounded-lg border border-slate-200">
       <summary className="cursor-pointer font-semibold">{COST_SECTIONS[5]}</summary>
       <div className="flex items-center gap-4 mt-3">
         <strong>Year</strong>
@@ -108,12 +133,14 @@ export default function CashFlowPanel({ inputs, results, update }) {
         <p>Take-home pay is what is left after taxes and the savings that come out of your paycheck.</p>
         <dl className="grid grid-cols-2 gap-1">{Object.entries({
           'Salary before tax':row.grossSalary, 'Social Security and Medicare tax':row.ficaTax,
-          'Income tax on your salary':row.salaryIncomeTax, 'Extra savings':row.payrollSavings,
+          'Income tax on your salary':row.salaryIncomeTax, '401(k) savings':contributions('contribution401kApplied'),
+          'HSA savings':contributions('contributionHsaApplied'), 'Extra IRA and brokerage savings':row.payrollSavings,
+          'Employer match added to savings':contributions('contributionMatchApplied'),
           'Take-home pay':row.netSalary, 'Pay we assume you spend':row.unassignedPay,
           'Pay used for bills':row.wageContribution, 'Living costs while working':row.workingCosts,
           'Home bills':row.schedule.home, 'Mortgage payments':row.schedule.payment, 'Care':row.schedule.care, 'One-time costs':row.schedule.oneTime,
           'Credit card payments':row.debtPayment, 'Card payment you could not make':row.unpaidInstallment,
-          'Leftover money saved':row.surplusToTaxable || row.surplusToCash, 'Bills you could not pay':row.unmetCashFlow,
+          'Bills you could not pay':row.unmetCashFlow,
         }).map(([name,value])=><div className="contents" key={name}><dt>{name}</dt><dd>{fmtMoneyFull(value || 0)}</dd></div>)}</dl>
       </details>}
       {row.excludedEstate>0 && <p>{fmtMoneyFull(row.excludedEstate)} in retirement accounts is left out after a death, until you choose who gets it.</p>}
@@ -121,7 +148,9 @@ export default function CashFlowPanel({ inputs, results, update }) {
         const detail=row.ownerDetails?.[key], b=detail?.benefits;
         return b && (b.spousal>0 || b.survivor>0) ? <p key={key}>{detail.name || key} · Own Social Security {fmtMoneyFull(b.own)} · Added spousal benefit {fmtMoneyFull(b.spousal)} · Added survivor benefit {fmtMoneyFull(b.survivor)} · Held back because of work {fmtMoneyFull(b.withheld)}</p> : null;
       })}
-      {row.inheritanceReceived > 0 && <p>January inheritance of {fmtMoneyFull(row.inheritanceReceived)} is counted as cash you can use.</p>}
+      <BudgetActivity row={row} />
+      {row.surplusToCash > 0 && <p>Extra money saved to cash {fmtMoneyFull(row.surplusToCash)}.</p>}
+      {row.surplusToTaxable > 0 && <p>Extra money saved to your brokerage account {fmtMoneyFull(row.surplusToTaxable)}.</p>}
       <div className="planning-scroll"><table>
         <thead><tr>{['Month', 'Income', 'Bills', 'Set aside for tax', 'Needed from savings', 'Total so far'].map(label => <th key={label}>{label}</th>)}</tr></thead>
         <tbody>{monthlyBudget(row, plan, inputs).map(month => <tr key={month.month}>
@@ -129,7 +158,7 @@ export default function CashFlowPanel({ inputs, results, update }) {
           {[month.income, month.expenses, month.tax, month.need, month.running].map((amount, index) => <td key={index}>{fmtMoneyFull(amount)}</td>)}
         </tr>)}</tbody>
       </table></div>
-      <p>Home bills {fmtMoneyFull(row.schedule.home)} · Mortgage payments {fmtMoneyFull(row.schedule.payment)} · Mortgage still owed {fmtMoneyFull(row.schedule.mortgageBalance)} · Money from selling your home {fmtMoneyFull(row.schedule.proceeds)} · Gifts from IRAs {fmtMoneyFull(row.qcd || 0)} · Card interest {fmtMoneyFull(row.debtInterest)} · Card debt left {fmtMoneyFull(row.debtBalance)}</p>
+      <p>Home bills {fmtMoneyFull(row.schedule.home)} · Mortgage payments {fmtMoneyFull(row.schedule.payment)} · Mortgage still owed {fmtMoneyFull(row.schedule.mortgageBalance)} · Gifts from IRAs {fmtMoneyFull(row.qcd || 0)} · Card interest {fmtMoneyFull(row.debtInterest)} · Card debt left {fmtMoneyFull(row.debtBalance)}</p>
     </details>}
   </div>;
 }

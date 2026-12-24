@@ -4688,6 +4688,7 @@ function simulate(inputs, options = {}) {
     const rates = accountReturns(inputs, market, marketReturn);
     const schedule = annualSchedule(inputs, year, currentYear, inflMult);
     bCash += schedule.proceeds + schedule.inheritance;
+    if (schedule.additional) bCash += schedule.additional.inflows;
 
     if (isAccumulation) {
       const limits = getContributionLimits(age, year, inflation, householdSize);
@@ -6116,6 +6117,7 @@ function simulateCouple(coupleInputs, options = {}) {
     const rates = accountReturns(shared, market, marketReturn);
     const schedule = annualSchedule(shared, year, currentYear, inflMult, Math.round(12*Math.max(primaryAlive,spouseAlive)));
     cash += schedule.proceeds + schedule.inheritance;
+    if (schedule.additional) cash += schedule.additional.inflows;
 
     const primary401kLimit = getContributionLimits(
       primaryAge,

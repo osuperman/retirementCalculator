@@ -1,6 +1,14 @@
 import RothOptimizer from './ui/RothOptimizer.jsx';
 import PlanningPanel from './ui/PlanningPanel.jsx';
 import { PlannerSearch } from './ui/PlannerSearch.jsx';
+import { usePlannerTrail } from './ui/PlannerTrail.jsx';
+import { PlannerPage } from './ui/PlannerPage.jsx';
+import { RetirementReports } from './ui/RetirementReports.jsx';
+import { EstatePlanner } from './ui/EstatePlanner.jsx';
+import { PropertyDebt } from './ui/PropertyDebt.jsx';
+import { AnnualActions } from './ui/AnnualActions.jsx';
+import { PlanHistory } from './ui/PlanHistory.jsx';
+import { saveDraftTracking, removePlanTracking } from './ui/trackingStore.js';
 import { DecisionCenter } from './ui/DecisionCenter.jsx';
 import { SpendingGuardrails } from './ui/SpendingGuardrails.jsx';
 import ScenarioComparison from './ui/ScenarioComparison.jsx';
@@ -3274,7 +3282,26 @@ export default function RetirementPlanner() {
   const [changesOpen, setChangesOpen] = useState(false);
   const [saveError, setSaveError] = useState('');
   const workspaceRef = useRef(null);
-  const navigate = (destination) => {
+  const [entry,setEntry] = useState('loading');
+  const trail=usePlannerTrail(entry==='workspace',
+    {activeTab,settingsPage,selectedYear,yearTab,showAllYears,fullYearTable,compareIds,searchTarget,changesOpen},
+    previous=>{
+      setSettingsTarget(null);
+      setHistoryRequest(0);
+      setActiveTab(previous.activeTab);
+      setSettingsPage(previous.settingsPage);
+      setSelectedYear(previous.selectedYear);
+      setYearTab(previous.yearTab);
+      setShowAllYears(previous.showAllYears);
+      setFullYearTable(previous.fullYearTable);
+      setCompareIds(previous.compareIds);
+      setSearchTarget(previous.searchTarget);
+      setChangesOpen(previous.changesOpen);
+      setChatOpen(false);
+    },workspaceRef);
+  const pageProps={active:activeTab,keep:trail.keep};
+  const navigate = (destination, detail=false) => {
+    if (destination!==activeTab || detail) trail.remember();
     setSearchTarget(null);
     if (destination !== 'savedCompare') setCompareIds([]);
     setSettingsTarget(null);
@@ -3284,11 +3311,11 @@ export default function RetirementPlanner() {
     requestAnimationFrame(() => { window.scrollTo({top:0}); workspaceRef.current?.focus({preventScroll:true}); });
   };
   const openSettingsPage = page => {
-    navigate(page ? 'settings' : 'plan');
+    navigate(page ? 'settings' : 'plan',page && page!==settingsPage);
     if (page) setSettingsPage(page);
   };
   const openSection = (tab, title) => {
-    navigate(tab);
+    navigate(tab,true);
     setSettingsTarget({ title });
     // Your information finds the section itself, because it may be on another of its pages.
     if (tab !== 'settings') requestAnimationFrame(() => revealSection(findSection(document, title)));
@@ -3298,6 +3325,7 @@ export default function RetirementPlanner() {
   const toggleChanges = () => {
         if (activeTab === 'settings') {
       // Not navigate(): that would move focus out of the panel as it opens.
+      trail.remember();
       setSettingsTarget(null);
       setHistoryRequest(0);
       setActiveTab('plan');
@@ -3313,8 +3341,12 @@ export default function RetirementPlanner() {
   };
   useEffect(() => {
     let opened = [];
-    const prepare = () => { opened = [...document.querySelectorAll('details:not([open])')]; opened.forEach(el => { el.open = true; }); };
-    const restore = () => opened.forEach(el => { el.open = false; });
+    const prepare = () => {
+      if (document.querySelector('.workspace-reports')) return;
+      opened = [...document.querySelectorAll('details:not([open])')].filter(el=>!el.closest('.planner-page[hidden]'));
+      opened.forEach(el => { el.open = true; });
+    };
+    const restore = () => { opened.forEach(el => { el.open = false; }); opened=[]; };
     window.addEventListener('beforeprint', prepare);
     window.addEventListener('afterprint', restore);
     return () => { window.removeEventListener('beforeprint', prepare); window.removeEventListener('afterprint', restore); };
@@ -3335,7 +3367,6 @@ export default function RetirementPlanner() {
   const [setupDraftKey, setSetupDraftKey] = useState(0);
   const [saveBaseline, setSaveBaseline] = useState(() => normalizeInputs(DEFAULT_INPUTS));
   const [storeReady, setStoreReady] = useState(false);
-  const [entry,setEntry] = useState('loading');
   const [guided,setGuided] = useState(false);
   const savingRef = useRef(false);
   const activeScenario = useMemo(
@@ -3519,7 +3550,10 @@ export default function RetirementPlanner() {
       const detach = action === 'archive' && !item.archived && activeScenarioId === item.id;
       if (detach && !window.confirm('Archive the saved version? Your current numbers will stay open as an unsaved plan.')) return false;
       const ok = await persistStore(next,detach ? null : activeScenarioId,'library');
-      if (ok && detach) setSaveBaseline(sampleInputs.current);
+      if (ok && detach) {
+        setSetupDraftKey(k=>k+1);
+        setSaveBaseline(sampleInputs.current);
+      }
       return ok;
     } catch (error) {
       setSaveError(error.message);
@@ -3540,6 +3574,10 @@ export default function RetirementPlanner() {
       const scenario = scenarioSnapshot(name, inputs);
       const ok = await persistStore([...savedScenarios, scenario], scenario.id);
       if (!ok) return;
+      if (!activeScenarioId) {
+        const issue=saveDraftTracking(setupDraftKey,scenario.id);
+        if (issue) setSaveError(issue);
+      }
       if (previewing) {
         setInputs(inputs);
         setBaselineInputs(captureBaseline(inputs));
@@ -3579,6 +3617,8 @@ export default function RetirementPlanner() {
     const nextActiveId = visiblePlans(next)[0]?.id ?? null;
     const ok = await persistStore(next, nextActiveId, "cleared");
     if (!ok) return;
+    const issue=removePlanTracking(activeScenario.id);
+    if (issue) setSaveError(issue);
     if (nextActiveId) {
       resetForecast();
       const nextActive = next.find((s) => s.id === nextActiveId);
@@ -3589,7 +3629,10 @@ export default function RetirementPlanner() {
         setSaveBaseline(normalizeInputs(nextActive.inputs));
       }
     }
-    if (!nextActiveId) setSaveBaseline(captureBaseline(working));
+    if (!nextActiveId) {
+      setSetupDraftKey(k=>k+1);
+      setSaveBaseline(captureBaseline(working));
+    }
   };
 
   // Reset only the working inputs to built-in defaults; does not delete scenarios.
@@ -3730,7 +3773,7 @@ export default function RetirementPlanner() {
   const reset = handleResetToDefaults;
 
   const printReport = () => {
-    if (activeTab === 'savedCompare') {
+    if (activeTab === 'savedCompare' || activeTab === 'reports') {
       window.print();
       return;
     }
@@ -3752,11 +3795,12 @@ export default function RetirementPlanner() {
   const inspectedRow = results.yearlyData.find(row => row.year === selectedYear) ?? retirementRows[0] ?? results.yearlyData[0];
   const fundingRow = retirementRows.find(row => row.year === selectedYear) ?? retirementRows[0];
   const openYear = year => {
+    if (showAllYears) trail.remember();
     setSelectedYear(year);
     setShowAllYears(false);
     requestAnimationFrame(() => { window.scrollTo({top:0}); document.querySelector('.year-inspector h2')?.focus({preventScroll:true}); });
   };
-  const openSetting = target => { navigate('settings'); setSettingsTarget({ owner: target.owner, fields: target.fields }); };
+  const openSetting = target => { navigate('settings',true); setSettingsTarget({ owner: target.owner, fields: target.fields }); };
   const openWithdrawalSettings = () => {
     navigate('settings');
     setSettingsTarget({ title: 'When to spend your cash' });
@@ -3911,20 +3955,22 @@ export default function RetirementPlanner() {
     setYearTab(tab);
     setShowAllYears(false);
     setSelectedYear(year ?? null);
-    navigate('years');
+    navigate('years',true);
   };
   const firstRetired = isCouple ? retirementRows[0] : chartData.find(row => row.age === retirementDisplayAge) ?? retirementRows[0];
   const inspectRetirement = () => inspectYear(firstRetired?.year);
-  function openSearchResult({tab,page,section,field,kind,yearTab,view,mode,stress}) {
+  function openSearchResult({tab,page,section,field,kind,yearTab,view,mode,stress,actionYear}) {
     if (yearTab) return inspectYear(inspectedRow?.year,yearTab);
     if (tab==='settings') {
-      openSettingsPage(page || 'basics');
+      navigate('settings',true);
+      setSettingsPage(page || 'basics');
       if (section) setSettingsTarget({title:section, element:field?.element});
       return;
     }
     if (section) return openSection(tab,section);
-    navigate(tab);
-    if (kind || view!=null || mode || stress) setSearchTarget({kind,view,mode,stress,revision:(searchTarget?.revision ?? 0)+1});
+    const detail=!!(kind || view!=null || mode || stress || actionYear);
+    navigate(tab,detail);
+    if (detail) setSearchTarget({kind,view,mode,stress,actionYear,revision:(searchTarget?.revision ?? 0)+1});
   }
   const inspectRoth = () => openSection('settings', isCouple
     ? `${inputs.couple.primary.name || 'Primary'}: required withdrawals and Roth moves`
@@ -3933,6 +3979,7 @@ export default function RetirementPlanner() {
   const depleted = s.currentTotal > 0 && s.portfolioAtEnd === 0 && shortfall.status === 'danger'
     && results.yearlyData.some(row => row.year === shortfall.firstShortfallYear && row.total <= 0);
   const planningProps = {inputs, results, real:showRealDollars, onYear:inspectYear, onPage:openSettingsPage,
+    onGo:openSearchResult, scenarioId:activeScenarioId,scenarioLabel,draftKey:setupDraftKey,
     onSetting:openSetting, onCost:title=>openSection('budget',title), onApply:applyWorkingEdit, onSave:saveSnapshot};
   const editorKey = JSON.stringify([activeScenarioId,setupDraftKey,inputs.mode]);
   const noExpenses = !validationIssue && !displayInputs.baseExpenses && results.yearlyData.length>0 &&
@@ -4045,7 +4092,8 @@ export default function RetirementPlanner() {
               section?.scrollIntoView({ block: 'start' });
               toggle?.focus({ preventScroll: true });
             }); }}>Export this plan</button>
-            <button onClick={printReport}>Save as PDF</button>
+            <button onClick={()=>navigate('reports')}>Customize report</button>
+            {activeTab!=='reports' && <button onClick={printReport}>Save as PDF</button>}
             <button onClick={reset}>Start over with sample numbers</button>
           </div></details>
         </div>
@@ -4123,7 +4171,7 @@ export default function RetirementPlanner() {
       </div>}
 
         <div className={activeTab === 'settings' ? 'settings-view print:hidden' : 'settings-view hidden print:hidden'}>
-        <SettingsWorkspace page={settingsPage} setPage={setSettingsPage} onPage={openSettingsPage} onCosts={guided ? ()=>navigate('budget') : null} inputs={inputs} blockers={s.blockers} valid={s.calculationValid} active={activeTab === 'settings'} sectionRequest={settingsTarget} onSections={updateMenuSections} historyRequest={historyRequest} notices={s.modelNotices} onYear={year => {setShowAllYears(false); setSelectedYear(year); navigate('years');}}>
+        <SettingsWorkspace page={settingsPage} setPage={setSettingsPage} onBeforeReview={trail.remember} onPage={openSettingsPage} onCosts={guided ? ()=>navigate('budget') : null} inputs={inputs} blockers={s.blockers} valid={s.calculationValid} active={activeTab === 'settings'} sectionRequest={settingsTarget} onSections={updateMenuSections} historyRequest={historyRequest} notices={s.modelNotices} onYear={year => {setShowAllYears(false); setSelectedYear(year); navigate('years');}}>
           <div className="bg-white rounded-lg border border-slate-200 p-5 shadow-sm">
             <SettingsPage id="basics"><div data-settings-title="Who this plan is for" className="mb-4 rounded-lg border border-slate-200 bg-slate-50 p-2">
               <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-600">
@@ -5457,7 +5505,7 @@ export default function RetirementPlanner() {
           </div></details>
           <div className="year-workspace space-y-6">
           <YearInspector tab={yearTab} setTab={setYearTab} row={inspectedRow} rows={results.yearlyData} years={yearChoices} active={activeTab === 'years'} hidden={showAllYears} couple={isCouple}
-            onSelect={setSelectedYear} onShowAll={() => { setShowAllYears(true); window.scrollTo({top:0}); }}
+            onSelect={setSelectedYear} onShowAll={() => { trail.remember(); setShowAllYears(true); window.scrollTo({top:0}); }}
             real={showRealDollars} inflation={displayInputs.inflation} firstYear={currentYear}
             composition={inspectedRow.total > 0 && <><YearComposition row={adjustRow(inspectedRow)} maximum={retirementCompositionMaximum} real={showRealDollars} couple={isCouple} /><CompositionLegend rows={[inspectedRow]} couple={isCouple} /></>}
             fundingExplanation={inspectedRow.phase !== 'accumulation' && <FundingExplanation title="Step by step" row={inspectedRow} real={showRealDollars} inflation={displayInputs.inflation} firstYear={currentYear} onSettings={openWithdrawalSettings} provisional={s.calculationValid === false} />}>
@@ -6066,36 +6114,41 @@ export default function RetirementPlanner() {
           </div>
           </div>
 
-          {activeTab === 'strategies' && !validationIssue && <PlanningPanel key={searchTarget?.revision} initialKind={searchTarget?.kind} inputs={inputs} />}
-          {activeTab === 'budget' && <CashFlowPanel inputs={inputs} results={results}
-            update={isCouple ? key => updateCouple('shared', key) : update} />}
-          {activeTab === 'center' && <ScenarioCenter plans={savedScenarios} activeId={activeScenarioId}
+          <PlannerPage id="strategies" {...pageProps}>{!validationIssue && <PlanningPanel key={searchTarget?.revision} initialKind={searchTarget?.kind} inputs={inputs} />}</PlannerPage>
+          <PlannerPage id="budget" {...pageProps}>{<CashFlowPanel inputs={inputs} results={results}
+            update={isCouple ? key => updateCouple('shared', key) : update} />}</PlannerPage>
+          <PlannerPage id="center" {...pageProps}>{<ScenarioCenter plans={savedScenarios} activeId={activeScenarioId}
             real={showRealDollars} busy={!storeReady || saveStatus==='saving'} canCreate={canCreate}
             onOpen={async item=>{if (item.id === activeScenarioId || await handleSelectScenario(item.id)) openSettingsPage('basics');}}
             onChange={editScenario} onSave={handleSaveAsScenario} onCopy={item=>saveSnapshot(item.inputs,'Copy of '+item.name)}
-            onCompare={ids=>{setCompareIds(ids);navigate('savedCompare');}}/>}
-          {activeTab === 'savedCompare' && <ComparePlans saved={available} activeId={activeScenarioId}
+            onCompare={ids=>{setCompareIds(ids);navigate('savedCompare');}}/>}</PlannerPage>
+          <PlannerPage id="savedCompare" {...pageProps}>{<ComparePlans saved={available} activeId={activeScenarioId}
             initialIds={compareIds} draftLabel={previewing ? forecastNames[forecast]+' preview' : undefined}
             draft={isDirty || previewing || !activeScenario ? inputs : null} real={showRealDollars}
-            onEdit={() => navigate('settings')} onSave={canCreate ? handleSaveAsScenario : null} />}
-          {activeTab === 'forecast' && <Forecasts key={JSON.stringify([activeScenarioId,setupDraftKey,working.mode])}
+            onEdit={() => navigate('settings')} onSave={canCreate ? handleSaveAsScenario : null} />}</PlannerPage>
+          <PlannerPage id="forecast" {...pageProps}>{<Forecasts key={JSON.stringify([activeScenarioId,setupDraftKey,working.mode])}
             inputs={working} value={forecast} onChange={setForecast} real={showRealDollars}
-            custom={profiles} onCustom={setProfiles} onSave={saveSnapshot}/>}
-          {activeTab === 'accounts' && <AccountManager key={editorKey} {...planningProps}/>}
-          {activeTab === 'guardrails' && !validationIssue && <SpendingGuardrails key={editorKey} {...planningProps}/>}
-          {activeTab === 'lifestyle' && !validationIssue && <RetirementBudget key={editorKey} {...planningProps}/>}
-          {activeTab === 'roth' && !validationIssue && <RothExplorer key={editorKey} {...planningProps}/>}
-          {activeTab === 'taxReport' && !validationIssue && <TaxDashboard key={searchTarget?.revision} initialView={searchTarget?.view} {...planningProps}/>}
-          {activeTab === 'healthReport' && !validationIssue && <HealthcareDashboard key={searchTarget?.revision} initialView={searchTarget?.view} {...planningProps}/>}
-          {activeTab === 'timeline' && !validationIssue && <FinancialTimeline key={JSON.stringify([activeScenarioId,setupDraftKey,inputs.mode])}
+            custom={profiles} onCustom={setProfiles} onSave={saveSnapshot}/>}</PlannerPage>
+          <PlannerPage id="accounts" {...pageProps}>{<AccountManager key={editorKey} {...planningProps}/>}</PlannerPage>
+          <PlannerPage id="estate" {...pageProps}><EstatePlanner key={editorKey} {...planningProps}/></PlannerPage>
+          <PlannerPage id="property" {...pageProps}><PropertyDebt key={editorKey} {...planningProps}/></PlannerPage>
+          <PlannerPage id="annual" {...pageProps}><AnnualActions key={editorKey+(searchTarget?.actionYear ?? '')} initialYear={searchTarget?.actionYear} {...planningProps}/></PlannerPage>
+          <PlannerPage id="snapshots" {...pageProps}><PlanHistory key={editorKey} {...planningProps}/></PlannerPage>
+          <PlannerPage id="reports" {...pageProps}><RetirementReports key={editorKey} {...planningProps}/></PlannerPage>
+          <PlannerPage id="guardrails" {...pageProps}>{!validationIssue && <SpendingGuardrails key={editorKey} {...planningProps}/>}</PlannerPage>
+          <PlannerPage id="lifestyle" {...pageProps}>{!validationIssue && <RetirementBudget key={editorKey} {...planningProps}/>}</PlannerPage>
+          <PlannerPage id="roth" {...pageProps}>{!validationIssue && <RothExplorer key={editorKey} {...planningProps} onSettings={inspectRoth}/>}</PlannerPage>
+          <PlannerPage id="taxReport" {...pageProps}>{!validationIssue && <TaxDashboard key={searchTarget?.revision} initialView={searchTarget?.view} {...planningProps}/>}</PlannerPage>
+          <PlannerPage id="healthReport" {...pageProps}>{!validationIssue && <HealthcareDashboard key={searchTarget?.revision} initialView={searchTarget?.view} {...planningProps}/>}</PlannerPage>
+          <PlannerPage id="timeline" {...pageProps}>{!validationIssue && <FinancialTimeline key={JSON.stringify([activeScenarioId,setupDraftKey,inputs.mode])}
             onBudget={()=>navigate('lifestyle')}
             inputs={inputs} results={results} real={showRealDollars} onYear={inspectYear} onApply={applyWorkingEdit}
             onPage={openSettingsPage} onSection={title=>openSection('settings',title)} onSetting={openSetting}
-            onCost={title=>openSection('budget',title)} onStress={()=>navigate('stress')}/>}
-          {activeTab === 'decisions' && !noExpenses && <DecisionCenter key={searchTarget?.revision} initialMode={searchTarget?.mode} onGo={openSearchResult} {...planningProps}/>}
-          {activeTab === 'stress' && !validationIssue && <StressLab key={searchTarget?.revision} initialMode={searchTarget?.mode} initialStress={searchTarget?.stress} inputs={inputs} results={results}
-            real={showRealDollars} onYear={inspectYear} onApply={applyWorkingEdit} onSave={saveSnapshot}/>}
-          {activeTab === "compare" && (
+            onCost={title=>openSection('budget',title)} onStress={()=>navigate('stress')}/>}</PlannerPage>
+          <PlannerPage id="decisions" {...pageProps}>{!noExpenses && <DecisionCenter key={searchTarget?.revision} initialMode={searchTarget?.mode} onGo={openSearchResult} {...planningProps}/>}</PlannerPage>
+          <PlannerPage id="stress" {...pageProps}>{!validationIssue && <StressLab key={searchTarget?.revision} initialMode={searchTarget?.mode} initialStress={searchTarget?.stress} inputs={inputs} results={results}
+            real={showRealDollars} onYear={inspectYear} onApply={applyWorkingEdit} onSave={saveSnapshot}/>}</PlannerPage>
+          <PlannerPage id="compare" {...pageProps}>{(
             <ScenarioComparison
               scenarios={scenarios}
               inputs={inputs}
@@ -6103,12 +6156,12 @@ export default function RetirementPlanner() {
               onReal={() => setShowRealDollars(true)}
               adjust={adjust}
             />
-          )}
+          )}</PlannerPage>
 
-          {activeTab === "risk" && !validationIssue && (
+          <PlannerPage id="risk" {...pageProps}>{!validationIssue && (
             <RiskAnalysis
               inputs={mcResults && mcInputsRef.current ? getDisplayInputs(mcInputsRef.current) : displayInputs}
-              results={mcResults && mcInputsRef.current ? simulatePlan(mcInputsRef.current) : results}
+              results={activeTab==='risk' && mcResults && mcInputsRef.current ? simulatePlan(mcInputsRef.current) : results}
               mcResults={mcResults}
               mcStale={mcStale}
               runMC={runMC}
@@ -6119,8 +6172,8 @@ export default function RetirementPlanner() {
               onReview={() => navigate('history')}
               onAssumptions={() => { navigate('settings'); setSettingsTarget({ title: 'Market ups and downs' }); }}
             />
-          )}
-          {activeTab === 'risk' && !validationIssue && <RiskPanel inputs={inputs} age={displayInputs.planThroughAge} onSetting={openSetting} onReview={() => navigate('history')} />}
+          )}</PlannerPage>
+          <PlannerPage id="risk" {...pageProps}>{!validationIssue && <RiskPanel inputs={inputs} age={displayInputs.planThroughAge} onSetting={openSetting} onReview={() => navigate('history')} />}</PlannerPage>
 
                 </main>
         </div>
@@ -6131,6 +6184,7 @@ export default function RetirementPlanner() {
           <BaselineControls comparison={comparison} simulationStatus={mcResults && mcStale ? 'Run the market test again to include these changes.' : undefined} onCapture={() => setBaselineInputs(captureBaseline(inputs))} onRestore={() => { resetForecast(); setInputs(captureBaseline(baselineInputs)); setMcResults(null); }} />
         </aside>}
       </div>
+      {trail.controls}
       <PlannerChat
         key={`${activeScenarioId}-${inputs.mode}`}
         profile={chatProfile}

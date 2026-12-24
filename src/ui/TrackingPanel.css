@@ -1,0 +1,68 @@
+.tracking-panel {
+  container-type:inline-size;
+  border-radius:14px;
+  border:1px solid var(--line);
+  padding:clamp(14px,2vw,26px);
+  background:var(--surface);
+  color:var(--ink);
+  font-size:14px;
+  line-height:1.55;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+.tracking-panel h3 {font-weight:700;font-size:19px}
+.tracking-panel h4 {font-weight:650;font-size:16px}
+.tracking-panel p,.tracking-panel small {font-size:13px;color:var(--ink-tertiary)}
+.tracking-panel p {margin:5px 0}
+.tracking-panel [role=alert] {color:var(--negative-ink);padding:8px 0}
+.tracking-panel [role=status]:not(:empty) {font-weight:600;color:var(--positive-ink);margin:12px 0}
+.tracking-panel .track-privacy {padding:10px 14px;border-radius:8px;background:var(--brand-tint);margin:0 0 16px}
+.track-privacy strong {color:var(--brand-emphasis)}
+.tracking-panel label {display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;min-width:0}
+.tracking-panel input:not([type=checkbox]),.tracking-panel textarea,.tracking-panel select {
+  font-size:14px;font-weight:400;background:var(--surface);color:var(--ink);padding:9px;max-width:100%;
+  border:1px solid var(--line-strong);border-radius:7px;min-width:0;min-height:42px;
+}
+.tracking-panel input[type=checkbox] {width:18px;height:18px;accent-color:var(--primary);margin-top:3px;flex:none}
+.tracking-panel label:has(textarea) {margin-top:16px}
+.tracking-panel button:not(.primary-action),.tracking-panel summary {font-weight:600;color:var(--interactive);text-align:left;padding:5px 0;min-height:36px}
+.tracking-panel button.track-remove:not(.primary-action) {color:var(--negative-ink)}
+.tracking-panel button:not(:disabled,.primary-action):hover,.tracking-panel summary:hover {text-decoration:underline}
+.track-row,.track-progress,.track-buttons,.track-steps,.track-entry,.track-key {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
+.track-row {justify-content:space-between}
+.track-steps {gap:4px;flex-wrap:nowrap;max-width:100%}
+.track-steps button:not(.primary-action) {font-size:22px;min-width:36px;text-align:center}
+.track-progress {background:var(--surface-muted);padding:8px 12px;border-radius:9px;margin:14px 0}
+.track-progress progress {accent-color:var(--primary);height:10px;flex:1;min-width:80px}
+.track-list li {display:flex;align-items:center;justify-content:space-between;gap:10px 22px;padding:15px 0;border-top:1px solid var(--line)}
+.track-list label {flex-direction:row;gap:12px;cursor:pointer}
+.track-list strong {font-weight:650;font-size:15px}
+.track-list small,.track-scroll small {display:block;font-weight:400}
+.track-list input:checked+span strong {text-decoration:line-through;color:var(--ink-tertiary)}
+.track-list li button {flex:none;max-width:30%}
+.track-section {border-top:1px solid var(--line);padding-top:17px;margin-top:18px}
+.track-entry {margin-top:15px;align-items:flex-end}
+.track-entry label {flex:1 1 170px}
+.track-buttons {margin:10px 0;gap:10px 22px}
+.track-compare {border-top:1px solid var(--line);padding-top:16px}
+.track-figures {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.track-figures div {border:1px solid var(--line);background:var(--brand-surface);padding:12px;border-radius:8px;font-size:13px;color:var(--ink-tertiary)}
+.track-figures strong {display:block;font-size:clamp(17px,2.5cqw,23px);color:var(--ink)}
+.track-key {font-size:13px;color:var(--ink-tertiary);margin-top:14px}
+.track-key strong {color:var(--interactive)}
+.track-chart {height:220px}
+.track-scroll {max-height:360px;overflow:auto;margin:10px 0}
+.track-scroll table {width:100%;font-size:13px;border-collapse:collapse}
+.track-scroll th,.track-scroll td {text-align:right;min-width:105px;padding:10px;border-bottom:1px solid var(--line)}
+.track-scroll thead th {font-weight:600;background:var(--surface-muted);position:sticky;top:0}
+.track-scroll th:first-child {text-align:left}
+.track-scroll td button+button {margin-left:8px}
+@container(max-width:600px) {
+  .track-figures {grid-template-columns:minmax(0,1fr)}
+  .track-list li {align-items:flex-start;flex-direction:column;gap:2px}
+  .track-list li button {margin-left:30px;max-width:calc(100% - 30px)}
+  .track-entry {display:grid;grid-template-columns:minmax(0,1fr)}
+  .track-progress {gap:5px 10px}
+  .track-progress progress {width:100%}
+  .tracking-panel input:not([type=checkbox]),.tracking-panel textarea,.tracking-panel select {font-size:16px}
+}

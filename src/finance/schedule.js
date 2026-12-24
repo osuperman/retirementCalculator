@@ -1,16 +1,8 @@
 import { firstClaimMonth, HOME_COSTS } from './policy.js';
+import { mortgageYear, propertyDebtYear } from './propertyDebt.js';
+export { mortgageYear };
 
 // Dollar amounts for events are nominal unless explicitly indexed.
-export function mortgageYear(balance, apr, months, offset, periodMonths = 12) {
-  if (!(balance > 0 && months > 0) || offset >= months) return { payment: 0, remaining: 0 };
-  const rate = apr / 12;
-  const payment = rate ? balance * rate / -Math.expm1(-months * Math.log1p(rate)) : balance / months;
-  const count = Math.min(periodMonths, months - offset);
-  const left = months - offset - count;
-  const remaining = rate ? payment * -Math.expm1(-left * Math.log1p(rate)) / rate : payment * left;
-  return { payment: count * payment, remaining };
-}
-
 export function annualSchedule(plan, year, start, inflationFactor, monthsAlive = 12) {
   const years = year - start;
   const moved = plan.moveYear > 0 && year >= plan.moveYear;
@@ -22,7 +14,7 @@ export function annualSchedule(plan, year, start, inflationFactor, monthsAlive =
   const paymentMonths = mortgage.payment ? Math.min(monthsAlive,plan.mortgageMonths-years*12) : 0;
     const payment = sold ? 0 : mortgage.payment;
   const home = sold ? 0 : HOME_COSTS.reduce((sum, key) => sum + (plan[key] || 0), 0) * inflationFactor * monthsAlive/12;
-  return {
+  const schedule = {
     inheritance: plan.includeInheritance !== false && year === plan.inheritanceYear
       && Number.isFinite(plan.inheritanceAmount) ? Math.max(0, plan.inheritanceAmount) : 0,
     paymentMonths: payment ? paymentMonths : 0,
@@ -32,6 +24,11 @@ export function annualSchedule(plan, year, start, inflationFactor, monthsAlive =
     stateRate: moved ? plan.destinationRate || 0 : null,
     healthFactor: plan.healthInflation == null ? inflationFactor : (1 + plan.healthInflation) ** years,
   };
+  if (plan.propertyDebt?.properties.length || plan.propertyDebt?.debts.length) {
+    schedule.additional=propertyDebtYear(plan,year,monthsAlive,inflationFactor,start);
+    schedule.costs+=schedule.additional.expenses;
+  }
+  return schedule;
 }
 
 export function medicalSchedule(person, age, year, factor, alive = 1) {
@@ -128,6 +125,12 @@ export function monthlyBudget(row, plan, inputs = plan) {
   const expenseByMonth = Array(12).fill(0);
   spread(expenseByMonth, housing, 1, row.schedule?.paymentMonths);
   spread(expenseByMonth, event, plan.expenseMonth || 1, plan.expenseMonth || 1);
+  if (row.schedule?.additional) {
+    const add=row.schedule.additional;
+    spread(incomeByMonth,add.rent,1,row.schedule.monthsAlive);
+    spread(expenseByMonth,add.purchaseCash+add.saleDeficit,1,1);
+    for (const loan of add.loans) spread(expenseByMonth,loan.payment,1,loan.months);
+  }
   const health = row.schedule?.medical ?? [];
   const eligible = health.reduce((sum, part) => sum + part.pre, 0);
   for (const part of health) {

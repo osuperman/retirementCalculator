@@ -28,6 +28,8 @@ export function previewMode(inputs, mode) {
   Object.assign(primary,splitAccountList(inputs,'primary'));
   if (inputs.rothSchedule?.amounts) primary.rothSchedule=structuredClone(inputs.rothSchedule);
   if (inputs.lifestyleBudget) shared.lifestyleBudget=structuredClone(inputs.lifestyleBudget);
+  if (inputs.propertyDebt) shared.propertyDebt=structuredClone(inputs.propertyDebt);
+  if (inputs.estatePlan) shared.estatePlan=structuredClone(inputs.estatePlan);
   Object.assign(shared,splitAccountList(inputs,'shared'));
   shared.householdSize=Math.max(2,shared.householdSize);
   const spouse={...defaults.spouse,healthcarePre65:0,healthcarePost65:0};

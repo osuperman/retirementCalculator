@@ -1,6 +1,8 @@
 import { fieldLabel } from './fieldLabels.js';
 import {accountListError} from './accountList.js';
 import {budgetError} from './lifestyle.js';
+import {propertyDebtError} from './propertyDebt.js';
+import {estateError} from './estate.js';
 import { validateFinancialFacts } from './policy.js';
 
 // Fractions are stored as decimals. Percent display and parsing happen at the UI boundary.
@@ -43,7 +45,8 @@ const words = key => `“${fieldLabel(key)}”`;
 
 function sectionError(raw, person, owner='individual') {
   if (!raw || typeof raw!=='object' || Array.isArray(raw)) return 'Invalid plan details.';
-  const issue=accountListError(raw,owner) || budgetError(raw.lifestyleBudget);
+  const issue=accountListError(raw,owner) || budgetError(raw.lifestyleBudget)
+    || propertyDebtError(raw.propertyDebt,owner) || estateError(raw.estatePlan);
   if(issue) return issue;
   try { validateFinancialFacts(raw); } catch (e) { return e.message; }
   for (const key of Object.keys(raw)) {

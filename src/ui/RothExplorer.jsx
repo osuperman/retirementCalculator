@@ -187,7 +187,32 @@ function Comparison({choices,goal,onGoal,custom,real,onApply,onSave}) {
   </>;
 }
 
-export function RothExplorer({inputs,results,real,onApply,onSave,onPage}) {
+function RothGuide({onSettings,onPage,hasFunds}) {
+  return <div className="rx-guide">
+    <h3>Would paying some tax now help later?</h3>
+    <p>A <strong>Roth conversion</strong> moves savings from a traditional IRA or pre-tax workplace plan into a Roth account. You generally owe income tax on the untaxed amount this year. Qualified Roth withdrawals later are tax-free.</p>
+    <p>You might have a lower tax rate between retirement and the start of Social Security or required withdrawals. Converting in those years could reduce later taxes. It can also use up cash or raise Medicare premiums. This tool lets you compare both outcomes before deciding.</p>
+    <div className="rx-example"><strong>Example</strong> · Moving $10,000 of pre-tax savings at a flat 12% would add about $1,200 in federal tax that year. Your actual cost depends on your other income, deductions and benefits.</div>
+    <details>
+      <summary>Quick guide · Read your first comparison</summary>
+      <ol>
+        <li><strong>Start with “No conversions.”</strong> Compare it with “Open plan”, which reflects the settings you already entered. The same numbers mean your current plan may already be doing no conversions.</li>
+        <li><strong>Try a percentage row.</strong> A 12% strategy tries to fill the 12% federal bracket. It does not convert 12% of your savings. Select the row to compare annual taxes and balances.</li>
+        <li><strong>Check the tradeoff.</strong> Look at unpaid bills, the cash reserve and after-tax savings. RMDs are required minimum distributions, amounts you may have to withdraw from pre-tax accounts. A smaller pre-tax balance can mean smaller RMDs.</li>
+        <li><strong>Change the assumptions.</strong> The remaining tax rate estimates what you might owe on deferred savings left at the end. It does not set the tax rate for conversions. Reserve protection excludes strategies that draw down your protected cash more than the no-conversion test.</li>
+        <li><strong>Keep a comparison.</strong> Save a separate plan to preserve your original. Applying a schedule changes only the planner. It never transfers money.</li>
+      </ol>
+      <p>Optional reading · <a href="https://www.irs.gov/publications/p590a" target="_blank" rel="noreferrer">IRS conversions</a> · <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noreferrer">Roth withdrawals</a> · <a href="https://www.ssa.gov/benefits/medicare/medicare-premiums.html" target="_blank" rel="noreferrer">Medicare premiums</a></p>
+    </details>
+    {!hasFunds && <p>No pre-tax retirement balance is entered. Check your savings and future contributions before comparing schedules.</p>}
+    <div className="rx-guide-links">
+      <button type="button" onClick={onSettings}>Open Roth settings →</button>
+      <button type="button" onClick={()=>onPage('savings')}>Review savings →</button>
+    </div>
+  </div>;
+}
+
+export function RothExplorer({inputs,results,real,onApply,onSave,onPage,onSettings}) {
   const owners = ownersFor(inputs);
   const schedules = owners.map(o=>(o==='individual' ? inputs : inputs.couple[o]).rothSchedule);
   const active = schedules.find(s=>s?.amounts);
@@ -214,13 +239,11 @@ export function RothExplorer({inputs,results,real,onApply,onSave,onPage}) {
   const years = scheduleYears(inputs);
   const initial = Object.fromEntries(owners.map((o,i)=>[o,schedules[i]?.amounts]));
   return <div className="rx-view print:hidden">
-    <div className="rx-controls">
-      <h3>Compare conversion schedules</h3>
-      <button className="metric-jump" onClick={()=>onPage('taxes')}>Open Roth settings →</button>
-    </div>
+    <RothGuide onSettings={onSettings} onPage={onPage} hasFunds={display.balance401k+display.balanceTradIra>0}/>
+    <h3>Compare conversion schedules</h3>
     <p>Preview transfers to Roth accounts. Saving a copy keeps the open plan unchanged.</p>
     {!ready ? <p className="rx-caution">Check your plan details before testing conversions.</p> : <>
-      <div className="rx-controls">
+      <div className="rx-controls rx-assumptions">
         <label>Tax on remaining deferred savings <select value={rate} onChange={e=>setRate(Number(e.target.value))}>
           {taxRates.map(r=><option key={r} value={r}>{r}%</option>)}
         </select></label>
