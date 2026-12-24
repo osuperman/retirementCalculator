@@ -44,7 +44,7 @@ function History({rows,view,onYear,real}) {
           <CartesianGrid vertical={false} strokeDasharray="3 4" stroke="#dce0eb"/>
           <XAxis dataKey="year" minTickGap={25} tickLine={false} axisLine={false} tick={{fontSize:12}}/>
           <YAxis width={62} tickFormatter={n=>compact.format(n)} tickLine={false} axisLine={false} tick={{fontSize:12}}/>
-          <Tooltip isAnimationActive={false} formatter={money} cursor={{fill:'#f2f0ff'}}/>
+          <Tooltip isAnimationActive={false} formatter={money} cursor={{fill:'var(--brand-tint)'}}/>
           {view.series.map(([key,label],i)=><Bar key={key} name={label} dataKey={key} fill={palette[i]} stackId={stacked?'total':undefined} isAnimationActive={false}/>)}
         </BarChart>
       </ResponsiveContainer>

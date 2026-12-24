@@ -34,7 +34,7 @@
 .estate-ledger div:last-child,.estate-ledger div:nth-child(8) {font-weight:700;color:var(--brand-emphasis)}
 .estate-actions,.estate-key {display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-top:12px}
 .estate-key {font-size:13px;color:var(--ink-tertiary)}
-.estate-key span::before {content:"";display:inline-block;vertical-align:middle;border-top:3px solid #4932d9;width:20px;margin-right:5px}
+.estate-key span::before {content:"";display:inline-block;vertical-align:middle;border-top:3px solid var(--chart-comparison);width:20px;margin-right:5px}
 .estate-key span:nth-child(2)::before {border-top:2px dashed #b65517}
 .estate-key span:nth-child(3)::before {border-top:2px dotted #067262}
 .estate-chart {height:230px}

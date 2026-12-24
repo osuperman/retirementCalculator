@@ -83,7 +83,7 @@ export function Impact({open,trial,real,onYear,matched=true}) {
           <YAxis width={64} tick={{fontSize:12}} tickFormatter={n=>compact.format(n)}/>
           <Tooltip isAnimationActive={false} formatter={money}/>
           <Line dataKey="open" name="Open plan" stroke="#526079" strokeDasharray="5 3" dot={rows.length===1} strokeWidth={2} isAnimationActive={false}/>
-          <Line dataKey="total" name={trial.name} stroke="#5941ed" dot={rows.length===1} strokeWidth={2.5} isAnimationActive={false}/>
+          <Line dataKey="total" name={trial.name} stroke="var(--chart-comparison)" dot={rows.length===1} strokeWidth={2.5} isAnimationActive={false}/>
         </LineChart>
       </ResponsiveContainer>
     </div>

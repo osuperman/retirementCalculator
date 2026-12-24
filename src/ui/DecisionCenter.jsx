@@ -32,7 +32,7 @@ function Path({inputs,results,choice,real}) {
           <YAxis tickFormatter={v=>compact.format(v)} width={66} tickLine={false} axisLine={false} tick={{fontSize:12}}/>
           <Tooltip formatter={money} isAnimationActive={false}/>
           <Line type="linear" dataKey="open" name="Open plan" stroke="#536687" strokeWidth={2} strokeDasharray="5 4" isAnimationActive={false} dot={chart.length===1}/>
-          <Line type="linear" dataKey="trial" name="Selected change" stroke="#5941ed" strokeWidth={2.5} isAnimationActive={false} dot={chart.length===1}/>
+          <Line type="linear" dataKey="trial" name="Selected change" stroke="var(--chart-comparison)" strokeWidth={2.5} isAnimationActive={false} dot={chart.length===1}/>
         </LineChart>
       </ResponsiveContainer>
     </div>

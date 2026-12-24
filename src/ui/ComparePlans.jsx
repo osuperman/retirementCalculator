@@ -12,7 +12,7 @@ const rate = s => s.unresolved ? percent(s.lower)+'–'+percent(s.upper) : perce
 const sign = n => n > 0 ? '+' : n < 0 ? '−' : '';
 const number = n => String(n);
 const letters = 'ABCD';
-const colors = ['#4932d9','#04766a','#b45309','#a31b64'];
+const colors = ['var(--chart-comparison)','#04766a','#b45309','#a31b64'];
 const strokes = [undefined,'7 4','2 4','9 3 2 3'];
 const classFor = i => 'cp-' + letters[i].toLowerCase();
 function difference(a, b, format = money) {

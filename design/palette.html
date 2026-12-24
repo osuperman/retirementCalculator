@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heritage color studio · Retirement Planner</title>
+<link rel="stylesheet" href="../src/styles/tokens.css">
+<link rel="stylesheet" href="../src/styles/base.css">
+<style>
+* { box-sizing:border-box }
+body { font-size:16px; line-height:1.5 }
+main,header div { width:min(1190px,94%); margin:auto }
+header { background:var(--brand-header); color:white; padding:20px 0 }
+header div,.tools,.bar,.actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+header div,.tools,.bar { justify-content:space-between }
+header b,h1,h2,h3,.amount { font-family:var(--display-font) }
+header b { font-size:25px }
+header a { color:white }
+h1 { font-size:clamp(32px,4vw,50px); margin:30px 0 0; line-height:1.1 }
+p { margin:6px 0 18px }
+h2 { font-size:24px; margin:0 }
+button,.load { color:var(--primary); background:white; border:1px solid var(--primary); font:600 15px/1.5 system-ui; padding:9px 14px; border-radius:6px; cursor:pointer }
+button:first-child { background:var(--primary); color:white }
+input[type=checkbox] { width:18px; height:18px; accent-color:var(--primary); vertical-align:middle }
+.layout { display:grid; grid-template-columns:1.15fr 1fr; align-items:start; gap:28px; margin:12px 0 40px }
+.panel { background:var(--paper); padding:22px; border:1px solid var(--line) }
+#editor { display:grid; grid-template-columns:1fr 1fr; column-gap:18px }
+#editor label { padding:11px 0; border-bottom:1px solid var(--line); display:grid; grid-template-columns:48px auto; gap:0 9px; align-items:center; font-weight:600 }
+input[type=color] { grid-row:span 2; width:48px; height:44px; background:white; border:1px solid #766f62; border-radius:4px; cursor:pointer }
+code { font-size:14px; font-weight:400; color:var(--ink-muted) }
+#status { min-height:26px; margin:8px 0; color:var(--ink-secondary) }
+.preview { color:var(--ink); background:var(--canvas); padding:14px; border:1px solid var(--line) }
+.masthead { font:700 24px var(--display-font); color:white; background:var(--brand-header); padding:15px }
+.bar { background:var(--brand-tint); padding:12px; margin:12px 0; color:var(--interactive); font-weight:600 }
+.cta { padding:7px 14px; background:var(--primary); color:white; border-radius:5px }
+.result { background:var(--positive-bg); padding:16px; color:var(--positive); font-weight:600 }
+h3 { margin:6px 0; font-size:clamp(26px,2.4vw,36px); line-height:1.15; color:var(--ink) }
+.figures { padding:14px; border-block:1px solid var(--chart-milestone); background:var(--paper); color:var(--chart-savings); margin-top:12px }
+.amount { font-size:30px; margin-right:8px }
+.marker { border-left:3px dashed var(--chart-milestone); color:var(--chart-milestone); padding-left:8px; margin-bottom:6px }
+.short { color:var(--negative); background:var(--negative-bg); margin-top:12px; padding:10px; font-weight:600 }
+.gray { filter:grayscale(1) }
+table { width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums }
+th,td { text-align:left; padding:6px 2px; border-bottom:1px solid var(--line) }
+td:last-child,th:last-child { text-align:right }
+small { display:block; margin-top:12px; color:var(--ink-muted) }
+@media(max-width:900px){.layout{grid-template-columns:1fr}.panel{padding:14px}}
+@media(max-width:500px){#editor{grid-template-columns:1fr}.preview{padding:8px}header div{gap:3px}.actions{gap:6px}}
+</style>
+</head>
+<body>
+<header><div><b>Retirement Planner</b><a href="STYLE_GUIDE.md">Read the style guide</a></div></header>
+<main>
+<h1>Heritage colors</h1>
+<p>Choose a swatch to try a change. Only this example changes. Download a copy to keep your edits before leaving.</p>
+<div class="tools">
+<div class="actions">
+<button id="save">Download colors</button>
+<button id="load">Open colors</button><input type="file" id="file" accept=".json" hidden>
+<button id="reset">Reset to Heritage</button>
+</div>
+<label><input type="checkbox" id="gray"> Grayscale preview</label>
+</div>
+<p role="status" id="status"></p>
+<div class="layout">
+<section class="panel"><h2>Color roles</h2><div id="editor"></div>
+<small>Colors come from src/styles/tokens.css. The downloaded JSON file uses those same variable names. Share it with the person updating the theme.</small></section>
+<div>
+<section class="preview" aria-label="Illustrative colors">
+<div class="masthead">Retirement Planner</div>
+<div class="bar"><span>Plan setup</span><span class="cta">Start with Basics</span></div>
+<div class="result">On track<h3>Your money lasts to age 95</h3></div>
+<div class="figures"><div class="marker">Retirement · Age 65</div><b class="amount">$1.25M</b> Projected savings</div>
+<div class="short">Alternate example · Shortfall at age 84</div>
+</section>
+<section class="panel"><h2>Contrast check</h2>
+<table><thead><tr><th>Example</th><th>Ratio</th><th>Result</th></tr></thead><tbody></tbody></table>
+<small>These samples use a 4.5 to 1 target for text and 3 to 1 for chart marks. Results use unrounded values. Check the full interface separately.</small>
+</section>
+</div>
+</div></main>
+<script>
+const get = id => document.getElementById(id)
+const preview = document.querySelector('.preview')
+const roles = {
+  'canvas':'Tan background', 'paper':'Workspace', 'brand-header':'Header', 'ink':'Headline',
+  'brand-tint':'Setup panel', 'primary':'Main button', 'interactive':'Action text',
+  'chart-savings':'Savings line', 'chart-milestone':'Retirement', 'positive':'On track',
+  'positive-bg':'Funded panel', 'negative':'Shortfall', 'negative-bg':'Shortfall panel'
+}
+const pairs = [
+  ['Header','#ffffff','brand-header'],['Main button','#ffffff','primary'],['Setup link','interactive','brand-tint'],
+  ['Headline','ink','positive-bg'],['On track','positive','positive-bg'],['Shortfall','negative','negative-bg'],
+  ['Savings line','chart-savings','paper',3],['Retirement line','chart-milestone','paper',3]
+]
+const base = getComputedStyle(document.documentElement)
+const defaults = {}
+const fields = {}
+const valid = color => typeof color === 'string' && /^#[a-f0-9]{6}$/i.test(color)
+function luminance(hex) {
+  const [r,g,b] = hex.slice(1).match(/../g).map(pair => {
+    const c = parseInt(pair,16)/255
+    return c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)**2.4
+  })
+  return 0.2126*r + 0.7152*g + 0.0722*b
+}
+function values() {
+  return Object.fromEntries(Object.entries(fields).map(([key,field])=>[key,field.value]))
+}
+function render() {
+  const palette = values()
+  for (const [key,value] of Object.entries(palette)) {
+    preview.style.setProperty(key,value)
+    fields[key].nextElementSibling.textContent = value.toUpperCase()
+  }
+  const body = document.querySelector('tbody')
+  body.replaceChildren()
+  let count = 0
+  for (const [name,fg,bg,min=4.5] of pairs) {
+    const a = luminance(palette['--'+fg] || fg)
+    const b = luminance(palette['--'+bg])
+    const ratio = (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)
+    const row = body.insertRow()
+    if (ratio < min) count++
+    for (const text of [name,ratio.toFixed(2),ratio < min ? 'Review' : 'Pass']) row.insertCell().textContent = text
+  }
+  get('status').textContent = count ? count+' contrast checks need review.' : 'All eight sample pairs meet their contrast targets.'
+}
+function apply(colors) {
+  for (const key of Object.keys(fields)) fields[key].value = colors[key]
+  render()
+}
+function start() {
+  for (const [role,name] of Object.entries(roles)) {
+    const key = '--'+role
+    defaults[key] = base.getPropertyValue(key).trim()
+    if (!valid(defaults[key])) {
+      get('status').textContent = 'Could not load '+key+'. Open this file inside the project and check tokens.css.'
+      for (const button of document.querySelectorAll('button')) button.disabled = true
+      return
+    }
+    const label = document.createElement('label')
+    const input = document.createElement('input')
+    input.type = 'color'
+    input.setAttribute('aria-label',name)
+    input.title = key
+    input.oninput = render
+    fields[key] = input
+    label.append(input,name,document.createElement('code'))
+    get('editor').append(label)
+  }
+  apply(defaults)
+}
+get('gray').onchange = event => preview.classList.toggle('gray',event.target.checked)
+get('reset').onclick = () => apply(defaults)
+get('save').onclick = () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(values(),null,2)],{type:'application/json'}))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'heritage-colors.json'
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+get('load').onclick = () => get('file').click()
+get('file').onchange = async event => {
+  const file = event.target.files[0]
+  if (!file) return
+  try {
+    if (file.size > 16384) throw Error()
+    const colors = JSON.parse(await file.text())
+    if (!Object.keys(fields).every(key => valid(colors[key]))) throw Error()
+    apply(colors)
+  } catch {
+    get('status').textContent = 'Choose a complete JSON file downloaded from this preview. Your colors are unchanged.'
+  }
+  event.target.value = ''
+}
+start()
+</script>
+</body></html>

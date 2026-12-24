@@ -95,7 +95,7 @@ function Annual({current,choice,couple}) {
           <YAxis width={64} tickFormatter={v=>compact.format(v)} tick={{fontSize:12}}/>
           <Tooltip formatter={money} isAnimationActive={false}/>
           <Line dataKey="now" name="Open plan" stroke="#04766a" strokeDasharray="6 4" dot={data.length===1} strokeWidth={2} isAnimationActive={false}/>
-          <Line dataKey="proposed" name={choice.name} stroke="#4932d9" dot={data.length===1} strokeWidth={2.5} isAnimationActive={false}/>
+          <Line dataKey="proposed" name={choice.name} stroke="var(--chart-comparison)" dot={data.length===1} strokeWidth={2.5} isAnimationActive={false}/>
         </LineChart>
       </ResponsiveContainer>
     </div>

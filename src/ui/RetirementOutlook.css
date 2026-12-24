@@ -1,4 +1,4 @@
-.retirement-outlook { background:var(--surface); border:1px solid var(--line); border-radius:16px; box-shadow:0 3px 12px var(--shadow-outlook); }
+.retirement-outlook { background:var(--paper); }
 .outlook-milestone { display:none; color:var(--ink-muted); font-size:12px; margin-top:8px; }
 @media (max-width:650px) {
   .outlook-retirement-marker text { display:none; }
@@ -38,7 +38,7 @@
 .outlook-notices summary { width:fit-content; }
 .outlook-notices ul { list-style:disc; padding:8px 18px; line-height:1.7; }
 .dashboard-overview:has(.retirement-outlook) .overview-heading { margin-bottom:14px; }
-.dashboard-overview:has(.retirement-outlook) .overview-heading h2 { font-size:23px; letter-spacing:-.5px; overflow-wrap:anywhere; }
+.dashboard-overview:has(.retirement-outlook) .overview-heading h2 { letter-spacing:-.5px; overflow-wrap:anywhere; }
 .summary-name { color:var(--ink-tertiary); font-size:16px; font-weight:500; letter-spacing:0; }
 .summary-name::before { content:'/'; margin:0 10px 0 4px; color:var(--line-strong); }
 .metric-jump { color:var(--interactive); font-size:13px; font-weight:600; padding:5px 0; text-align:left; }
@@ -52,7 +52,7 @@
 .dashboard-tests .metric-jump { margin-top:auto; padding-top:10px; }
 @media screen {
   .dashboard-overview { container-type:inline-size; }
-  .outlook-chart { height:200px; }
+  .outlook-chart { height:clamp(215px,16vw,270px); }
   .outlook-actions .outlook-detail-action { background:var(--primary); color:var(--surface); }
   .outlook-actions .outlook-detail-action:hover { background:var(--interactive); }
   .outlook-actions .metric-jump { padding-inline:0; }
@@ -77,3 +77,33 @@
   .outlook-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 0; padding:18px; }.outlook-metrics .compact-metric { padding:0 12px; }.outlook-metrics .compact-metric:nth-child(3) { padding-left:0; }.outlook-metrics .compact-metric:nth-child(2) { border:0; padding-right:0; }.outlook-metrics .compact-metric >strong { font-size:23px; }.outlook-metrics .compact-metric details[open] p { position:static; width:auto; padding:8px 0; border:0; box-shadow:none; }.outlook-notices { padding:12px 18px; }
 }
 @media (prefers-reduced-motion:reduce) { .outlook-actions button,.dashboard-overview:has(.retirement-outlook) .dollar-switch button { transition:none; } }
+
+@media screen {
+  .outlook-main { padding:10px 0 24px; gap:24px; }
+  .outlook-story { background:var(--positive-bg); padding:clamp(16px,1.6vw,26px); }
+  .outlook-story.danger { background:var(--negative-bg); }
+  .outlook-story.caution { background:var(--warning-bg); }
+  .outlook-story h3 { font:700 clamp(32px,3.1vw,52px)/1.08 var(--display-font); }
+  .outlook-status { font-size:14px; letter-spacing:.075em; }
+  .outlook-description { color:var(--ink-secondary); font: 18px/1.45 var(--display-font); }
+  .outlook-actions button { font-size:14px; gap:6px; }
+  .outlook-actions .metric-jump { text-decoration:underline; text-underline-offset:3px; }
+  .outlook-chart-caption { align-items:baseline; font-size:14px; }
+  .outlook-chart-caption > :first-child { font:700 clamp(20px,1.65vw,28px) var(--display-font); color:var(--brand-header); }
+  .outlook-chart-footnote { font-size:14px; }
+  .outlook-chart .recharts-reference-line text { font-weight:600; }
+  .outlook-chart .outlook-endpoint text { paint-order:stroke; stroke:var(--paper); stroke-width:4px; }
+  .outlook-metrics { border-block:1px solid var(--chart-milestone); padding:18px 12px; }
+  .outlook-metrics .compact-metric > span { font-size:14px; color:var(--ink-secondary); }
+  .outlook-metrics .compact-metric > strong { font:700 clamp(26px,2.3vw,38px)/1.2 var(--display-font); overflow-wrap:anywhere; }
+  .dashboard-overview:has(.retirement-outlook) .dollar-switch { background:var(--surface-muted); border-color:var(--line); }
+  .dashboard-overview:has(.retirement-outlook) .dollar-switch button[aria-pressed=true] { box-shadow:inset 0 -3px var(--chart-milestone); }
+}
+@container (max-width:760px) {
+  .outlook-chart .outlook-endpoint text { display:none; }
+}
+@container (max-width:540px) {
+  .outlook-metrics { padding:14px 4px; }
+  .outlook-story h3 { font-size:30px; }
+  .outlook-metrics .compact-metric > strong { font-size:23px; }
+}

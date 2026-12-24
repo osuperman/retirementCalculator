@@ -22,7 +22,7 @@ function Projection({rows,onPick}) {
           <XAxis dataKey="year" minTickGap={22} tick={{fontSize:12}}/>
           <YAxis width={68} tickFormatter={value=>compact.format(value)} tick={{fontSize:12}}/>
           <Tooltip formatter={money} isAnimationActive={false}/>
-          <Line dataKey="available" name="For beneficiaries" stroke="#4932d9" dot={rows.length===1} strokeWidth={2.5} isAnimationActive={false}/>
+          <Line dataKey="available" name="For beneficiaries" stroke="var(--chart-comparison)" dot={rows.length===1} strokeWidth={2.5} isAnimationActive={false}/>
           <Line dataKey="downside" name="After a decline" stroke="#b65517" dot={rows.length===1} strokeDasharray="5 3" strokeWidth={2} isAnimationActive={false}/>
           <Line dataKey="target" name="Goal" stroke="#067262" dot={rows.length===1} strokeDasharray="3 4" strokeWidth={2} isAnimationActive={false}/>
         </LineChart>
