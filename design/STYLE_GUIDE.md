@@ -1,0 +1,72 @@
+# Retirement Planner style guide
+
+**Selected design · Heritage** — Keep the warm tan canvas, forest-green header, ivory workspace, navy controls, copper rules and serif headlines. [Shared colors](../src/styles/tokens.css) define the current values. Earlier concepts are historical references.
+
+A first-time visitor should see where to enter plan details. A returning visitor should see how long the plan covers expenses, which assumptions produced the answer and what they can do next.
+
+## Try a change
+
+1. Open [palette.html](palette.html) from a local checkout in a browser. It works offline. Choose **Reset to Heritage** to restore the current shared colors.
+2. Pick a swatch. Review the example controls, status messages and contrast readings. Switch to grayscale and verify that labels still explain every result.
+3. Use **Download colors** to keep a proposal. The preview never writes to the app. Reloading clears unsaved experiments.
+4. When a direction is approved, edit the corresponding shared variables, check all affected states and update this guide in the same change. Review the examples again after reloading. The preview illustrates color roles and does not reproduce every component.
+
+## Where to edit
+
+| Change | Start here | Check alongside it |
+| --- | --- | --- |
+| Brand, backgrounds, text, account colors, states | [Shared colors](../src/styles/tokens.css) | [Base styles and focus](../src/styles/base.css) and [CSS import order](../src/index.css) |
+| Header, navigation, return path | [Layout](../src/styles/layout.css), [navigation](../src/ui/PlannerNavigation.css) | [App shell](../src/App.jsx), mobile, long plan names, browser Back |
+| Setup and forms | [Plan setup](../src/ui/PlanSetup.css), [settings](../src/styles/settings.css) | New, saved, imported and sample plans |
+| Summary and metrics | [Dashboard](../src/styles/dashboard.css), [outlook styles](../src/ui/RetirementOutlook.css) | [Chart and labels](../src/ui/RetirementOutlook.jsx), shortfall, incomplete data |
+| Annual rows and reports | [Year table](../src/styles/year.css), [print styles](../src/styles/print.css) | Year selection, sticky headings, print and grayscale |
+| Findability and guidance | [Search catalog](../src/ui/searchCatalog.js), [page guides](../src/ui/pageGuides.js), [help styles](../src/ui/PageHelp.css) | Beginner and Advanced modes, glossary, search synonyms and return links |
+
+## Color by purpose
+
+Use the existing CSS variable for the role. An interactive link and a plotted line can look similar today and need to change independently later.
+
+| Purpose | Shared variables | Rule |
+| --- | --- | --- |
+| Frame and surfaces | `--brand-header`, `--brand-header-control`, `--canvas`, `--surface`, `--line` | Use quiet backgrounds around dense figures. Separate sections with space and fine rules. |
+| Text | `--ink`, `--ink-secondary`, `--ink-tertiary`, `--ink-muted` | Reserve the strongest weight for the main result. Keep units and dates legible. |
+| Action and selection | `--primary`, `--interactive`, `--brand-tint`, `--focus`, `--focus-inverse` | Give the next task the strongest button. Pair selection with a mark, weight or border. Keep keyboard focus distinct. |
+| Outcome | `--positive`, `--positive-ink`, `--warning-ink`, `--negative` and matching backgrounds | Use explicit labels such as “On track”, “Review expenses” and “Shortfall at age 84”. Pair with an icon or marker. |
+| Account type | `--account-cash`, `--account-taxable`, `--account-inherited`, `--account-employer`, `--account-ira`, `--account-roth`, `--account-hsa` | Keep the same meaning across pages. Label each category. An account color carries no judgment about performance. |
+
+**Charts.** Use `--chart-savings` for the Summary curve, `--chart-milestone` for retirement dates, `--chart-comparison` for comparison lines and `--chart-range` for the market band. Preserve account-specific hues. Review Compare Plans, Decision Center, Estate Planner, Plan History, Roth Explorer and Stress Analysis before a theme change. Check legends, borders, tints, hover, focus and disabled states as a set.
+
+### Palette history
+
+| Study | Primary action | Savings | Retirement | Tradeoff |
+| --- | --- | --- | --- | --- |
+| Coastal | `#005D62` | `#255EB4` | `#9E4B05` | Earlier light-header study. Check separation between light surfaces. |
+| Midnight | `#194B99` | `#087887` | `#9E4B05` | Dark navigation and a wide plot favor comparison. Keep the active row quieter than the next step. |
+| **Heritage · selected** | `#15477F` | `#276344` | `#8B4926` | Warm paper and ruled sections. Use words to distinguish a green series from a positive outcome. |
+
+## Type, spacing and numbers
+
+- Use `--display-font` (Georgia with a serif fallback) for the brand, desktop navigation, page titles, Summary result and featured figures. Keep dense controls, body text and tables in the Inter and system sans-serif stack. Use local fonts. For new work, aim for 16px body and input text, 14px supporting labels and a responsive 30–52px for the primary result. Some current captions are 12px. Keep essential information out of small captions.
+- Use 4px increments where practical. Start with 8px between related controls, 16px inside groups and 24–32px between sections. Let text wrap at high zoom. Retain existing component geometry when making a color-only change.
+- Use tabular numerals and align comparable money columns to the right. Preserve signs, precision and existing formatters. State the time period, age or year, relevant household member and dollar basis. Keep exact values available in detail views.
+- Label forecasts as projections. Distinguish a plan ending at age 95 from a shortfall at age 95. Never invent a zero for missing information or show a favorable result without its required assumptions.
+
+## Interaction patterns
+
+- **Setup.** Keep the starting step visible for a new user. Show progress in words, such as “2 of 7 reviewed”. Keep “Start with Basics” or the next review step prominent. Preserve access to sample and import.
+- **Navigation.** Keep “Back to [page]” near the top center on linked pages and restore context and scroll position. Avoid putting essential controls only at the upper left or bottom. Search should find every relevant use of a term such as Roth.
+- **Forms.** Place a permanent label and unit beside each editable field. Keep computed values visually separate. Support typing, clearing, pasting and keyboard adjustments. Allow temporary partial entries without recalculating from invalid data. Explain how to fix an invalid value beside the field.
+- **Decisions.** Distinguish a preview from applying changes or saving a separate scenario. Explain unfamiliar terms with a brief example. Keep help available in both views without obscuring the primary action.
+- **Charts.** Label the series, units, endpoints and significant dates. Combine a solid baseline with a labeled dashed alternative. Include text or table access for touch and keyboard users. Use a labeled marker for a shortfall. Keep important labels available when the plot narrows.
+- **Originality and privacy.** Use references for research. Keep original layouts, wording and artwork. Use fictional data in shareable examples. Keep operation local and add no new AI features, external font calls or tracking.
+
+## Before handing off a change
+
+- Check text against its actual background. Target at least 4.5 to 1 for normal text and 3 to 1 for large text and essential graphical cues. Retest gradients, focus, overlays and adjacent colors in context. Use words or shape alongside color.
+- Check keyboard-only use, visible focus, 200% zoom, a narrow phone and a desktop. Keep horizontal scrolling inside wide tables. Check grayscale and print when relevant.
+- Exercise the affected flow with a new plan and an existing plan. Include incomplete inputs, a healthy projection and a shortfall. For navigation, try Summary → Roth explorer → Roth settings → Back. For numeric inputs, clear and retype the Social Security start age.
+- For app changes run `npm test`, `npm run lint` and `npm run build`. Compare the same plan before and after a styling change. Verify the figures, exports and save behavior are unchanged. For guide-only edits, verify links and the offline preview.
+
+## Design references
+
+[Visual hierarchy](https://www.nngroup.com/articles/visual-hierarchy-ux-definition/) and [IBM Carbon color roles](https://www.carbondesignsystem.com/building-blocks/foundations/color/overview) inform action emphasis. [Morningstar](https://designsystem.morningstar.com/whats-new/blog/a-new-beginning-for-data-visualization-at-morningstar/) informs financial chart consistency. See W3C guidance for [older users](https://www.w3.org/WAI/older-users/), [text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html), [non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) and [alternatives to color alone](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html).

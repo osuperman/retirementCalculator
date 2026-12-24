@@ -14,7 +14,16 @@
 }
 .setup-bar { justify-content: space-between; flex-wrap: wrap; row-gap: 0; }
 .setup-bar button { color: var(--interactive); font-weight: 600; min-height: 40px; text-align: left; }
-.setup-bar .setup-toggle { color: var(--brand-emphasis); }
+.setup-bar .setup-toggle { color: var(--brand-emphasis); font: bold 18px var(--display-font); }
+.setup-bar .setup-toggle span:last-child { font: 500 14px system-ui, sans-serif; }
+.setup-bar > button:not(.setup-toggle) {
+  background:var(--primary);
+  color:var(--surface);
+  margin-block:6px;
+  padding:7px 15px;
+  border-radius:6px;
+  font-size:14px;
+}
 .setup-toggle span:first-child { font-size: 19px; transition: transform .15s; }
 .setup-toggle[aria-expanded=true] span:first-child { transform: rotate(90deg); }
 .setup-toggle span:last-child { font-weight: 500; color: var(--ink-tertiary); }
@@ -39,6 +48,7 @@
 }
 .setup-list button:hover strong, .setup-bar button:hover { text-decoration: underline; }
 @container (max-width: 540px) {
+  .setup-bar > button:not(.setup-toggle) { width:100%; text-align:center; }
   .setup-toggle progress { display: none; }
   .setup-bar button { min-height: 34px; }
   .setup-list strong { display: block; }

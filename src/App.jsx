@@ -1753,7 +1753,7 @@ function CashFlowTooltip({ active, payload, isCouple, showNeedBreakdown = false 
               <tr>
                 <td className="py-0.5 pr-4 text-indigo-700">
                   <span className="inline-flex items-center gap-1.5">
-                    <SeriesSwatch color="#6366f1" />
+                    <SeriesSwatch color="var(--chart-range)" />
                     Roth conversion (taxed, not spending)
                   </span>
                 </td>
@@ -4080,7 +4080,7 @@ export default function RetirementPlanner() {
     </>;
   }
   return (
-    <div className="planner-app min-h-screen bg-slate-50 text-slate-900">
+    <div className="planner-app min-h-screen">
       <button className="skip-planner print:hidden" onClick={()=>{
         workspaceRef.current?.focus({preventScroll:true});
         workspaceRef.current?.scrollIntoView({block:'start'});
@@ -6902,7 +6902,7 @@ function RiskAnalysis({
                 />
                 <Tooltip formatter={(v) => Array.isArray(v) ? v.map(x => fmtMoney(x)).join(' to ') : fmtMoney(v)} labelFormatter={(age) => `Age ${age}`} contentStyle={{ fontSize: 12 }} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Area type="monotone" dataKey="Bad to good markets" stroke="none" fill="#6366f1" fillOpacity={0.2} />
+                <Area type="monotone" dataKey="Bad to good markets" stroke="none" fill="var(--chart-range)" fillOpacity={0.2} />
                 <Line type="monotone" dataKey="Middle result" stroke="#4338ca" strokeWidth={3} dot={false} />
               </ComposedChart>
             </ResponsiveContainer>

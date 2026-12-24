@@ -25,12 +25,12 @@ export function RetirementOutlook({ hasShock, rows, shortfall, summary, retireme
   const midpoint = (first.age + last.age) / 2;
   const marker = (age, label, color) => ({ viewBox }) => (
     <text x={viewBox.x} y={viewBox.y - 9} textAnchor={age > midpoint ? 'end' : 'start'}
-      fill={color} fontSize={12}>{label}</text>
+      fill={color} fontSize={14}>{label}</text>
   );
   const crowded = retirement && shortfallRow && Math.abs(retirement.age - shortfallRow.age) < (last.age - first.age) * .4;
   return <section className="retirement-outlook" aria-label="Retirement outlook summary">
     <div className="outlook-main">
-      <div className="outlook-story">
+      <div className={`outlook-story ${tone}`}>
         <p className={`outlook-status ${tone}`}><span aria-hidden="true" />{hasShock ? 'Market shock' : 'Steady returns'} · {outlook.label}</p>
         <h3>{outlook.headline}{outlook.age != null && <> <span className={shortfallRow ? 'outlook-shortfall-age' : ''}>{outlook.age}</span></>}</h3>
         <p className="outlook-description">{outlook.detail}</p>
@@ -45,20 +45,27 @@ export function RetirementOutlook({ hasShock, rows, shortfall, summary, retireme
         <div className="outlook-chart-caption"><span>Your savings each year</span><span>{real ? "Today's dollars" : 'Future dollars'}</span></div>
         <div className="outlook-chart" role="img" aria-label={`Your savings from age ${first.age} to age ${last.age}.${shortfallRow ? ` Money runs ${depleted ? 'out' : 'short'} at age ${shortfallRow.age}.` : ''}`}>
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={rows} margin={{ top: 28, right: 20, bottom: 0, left: 4 }} accessibilityLayer>
-              <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#7560d5" stopOpacity={0.22} /><stop offset="100%" stopColor="#7560d5" stopOpacity={0.015} /></linearGradient></defs>
+            <AreaChart data={rows} margin={{ top: 34, right: 20, bottom: 0, left: 4 }} accessibilityLayer>
+              <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--chart-savings)" stopOpacity={0.22} /><stop offset="100%" stopColor="var(--chart-savings)" stopOpacity={0.015} /></linearGradient></defs>
               <XAxis type="number" dataKey="age" domain={first.age === last.age ? [first.age - 1, last.age + 1] : [first.age, last.age]} ticks={outlook.ticks} interval={0} tickLine={false} axisLine={false}
-                tick={({ x, y, payload }) => <text x={x} y={y + 12} textAnchor={payload.value === first.age ? 'start' : payload.value === last.age ? 'end' : 'middle'} fill="#64748b" fontSize={12}>Age {payload.value}</text>} />
-              <CartesianGrid vertical={false} stroke="#e6e8f3" strokeDasharray="3 4" />
-              <YAxis width={55} tickCount={4} tickFormatter={value => value ? fmtMoney(value) : '$0'} tick={{fontSize:11,fill:'#64748b'}} tickLine={false} axisLine={false} domain={[0, 'auto']} />
-              <Tooltip formatter={value => [fmtMoneyFull(value), 'Savings']} labelFormatter={age => `Age ${age}${isCouple ? ' (primary)' : ''}`} contentStyle={{ borderRadius: 8, borderColor: '#e2e0ed', fontSize: 12 }} />
-              {shortfallRow && <ReferenceArea x1={shortfallRow.age} x2={last.age} fill="#be123c" fillOpacity={0.045} />}
-              {retirement && retirement.age !== shortfallRow?.age && <ReferenceLine className="outlook-retirement-marker" x={retirement.age} stroke="#b4a7df" strokeDasharray="3 4"
-                label={crowded ? undefined : marker(retirement.age, `Retirement · ${retirement.age}`, '#71628f')} />}
-              <Area type="linear" dataKey="total" stroke="#7155ce" strokeWidth={2.5} fill={`url(#${gradientId})`} isAnimationActive={false} />
-              {shortfallRow && <ReferenceLine x={shortfallRow.age} stroke="#be123c" strokeDasharray="4 4"
-                label={marker(shortfallRow.age, `Runs ${depleted ? 'out' : 'short'} at ${shortfallRow.age}`, '#a51235')} />}
-              {shortfallRow && <ReferenceDot x={shortfallRow.age} y={shortfallRow.total} r={4} fill="#be123c" stroke="white" strokeWidth={2} />}
+                tick={({ x, y, payload }) => <text x={x} y={y + 15} textAnchor={payload.value === first.age ? 'start' : payload.value === last.age ? 'end' : 'middle'} fill="var(--ink-muted)" fontSize={14}>Age {payload.value}</text>} />
+              <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 4" />
+              <YAxis width={70} tickCount={4} tickFormatter={value => value ? fmtMoney(value) : '$0'} tick={{fontSize:13,fill:'var(--ink-muted)'}} tickLine={false} axisLine={false} domain={[0, 'auto']} />
+              <Tooltip formatter={value => [fmtMoneyFull(value), 'Savings']} labelFormatter={age => `Age ${age}${isCouple ? ' (primary)' : ''}`} contentStyle={{ borderRadius: 8, borderColor: 'var(--line)', fontSize: 12 }} />
+              {shortfallRow && <ReferenceArea x1={shortfallRow.age} x2={last.age} fill="var(--negative)" fillOpacity={0.045} />}
+              {retirement && retirement.age !== shortfallRow?.age && <ReferenceLine className="outlook-retirement-marker" x={retirement.age} stroke="var(--chart-milestone)" strokeDasharray="3 4"
+                label={crowded ? undefined : marker(retirement.age, `Retirement · ${retirement.age}`, 'var(--chart-milestone)')} />}
+              <Area type="linear" dataKey="total" stroke="var(--chart-savings)" strokeWidth={2.5} fill={`url(#${gradientId})`} isAnimationActive={false} />
+              {tone === 'funded' && first.age !== last.age && [first, last].map(point => {
+                const nearMarker = retirement && Math.abs(point.age - retirement.age) < (last.age - first.age) * .35;
+                return <ReferenceDot key={point.age} className="outlook-endpoint" x={point.age} y={point.total}
+                  r={5} fill="var(--chart-savings)" stroke="var(--paper)" strokeWidth={2}
+                  label={nearMarker ? undefined : { value:fmtMoney(point.total), position:'top',
+                    dx:point === first ? 32 : -32, fontSize:14, fontWeight:700, fill:'var(--chart-savings)' }} />;
+              })}
+              {shortfallRow && <ReferenceLine x={shortfallRow.age} stroke="var(--negative)" strokeDasharray="4 4"
+                label={marker(shortfallRow.age, `Runs ${depleted ? 'out' : 'short'} at ${shortfallRow.age}`, 'var(--negative-ink)')} />}
+              {shortfallRow && <ReferenceDot x={shortfallRow.age} y={shortfallRow.total} r={4} fill="var(--negative)" stroke="white" strokeWidth={2} />}
             </AreaChart>
           </ResponsiveContainer>
         </div>

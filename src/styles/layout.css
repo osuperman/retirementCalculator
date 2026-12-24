@@ -1,4 +1,20 @@
-.planner-app { font-size:14px; }
+.planner-app { font-size:14px; color:var(--ink); }
+@media screen {
+  .planner-app { background:var(--canvas); }
+  .planner-app :is(.overview-heading, .workspace-heading) h2 {
+    font-family:var(--display-font);
+    font-size:clamp(26px,2.2vw,36px);
+    color:var(--brand-header);
+  }
+  .planner-app .summary-name { font-size:.72em; color:var(--ink-muted); font-weight:400; }
+  .planner-app .workspace-content { background:var(--paper); }
+  @media (min-width:761px) {
+    .planner-app .workspace-content { padding:16px; }
+    .planner-app .planner-workspace { padding-top:0; }
+    .planner-app .quick-sidebar { margin-top:16px; }
+    .sidebar-resize-controls { margin-top:16px; }
+  }
+}
 .skip-planner {
   position:fixed;
   left:50%;
@@ -33,7 +49,7 @@
 .preview-note, .copy-notice { background:var(--brand-tint); color:var(--brand-emphasis); padding:10px 14px; display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; font-size:13px; }
 .preview-note { margin-bottom:14px; border-left:3px solid var(--primary); }
 .preview-note button, .copy-notice button { font-weight:650; text-decoration:underline; }
-.planner-header h1 { font-size:23px; font-weight:700; letter-spacing:-.6px; white-space:nowrap; }
+.planner-header h1 { font-family:var(--display-font); font-size:clamp(23px,2vw,34px); font-weight:700; letter-spacing:-.6px; white-space:nowrap; }
 .scenario-toolbar { display:flex; gap:12px; align-items:center; }
 .active-plan-label { color:var(--ink-inverse); font-size:13px; font-weight:600; }
 .workspace-status strong { overflow-wrap:anywhere; }

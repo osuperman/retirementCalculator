@@ -8,6 +8,8 @@ Start with the [unified audit verification](docs/UNIFIED_AUDIT_VERIFICATION.md) 
 
 ## Documentation
 
+- For interface changes, start with the [Retirement Planner style guide](design/STYLE_GUIDE.md). Open [the palette preview](design/palette.html) locally to try colors and check contrast without changing the app.
+
 - The September 2026 [methodology](RULES_AND_METHODOLOGY.md), [implementation map](CALCULATION_MODEL.md) and [accuracy report](docs/FINANCIAL_ACCURACY_UPDATES.md) document the earlier model. The December updates above take precedence.
 
 - The [account integration feasibility review](docs/ACCOUNT_INTEGRATION_FEASIBILITY.md) covers local reconciliation and the tradeoffs of a future bank connection.

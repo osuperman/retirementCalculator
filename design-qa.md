@@ -1,3 +1,21 @@
+# Heritage design QA
+
+final result: passed
+
+The selected reference is the third mockup, [Heritage](C:/Users/steph/.codex/generated_images/01a2a883-b205-7921-a2d8-08e1f22ad921/exec-0cac9455-d1f5-407b-b95f-94439f646dfb.png). The production UI was checked in an isolated Edge session using the local sample plan. Screenshot paths below are local QA evidence and are excluded from the commit.
+
+## Full screen and focused checks
+
+- [Funded Summary](output/playwright/heritage-final.png) and the reference were reviewed together at 1586 × 992. The implementation used a 1586 × 992 CSS viewport at device scale 1. The reference is a 1586 × 992 raster treated as one pixel per CSS pixel. Both show Advanced view and future dollars. The mockup uses illustrative figures. The sample uses Optimistic to reach the same funded state and retains its forecast banner, extra actions, notices and explanations.
+- The forest masthead, warm tan navigation, blue setup action, ivory canvas, serif result, sage panel, green savings line and copper milestone and rules match the selected direction. Existing icons, density and navigation controls remain. Compact toolbar and data labels use the application sans-serif for readability.
+- The [first pass](output/playwright/heritage-v1.png) showed an undersized Summary title, small help actions and small chart ticks. The final pass restored heading scale, increased label sizes and added funded endpoint marks. Labels near the retirement annotation are suppressed. The [phone chart](output/playwright/heritage-mobilechart.png) moves the date below the plot and keeps the final value in text. The [phone layout](output/playwright/heritage-phone.png) gives the setup action a full row.
+- In the [expected forecast](output/playwright/heritage-shortfall.png), the age-91 shortfall and four Summary values matched the [pre-change sample](output/playwright/heritage-before.png). A shortfall uses a rose panel and explicit wording. [First use](output/playwright/heritage-start.png) also carries the chosen heading, background and action colors.
+- Tested forecast switching, Roth search, Roth explorer to settings and back, setup to Basics and back, and viewport widths from 320 to 1586 CSS pixels. No page exceptions or horizontal document overflow occurred in these checks. The [offline palette](output/playwright/heritage-colors.png) passed download, reopen, invalid input, reset and grayscale checks.
+
+These are targeted checks in Edge. Other browser engines, every saved plan and printed report appearance were not independently reviewed for this change.
+
+---
+
 # Year-by-Year Detail design QA
 
 final result: passed

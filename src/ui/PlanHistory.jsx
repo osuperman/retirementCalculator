@@ -90,7 +90,7 @@ function SnapshotComparison({first,second,onYear}) {
             <YAxis width={68} axisLine={false} tickLine={false} tickFormatter={n=>compact.format(n)} tick={{fontSize:12}}/>
             <Tooltip isAnimationActive={false} formatter={money}/>
             <Line dataKey="before" strokeDasharray="5 4" stroke="#536687" strokeWidth={2} name={first.title} isAnimationActive={false} dot={rows.length===1}/>
-            <Line dataKey="after" stroke="#5941ed" strokeWidth={2.5} name={second.title} isAnimationActive={false} dot={rows.length===1}/>
+            <Line dataKey="after" stroke="var(--chart-comparison)" strokeWidth={2.5} name={second.title} isAnimationActive={false} dot={rows.length===1}/>
           </LineChart>
         </ResponsiveContainer>
       </div>

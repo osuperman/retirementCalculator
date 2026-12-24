@@ -31,7 +31,7 @@
 .help-mode {font-size:13px;color:var(--ink-tertiary);gap:2px}
 .help-mode span {margin-right:6px}
 .help-mode button {padding:6px 12px;color:var(--ink-secondary);background:var(--surface);border:1px solid var(--line)}
-.help-mode button[aria-pressed=true] {color:var(--brand-emphasis);border-color:var(--primary);background:var(--brand-tint)}
+.help-mode button[aria-pressed=true] {color:var(--surface);border-color:var(--primary);background:var(--primary)}
 .help-mode button:hover {border-color:var(--interactive)}
 .help-guide {padding:16px 18px 8px;background:var(--surface);border-bottom:1px solid var(--line)}
 .help-guide h3 {font-size:16px;font-weight:650;line-height:1.4}
@@ -61,6 +61,11 @@
 .more-planner-tools[open] summary {margin-bottom:8px}
 .more-planner-tools[open] .workspace-nav-group:first-of-type {border-top:0;padding-top:0}
 .workspace-heading .page-help + .workspace-status {border-top:0;padding-top:0}
+@container(min-width:766px) {
+  .help-row button {font-size:15px}
+  .help-actions button {font-family:var(--display-font)}
+  .help-actions svg {width:19px;height:19px}
+}
 @container(max-width:765px) {
   .help-guide ol {grid-template-columns:1fr;gap:9px}
   .help-row {justify-content:center;gap:6px}
