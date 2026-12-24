@@ -1,4 +1,6 @@
 import { fieldLabel } from './fieldLabels.js';
+import {accountListError} from './accountList.js';
+import {budgetError} from './lifestyle.js';
 import { validateFinancialFacts } from './policy.js';
 
 // Fractions are stored as decimals. Percent display and parsing happen at the UI boundary.
@@ -39,7 +41,10 @@ const limits = {
 
 const words = key => `“${fieldLabel(key)}”`;
 
-function sectionError(raw, person) {
+function sectionError(raw, person, owner='individual') {
+  if (!raw || typeof raw!=='object' || Array.isArray(raw)) return 'Invalid plan details.';
+  const issue=accountListError(raw,owner) || budgetError(raw.lifestyleBudget);
+  if(issue) return issue;
   try { validateFinancialFacts(raw); } catch (e) { return e.message; }
   for (const key of Object.keys(raw)) {
     const value = raw[key];
@@ -62,6 +67,7 @@ function sectionError(raw, person) {
     if (Object.keys(raw[key] || {}).some(year=>!/^\d{4}$/.test(year))) return `Check the years under ${words(key)}.`;
   }
   if (raw.rothSchedule != null) {
+    if (raw.rothSchedule.name != null && typeof raw.rothSchedule.name !== 'string') return 'Invalid Roth strategy name.';
     const amounts=raw.rothSchedule.amounts;
     if (!amounts || typeof amounts!=='object' || Array.isArray(amounts) ||
         Object.entries(amounts).some(([age,value])=>!/^\d{1,3}$/.test(age) || Number(age)>125 || !Number.isFinite(value) || value<0)) return 'Invalid Roth schedule.';
@@ -81,8 +87,8 @@ export function inputError(raw) {
   }
   for (const section of ['primary','spouse','shared']) {
     if (raw.couple[section] === undefined) continue;
-    const error=sectionError(raw.couple[section],section !== 'shared');
-    if (error) return `${raw.couple[section].name || fieldLabel(section)}: ${error}`;
+    const error=sectionError(raw.couple[section],section !== 'shared',section);
+    if (error) return `${raw.couple[section]?.name || fieldLabel(section)}: ${error}`;
   }
   return null;
 }

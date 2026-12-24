@@ -7,6 +7,11 @@ import { changeScenario, scenarioSnapshot, visiblePlans } from './ui/scenarioLib
 import { ForecastSelector, Forecasts, ForecastStrip } from './ui/Forecasts.jsx';
 import { applyForecast, editRate, forecastNames } from './ui/forecasts.js';
 import { FinancialTimeline } from './ui/FinancialTimeline.jsx';
+import { AccountManager } from './ui/AccountManager.jsx';
+import { RothExplorer } from './ui/RothExplorer.jsx';
+import { RetirementBudget } from './ui/RetirementBudget.jsx';
+import { budgetScale } from './finance/lifestyle.js';
+import { HealthcareDashboard, TaxDashboard } from './ui/CostDashboards.jsx';
 import { StressLab } from './ui/StressLab.jsx';
 import { scenarioAges } from './ui/scenarioComparison.js';
 import CashFlowPanel from './ui/CashFlowPanel.jsx';
@@ -938,9 +943,15 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
         title: `${title} Strategy`,
         rows: [
           ["RMD Start Age", fmtNum(person.rmdStartAge || defaultRmdStartAge(person.currentAge))],
-          ["Roth Conversion: retirement-59 / Year", fmtMoney(person.conversionBridge)],
-          ["Roth Conversion: Ages 60-64 / Year", fmtMoney(person.conversionMid)],
-          ["Roth Conversion: 65 until SS / Year", fmtMoney(person.conversionFinal)],
+          ...(person.rothSchedule?.amounts ? [
+            ["Roth strategy",person.rothSchedule.name || "Annual targets"],
+            ["Other ages", "$0"],
+            ...Object.entries(person.rothSchedule.amounts).map(([age,value])=>["Target at age "+age, fmtMoney(value)]),
+          ] : [
+            ["Roth Conversion: retirement-59 / Year", fmtMoney(person.conversionBridge)],
+            ["Roth Conversion: Ages 60-64 / Year", fmtMoney(person.conversionMid)],
+            ["Roth Conversion: 65 until SS / Year", fmtMoney(person.conversionFinal)],
+          ]),
           ["Healthcare before 65", fmtMoney(person.healthcarePre65)],
           ["Healthcare 65+", fmtMoney(person.healthcarePost65)],
         ],
@@ -1179,6 +1190,18 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
       ],
     },
   ];
+
+  const spending = coupleExport?.shared ?? exportInputs;
+  if (spending.lifestyleBudget?.enabled) {
+    const {level,items,phases}=spending.lifestyleBudget;
+    const scale=budgetScale(spending);
+    groups.push({title:'Retirement budget in today’s dollars',rows:[
+      ['Spending level',level==='essential'?'Essentials only':'Full desired budget'],
+      ...items.map((item,i)=>[(i+1)+'. '+item.label+' ('+(item.from ?? 'start')+'–'+(item.to ?? 'end')+')',
+        fmtMoney(item.essential*scale)+' essential / '+fmtMoney(item.desired*scale)+' desired per month']),
+      ...phases.map(p=>['From age '+p.age+' · '+p.label,p.percent+'%']),
+    ]});
+  }
 
   // Build a plain-text version for copying (pipe-delimited, easy to paste anywhere)
   const buildPlainText = () => {
@@ -2701,6 +2724,14 @@ function CouplePersonInputs({ title, person, onChange, shared }) {
         hint={person.rmdOverride ? `You changed this. The age set by law is ${defaultRmdStartAge(person.currentAge,shared.projectionStartYear ?? PROJECTION_START_YEAR)}.` : 'Set by law, based on birth year.'}
       />
       {person.rmdOverride && <button type="button" onClick={() => onChange('rmdStartAge')(null)}>Use the age set by law</button>}
+      {person.rothSchedule?.amounts ? <div className="help-note">
+        <p>An annual Roth schedule replaces the usual conversion amounts for {who}.</p>
+        <details><summary>Planned conversions in today’s dollars</summary>
+          {Object.entries(person.rothSchedule.amounts).map(([age,amount])=><p key={age}>Age {age} · {fmtMoneyFull(amount)}</p>)}
+          <p>Other ages · $0</p>
+        </details>
+        <button type="button" className="metric-jump" onClick={()=>onChange('rothSchedule')(null)}>Clear schedule and use manual amounts</button>
+      </div> : <>
       <NumberInput
         label="Move to Roth each year from retirement through age 59"
         value={person.conversionBridge}
@@ -2723,6 +2754,7 @@ function CouplePersonInputs({ title, person, onChange, shared }) {
         prefix="$"
         step={5000}
       />
+      </>}
       </Section></SettingsPage>
       <SettingsPage id="spending"><Section title={`${who}: healthcare costs`} variant={variant}>
       <NumberInput
@@ -3871,6 +3903,9 @@ export default function RetirementPlanner() {
   const endingValue = Number.isFinite(s.portfolioAtEnd) ? adjust(s.portfolioAtEnd,(results.yearlyData.at(-1)?.year ?? currentYear)+1) : null;
   const depleted = s.currentTotal > 0 && s.portfolioAtEnd === 0 && shortfall.status === 'danger'
     && results.yearlyData.some(row => row.year === shortfall.firstShortfallYear && row.total <= 0);
+  const planningProps = {inputs, results, real:showRealDollars, onYear:inspectYear, onPage:openSettingsPage,
+    onSetting:openSetting, onCost:title=>openSection('budget',title), onApply:applyWorkingEdit, onSave:saveSnapshot};
+  const editorKey = JSON.stringify([activeScenarioId,setupDraftKey,inputs.mode]);
   const overviewMetrics = <>
     <CompactMetric action="Retirement year" onOpen={inspectRetirement}
       label={`Savings at age ${retirementDisplayAge}`} value={moneyMetric(Number.isFinite(s.portfolioAtRetirement) ? adjust(s.portfolioAtRetirement,currentYear+retirementDisplayAge-displayInputs.currentAge+1) : null)} basis={dollarBasis} tone="positive" detail={'This is what you would have at the end of your first year of retirement. You have '+fmtMoney(s.currentTotal)+' today.'} />
@@ -3967,6 +4002,11 @@ export default function RetirementPlanner() {
         </aside>
         <SidebarResize {...sidebarSize} />
         <div className="workspace-content">
+      {displayInputs.lifestyleBudget?.enabled && ['plan','settings','compare','budget','strategies'].includes(activeTab) &&
+        <div className="preview-note">
+          <span><strong>{displayInputs.lifestyleBudget.level==='essential' ? 'Essentials' : 'Desired spending'}</strong> · The annual lifestyle amount scales all categories before age limits and phases.</span>
+          <button className="print:hidden" onClick={()=>navigate('lifestyle')}>Edit retirement budget</button>
+        </div>}
       {previewing && <div className="preview-note">
         <span><strong>{forecastNames[forecast]} preview</strong> · {activeTab === 'savedCompare' || activeTab === 'center'
           ? 'Saved plans use their own rates. The preview applies to the working plan only.'
@@ -3989,7 +4029,8 @@ export default function RetirementPlanner() {
         </RetirementOutlook>}
         {activeTab==='plan' && <div className="dashboard-tests">
           <SpendingEstimate search={spendingResult} summary={s} age={displayInputs.planThroughAge} hasShock={hasShock}
-            onSpending={() => openSettingsPage('spending')} onReview={() => navigate('history')} />
+            detailed={displayInputs.lifestyleBudget?.enabled}
+            onSpending={() => displayInputs.lifestyleBudget?.enabled ? navigate('lifestyle') : openSettingsPage('spending')} onReview={() => navigate('history')} />
           <MarketOutlook result={mcResults} running={mcRunning} stale={mcStale} error={simulationError}
             blocked={!!validationIssue || s.blocked} flexible={displayInputs.flexibleSpending !== false}
             age={displayInputs.planThroughAge} onRisk={() => navigate('risk')} onReview={() => navigate('history')} />
@@ -5965,7 +6006,13 @@ export default function RetirementPlanner() {
           {activeTab === 'forecast' && <Forecasts key={JSON.stringify([activeScenarioId,setupDraftKey,working.mode])}
             inputs={working} value={forecast} onChange={setForecast} real={showRealDollars}
             custom={profiles} onCustom={setProfiles} onSave={saveSnapshot}/>}
+          {activeTab === 'accounts' && <AccountManager key={editorKey} {...planningProps}/>}
+          {activeTab === 'lifestyle' && !validationIssue && <RetirementBudget key={editorKey} {...planningProps}/>}
+          {activeTab === 'roth' && !validationIssue && <RothExplorer key={editorKey} {...planningProps}/>}
+          {activeTab === 'taxReport' && !validationIssue && <TaxDashboard {...planningProps}/>}
+          {activeTab === 'healthReport' && !validationIssue && <HealthcareDashboard {...planningProps}/>}
           {activeTab === 'timeline' && !validationIssue && <FinancialTimeline key={JSON.stringify([activeScenarioId,setupDraftKey,inputs.mode])}
+            onBudget={()=>navigate('lifestyle')}
             inputs={inputs} results={results} real={showRealDollars} onYear={inspectYear} onApply={applyWorkingEdit}
             onPage={openSettingsPage} onSection={title=>openSection('settings',title)} onSetting={openSetting}
             onCost={title=>openSection('budget',title)} onStress={()=>navigate('stress')}/>}

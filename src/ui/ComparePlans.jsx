@@ -184,7 +184,7 @@ function Results({plans,names,real,target}) {
           <Row target={target} title="Plan years" values={plans.map(p => p.start+'–'+p.end)} format={number} comparable={false}/>
           <Row target={target} title={couples ? 'Primary retirement age' : 'Retirement age'} values={plans.map(p => p.retirementAge)} format={number}/>
           {couples && <Row target={target} title="Spouse retirement age" values={plans.map(p => p.spouseAge)} format={number}/>}
-          <Row target={target} title="Annual lifestyle budget¹" values={plans.map(p => p.display.baseExpenses)} comparable={report.sameStart}/>
+          <Row target={target} title={plans.some(p=>p.display.lifestyleBudget?.enabled) ? "Lifestyle before age limits and phases¹" : "Annual lifestyle budget¹"} values={plans.map(p => p.display.baseExpenses)} comparable={report.sameStart}/>
           <Row target={target} title="First unpaid bill" values={plans.map(p => p.gap == null ? 'None' : p.gap+' (age '+(p.display.currentAge+p.gap-p.start)+')')} format={number} comparable={false}/>
           <Row target={target} title="Taxes over plan²" values={report.taxes} comparable={report.samePeriod}/>
           <Row target={target} title="Healthcare in retirement" values={report.medical} comparable={report.samePeriod}/>

@@ -1,5 +1,6 @@
 import { normalizeCoupleInputs } from '../finance/engine.js';
 import { hasSettingsChanges } from './saveState.js';
+import { splitAccountList } from '../finance/accountList.js';
 
 // Preserve both plans independently after the initial transfer.
 export function previewMode(inputs, mode) {
@@ -12,7 +13,7 @@ export function previewMode(inputs, mode) {
   }
   const primary={...defaults.primary};
   const shared={...defaults.shared};
-  const sharedKeys=new Set(`projectionStartYear householdSize balanceCash balanceTaxable taxableBasisPct
+  const sharedKeys=new Set(`projectionStartYear lifestyleBudget householdSize balanceCash balanceTaxable taxableBasisPct
     taxableAnnualTaxDrag taxableOrdinaryYield creditCardDebt creditCardApr debtAnnualPayment baseExpenses
     preReturn postReturn inflation cashReturn useAcaSubsidyEstimate acaEligible acaAnnualPremium acaBenchmarkPremium
     acaCoverageMonths historicalMagi irmaaApprovedMagi portfolioVolatility flexibleSpending cashStrategy
@@ -24,6 +25,10 @@ export function previewMode(inputs, mode) {
     if (sharedKeys.has(key) || key.endsWith('StockWeight')) shared[key]=value;
     else if (Object.hasOwn(primary,key)) primary[key]=value;
   }
+  Object.assign(primary,splitAccountList(inputs,'primary'));
+  if (inputs.rothSchedule?.amounts) primary.rothSchedule=structuredClone(inputs.rothSchedule);
+  if (inputs.lifestyleBudget) shared.lifestyleBudget=structuredClone(inputs.lifestyleBudget);
+  Object.assign(shared,splitAccountList(inputs,'shared'));
   shared.householdSize=Math.max(2,shared.householdSize);
   const spouse={...defaults.spouse,healthcarePre65:0,healthcarePost65:0};
   return {

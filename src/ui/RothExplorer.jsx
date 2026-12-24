@@ -1,0 +1,238 @@
+import { useEffect, useMemo, useState } from 'react';
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { fmtMoneyFull, getDisplayInputs } from '../finance/engine.js';
+import { rateLabel } from './useSpendingSearch.js';
+import { goals, leadYear, ownersFor, rankRoth, scheduleYears } from './rothAnalysis.js';
+import './RothExplorer.css';
+
+const money = value => Number.isFinite(value) ? fmtMoneyFull(value) : '—';
+const compact = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:1});
+const delta = value => (Math.round(value)>0?'+':'')+money(value);
+const charts = {conversion:'Moved to Roth',tax:'Income tax and penalties',medical:'Healthcare',surcharge:'Medicare surcharges',
+  subsidy:'Marketplace assistance',rmd:'Required withdrawals',deferred:'Traditional balances',roth:'Roth balances',wealth:'After-tax savings',unpaid:'Unpaid bills'};
+const createWorker = () => new Worker(new URL('./rothExplorer.worker.js',import.meta.url),{type:'module'});
+const fail = 'The comparison could not finish. Check your assumptions and try again.';
+const taxRates = [0,10,12,15,20,22,24,28,30,32,35,37,40];
+
+function CustomSchedule({owners, years, schedule, onTest}) {
+  return <details className="rx-custom">
+    <summary>Build an annual schedule</summary>
+    <p>Enter annual targets in today’s dollars. Blank years mean $0. A schedule overrides the manual windows, including after Social Security starts. The model caps transfers at available balances. Test again after editing to update the comparison.</p>
+    <form onSubmit={e=>{
+      e.preventDefault();
+      const data = new FormData(e.currentTarget);
+      const next = Object.fromEntries(owners.map(o=>[o,{}]));
+      for (const {ages} of years) for (const [owner,age] of Object.entries(ages)) {
+        const amount = Number(data.get(owner+age));
+        if (amount>0) next[owner][age] = amount;
+      }
+      onTest(next);
+    }}>
+      <div className="rx-scroll rx-years" tabIndex={0} role="region" aria-label="Annual Roth targets">
+        <table><thead><tr><th>Year</th>{owners.map(o=><th key={o}>{o==='individual'?'You':o==='primary'?'Primary':'Spouse'} ($)</th>)}</tr></thead>
+          <tbody>{years.map(({year,ages})=><tr key={year}><th scope="row">{year}</th>
+            {owners.map(o=><td key={o}>{ages[o] == null ? '—' :
+              <label>Age {ages[o]} <input type="number" name={o+ages[o]} min={0} max={1e12} step="any" placeholder="0"
+                aria-label={o+' conversion for '+year} defaultValue={schedule?.[o]?.[ages[o]] ?? ''}/></label>}</td>)}
+          </tr>)}</tbody>
+        </table>
+      </div>
+      <button className="primary-action">Test this schedule</button>
+    </form>
+  </details>;
+}
+
+function MatchedTest({current, choice}) {
+  const [start,setStart] = useState(0);
+  const [report,setReport] = useState({});
+  useEffect(()=>{
+    if (!start) return;
+    let worker;
+    try {
+      worker = new Worker(new URL('../finance/pairedMarkets.worker.js',import.meta.url),{type:'module'});
+      worker.onmessage=({data})=>{
+        setReport(data);
+        if (data.error || data.scores) worker.terminate();
+      };
+      worker.onerror=()=>{setReport({error:fail});worker.terminate();};
+      worker.postMessage({inputs:[current.plan,choice.plan],source:0});
+    } catch {setReport({error:fail});}
+    return ()=>worker?.terminate();
+  },[current,choice,start]);
+  const running = start && !report.scores && !report.error;
+  return <section>
+    <h4>How often were all bills paid?</h4>
+    <p>Both plans face the same 500 simulated markets without spending cuts. The generated returns replace any first-year market shock.</p>
+    <button type="button" className="metric-jump" onClick={()=>{setReport({}); setStart(running?0:start+1);}}>
+      {running?'Cancel test':report.scores?'Run again':'Run 500 matched simulations'}</button>
+    <div role="status">
+      {running ? <progress aria-label="Matched tests" value={report.done||0} max={500}/> : null}
+      {report.error && <p>{report.error}</p>}
+      {report.scores && <p>Open plan <strong>{rateLabel(report.scores[0])}</strong> · {choice.name} <strong>{rateLabel(report.scores[1])}</strong>.
+        {report.scores.some(s=>s.unresolved>0) && ' Ranges include tests that could not finish.'} These frequencies depend on modeled returns.</p>}
+    </div>
+  </section>;
+}
+
+function Annual({current,choice,couple}) {
+  const [measure,setMeasure] = useState('conversion');
+  const data = choice.series.map((row,i)=>({year:row.year, now:current.series[i][measure], proposed:row[measure]}));
+  const year = leadYear(current,choice);
+  const columns = couple ? {...charts,primary:'Primary conversion',spouse:'Spouse conversion'} : charts;
+  return <section>
+    <div className="rx-controls">
+      <h4>Year by year</h4>
+      <label>Show <select value={measure} onChange={event=>setMeasure(event.target.value)}>
+        {Object.entries(columns).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+      </select></label>
+    </div>
+    <p><span className="rx-open">– – Open plan</span> · <strong className="rx-proposal">━━ {choice.name}</strong></p>
+    <div className="rx-chart">
+      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+        <LineChart data={data} margin={{top:10,right:24,left:0,bottom:0}} accessibilityLayer>
+          <CartesianGrid vertical={false} stroke="#dce0eb"/>
+          <XAxis dataKey="year" minTickGap={18} tick={{fontSize:12}}/>
+          <YAxis width={64} tickFormatter={v=>compact.format(v)} tick={{fontSize:12}}/>
+          <Tooltip formatter={money} isAnimationActive={false}/>
+          <Line dataKey="now" name="Open plan" stroke="#04766a" strokeDasharray="6 4" dot={data.length===1} strokeWidth={2} isAnimationActive={false}/>
+          <Line dataKey="proposed" name={choice.name} stroke="#4932d9" dot={data.length===1} strokeWidth={2.5} isAnimationActive={false}/>
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+    <p>{year ? 'After-tax savings lead the open plan from '+year+' through the final year.' : 'No lasting lead in after-tax savings over the open plan.'}</p>
+    <details><summary>Annual figures and projected conversions</summary>
+      <div className="rx-scroll rx-years" tabIndex={0} role="region" aria-label="Annual conversion comparison">
+        <table><thead><tr><th>Year</th><th>Open plan<br/>{columns[measure]}</th><th>Selected<br/>{columns[measure]}</th>
+          <th>Change</th><th>Moved to Roth</th>{couple && <><th>Primary</th><th>Spouse</th></>}</tr></thead>
+          <tbody>{data.map(({year,now,proposed},i)=><tr key={year}><th>{year}</th><td>{money(now)}</td><td>{money(proposed)}</td>
+            <td>{delta(proposed-now)}</td><td>{money(choice.series[i].conversion)}</td>
+            {couple && <><td>{money(choice.series[i].primary)}</td><td>{money(choice.series[i].spouse)}</td></>}</tr>)}</tbody>
+        </table>
+      </div>
+    </details>
+  </section>;
+}
+
+function Comparison({choices,goal,onGoal,custom,real,onApply,onSave}) {
+  const [selection,select] = useState(custom?'Custom schedule':'');
+  const [limits,setLimits] = useState(null);
+  const [failure,setFailure] = useState('');
+  const current = choices[0];
+  const spending = goal==='spending';
+  const loading = spending && !limits?.complete;
+  useEffect(()=>{
+    if (!loading) return;
+    let worker;
+    try {
+      worker=createWorker();
+      worker.onmessage=({data})=>{
+        if (data.error) setFailure(data.error);
+        else setLimits(old=>({...old,...(data.complete?{complete:true}:{[data.name]:data.limit})}));
+        if (data.complete || data.error) worker.terminate();
+      };
+      worker.onerror=()=>{setFailure(fail);worker.terminate();};
+      worker.postMessage({limits:choices.filter(c=>c.valid).map(({name,plan})=>({name,plan}))});
+    } catch {setFailure(fail);}
+    return ()=>worker?.terminate();
+  },[choices,loading]);
+  const best = !loading && rankRoth(choices,goal,limits);
+  const choice = choices.find(c=>c.name===selection) || (best && best!==current ? best :
+    choices.find((c,i)=>i && c.valid && c.conversion!==current.conversion) || choices[1]);
+  const couple = current.plan.mode==='couple';
+  const limitText = c=>{
+    const l=limits?.[c.name];
+    if (!l) return c.valid?'Checking…':'—';
+    if (l.amount==null) return 'Unavailable';
+    return money(l.amount)+(l.status==='capped'?'+':l.unresolved?' (partial)':'');
+  };
+  return <>
+    <div className="rx-controls">
+      <label>Compare by <select value={goal} onChange={e=>{select('');setFailure('');onGoal(e.target.value);}}>
+        {Object.entries(goals).map(([key,title])=><option key={key} value={key}>{title}</option>)}
+      </select></label>
+      {loading && <button className="metric-jump" onClick={()=>onGoal('wealth')}>Stop spending search</button>}
+    </div>
+    <p role="status" className="rx-outcome">{loading ? failure || 'Checking annual spending for each fixed schedule. This can take a minute.' :
+      best ? <>Top eligible result · <strong>{best.name}</strong> · {spending ? limitText(best) : money(best[goal])}</> :
+        'No option meets all the checks. Review unpaid bills and the flags below.'}</p>
+    <p>{real?'Today’s':'Future'} dollars · Whole plan. Select a strategy to compare it with your open plan. SS means Social Security.</p>
+    {spending && <p>Annual limits always use today’s prices, with healthcare extra. The search tries $500 steps through $250,000 (+). Partial results are excluded. This test adjusts the budget, so a plan with unpaid bills at current spending can qualify.</p>}
+    <div className="rx-scroll" tabIndex={0} role="region" aria-label="Roth strategy results">
+      <table><thead><tr><th>Strategy</th>{spending && <th>Spending limit</th>}<th>Converted</th><th>After-tax savings</th><th>Tax</th><th>Health costs</th><th>RMDs</th><th>Medicare extra</th><th>ACA help</th><th>Checks</th></tr></thead>
+        <tbody>{choices.map(c=><tr key={c.name} className={c===choice?'rx-selected':''}>
+          <th scope="row">{c===current?'Open plan':<button aria-pressed={c===choice} onClick={()=>select(c.name)}>{c.name}</button>}</th>
+          {spending && <td>{limitText(c)}</td>}
+          {[c.conversion,c.wealth,c.tax,c.medical,c.rmd,c.surcharge,c.subsidy].map((value,i)=><td key={i}>{c.valid?money(value):'—'}</td>)}
+          <td>{c.issues.join(' · ') || 'Clear'}</td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <details><summary>How strategies and checks work</summary>
+      <p>Percentage strategies aim for the top of the indicated ordinary federal bracket. Actual transfers depend on available balances and required withdrawals. {couple ? 'Each household target is divided evenly across retired owners. The $25k alternatives try that amount each year before the named person claims benefits.' : 'Marketplace and Medicare targets, when available, try to leave room under the modeled income thresholds.'}</p>
+      <p>Tax includes working years and modeled penalties, excluding payroll taxes. Health costs already reflect modeled subsidies and Medicare surcharges. RMDs exclude inherited accounts. After-tax savings deduct the selected tax rate on deferred balances after modeled basis. This is a simplified valuation.</p>
+      <p>Unresolved calculations, missed bracket or income targets, additional spending cuts, and protected reserve shortfalls relative to no conversions are excluded from ranking. Ties favor higher after-tax ending savings. Targets are fixed when applied. Recheck after other edits.</p>
+    </details>
+    <section>
+      <h4>{choice.name} compared with the open plan</h4>
+      {choice.issues.length>0 && <p className="rx-caution">{choice.issues.join(' · ')}{choice.unpaid>0 && ' · '+money(choice.unpaid)+' unpaid'}</p>}
+      {choice.valid && <>
+        <dl className="rx-deltas">{['wealth','tax','medical','rmd'].map(key=><div key={key}><dt>{charts[key]}</dt><dd>{delta(choice[key]-current[key])}</dd></div>)}</dl>
+        <div className="rx-actions">
+          <button className="primary-action" onClick={()=>onSave(choice.plan,'Roth · '+choice.name)}>Save a separate plan</button>
+          <button className="metric-jump" onClick={()=>{if(window.confirm('Replace the working conversion schedule with '+choice.name+'?'+(choice.issues.length?' Review flags: '+choice.issues.join(', ')+'.':''))) onApply(choice.plan);}}>Apply to working plan</button>
+        </div>
+      </>}
+    </section>
+    {choice.valid && <><Annual current={current} choice={choice} couple={couple}/><MatchedTest key={choice.name} current={current} choice={choice}/></>}
+  </>;
+}
+
+export function RothExplorer({inputs,results,real,onApply,onSave,onPage}) {
+  const owners = ownersFor(inputs);
+  const schedules = owners.map(o=>(o==='individual' ? inputs : inputs.couple[o]).rothSchedule);
+  const active = schedules.find(s=>s?.amounts);
+  const [rate,setRate] = useState(taxRates.includes(active?.rate) ? active.rate : 22);
+  const [protect,setProtect] = useState(active?.protect !== false);
+  const [goal,onGoal] = useState('wealth');
+  const [draft,setDraft] = useState(null);
+  const custom = draft?.inputs === inputs ? draft.schedule : null;
+  const [report,setReport] = useState(null);
+  const ready = results.summary.calculationValid && results.yearlyData.length>0;
+  const request = useMemo(()=>({inputs,options:{rate,protect,real,custom}}),[inputs,rate,protect,real,custom]);
+  useEffect(()=>{
+    if (!ready) return;
+    let worker;
+    try {
+      worker=createWorker();
+      worker.onmessage=({data})=>{setReport({...data,request});worker.terminate();};
+      worker.onerror=()=>{setReport({request,error:fail});worker.terminate();};
+      worker.postMessage(request);
+    } catch {setReport({request,error:fail});}
+    return ()=>worker?.terminate();
+  },[request,ready]);
+  const display = getDisplayInputs(inputs);
+  const years = scheduleYears(inputs);
+  const initial = Object.fromEntries(owners.map((o,i)=>[o,schedules[i]?.amounts]));
+  return <div className="rx-view print:hidden">
+    <div className="rx-controls">
+      <h3>Compare conversion schedules</h3>
+      <button className="metric-jump" onClick={()=>onPage('taxes')}>Open Roth settings →</button>
+    </div>
+    <p>Preview transfers to Roth accounts. Saving a copy keeps the open plan unchanged.</p>
+    {!ready ? <p className="rx-caution">Check your plan details before testing conversions.</p> : <>
+      <div className="rx-controls">
+        <label>Tax on remaining deferred savings <select value={rate} onChange={e=>setRate(Number(e.target.value))}>
+          {taxRates.map(r=><option key={r} value={r}>{r}%</option>)}
+        </select></label>
+        <label><input type="checkbox" checked={protect} onChange={e=>setProtect(e.target.checked)}/> Protect the cash reserve</label>
+      </div>
+      {results.summary.modelNotices?.length>0 && <p className="rx-caution">Results depend on {results.summary.modelNotices.length} assumptions flagged in your plan.</p>}
+      {display.retirementShockRate!=null && <p>Includes your first retirement year market shock.</p>}
+      {active && <p>Annual targets from the open plan are loaded below. Clear them in Roth settings to return to manual amounts.</p>}
+      <CustomSchedule key={JSON.stringify([years,initial])} years={years} owners={owners} schedule={custom || initial} onTest={schedule=>setDraft({inputs,schedule})}/>
+      {report?.request !== request ? <p role="status">Calculating conversion schedules…</p> :
+        report.error ? <p role="alert">{report.error}</p> :
+          <Comparison choices={report.choices} goal={goal} onGoal={onGoal} custom={custom} real={real} onApply={onApply} onSave={onSave}/>}
+    </>}
+  </div>;
+}

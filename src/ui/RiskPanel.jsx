@@ -50,6 +50,7 @@ export default function RiskPanel({inputs, age, onSetting, onReview}) {
     const [busy, setBusy] = useState(false);
   const [matchPlan, setMatchPlan] = useState(true);
   const scenario = JSON.stringify(inputs);
+  const detailed = (inputs.mode === 'couple' ? inputs.couple.shared : inputs).lifestyleBudget?.enabled;
   useEffect(() => {
     setResult(null);
     setBusy(false);
@@ -62,6 +63,7 @@ export default function RiskPanel({inputs, age, onSetting, onReview}) {
     const data = new FormData(event.currentTarget);
     const settings = { count:Number(data.get('count')), assets:true, stresses:data.has('stresses'), constantInflation:data.has('constantInflation'), fatTails:data.has('tails'), matchPlan };
     for (const [key, label] of assumptions) {
+      if (detailed && key === 'essential') continue;
       // A greyed-out box is missing from the form data.
       settings[key] = Number(data.get(key) ?? event.currentTarget.elements[key].value) / (label.includes('(%)') ? 100 : 1);
     }
@@ -91,7 +93,8 @@ export default function RiskPanel({inputs, age, onSetting, onReview}) {
     <p className="help-note">This tests stocks, bonds, cash and inflation separately, while you work and after you retire. It also shows how your plan would have done in past markets. It starts from the same growth numbers as the test above. The results will be close but not the same, because inflation and cash interest move here too.</p>
     <form onSubmit={run} onChange={() => setResult(null)}>
       <fieldset disabled={busy} className="space-y-3">
-        <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-3">{fields(main)}
+        {detailed && <p>Essentials follow the categories and phases in your retirement budget.</p>}
+        <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-3">{fields(detailed ? main.slice(1) : main)}
           <label>Number of tests<select name="count" className="block w-full rounded border p-2">
             {[500,1000,5000,10000].map(n => <option key={n}>{n}</option>)}
           </select></label>

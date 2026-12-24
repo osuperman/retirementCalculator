@@ -3,14 +3,15 @@ import { rateLabel } from './useSpendingSearch.js';
 const money = amount => amount.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
 const percent = p => (p*100).toFixed(1)+'%';
 
-export function SpendingEstimate({search, summary, age, onSpending, onReview, hasShock}) {
+export function SpendingEstimate({search, summary, age, onSpending, onReview, hasShock, detailed}) {
   const amount = search?.amount;
   const review = summary.calculationValid === false || search?.status === 'missing';
   return <section aria-live="polite">
     <h3>{hasShock ? 'Spending after the market shock' : 'Spending with steady returns'}</h3>
     {!search ? <p>Checking spending levels…</p> : search.error ? <p>The spending estimate is unavailable.</p> : review ?
       <p>Some details are missing. Fill them in to see this number.</p> : <>
-      <p>{amount!=null ? <>You could spend up to about <strong>{money(amount)} a year</strong>{search.status==='capped'?' or more':''} and your money would still last to age {age}.</> :
+      <p>{amount!=null ? detailed ? <>The highest funded base budget tested was <strong>{money(amount)} a year</strong> before age limits and phases. Each category scales with this amount.</> :
+        <>You could spend up to about <strong>{money(amount)} a year</strong>{search.status==='capped'?' or more':''} and your money would still last to age {age}.</> :
         'We couldn’t find a yearly amount that works.'}
         {search.unresolved>0 && ' We couldn’t work out some amounts, so the real limit may be different.'}
         {search.zeroFailed && ' Even with no everyday spending, at least one bill can’t be paid.'}</p>
