@@ -15,7 +15,7 @@ function MatchedMarkets({plan}) {
   function run() {
     task.current?.terminate();
     if (running) {setState({});return;}
-    const fail=()=>setState({error:'The simulations did not finish. Try again.'});
+    const fail=()=>setState({error:'We couldn’t finish comparing the two approaches. Please run the test again.'});
     try {
       const worker=new Worker(new URL('./guardrail.worker.js',import.meta.url),{type:'module'});
       task.current=worker;
@@ -32,10 +32,10 @@ function MatchedMarkets({plan}) {
   const unresolved=report && (report.on.invalidRunCount || report.off.invalidRunCount);
   return <section>
     <div className="sg-line">
-      <h3>How often would you need to cut?</h3>
+      <h3>How often might you need to spend less?</h3>
       <button onClick={run}>{running?'Cancel simulations':'Test 500 matched markets'}</button>
     </div>
-    <p>Compare both policies on the same 500 return paths using the planner’s standard market assumptions. These simulations replace any first-year loss and run on this device.</p>
+    <p>Compare your spending rule with keeping spending unchanged. Both tests run on this device and use the same 500 simulated markets. The planner’s usual market assumptions replace any first-year loss you entered for this test.</p>
     <div role="status">
       {running && <p>{halfway?'Testing with cuts…':'Testing without cuts…'}</p>}
       {error && <p>{error}</p>}
@@ -45,10 +45,10 @@ function MatchedMarkets({plan}) {
           <div>All bills paid with rule<strong>{rateLabel(report.on.bounds)}</strong></div>
           <div>Markets requiring a cut<strong>{report.on.invalidRunCount?'—':report.on.cutCount+' of '+report.count}</strong></div>
         </div>
-        {unresolved ? <p>Unresolved paths without cuts · {report.off.invalidRunCount}. With cuts · {report.on.invalidRunCount}. Ranges include the unresolved paths.</p>
+        {unresolved ? <p>We couldn’t finish {report.off.invalidRunCount} tests without cuts and {report.on.invalidRunCount} with the rule. The ranges allow for those missing results.</p>
           : <p>{report.on.cutCount>0 && 'When cuts occurred, they lasted an average of '+report.on.avgCutYears.toFixed(1)+' years in total per simulation. '}
             Median ending savings at today’s prices were {money(report.off.realMedianEnd)} without cuts and {money(report.on.realMedianEnd)} with the rule.</p>}
-        <p>These results estimate how often every bill gets paid under the modeled assumptions. Actual returns and spending can differ.</p>
+        <p>These estimates depend on the returns and spending in the tests. Your experience could be different.</p>
       </>}
     </div>
   </section>;
@@ -61,7 +61,7 @@ function AnnualCuts({report,onYear}) {
     <div className="sg-line"><h3>Retirement years</h3>
       {report.yearsCut>0 && <label><input type="checkbox" checked={onlyCuts} onChange={e=>setOnlyCuts(e.target.checked)}/> Only years with cuts</label>}
     </div>
-    <p>Prior change measures the previous year’s change in savings before adjusting for inflation. The first retirement year has no cut. Select a year to inspect the open plan without the preview.</p>
+    <p>“Prior change” shows how much your savings rose or fell last year before adjusting for inflation. You won’t see a cut in your first year of retirement. Choose a year to see your current plan without the preview.</p>
     <div className="sg-scroll" tabIndex={0} role="region" aria-label="Annual guardrail preview">
       <table>
         <thead><tr>{['Year','Age','Prior change','Cut','Spending after cut','Unpaid bills','End without rule','End with rule'].map(title=><th scope="col" key={title}>{title}</th>)}</tr></thead>
@@ -75,7 +75,7 @@ function AnnualCuts({report,onYear}) {
         </tr>)}</tbody>
       </table>
     </div>
-    <p>Spending and unpaid bills use the proposed rule. Balances are measured at year end. Displayed percentages are rounded. The rule uses the full change.</p>
+    <p>Spending and unpaid bills reflect the proposed rule. Balances are for the end of each year. We round percentages for display and use the full amounts to decide when a cut applies.</p>
   </section>;
 }
 
@@ -110,7 +110,7 @@ function GuardrailEditor({inputs,real,onApply,onSave,onYear,onPage}) {
         <h3>When to reduce spending</h3>
         <span className="sg-status">Open plan · {enabled?'Cut '+original.cut+'% after a drop over '+original.trigger+'%':'Automatic cuts off'}</span>
       </div>
-      <p>After retirement, a drop in total savings greater than the trigger reduces the next year’s lifestyle budget. Each year starts from its scheduled amount. A cut continues only if the rule triggers again. Withdrawals and deposits affect the drop, along with market returns.</p>
+      <p>If your total savings fall by more than the percentage you choose, you’ll spend less the following year. Your usual budget returns the year after that unless savings fall enough to trigger another cut. Withdrawals and deposits count, along with investment returns.</p>
       <form onSubmit={event=>{event.preventDefault();setRule(draft);}}>
         <div className="sg-grid">
           {field('trigger','Savings drop over (%)')}
@@ -123,10 +123,10 @@ function GuardrailEditor({inputs,real,onApply,onSave,onYear,onPage}) {
         </div>
         <p>Both projections use identical investment returns before fees. {draft.market==='loss'
           ? 'The example loss replaces the first projected retirement return for this test only.'
-          : 'This test includes any first-year override in the open plan.'}</p>
+          : 'This test keeps any return you set for your first year of retirement.'}</p>
         <p>Healthcare, scheduled bills and debt payments stay outside the cut. {current.lifestyleBudget?.enabled
           ? 'Your detailed budget protects essentials and any separate survivor amount.'
-          : 'The simple budget treats all lifestyle spending as adjustable. Use Retirement budget to protect essential categories.'}</p>
+          : 'With a simple budget, cuts can affect all your everyday spending. Open Retirement budget to protect essentials.'}</p>
         <div className="sg-actions">
           <button className="primary-action">Preview rule</button>
           <button type="button" onClick={()=>{setDraft(original);setRule(original);}}>Reset preview</button>
@@ -157,11 +157,11 @@ function GuardrailEditor({inputs,real,onApply,onSave,onYear,onPage}) {
       <MatchedMarkets key={JSON.stringify(plan)} plan={plan}/>
       <section>
         <h3>Use this rule in market simulations</h3>
-        <p>Save or apply a {Number(rule.cut)}% cut after a drop over {Number(rule.trigger)}%. {rule.market==='loss' && 'The sample loss stays in this preview. '}The main steady-return projection still uses scheduled spending without cuts.</p>
+        <p>Save or apply a {Number(rule.cut)}% cut after a drop over {Number(rule.trigger)}%. {rule.market==='loss' && 'The sample loss stays in this preview. '}The steady-return estimate in Summary still uses your original spending amounts.</p>
         <div className="sg-actions">
-          <button className="primary-action" disabled={same} onClick={()=>onApply(plan)}>{same?'Rule already active':'Apply to working plan'}</button>
+          <button className="primary-action" disabled={same} onClick={()=>onApply(plan)}>{same?'Rule already active':'Apply to current plan'}</button>
           <button onClick={()=>onSave(plan,'Spending rule · '+Number(rule.cut)+'% cut after a drop over '+Number(rule.trigger)+'%')}>Save rule as new plan</button>
-          {enabled && <button onClick={()=>onApply(guardrailPlan(inputs,original,false))}>Turn off cuts in working plan</button>}
+          {enabled && <button onClick={()=>onApply(guardrailPlan(inputs,original,false))}>Turn off cuts in current plan</button>}
         </div>
       </section>
       <AnnualCuts key={JSON.stringify(rule)} report={preview} onYear={onYear}/>
@@ -171,6 +171,6 @@ function GuardrailEditor({inputs,real,onApply,onSave,onYear,onPage}) {
 
 export function SpendingGuardrails(props) {
   if (!props.results.summary.calculationValid || !props.results.yearlyData.length)
-    return <p role="alert">Resolve the open plan’s calculation warnings before testing spending cuts.</p>;
+    return <p role="alert">Check the warnings in your plan before you test spending cuts.</p>;
   return <GuardrailEditor key={JSON.stringify(props.inputs)} {...props}/>;
 }

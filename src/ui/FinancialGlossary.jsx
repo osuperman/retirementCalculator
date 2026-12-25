@@ -116,7 +116,7 @@ export function FinancialGlossary({initialTerm='',onClose,onGo}) {
               <span aria-hidden="true">→</span>
             </button>
           </li>)}
-        </ul> : <p className="fg-empty">No matching terms. Try a shorter phrase or clear the topic filter.</p>}
+        </ul> : <p className="fg-empty">We couldn’t find that term. Try a shorter phrase or clear the topic filter.</p>}
       </div>
     </div>
   </dialog>,document.body);

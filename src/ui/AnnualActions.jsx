@@ -63,7 +63,8 @@ function Actions({inputs,results,real,onYear,onGo,group,update,initialYear}) {
   }
   return <>
     <div className="track-row">
-      <div><h3>Your {year} checklist</h3><p>Review projected events and add personal reminders for the year.</p></div>
+      <div><h3>Your {year} checklist</h3><p>Check off what you’ve done and add reminders for later.</p>
+        <button onClick={()=>onGo({tab:'timeline'})}>See what’s coming up on my timeline →</button></div>
       <div className="track-steps">
         <button aria-label="Previous action year" disabled={index===0} onClick={()=>choose(rows[index-1].year)}>‹</button>
         <select aria-label="Action year" value={year} onChange={e=>choose(Number(e.target.value))}>
@@ -77,9 +78,9 @@ function Actions({inputs,results,real,onYear,onGo,group,update,initialYear}) {
     <div className="track-progress">
       <strong aria-live="polite">{count} of {tasks.length} completed</strong>
       <progress max={tasks.length} value={count} aria-label="Checklist progress"/>
-      <button onClick={()=>onYear(year)}>Inspect {year} →</button>
+      <button onClick={()=>onYear(year)}>See the numbers for {year} →</button>
     </div>
-    <p>Amounts use {real?'today’s':'future'} dollars. Checking a box records your review only. The numbers follow the open plan, so revisit completed items after edits.</p>
+    <p>Amounts use {real?'today’s':'future'} dollars. Checking a box won’t change your plan. If you edit your numbers, take another look at the items you’ve already checked.</p>
     <Checklist key={year} {...{year,tasks,record,save,onGo,onYear}}/>
   </>;
 }

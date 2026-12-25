@@ -11,13 +11,13 @@ const delta = value => (Math.round(value)>0?'+':'')+money(value);
 const charts = {conversion:'Moved to Roth',tax:'Income tax and penalties',medical:'Healthcare',surcharge:'Medicare surcharges',
   subsidy:'Marketplace assistance',rmd:'Required withdrawals',deferred:'Traditional balances',roth:'Roth balances',wealth:'After-tax savings',unpaid:'Unpaid bills'};
 const createWorker = () => new Worker(new URL('./rothExplorer.worker.js',import.meta.url),{type:'module'});
-const fail = 'The comparison could not finish. Check your assumptions and try again.';
+const fail = 'We couldn’t finish comparing these schedules. Check your assumptions and try again.';
 const taxRates = [0,10,12,15,20,22,24,28,30,32,35,37,40];
 
 function CustomSchedule({owners, years, schedule, onTest}) {
   return <details className="rx-custom">
     <summary>Build an annual schedule</summary>
-    <p>Enter annual targets in today’s dollars. Blank years mean $0. A schedule overrides the manual windows, including after Social Security starts. The model caps transfers at available balances. Test again after editing to update the comparison.</p>
+    <p>Enter how much you’d like to convert each year in today’s dollars. Leave a year blank to skip it. This schedule replaces your manual settings, even after Social Security starts. You can only convert what’s available in the account. After making changes, choose “Test this schedule” again.</p>
     <form onSubmit={e=>{
       e.preventDefault();
       const data = new FormData(e.currentTarget);
@@ -62,14 +62,14 @@ function MatchedTest({current, choice}) {
   const running = start && !report.scores && !report.error;
   return <section>
     <h4>How often were all bills paid?</h4>
-    <p>Both plans face the same 500 simulated markets without spending cuts. The generated returns replace any first-year market shock.</p>
+    <p>To make this a fair comparison, both plans use the same 500 simulated markets. These tests leave spending unchanged and replace any market drop you’ve set for the first year.</p>
     <button type="button" className="metric-jump" onClick={()=>{setReport({}); setStart(running?0:start+1);}}>
       {running?'Cancel test':report.scores?'Run again':'Run 500 matched simulations'}</button>
     <div role="status">
       {running ? <progress aria-label="Matched tests" value={report.done||0} max={500}/> : null}
       {report.error && <p>{report.error}</p>}
       {report.scores && <p>Open plan <strong>{rateLabel(report.scores[0])}</strong> · {choice.name} <strong>{rateLabel(report.scores[1])}</strong>.
-        {report.scores.some(s=>s.unresolved>0) && ' Ranges include tests that could not finish.'} These frequencies depend on modeled returns.</p>}
+        {report.scores.some(s=>s.unresolved>0) && ' A range means some tests couldn’t finish.'} Different investment returns could change these results.</p>}
     </div>
   </section>;
 }
@@ -99,7 +99,7 @@ function Annual({current,choice,couple}) {
         </LineChart>
       </ResponsiveContainer>
     </div>
-    <p>{year ? 'After-tax savings lead the open plan from '+year+' through the final year.' : 'No lasting lead in after-tax savings over the open plan.'}</p>
+    <p>{year ? 'This schedule could leave you with more after-tax savings than your current plan every year from '+year+' through the final year.' : 'This schedule doesn’t consistently leave you with more after-tax savings than your current plan through the final year.'}</p>
     <details><summary>Annual figures and projected conversions</summary>
       <div className="rx-scroll rx-years" tabIndex={0} role="region" aria-label="Annual conversion comparison">
         <table><thead><tr><th>Year</th><th>Open plan<br/>{columns[measure]}</th><th>Selected<br/>{columns[measure]}</th>
@@ -152,11 +152,11 @@ function Comparison({choices,goal,onGoal,custom,real,onApply,onSave}) {
       </select></label>
       {loading && <button className="metric-jump" onClick={()=>onGoal('wealth')}>Stop spending search</button>}
     </div>
-    <p role="status" className="rx-outcome">{loading ? failure || 'Checking annual spending for each fixed schedule. This can take a minute.' :
-      best ? <>Top eligible result · <strong>{best.name}</strong> · {spending ? limitText(best) : money(best[goal])}</> :
-        'No option meets all the checks. Review unpaid bills and the flags below.'}</p>
-    <p>{real?'Today’s':'Future'} dollars · Whole plan. Select a strategy to compare it with your open plan. SS means Social Security.</p>
-    {spending && <p>Annual limits always use today’s prices, with healthcare extra. The search tries $500 steps through $250,000 (+). Partial results are excluded. This test adjusts the budget, so a plan with unpaid bills at current spending can qualify.</p>}
+    <p role="status" className="rx-outcome">{loading ? failure || 'We’re checking how much you could spend each year with each schedule. This can take a minute.' :
+      best ? <>Best match for your goal · <strong>{best.name}</strong> · {spending ? limitText(best) : money(best[goal])}</> :
+        'None of these strategies passed every check. See which bills might go unpaid and review the reasons in the table.'}</p>
+    <p>{real?'Today’s':'Future'} dollars · Figures cover the full plan. Choose a strategy to compare it with your current plan. SS means Social Security.</p>
+    {spending && <p>We test annual spending in $500 steps up to $250,000, in today’s dollars, with healthcare counted separately. A “+” means we reached the test limit. We leave out incomplete results. A plan that falls short today may still qualify at a lower budget.</p>}
     <div className="rx-scroll" tabIndex={0} role="region" aria-label="Roth strategy results">
       <table><thead><tr><th>Strategy</th>{spending && <th>Spending limit</th>}<th>Converted</th><th>After-tax savings</th><th>Tax</th><th>Health costs</th><th>RMDs</th><th>Medicare extra</th><th>ACA help</th><th>Checks</th></tr></thead>
         <tbody>{choices.map(c=><tr key={c.name} className={c===choice?'rx-selected':''}>
@@ -168,18 +168,18 @@ function Comparison({choices,goal,onGoal,custom,real,onApply,onSave}) {
       </table>
     </div>
     <details><summary>How strategies and checks work</summary>
-      <p>Percentage strategies aim for the top of the indicated ordinary federal bracket. Actual transfers depend on available balances and required withdrawals. {couple ? 'Each household target is divided evenly across retired owners. The $25k alternatives try that amount each year before the named person claims benefits.' : 'Marketplace and Medicare targets, when available, try to leave room under the modeled income thresholds.'}</p>
-      <p>Tax includes working years and modeled penalties, excluding payroll taxes. Health costs already reflect modeled subsidies and Medicare surcharges. RMDs exclude inherited accounts. After-tax savings deduct the selected tax rate on deferred balances after modeled basis. This is a simplified valuation.</p>
-      <p>Unresolved calculations, missed bracket or income targets, additional spending cuts, and protected reserve shortfalls relative to no conversions are excluded from ranking. Ties favor higher after-tax ending savings. Targets are fixed when applied. Recheck after other edits.</p>
+      <p>Each percentage refers to a federal income tax bracket. The idea is to convert enough to reach the top of that bracket. How much you can convert depends on your balance and required withdrawals. {couple ? 'We split the household target equally among retired account owners. The $25,000 options test converting that much each year before the person named starts Social Security.' : 'If you see a Marketplace or Medicare option, it aims to keep income below the estimated threshold.'}</p>
+      <p>Tax includes your working years and estimated penalties. Payroll taxes are separate. Health costs already reflect estimated subsidies and Medicare surcharges. Required withdrawals here exclude inherited accounts. To estimate after-tax savings, we apply your chosen rate to the untaxed portion of your remaining tax-deferred savings.</p>
+      <p>We leave a strategy out of the ranking if we can’t finish the calculation or it misses a tax or income target. We also leave it out if it requires deeper spending cuts or uses more protected cash than “No conversions.” If two strategies tie, the one with more after-tax savings at the end comes first. Applying a schedule fixes the amounts, so check them again if your plan changes.</p>
     </details>
     <section>
-      <h4>{choice.name} compared with the open plan</h4>
+      <h4>{choice.name} compared with your current plan</h4>
       {choice.issues.length>0 && <p className="rx-caution">{choice.issues.join(' · ')}{choice.unpaid>0 && ' · '+money(choice.unpaid)+' unpaid'}</p>}
       {choice.valid && <>
         <dl className="rx-deltas">{['wealth','tax','medical','rmd'].map(key=><div key={key}><dt>{charts[key]}</dt><dd>{delta(choice[key]-current[key])}</dd></div>)}</dl>
         <div className="rx-actions">
           <button className="primary-action" onClick={()=>onSave(choice.plan,'Roth · '+choice.name)}>Save a separate plan</button>
-          <button className="metric-jump" onClick={()=>{if(window.confirm('Replace the working conversion schedule with '+choice.name+'?'+(choice.issues.length?' Review flags: '+choice.issues.join(', ')+'.':''))) onApply(choice.plan);}}>Apply to working plan</button>
+          <button className="metric-jump" onClick={()=>{if(window.confirm('Replace your current Roth conversion schedule with '+choice.name+'?'+(choice.issues.length?' Please review these concerns first. '+choice.issues.join(', ')+'.':''))) onApply(choice.plan);}}>Apply to current plan</button>
         </div>
       </>}
     </section>
@@ -194,17 +194,17 @@ function RothGuide({onSettings,onPage,hasFunds}) {
     <p>You might have a lower tax rate between retirement and the start of Social Security or required withdrawals. Converting in those years could reduce later taxes. It can also use up cash or raise Medicare premiums. This tool lets you compare both outcomes before deciding.</p>
     <div className="rx-example"><strong>Example</strong> · Moving $10,000 of pre-tax savings at a flat 12% would add about $1,200 in federal tax that year. Your actual cost depends on your other income, deductions and benefits.</div>
     <details>
-      <summary>Quick guide · Read your first comparison</summary>
+      <summary>Quick guide · How to read your first comparison</summary>
       <ol>
-        <li><strong>Start with “No conversions.”</strong> Compare it with “Open plan”, which reflects the settings you already entered. The same numbers mean your current plan may already be doing no conversions.</li>
-        <li><strong>Try a percentage row.</strong> A 12% strategy tries to fill the 12% federal bracket. It does not convert 12% of your savings. Select the row to compare annual taxes and balances.</li>
+        <li><strong>Start with “No conversions.”</strong> Compare it with “Open plan,” which uses your current settings. If the numbers match, you may already have a plan without conversions.</li>
+        <li><strong>Try the 12% option.</strong> A 12% strategy tries to fill the 12% federal bracket. It does not convert 12% of your savings. Select the row to compare annual taxes and balances.</li>
         <li><strong>Check the tradeoff.</strong> Look at unpaid bills, the cash reserve and after-tax savings. RMDs are required minimum distributions, amounts you may have to withdraw from pre-tax accounts. A smaller pre-tax balance can mean smaller RMDs.</li>
         <li><strong>Change the assumptions.</strong> The remaining tax rate estimates what you might owe on deferred savings left at the end. It does not set the tax rate for conversions. Reserve protection excludes strategies that draw down your protected cash more than the no-conversion test.</li>
-        <li><strong>Keep a comparison.</strong> Save a separate plan to preserve your original. Applying a schedule changes only the planner. It never transfers money.</li>
+        <li><strong>Save a copy.</strong> Save a separate plan to preserve your original. Applying a schedule changes only the planner. It never transfers money.</li>
       </ol>
       <p>Optional reading · <a href="https://www.irs.gov/publications/p590a" target="_blank" rel="noreferrer">IRS conversions</a> · <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noreferrer">Roth withdrawals</a> · <a href="https://www.ssa.gov/benefits/medicare/medicare-premiums.html" target="_blank" rel="noreferrer">Medicare premiums</a></p>
     </details>
-    {!hasFunds && <p>No pre-tax retirement balance is entered. Check your savings and future contributions before comparing schedules.</p>}
+    {!hasFunds && <p>Your plan shows no pre-tax retirement savings yet. Check your balances and future contributions before comparing schedules.</p>}
     <div className="rx-guide-links">
       <button type="button" onClick={onSettings}>Open Roth settings →</button>
       <button type="button" onClick={()=>onPage('savings')}>Review savings →</button>
@@ -241,17 +241,17 @@ export function RothExplorer({inputs,results,real,onApply,onSave,onPage,onSettin
   return <div className="rx-view print:hidden">
     <RothGuide onSettings={onSettings} onPage={onPage} hasFunds={display.balance401k+display.balanceTradIra>0}/>
     <h3>Compare conversion schedules</h3>
-    <p>Preview transfers to Roth accounts. Saving a copy keeps the open plan unchanged.</p>
+    <p>Try different amounts and dates. Save a copy to keep your current plan as it is.</p>
     {!ready ? <p className="rx-caution">Check your plan details before testing conversions.</p> : <>
       <div className="rx-controls rx-assumptions">
-        <label>Tax on remaining deferred savings <select value={rate} onChange={e=>setRate(Number(e.target.value))}>
+        <label>Estimated tax rate on remaining pre-tax savings <select value={rate} onChange={e=>setRate(Number(e.target.value))}>
           {taxRates.map(r=><option key={r} value={r}>{r}%</option>)}
         </select></label>
         <label><input type="checkbox" checked={protect} onChange={e=>setProtect(e.target.checked)}/> Protect the cash reserve</label>
       </div>
-      {results.summary.modelNotices?.length>0 && <p className="rx-caution">Results depend on {results.summary.modelNotices.length} assumptions flagged in your plan.</p>}
-      {display.retirementShockRate!=null && <p>Includes your first retirement year market shock.</p>}
-      {active && <p>Annual targets from the open plan are loaded below. Clear them in Roth settings to return to manual amounts.</p>}
+      {results.summary.modelNotices?.length>0 && <p className="rx-caution">Before choosing a schedule, review the financial notes in your Summary. They may affect these results.</p>}
+      {display.retirementShockRate!=null && <p>This comparison includes the market drop you set for your first year of retirement.</p>}
+      {active && <p>You’ll see your current yearly targets below. Clear them in Roth settings to use your manual amounts again.</p>}
       <CustomSchedule key={JSON.stringify([years,initial])} years={years} owners={owners} schedule={custom || initial} onTest={schedule=>setDraft({inputs,schedule})}/>
       {report?.request !== request ? <p role="status">Calculating conversion schedules…</p> :
         report.error ? <p role="alert">{report.error}</p> :

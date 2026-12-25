@@ -104,7 +104,7 @@ test('Year breakdown explains rent, sale deposits and bills without counting cas
   assert.ok(first.notes.some(note=>note.includes('$29000 for additional properties')));
   assert.equal(first.flow.income.length,0);
   assert.equal(first.flow.withdrawals[0].amount,29000);
-  assert.equal(answer(rows[2]).text,'No bills or taxes are due this year.');
+  assert.equal(answer(rows[2]).text,'Your plan shows no bills or taxes this year.');
   assert.ok(answer(rows[2]).notes.some(note=>note.includes('$165844 from other property sales')));
 });
 test('Interest and principal agree with amortization and stop at the final payment',()=>{

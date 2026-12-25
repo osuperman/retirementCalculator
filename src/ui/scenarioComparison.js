@@ -8,13 +8,13 @@ export function scenarioStatus(s, realEnd) {
 
 // `money` receives an amount in the dollars shown on the page.
 export function scenarioChange(base, next, { value, money, until }) {
-  if (!next.valid) return 'This one could not be worked out. Check “Your information” for missing details.';
-  const runsShort = next.shortAge == null ? 'your money runs short' : `your money runs short at age ${next.shortAge}`;
-  if (next.failed) return base.failed ? `It still doesn’t work: ${runsShort}.` : `It no longer works: ${runsShort}.`;
-  if (base.failed || !base.valid) return `Your money lasts to age ${until}, with ${money(value(next))} left.`;
+  if (!next.valid) return 'We can’t estimate this option yet. Check “Your information” for missing details.';
+  const when = next.shortAge == null ? '' : ` at age ${next.shortAge}`;
+  if (next.failed) return base.failed ? `You could still have a shortfall${when}.` : `With this change, you could have a shortfall${when}.`;
+  if (base.failed || !base.valid) return `Your plan could cover your bills through age ${until}, with ${money(value(next))} left.`;
   const difference = value(next) - value(base);
   return Math.abs(difference) < 1 ? `About the same amount is left at age ${until}.`
-    : `You would have ${money(Math.abs(difference))} ${difference > 0 ? 'more' : 'less'} left at age ${until}.`;
+    : `You could have ${money(Math.abs(difference))} ${difference > 0 ? 'more' : 'less'} left at age ${until}.`;
 }
 
 // Someone who has already retired has no other retirement age to try.

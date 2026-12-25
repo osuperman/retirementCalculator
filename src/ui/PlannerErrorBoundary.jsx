@@ -14,14 +14,14 @@ export default class PlannerErrorBoundary extends Component {
       link.click();
       setTimeout(()=>URL.revokeObjectURL(link.href),1000);
     } catch {
-      this.setState({notice:'Could not read a saved plan in this browser.'});
+      this.setState({notice:'We couldn’t read the plan saved in this browser.'});
     }
   }
   render() {
     if (!this.state.failed) return this.props.children;
     return <main className="m-8 max-w-xl space-y-3">
-      <h1 className="text-2xl font-semibold">The planner could not display this plan</h1>
-      <p>Download a recovery copy of saved plans before reloading. It includes financial details. Keep it private. Reloading discards unsaved edits.</p>
+      <h1 className="text-2xl font-semibold">We couldn’t display your plan</h1>
+      <p>Reloading will clear unsaved edits. Before you reload, download a recovery copy of your saved plans. Keep the file private because it contains your financial details.</p>
       <button className="mr-4 underline" onClick={()=>this.download()}>Download recovery copy</button>
       <button className="underline" onClick={()=>window.location.reload()}>Reload planner</button>
       <p role="alert">{this.state.notice}</p>

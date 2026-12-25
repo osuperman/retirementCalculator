@@ -13,8 +13,8 @@ function TrialResults({inputs,results,report,real,onSave,onYear}) {
   const warnings = [...new Set(report.flatMap(trial => trial.results.summary.modelNotices ?? []))];
   const cash = n => Number.isFinite(n) ? fmtMoneyFull(n) : '—';
   return <section className="stress-results" aria-label="Stress results">
-    <h3>Which bills go unpaid?</h3>
-    <p>Each row tests one change against your open plan. {report.length > 1 && 'The last row combines all selected changes.'} These are specific projections, not probabilities.</p>
+    <h3>When could you first come up short?</h3>
+    <p>Each row tests one change to your current plan. {report.length > 1 && 'The last row combines all selected changes.'} These tests show what could happen under those conditions. They can’t tell you how likely each setback is.</p>
     <div className="stress-scroll" role="region" aria-label="Stress comparison" tabIndex={0}>
       <table>
         <thead><tr><th scope="col">Test</th><th scope="col">First unpaid bill</th><th scope="col">Total unpaid</th><th scope="col">End year</th><th scope="col">Ending savings</th></tr></thead>
@@ -33,7 +33,7 @@ function TrialResults({inputs,results,report,real,onSave,onYear}) {
     </details>}
     <div className="stress-actions">
       <button type="button" className="primary-action" onClick={() => onSave(tested.plan,tested.name)}>Save {report.length > 1 ? 'combined test' : 'test'} as a new plan</button>
-      {figures[0].firstGap && <button type="button" onClick={() => onYear(figures[0].firstGap)}>Inspect {figures[0].firstGap} in open plan →</button>}
+      {figures[0].firstGap && <button type="button" onClick={() => onYear(figures[0].firstGap)}>See {figures[0].firstGap} in your current plan →</button>}
     </div>
     <label className="stress-choice">Compare with open plan
       <select value={index} onChange={event=>select(Number(event.target.value))}>
@@ -70,14 +70,14 @@ export function StressLab({inputs,results,real,onApply,onSave,onYear,initialMode
         <button key={id} type="button" aria-pressed={mode===id} onClick={()=>setMode(id)}>{label}</button>)}
     </div>
     {shock != null && <div className="stress-current">
-      <span>Your plan already uses a {(shock*100).toLocaleString('en-US')}% first-year investment return in retirement. Other tests keep it unless overridden below.</span>
+      <span>Your plan already uses a {(shock*100).toLocaleString('en-US')}% first-year investment return in retirement. We’ll use that return in the other tests unless you change it below.</span>
       <button type="button" onClick={() => onApply(clearShock(inputs))}>Remove first-year override</button>
     </div>}
-    {blocked && <p role="alert">Resolve the open plan’s calculation warnings before running stress tests.</p>}
+    {blocked && <p role="alert">Check the warnings in your current plan before trying these tests.</p>}
     {!blocked && mode==='limits' && <StressRange key={JSON.stringify(inputs)} initialStress={first} inputs={inputs} results={results} real={real} onSave={onSave} onYear={onYear}/>}
     {!blocked && mode==='sequence' && <ReturnOrder key={JSON.stringify(inputs)} inputs={inputs} results={results} real={real} onYear={onYear}/>}
     {mode==='setbacks' && <>
-    <p>Test a single setback or combine several. Example values are editable. The open plan stays unchanged when you run a test.</p>
+    <p>Try one setback or combine several. You can change any of the examples. Running a test leaves your current plan unchanged.</p>
     <form onSubmit={run}>
       <div className="stress-choices">
         {options.map(({id,name,note,fields,disabled}) => {

@@ -24,7 +24,7 @@ export function stressOptions(inputs) {
     {id:'prices',name:'High inflation',note:'Linked cost and benefit increases follow this rate.',fields:[
       rate('inflation','General inflation (%)',5),
     ]},
-    {id:'health',name:'Healthcare inflation',note:'Overrides the health cost growth rate throughout the plan.',fields:[
+    {id:'health',name:'Healthcare inflation',note:'Use this rate for how quickly healthcare costs rise throughout your plan.',fields:[
       rate('healthInflation','Annual increase (%)',8),
     ]},
     {id:'benefits',name:'Social Security cut',note:'Replaces any existing benefit cut from the specified year.',fields:[
@@ -40,7 +40,7 @@ export function stressOptions(inputs) {
       amount('expenseAmount','One-time cost ($)',50000),
       year('expenseYear','Year of bill',retirement+1),
     ]},
-    {id:'life',name:'Longer retirement',note:'Extends each planning age. Any entered dates of death stay in effect.', fields:[
+    {id:'life',name:'Longer retirement',note:'Add years to each person’s plan. Any dates of death you entered stay in effect.', fields:[
       {field:'extension',label:'Additional years',value:Math.min(10,125-cap),min:1,max:125-cap},
     ],disabled:cap >= 125},
   ];
@@ -86,7 +86,7 @@ export function stressTrial(inputs, selected, values) {
   const plan = stressedPlan(inputs,selected,values);
   const results = simulatePlan(plan);
   if (!results.summary.calculationValid || !results.yearlyData.length) {
-    throw Error(results.summary.blockers?.[0]?.message || 'The model could not resolve this test. Review the selected settings.');
+    throw Error(results.summary.blockers?.[0]?.message || 'We couldn’t finish this test. Check the settings you chose and try again.');
   }
   return {plan,results};
 }

@@ -62,8 +62,8 @@ function market(result,flexible) {
       ['Unfinished tests',unresolved],
     ],
     note:unresolved
-      ? 'Divide the funded tests by all tests for the lower end. The upper end counts all unfinished tests as funded. Their outcome is unknown.'
-      : 'Divide the number that covered the bills every year by the number of simulated markets. This describes these simulations only. Actual returns may differ.',
+      ? 'The low end counts only tests where we know every bill was covered. The high end assumes every unfinished test also covered all bills. We don’t know how those tests would have turned out.'
+      : 'We divide the number of tests that covered every bill by the total number of tests. This tells you how the plan did in these simulated markets. Your actual returns may differ.',
     detail:result.isEstimate?'Some inputs are estimates or some tests are incomplete.':'',
   };
 }
@@ -73,9 +73,9 @@ function market(result,flexible) {
 export function explainNumbers({inputs,results,real,mcResults},topic,selectedYear) {
   const {yearlyData:rows,summary}=results;
   if (!rows.length || !summary.calculationValid || summary.blocked) return {
-    label:'Projection unavailable',value:'Review inputs',steps:[],
-    note:'Resolve the issues in your plan before using these results.',
-    action:link('Review inputs','history'),
+    label:'Projection unavailable',value:'Check plan details',steps:[],
+    note:'Check the financial notes in Summary before relying on these results.',
+    action:link('Check plan details','history'),
   };
   const plan=getDisplayInputs(inputs);
   if (topic==='market') return market(mcResults,plan.flexibleSpending!==false);
@@ -98,8 +98,8 @@ export function explainNumbers({inputs,results,real,mcResults},topic,selectedYea
           ['Taken from savings in '+year,flow(row.grossWithdrawal)],
           ['Savings at the start of '+year,flow(opening)],
         ]:[],
-        note:known?'Divide the withdrawals by opening savings and multiply by 100. Withdrawals include money used for taxes. This is the first retirement year in the projection, which may be a partial year.'
-          :'This comparison needs a retirement year with positive opening savings.',
+        note:known?'We divide what you’d withdraw by your savings at the start of the year and multiply by 100. Withdrawals include money for taxes. Your first year of retirement may cover only part of the year.'
+          :'We can show a withdrawal rate only if you start the retirement year with some savings.',
         action:link('Review retirement dates','settings','basics'),yearTab:'accounts',
       };
     }
@@ -118,7 +118,7 @@ export function explainNumbers({inputs,results,real,mcResults},topic,selectedYea
         ],
         note:'Add spending and taxes. The plan uses available income and then savings. Required withdrawals can leave extra money to save.'+
           (cost.retired?'':' Pay shown here already deducts the estimated tax on salary.'),
-        detail:isShortfallYear(row,summary)?'The plan cannot cover this year’s bills. Review the year to see which accounts were used.':'',
+        detail:isShortfallYear(row,summary)?'You could come up short this year. Open the yearly details to see which accounts were available to pay your bills.':'',
         action:link('Review spending','settings','spending'),yearTab:'summary',
       };
     }
@@ -134,7 +134,7 @@ export function explainNumbers({inputs,results,real,mcResults},topic,selectedYea
           ['State tax',money(cost.state)],['Penalties',money(cost.penalties)],
         ]:[['Salary tax already included',flow(row.salaryIncomeTax)]]),
       ],
-      note:'Add the first two amounts. The remaining lines explain amounts already included in income tax. The planner estimates taxes alongside withdrawals because withdrawals can change taxable income.',
+      note:'Add the first two amounts to get the total. The other lines are already part of income tax. We work out taxes and withdrawals together because taking money from an account can affect your taxable income.',
       action:link('Review tax settings','settings','taxes'),yearTab:'taxes',
     };
     case 'health': return {
@@ -165,11 +165,11 @@ export function explainNumbers({inputs,results,real,mcResults},topic,selectedYea
       return {
         year,label:'Social Security paid',value:flow(row.ss),
         steps:[...steps,['Benefits included in taxable income',money(cost.taxableBenefits)]],
-        note:'The first two figures for each person use today’s prices. The planner adjusts the benefit for the starting age and month.'+
+        note:'The first two amounts for each person are in today’s dollars. Your benefit depends on the age and month you start collecting it.'+
           (i ? ' It applies a '+fmtPct(annualChange)+' annual change from '+start+' to '+year+'.' : '')+
           ' The amount paid also reflects months covered, any benefit cuts and any withholding for work.'+
           (couple?' Payments can include spousal or survivor benefits.':''),
-        detail:'Taxable benefits are the portion counted as income. They are already part of the payment.',
+        detail:'Taxable benefits are the part of your payment that counts as taxable income. They’re already included in the amount you receive.',
         action:link('Review income and starting age','settings','income'),yearTab:'taxes',
       };
     }
@@ -186,8 +186,8 @@ export function explainNumbers({inputs,results,real,mcResults},topic,selectedYea
           ]:[['Conversion into Roth',flow(row.conversion)]]),
           ['Withdrawn from Roth',flow(row.fromRoth)],['Closing Roth savings',closing(row.roth)],
         ],
-        note:'A conversion moves existing savings into Roth. It does not provide cash for bills. The closing balance also reflects returns, contributions and any changes in ownership.',
-        detail:'Adding conversions in every year gives '+money(summary.totalConverted)+' in future dollars for the whole plan. To isolate the tax effect, compare the same plan with and without conversions in Roth explorer.',
+        note:'A conversion moves savings into a Roth account, so the money isn’t available to pay bills as part of the transfer. Your year-end balance also reflects investment returns, contributions and changes in ownership.',
+        detail:'Your conversions add up to '+money(summary.totalConverted)+' in future dollars for the whole plan. To see how conversions affect taxes, compare your plan with and without them in Roth explorer.',
         action:link('Compare conversions','roth'),yearTab:'accounts',
       };
     }
@@ -201,7 +201,7 @@ export function explainNumbers({inputs,results,real,mcResults},topic,selectedYea
         ['Less remaining credit card debt',closing(row.debtBalance)],
       ],
       note:'Add the year-end balances and subtract any remaining credit card debt. The balances reflect investment returns and money added or taken out. Property equity and separate installment loans are outside this total.',
-      detail:real?'The planner divides the closing total by cumulative inflation through the end of this year.':'',
+      detail:real?'To show what that money could buy at today’s prices, we adjust for inflation through the end of this year.':'',
       action:link('Review starting accounts','accounts'),yearTab:'accounts',
     };
   }

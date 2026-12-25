@@ -38,7 +38,7 @@ export default function RothOptimizer({inputs, apply, children}) {
     group.querySelector('input[type=checkbox]')?.focus({preventScroll:true});
   }
   return <div className="col-span-full min-w-0 space-y-3 text-sm text-slate-700">
-    <p className="help-note">You can move money from your 401k or traditional IRA to a Roth IRA. You pay income tax on it now, and usually none when you take it out later. This is called a Roth conversion. We move work plan money first, then your traditional IRA. Inherited accounts can’t be moved.</p>
+    <p className="help-note">A Roth conversion moves savings from a 401(k) or traditional IRA to a Roth IRA. You generally pay income tax on the untaxed portion now. The planner uses workplace savings first, then your traditional IRA. It leaves inherited accounts out of this comparison.</p>
     {active && <div className="rounded-lg bg-indigo-50 p-3">
       <strong>In your plan now · {active.name}</strong>
       <p>These amounts stay the same until you choose new ones. Compare again if you change your plan.</p>
@@ -49,7 +49,7 @@ export default function RothOptimizer({inputs, apply, children}) {
     </div>}
     {!active && <strong className="block">In your plan now · {manual?'Your own amounts':'Not moving any money'}</strong>}
     <div className="flex flex-wrap items-center gap-4">
-      <button type="button" className="primary-action" aria-expanded={open} onClick={()=>{select('');setEditing(false);setOpen(!open)}}>{open?'Close comparison':'Find the best option for me'}</button>
+      <button type="button" className="primary-action" aria-expanded={open} onClick={()=>{select('');setEditing(false);setOpen(!open)}}>{open?'Close comparison':'Compare Roth options'}</button>
       <button type="button" className="underline" onClick={()=>applyChoice({name:'No conversions',amounts:{}})}>Don’t move any money</button>
       <button type="button" className="underline" onClick={()=>applyChoice({amounts:null})}>{active && manual?'Go back to my own amounts':'Enter my own amounts'}</button>
     </div>
@@ -60,8 +60,8 @@ export default function RothOptimizer({inputs, apply, children}) {
     {open && <div className="space-y-3 rounded-xl border border-indigo-200 p-4">
       <p>{marketplaceStatus(inputs)} <button type="button" className="underline" onClick={showCoverage}>Check health insurance help</button></p>
       <details><summary className="cursor-pointer">More options · {rate}% tax on what is left</summary>
-      <p>Money left in your 401k and IRA at the end will still be taxed when someone takes it out. This is our guess at that tax rate. Try another number to see if the answer changes.</p>
-      <label className="block">Tax rate on money left in your 401k and IRA
+      <p>What tax rate might apply when you or your heirs withdraw the remaining pre-tax savings? Try a different rate to see whether it changes the comparison.</p>
+      <label className="block">Tax rate on remaining 401(k) and IRA savings
         <select className="ml-2 rounded border p-1" value={rate} onChange={e=>setRate(Number(e.target.value))}>
           {[0,10,12,15,20,22,24,28,30,32,35,37,40].map(n=><option key={n} value={n}>{n}%</option>)}
         </select>
@@ -71,17 +71,17 @@ export default function RothOptimizer({inputs, apply, children}) {
       </details>
       {!ready ? <p role="status">Comparing options…</p> : report.message ? <p role="status">{report.message}</p> : <>
         <div className="rounded-lg bg-slate-50 p-3" role="status">
-          {best ? <><strong>Leaves you with the most money · {best.name}</strong>
-            <p>{best===base?'None of the options we tried beat leaving your money where it is.':money(best.wealth-base.wealth)+' more than not moving any money, after taxes and healthcare.'}</p>
+          {best ? <><strong>Highest estimated after-tax savings · {best.name}</strong>
+            <p>{best===base?'Converting didn’t improve your estimated after-tax savings in these examples.':money(best.wealth-base.wealth)+' more than leaving the money where it is, after taxes and healthcare.'}</p>
             {best.name.includes('%') && <p>Each year you move enough to reach the top of the {best.name.split(' · ')[0]} federal income tax bracket {best.name.endsWith('before SS')?'before Social Security starts':best.name.endsWith('65 onward')?'from age 65 onward':'throughout retirement'}. The amount can change each year.</p>}
             <p>At today’s prices, this moves {money(best.converted)} to a Roth during retirement. Compared with not moving any money, total taxes are {money(Math.abs(base.taxes-best.taxes))} {best.taxes<=base.taxes?'lower':'higher'} and health costs are {money(Math.abs(base.health-best.health))} {best.health<=base.health?'lower':'higher'}.</p>
-            <p>This is an estimate that assumes steady growth. After you choose it, open “What if markets fall?” to see how it holds up in bad markets.</p>
+            <p>This estimate assumes steady growth. Once you’ve chosen an option, open “What if markets fall?” to see how it holds up when returns vary.</p>
             <button type="button" className="primary-action" onClick={()=>applyChoice(best)}>Use this option</button></> :
-            <strong>Every option had a problem. Look at the “Problems” column below before you change your plan.</strong>}
+            <strong>Each option needs a closer look. Check “What to review” in the table before you change your plan.</strong>}
         </div>
         <details><summary className="cursor-pointer">Compare all options at today’s prices</summary>
         <div className="overflow-x-auto"><table className="w-full text-right text-xs tabular-nums">
-          <thead><tr>{['Option','Moved to Roth','Total tax','Healthcare','Money left','Problems'].map(h=><th key={h} className="p-2">{h}</th>)}</tr></thead>
+          <thead><tr>{['Option','Moved to Roth','Total tax','Healthcare','Money left','What to review'].map(h=><th key={h} className="p-2">{h}</th>)}</tr></thead>
           <tbody>{report.choices.map(c=><tr key={c.name} className={view===c?'bg-indigo-50':'border-t'}>
             <td className="p-2 text-left"><button type="button" className="text-indigo-700 underline" aria-pressed={view===c} onClick={()=>select(c.name)}>{c.name}</button></td>
             {[c.converted,c.taxes,c.health,c.wealth].map((v,i)=><td key={i} className="p-2">{money(v)}</td>)}
@@ -100,7 +100,7 @@ export default function RothOptimizer({inputs, apply, children}) {
           </table></div>
         </details>
         {view!==best && !view.issues.length && <button type="button" className="underline" onClick={()=>applyChoice(view)}>Use this option instead · {view.name}</button>}
-        <p className="text-xs">This only changes your plan here. It does not move any real money.</p>
+        <p className="text-xs">Choosing an option changes the estimate in your plan. Your money stays in your accounts.</p>
       </>}
     </div>}
   </div>;

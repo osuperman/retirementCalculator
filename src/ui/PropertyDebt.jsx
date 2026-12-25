@@ -48,7 +48,7 @@ function EntryDialog({list,index,data,first,last,onAccept,onClose}) {
   return <dialog className="pd-dialog" ref={dialog} aria-labelledby="pd-title" onCancel={onClose}>
     <form onSubmit={accept}>
       <h3 id="pd-title">{original?'Edit':'Add'} {property?'property':'installment debt'}</h3>
-      <p>Use a nickname only. Names appear in saved plans and exports.</p>
+      <p>Give it a nickname, like “Lake house” or “Car loan”. Your saved plans and exports will show this name.</p>
       <div className="pd-fields">
         <label>Name<input required type="text" maxLength={80} value={draft.name} onChange={e=>{setIssue('');setDraft({...draft,name:e.target.value});}}/></label>
         {field('startYear',property?'Purchase year':'Loan start year',{min:pastStart?original.startYear:first,max:Math.max(last,original?.startYear ?? 0),step:1,placeholder:'Already held',required:false})}
@@ -71,7 +71,7 @@ function EntryDialog({list,index,data,first,last,onAccept,onClose}) {
         {field('apr','Fixed annual interest (%)',{max:100})}
         {field('months',row.startYear==null?'Months remaining':'Loan term in months',{step:1,min:row.balance>0?1:0,max:600})}
       </div>
-      {!property && <p>Loan proceeds go directly to the purchase. Only installment bills affect the portfolio. Exclude these bills from your other budgets.</p>}
+      {!property && <p>We assume you spend the loan on the purchase right away. Only the payments come out of your savings. Leave those payments out of your other budgets so they’re counted once.</p>}
       <p>Monthly payment <strong>{row.balance>0 && !row.months?'—':money(monthly(row))}</strong>
         {property && row.startYear!=null && <> · Cash at purchase <strong>{money(row.value-row.balance)}</strong></>}</p>
       {issue && <p role="alert">{issue}</p>}
@@ -145,7 +145,7 @@ function Editor({inputs,results,real,onApply,onSave,onPage,onCost,onYear,existin
             <p>{row.startYear==null?'Already held':'Starts '+first}
               {property && <> · {money(row.value)} {row.startYear==null?'value':'purchase'}{row.saleYear!=null?' · Sale in '+row.saleYear:''}</>}
               {row.balance>0 && <> · {money(row.balance)} financed · {money(monthly(row))}/mo at {asPercent(row.apr)}% · {row.saleYear!=null && row.saleYear<=lastPayment?'Payoff at sale':'Last payment in '+lastPayment}</>}</p>
-            {(first>end || row.saleYear>end || (row.saleYear!=null && row.saleYear<start)) && <p className="pd-warn">A date falls outside the plan. Only in-plan events affect the projection.</p>}
+            {(first>end || row.saleYear>end || (row.saleYear!=null && row.saleYear<start)) && <p className="pd-warn">One of these dates falls outside the years in your plan. We’ve included only the years your plan covers.</p>}
           </div>
           <div className="pd-actions">
             <button type="button" aria-label={'Edit '+row.name} onClick={()=>edit({list,index})}>Edit</button>
@@ -161,7 +161,7 @@ function Editor({inputs,results,real,onApply,onSave,onPage,onCost,onYear,existin
   return <div className="pd-panel">
     <div className="pd-intro">
       <h3>Plan for another property or loan</h3>
-      <p>Your main home and credit card are separate. Leave out payments already included in your spending. Review the effects here before updating your working plan.</p>
+      <p>Thinking about buying a second home or taking out a loan? Try it here before changing your plan. Keep your main home and credit card in their own sections. Leave out payments you already included in spending.</p>
       {!changed && <div className="pd-actions">
         <button type="button" onClick={()=>onCost(COST_SECTIONS[0])}>Main home and mortgage →</button>
         <button type="button" onClick={()=>onPage('savings')}>Credit card settings →</button>
@@ -177,11 +177,11 @@ function Editor({inputs,results,real,onApply,onSave,onPage,onCost,onYear,existin
             <div><dt>Savings in {last.year}</dt><dd>{money(endValue(projection))}</dd>{changed && <small>Open plan · {money(endValue(results))}</small>}</div>
             <div><dt>Extra net value in {last.year}</dt><dd>{money(held/discount**projection.yearlyData.length)}</dd><small>Outside the portfolio</small></div>
           </dl>
-          <p>{real?'Today’s dollars':'Future dollars'}. Unsold property and outstanding loans are tracked separately from spendable accounts. Scheduled payments assume every bill is paid.</p>
-          {gap(projection)!=='None' && <p className="pd-warn">The projection has unpaid bills. It does not simulate loan default, missed-payment fees or foreclosure. Treat future equity as conditional on making all payments.</p>}
+          <p>{real?'Today’s dollars':'Future dollars'}. We keep unsold property and loans separate from savings you can spend. The payment schedule assumes you pay every bill.</p>
+          {gap(projection)!=='None' && <p className="pd-warn">Your plan shows some unpaid bills. The equity estimate assumes you make every loan payment. It leaves out default, late fees and foreclosure.</p>}
         </> : <p role="alert">Review your plan before relying on the projection. {projection.summary.modelNotices?.[0]}</p>}
         {changed && <>
-          <p role="status">Preview only. Apply changes or save a copy before leaving this page.</p>
+          <p role="status">This is a preview. To keep it, apply your changes or save a copy before you leave.</p>
           <div className="pd-actions">
             <button type="button" className="primary-action" onClick={()=>onApply(plan)}>Apply changes</button>
             <button type="button" onClick={()=>onSave(plan,'Property and debt alternative')}>Save as new plan</button>
@@ -193,7 +193,7 @@ function Editor({inputs,results,real,onApply,onSave,onPage,onCost,onYear,existin
     </>}
     <details>
       <summary>How purchases, loans and rent affect savings</summary>
-      <p>A purchase uses the price less its mortgage as cash upfront. A January sale stops costs and rent and adds the sale price less charges and remaining loan to cash. If this is negative, the deficit becomes a bill.</p>
+      <p>When you buy, the plan takes the down payment from cash. A sale in January ends ownership costs and rent. We add what’s left after fees and the loan payoff to cash. If the sale doesn’t cover those costs, the difference becomes a bill.</p>
       <p>Loans amortize monthly at a fixed rate with no additional fees. Yearly ownership costs and after-tax rent follow plan inflation. The yearly model credits rent to cash upfront. The monthly view spreads it across the year. Include any taxes in rent and sale assumptions. Separate rental tax, depreciation, deductions and benefit effects are outside this estimate.</p>
     </details>
     {editing && <EntryDialog {...editing} data={draft} first={start} last={end}

@@ -4,14 +4,14 @@ import { bestChoice, studies } from './planning.js'
 import './PlanningPanel.css'
 
 const descriptions = {
-  retirement: 'We try each age you could retire, up to 75. The choice with the fewest years of work where your money lasts comes first. For a couple, we add both people’s years together. A pension still starts when you said it would.',
+  retirement: 'We compare retirement ages up to 75. We show the fewest years of work that could still cover your bills first. For a couple, we count both people’s years of work together. Pension dates stay the same.',
   social: 'We try starting Social Security at each age from 62 to 70. The choice that leaves you the most money comes first. If you already started, your start age stays the same.',
-  roth: 'You can move money from a 401(k) or traditional IRA to a Roth account. You pay tax now, and usually none later. We try different yearly amounts, from the year you retire until Social Security starts. The choice that leaves you the most money after tax comes first.',
+  roth: 'A Roth conversion moves money from a 401(k) or traditional IRA to a Roth account. You generally pay tax on the untaxed amount now. We compare yearly conversions from retirement until Social Security starts and show the option with the most after-tax savings first.',
   cash: 'We try using your savings in a different order. The choice that leaves you the most money comes first. “Keep some cash untouched” uses the cash amount you set under Your information.',
   spending: 'See what happens if you spend less. The “Big loss” rows show your investments dropping 30% in the first year of retirement.',
   pension: 'Compare getting your pension every year with taking one payment today and putting it all in a traditional IRA. Your employer can tell you the payment amount.',
   harvest: 'If you sell an investment for less than you paid, the loss can lower your taxes. Enter only losses on investments you owned for more than a year, outside retirement accounts.',
-  survivor: 'See if the money lasts for the one left behind. We assume the death is in December and that retirement accounts go to the other person.',
+  survivor: 'Could one of you cover the bills on your own? This example assumes one spouse dies in December and the other inherits the retirement accounts.',
 }
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
@@ -56,7 +56,7 @@ export default function PlanningPanel({ inputs, initialKind='retirement' }) {
     if (!active) return
     const worker = new Worker(new URL('./planning.worker.js', import.meta.url), { type: 'module' })
     worker.onmessage = ({ data }) => setOutput(data)
-    worker.onerror = () => setOutput({ error: 'The comparison did not finish. Please try again.' })
+    worker.onerror = () => setOutput({ error: 'We couldn’t finish the comparison. Please try again.' })
     worker.postMessage({ inputs: JSON.parse(job.source), options: job.options })
     return () => worker.terminate()
   }, [job, active])
@@ -89,7 +89,7 @@ export default function PlanningPanel({ inputs, initialKind='retirement' }) {
           <label>Year you sell<input required type="number" name="year" min={start} max={end} defaultValue={start} /></label>
           <label>Unused losses from past tax returns ($)<input required type="number" name="carry" min={0} defaultValue={0} /></label>
           <label>Loss from this sale ($)<input required type="number" name="loss" min={1} /></label>
-        </> : <label>Money you want to leave behind ($)
+        </> : <label>How much would you like to leave behind? ($)
           <input required type="number" name="legacy" defaultValue={0} min={0} />
         </label>}
         {kind==='social' && couple && <>
@@ -113,7 +113,7 @@ export default function PlanningPanel({ inputs, initialKind='retirement' }) {
           : <label>How much of your spending is essential (%)<input required type="number" min={0} max={100} defaultValue={75} name="essential" /></label>)}
         {kind === 'survivor' && <>
           <label>Year of death<input required type="number" name="year" min={start} max={end - 1} defaultValue={Math.min(start + 20, end - 1)} /></label>
-          <label>How much the other person would spend (%)<input required type="number" name="survivor" min={0} max={100} defaultValue={75} /></label>
+          <label>How much of your budget would the surviving spouse need? (%)<input required type="number" name="survivor" min={0} max={100} defaultValue={75} /></label>
         </>}
         <button disabled={pending}>{pending ? 'Comparing…' : 'Compare'}</button>
         {pending && <button type="button" onClick={() => setJob(null)}>Cancel</button>}
@@ -129,17 +129,17 @@ export default function PlanningPanel({ inputs, initialKind='retirement' }) {
         </details>}
         <div className="planning-scroll">
           <table>
-            <thead><tr>{['Choice', `Does the money last to age ${display.planThroughAge}?`, `Money left at age ${display.planThroughAge}`, 'Bills you can’t pay', 'Total taxes', 'Extra Medicare charges', 'Help paying for health insurance', 'Total spending'].map(title => <th key={title}>{title}</th>)}</tr></thead>
+            <thead><tr>{['Choice', `Does the money last to age ${display.planThroughAge}?`, `Money left at age ${display.planThroughAge}`, 'Projected unpaid bills', 'Total taxes', 'Extra Medicare charges', 'Help paying for health insurance', 'Total spending'].map(title => <th key={title}>{title}</th>)}</tr></thead>
             <tbody>{output.rows.map(row => <tr key={row.label}>
               <th scope="row">{row.label}</th>
               {row.valid ? <>
                 <td>{row.meetsGoal ? 'Yes' : row.funded ? 'Yes, but below your goal' : 'No'}</td>
                 {[row.end, row.gap, row.tax, row.irmaa, row.aca, row.spending].map((value, i) => <td key={i}>{money.format(value)}</td>)}
-              </> : <td colSpan={7}>We could not work this one out</td>}
+              </> : <td colSpan={7}>We couldn’t finish this estimate</td>}
                         </tr>)}</tbody>
           </table>
         </div>
-        <p className="help-note">“Money left at age {display.planThroughAge}” is at today’s prices{kind === 'roth' ? ', after our guess at the tax still owed on your 401(k) and IRA' : '. Tax may still be due when it is taken out of a 401(k) or IRA'}. The other amounts add up every year of your plan in future dollars, so they look bigger. Taxes include Social Security and Medicare tax taken from pay. This page never changes your plan.</p>
+        <p className="help-note">“Money left at age {display.planThroughAge}” is at today’s prices{kind === 'roth' ? ', after estimated taxes on your remaining 401(k) and IRA balances' : '. Tax may still be due when it is taken out of a 401(k) or IRA'}. The other amounts are totals for all years combined in future dollars. Taxes include Social Security and Medicare tax taken from pay. This page never changes your plan.</p>
       </>}
     </section>
   )

@@ -34,7 +34,7 @@ function Balances({group,update,open,snapshot}) {
   }
   return <section className="track-section">
     <h3>Actual portfolio balances</h3>
-    <p>Enter the combined account balance from your statements, less credit card debt. Exclude real estate. Use the dollars shown on your statements. Entries never replace your plan inputs.</p>
+    <p>Add up the balances on your statements and subtract what you owe on credit cards. Leave out real estate. Use the amounts as shown, without adjusting for inflation. Recording a balance here won’t change your plan.</p>
     <form key={edit || 'new'} onSubmit={save}>
       <div className="track-entry">
         <label>Balance date<input type="date" name="date" required max={localDate()} defaultValue={active?.date || localDate()}/></label>
@@ -50,7 +50,7 @@ function Balances({group,update,open,snapshot}) {
     {balances.length>0 && <>
       <div className="track-scroll" role="region" aria-label="Recorded balances" tabIndex={0}>
         <table>
-          <thead><tr><th>Date</th><th>Actual</th><th>Change since prior entry</th><th>Open plan at year end</th>
+          <thead><tr><th>Date</th><th>Actual</th><th>Change since prior entry</th><th>Current plan at year end</th>
             {snapshot && <th>Snapshot at year end</th>}<th>Actions</th></tr></thead>
           <tbody>{balances.map((row,i)=><tr key={row.date}>
             <th>{row.date}{row.note && <small>{row.note}</small>}</th>
@@ -62,7 +62,7 @@ function Balances({group,update,open,snapshot}) {
           </tr>)}</tbody>
         </table>
       </div>
-      <p>Actual balances use the date entered. Projections are for December 31 of that year, so midyear amounts have a different date. Balance changes include deposits and withdrawals. A dash means no corresponding value is available.</p>
+      <p>Your balance is for the day you chose. The estimate is for December 31, so a midyear statement covers a different period. Deposits and withdrawals also affect the change. A dash means there’s no figure to compare.</p>
     </>}
   </section>;
 }
@@ -80,7 +80,7 @@ function SnapshotComparison({first,second,onYear}) {
         <div>{second.title}<strong>{money(last.after)}</strong></div>
         <div>Difference at end of {last.year}<strong>{signed(last.difference)}</strong></div>
       </div>
-      <p>End-of-year balances over the shared calendar years. Each plan uses its own assumptions.</p>
+      <p>You’re comparing year-end balances for the years both plans cover. Each plan keeps its own assumptions.</p>
       <div className="track-key"><span>– – {first.title}</span><strong>━━ {second.title}</strong></div>
       <div className="track-chart" aria-label="Projected savings by year. Values follow the chart." role="group">
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -99,12 +99,12 @@ function SnapshotComparison({first,second,onYear}) {
         <div className="track-scroll" role="region" tabIndex={0} aria-label="Annual comparisons"><table>
           <thead><tr><th>Year</th><th>{first.title}</th><th>{second.title}</th><th>Difference</th></tr></thead>
           <tbody>{rows.map(({year,before,after,difference})=><tr key={year}>
-            <th>{second.id ? year : <button aria-label={'Inspect '+year+' in open plan'} onClick={()=>onYear(year)}>{year} →</button>}</th>
+            <th>{second.id ? year : <button aria-label={'See '+year+' in your current plan'} onClick={()=>onYear(year)}>{year} →</button>}</th>
             <td>{money(before)}</td><td>{money(after)}</td><td>{signed(difference)}</td>
           </tr>)}</tbody>
         </table></div>
       </details>
-    </> : <p>These projections have no shared calendar years. Select another snapshot to compare balances.</p>}
+    </> : <p>These plans cover different years. Choose a snapshot that overlaps this one to compare balances.</p>}
     {changes.length>0 ? <details>
       <summary>Review {changes.length} changed {changes.length===1?'setting':'settings'}</summary>
       <div className="track-scroll" role="region" tabIndex={0} aria-label="Changed settings">
@@ -112,7 +112,7 @@ function SnapshotComparison({first,second,onYear}) {
           <tbody>{changes.map(({path,label,before,after})=><tr key={path}><th>{label}</th><td>{before}</td><td>{after}</td></tr>)}</tbody>
         </table>
       </div>
-    </details> : <p>Financial inputs match.</p>}
+    </details> : <p>Both plans use the same financial details.</p>}
   </div>;
 }
 
@@ -131,7 +131,7 @@ function History({inputs,results,onSave,onYear,onGo,group,update}) {
     try {
       const next=captureSnapshot(inputs,results,form.get('title'),form.get('note'));
       if (snapshots.some(s=>s.title.toLowerCase()===next.title.toLowerCase()) || next.title.toLowerCase()==='open plan')
-        throw Error('Give each snapshot a distinct name.');
+        throw Error('A snapshot already has that name. Try adding a date to the new one.');
       if (update({snapshots:[next,...snapshots]},'Snapshot captured.')) {
         event.currentTarget.reset();
         pick(next.id);
@@ -141,7 +141,7 @@ function History({inputs,results,onSave,onYear,onGo,group,update}) {
     } catch (err) { warn(err.message); }
   }
   function remove() {
-    if (!window.confirm('Permanently delete “'+snapshot.title+'” and its captured plan? The open plan stays unchanged.')) return;
+    if (!window.confirm('Permanently delete “'+snapshot.title+'” and the plan it recorded? Your current plan will stay as it is.')) return;
     if (update({snapshots:snapshots.filter(s=>s!==snapshot)},'Snapshot deleted.')) {
       pick(null);
       against('');
@@ -149,7 +149,7 @@ function History({inputs,results,onSave,onYear,onGo,group,update}) {
   }
   return <>
     <h3>Plan snapshots</h3>
-    <p>Capture the open plan with any unsaved changes and forecast preview. Each snapshot keeps all inputs, including account and beneficiary names, and the original projected balances. Comparisons use future dollars so you can check them against statements.</p>
+    <p>A snapshot records your plan as it looks right now, including unsaved changes and the forecast you’re viewing. It keeps your original projections and everything you entered, including account and beneficiary names. We show comparisons in future dollars so you can check them against your statements.</p>
     <form onSubmit={capture}>
       <div className="track-entry">
         <label>Snapshot name<input name="title" required maxLength={80} placeholder="Annual review"/></label>
@@ -158,7 +158,7 @@ function History({inputs,results,onSave,onYear,onGo,group,update}) {
       </div>
       {error && <p role="alert">{error}</p>}
     </form>
-    {!open && <p role="alert">Review your inputs before saving a new snapshot. <button onClick={()=>onGo({tab:'history'})}>Review details →</button></p>}
+    {!open && <p role="alert">Check your plan details before saving a new snapshot. <button onClick={()=>onGo({tab:'history'})}>Review details →</button></p>}
     {snapshot && <>
       <div className="track-entry">
         <label>Snapshot ({snapshots.length})<select value={snapshot.id} onChange={e=>{pick(e.target.value);against('');}}>

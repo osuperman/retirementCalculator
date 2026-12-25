@@ -1,0 +1,30 @@
+.retirement-brief {
+  padding:20px 0 10px;
+  border-bottom:1px solid var(--line);
+  break-inside:avoid;
+}
+.retirement-brief h3 {
+  color:var(--brand-header);
+  font:700 23px/1.3 var(--display-font);
+}
+.retirement-brief p {
+  max-width:88ch;
+  margin:8px 0;
+  font-size:16px;
+  color:var(--ink-secondary);
+  line-height:1.6;
+  font-variant-numeric:tabular-nums;
+}
+.retirement-brief div {display:flex;flex-wrap:wrap;gap:0 22px}
+.retirement-brief button {
+  color:var(--interactive);
+  font-size:15px;
+  font-weight:600;
+  text-align:left;
+  text-decoration:underline;
+  text-underline-offset:3px;
+  min-height:42px;
+}
+@media print {
+  .retirement-brief div {display:none}
+}

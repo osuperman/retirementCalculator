@@ -37,7 +37,7 @@ export function NumericField({ value, onValue, nullable = false, wholeRange, ...
       else setDraft(value ?? '');
     }} />
     {rejected && <span className="block text-xs text-amber-800 mt-1" role="status">
-      Enter a whole number from {min} to {max}. Kept {value}.
+        Please enter a whole number from {min} to {max}. We’ve kept {value} for now.
     </span>}
   </>;
 }
@@ -155,42 +155,7 @@ export function ScenarioDialog({ request, onSubmit, onClose, error }) {
   </dialog>;
 }
 
-export function BaselineControls({ comparison, onCapture, onRestore, simulationStatus }) {
-  const modeChanged = comparison?.changes.some(change => change.path === 'mode');
-  const { beforeAge, afterAge, beforeEndAge, endAge } = comparison ?? {};
-  let timing = beforeEndAge === endAge ? `Your money lasts to age ${endAge} both ways.` : 'Your money lasts to the end of the plan both ways.';
-  if (comparison) {
-    const { beforeShortfall: before, afterShortfall: after } = comparison;
-    if (before && after) timing = before === after ? `Your money still runs short at age ${afterAge}.`
-      : `Your money runs short ${Math.abs(after - before)} year${Math.abs(after - before) === 1 ? '' : 's'} ${after < before ? 'sooner' : 'later'}, at age ${afterAge}.`;
-    else if (after) timing = `Your money now runs short at age ${afterAge}.`;
-    else if (before) timing = beforeEndAge === endAge ? `Your money now lasts to age ${endAge}.` : `Your plan now ends at age ${endAge} instead of ${beforeEndAge}, and your money lasts that long.`;
-  }
-  const signed = value => `${value > 0 ? '+' : value < 0 ? '−' : ''}${fmtMoneyFull(Math.abs(value))}`;
-  const list = changes => <ul className="baseline-changes">{changes.map(change => <li key={change.path}><strong>{change.label}</strong>: {change.before} → {change.after}</li>)}</ul>;
-  const shown = modeChanged ? 1 : 2;
-  return <section className="baseline-controls" aria-label="What changed">
-    <h3>What changed</h3>
-    {!comparison?.changed ? <p>Nothing yet. Move a slider to see what it does.</p> : <>
-      <p role="status"><strong>{timing}</strong></p>
-      <dl className="baseline-impact">
-        <div><dt>Age money runs short</dt><dd>{beforeAge ?? 'Never'} → {afterAge ?? 'Never'}</dd></div>
-        {comparison.beforeEnding !== null && comparison.afterEnding !== null ? <>
-          <div><dt>Money left at age {endAge}</dt><dd>{fmtMoneyFull(comparison.beforeEnding)} → {fmtMoneyFull(comparison.afterEnding)}</dd></div>
-          <div><dt>Difference</dt><dd>{signed(comparison.ending)}</dd></div>
-        </> : <div><dt>Age the plan ends</dt><dd>{beforeEndAge} → {endAge}</dd></div>}
-      </dl>
-      <p className="muted">These are future dollars.</p>
-      {comparison.changes.length > 0 ? list(comparison.changes.slice(0, shown)) : <p>You changed only details this plan does not use right now.</p>}
-      {modeChanged && <p>A plan for one person and a plan for a couple use different details.</p>}
-      {comparison.changes.length > shown && <details><summary>See all {comparison.changes.length} changes</summary>{list(comparison.changes)}</details>}
-      {comparison.provisional && <p>Some details are missing, so these numbers may be wrong. See “Things to check” in Your information.</p>}
-    </>}
-    {simulationStatus && <p>{simulationStatus}</p>}
-    <div className="baseline-actions"><button onClick={onRestore} disabled={!comparison?.changed}>Undo these changes</button>
-      <button onClick={onCapture} disabled={!comparison?.changed}>Compare from here instead</button></div>
-  </section>;
-}
+export { ChangeReview as BaselineControls } from './ChangeReview.jsx';
 
 export function ExploreDetails({ onNavigate, noticeCount }) {
   return <section className="explore-details">
@@ -258,8 +223,8 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
     <div className="settings-heading"><p>{onCosts ? 'Step' : 'Page'} {step + 1} of {SETTINGS_PAGES.length+(onCosts?1:0)}</p><h2>{title}</h2><p>{description}</p></div>
     <div ref={root} className="settings-editor">
       {reviews.length > 0 && <details ref={reviewList} className="settings-notices plan-review"><summary>Things to check ({reviews.length})
-        {blockers.length > 0 && <strong className="review-must">Plan blocked</strong>}</summary>
-        <p>{blockers.length ? 'Start with the items marked “Must fix” to get a projection.' : !valid ? 'Some years could not be calculated. Check these details before using your results.' : 'These assumptions can change your projection. Select an action to review the relevant entry.'}</p>
+        {blockers.length > 0 && <strong className="review-must">We need more information</strong>}</summary>
+        <p>{blockers.length ? 'Start with the items marked “Must fix” so we can calculate your results.' : !valid ? 'We couldn’t calculate every year. Check these details before using your results.' : 'These details can change how long your money lasts. Choose one to check the numbers you entered.'}</p>
         <ul className="review-list">{reviews.map(item => <li className="review-item" key={item.id}>
           <p className="review-impact">{item.blocking && <strong className="review-must">Must fix</strong>}Affects {item.impact}</p>
           <p id={item.id}>{item.message}</p>
@@ -320,7 +285,7 @@ export function YearInspector({ tab, setTab, row, rows, years, active, hidden, o
       className={`year-value${isZero ? ' is-zero' : ''}${included ? ' is-included' : ''}${key === 'total' ? ' is-total' : ''}${key === 'unmetCashFlow' && row[key] > 0 ? ' is-shortfall' : ''}`}>
       <dt>{label}</dt><dd>{fmtMoneyFull(row[key] / (YEAR_GROUPS[3][1].some(([field])=>field===key) ? closingFactor : factor))}</dd>
     </div>;
-  })}</dl>{!showZeros && fields.every(([key]) => row[key] === undefined || row[key] === 0) && !fields.some(([key]) => key === 'total' || key === 'unmetCashFlow') && <p className="year-empty">No nonzero amounts this year.</p>}</>;
+  })}</dl>{!showZeros && fields.every(([key]) => row[key] === undefined || row[key] === 0) && !fields.some(([key]) => key === 'total' || key === 'unmetCashFlow') && <p className="year-empty">There’s nothing to show here for this year.</p>}</>;
   const nestIncluded = fields => fields.filter(([key]) => !['seppIncome', 'seppBalance'].includes(key)).flatMap(field => {
     const includedKey = field[0] === 'fromIra' ? 'seppIncome' : field[0] === 'tradIra' ? 'seppBalance' : null;
     const included = fields.find(([key]) => key === includedKey);

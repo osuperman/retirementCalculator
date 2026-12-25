@@ -12,7 +12,7 @@ function checkInputs(inputs) {
   if (inputError(inputs) || Object.keys(inputs).length===0) throw Error('This saved plan has details that can’t be read.');
 }
 
-function readStore(raw) {
+export function readStore(raw) {
   const store=JSON.parse(raw);
   if (store?.version !== 1 || !Array.isArray(store.scenarios)) throw Error('The saved plans file can’t be read.');
   const ids=new Set();

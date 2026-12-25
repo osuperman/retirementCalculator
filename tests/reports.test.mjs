@@ -40,7 +40,7 @@ test('Reports only contain selected sections and flag missing retirement expense
   const report=retirementReport({inputs:plan,results:simulatePlan(plan)},{...options,sections:['assets'],to:2027});
   assert.deepEqual(report.blocks.map(b=>b.key),['assets']);
   assert.equal(data(report,'assets').length,1);
-  assert.match(reportCsv(report),/No retirement expenses/);
+  assert.match(reportCsv(report),/Your plan has no retirement expenses yet\. Add your expected spending/);
   assert.doesNotMatch(reportCsv(report),/Action checklist|Period summary/);
 });
 

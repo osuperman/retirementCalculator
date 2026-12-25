@@ -7,10 +7,10 @@ import './RetirementOutlook.css';
 export function CompactOutlook({ hasShock, rows, shortfall, summary, scenario, isCouple, onDashboard, onReview, simulationStatus }) {
   const outlook = buildOutlook(rows, shortfall, summary.calculationValid);
   return <div className="workspace-status print:hidden" aria-label="Active plan status">
-    <span><strong>{scenario}</strong> · {hasShock ? 'Market shock' : 'Steady returns'} · {outlook.headline}{outlook.age != null && ` ${outlook.age}${isCouple ? ' (primary person)' : ''}`}{outlook.tone === 'caution' && outlook.age != null && (outlook.shortfallRow || summary.calculationValid === false ? ' · Needs checking' : ', but it’s close')}</span>
+    <span><strong>{scenario}</strong> · {hasShock ? 'Market shock' : 'Steady returns'} · {outlook.headline}{outlook.age != null && ` ${outlook.age}${isCouple ? ' (first person in your plan)' : ''}`}{outlook.tone === 'caution' && outlook.age != null && (outlook.shortfallRow || summary.calculationValid === false ? ' · Needs checking' : ', but it’s close')}</span>
     {simulationStatus && <span>{simulationStatus}</span>}
     <button onClick={onDashboard}>Full outlook</button>
-    {summary.modelNotices?.length > 0 && <button onClick={onReview}>Review {summary.modelNotices.length} financial notes</button>}
+    {summary.modelNotices?.length > 0 && <button onClick={onReview}>Review {summary.modelNotices.length} financial {summary.modelNotices.length === 1 ? 'note' : 'notes'}</button>}
   </div>;
 }
 
@@ -34,16 +34,16 @@ export function RetirementOutlook({ hasShock, rows, shortfall, summary, retireme
         <p className={`outlook-status ${tone}`}><span aria-hidden="true" />{hasShock ? 'Market shock' : 'Steady returns'} · {outlook.label}</p>
         <h3>{outlook.headline}{outlook.age != null && <> <span className={shortfallRow ? 'outlook-shortfall-age' : ''}>{outlook.age}</span></>}</h3>
         <p className="outlook-description">{outlook.detail}</p>
-        {isCouple && <p className="outlook-basis">Ages shown are for the primary person.</p>}
-        {summary.calculationValid === false && shortfallRow && <p className="outlook-basis">This is a rough guess. Some details are missing or need checking.</p>}
+        {isCouple && <p className="outlook-basis">Ages refer to the first person in your plan.</p>}
+        {summary.calculationValid === false && shortfallRow && <p className="outlook-basis">This estimate could change. Review the financial notes before relying on it.</p>}
         <div className="outlook-actions">
-          <button className="outlook-detail-action" onClick={onYears}>{shortfallRow ? `Inspect ${shortfallRow.year}` : 'Year-by-year detail'} <span aria-hidden="true">→</span></button>
+          <button className="outlook-detail-action" onClick={onYears}>{shortfallRow ? `See what happens in ${shortfallRow.year}` : 'Year-by-year detail'} <span aria-hidden="true">→</span></button>
           {summary.calculationValid !== false && <button className="metric-jump" onClick={onCompare}>Compare age &amp; spending <span aria-hidden="true">→</span></button>}
         </div>
       </div>
       <div className="outlook-chart-panel">
         <div className="outlook-chart-caption"><span>Your savings each year</span><span>{real ? "Today's dollars" : 'Future dollars'}</span></div>
-        <div className="outlook-chart" role="img" aria-label={`Your savings from age ${first.age} to age ${last.age}.${shortfallRow ? ` Money runs ${depleted ? 'out' : 'short'} at age ${shortfallRow.age}.` : ''}`}>
+        <div className="outlook-chart" role="img" aria-label={`Projected savings from age ${first.age} to age ${last.age}.${shortfallRow ? ` ${outlook.headline} ${shortfallRow.age}.` : ''}`}>
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={rows} margin={{ top: 34, right: 20, bottom: 0, left: 4 }} accessibilityLayer>
               <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--chart-savings)" stopOpacity={0.22} /><stop offset="100%" stopColor="var(--chart-savings)" stopOpacity={0.015} /></linearGradient></defs>
@@ -69,8 +69,8 @@ export function RetirementOutlook({ hasShock, rows, shortfall, summary, retireme
             </AreaChart>
           </ResponsiveContainer>
         </div>
-        {retirement && <p className={crowded ? 'outlook-basis' : 'outlook-milestone'}>Retirement projection starts at age {retirement.age}</p>}
-        <p className="outlook-chart-footnote">Your plan ends at age {last.age}, with {fmtMoney(last.total)} left</p>
+        {retirement && <p className={crowded ? 'outlook-basis' : 'outlook-milestone'}>Retirement starts at age {retirement.age} in this plan.</p>}
+        <p className="outlook-chart-footnote">Estimated savings at age {last.age} · {fmtMoney(last.total)}</p>
       </div>
     </div>
     <div className="outlook-metrics">{children}</div>

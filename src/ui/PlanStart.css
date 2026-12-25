@@ -1,6 +1,9 @@
 .start-page {min-height:100dvh;color:var(--ink);background:var(--canvas);font-size:15px;line-height:1.55}
 .start-page header {background:var(--brand-header);padding:15px 28px;color:white;font-weight:700;font-size:28px;letter-spacing:-.6px}
 .start-page :is(header,h1,h2) {font-family:var(--display-font)}
+.start-page header {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.start-page header button {font:600 15px system-ui;padding:8px;border:1px solid var(--brand-border-onfill);border-radius:6px}
+.start-page header button:focus-visible {outline-color:var(--focus-inverse)}
 .start-page main {width:min(100%,1010px);padding:clamp(28px,6vh,68px) 28px;margin:auto}
 .start-intro {margin-bottom:26px}
 .start-intro p:first-child {color:var(--brand-emphasis);font-size:13px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}

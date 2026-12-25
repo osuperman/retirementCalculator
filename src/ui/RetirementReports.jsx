@@ -50,7 +50,7 @@ export function RetirementReports(props) {
   const from=years.includes(range?.from)?range.from:years[0];
   const to=years.includes(range?.to)&&range.to>=from?range.to:years.at(-1);
   if (!results.summary.calculationValid || !years.length) return <div className="rr-editor">
-    <p>Resolve the projection warnings to build a report.</p>
+    <p>Please check the warnings in your plan before creating a report.</p>
     <button onClick={()=>onGo({tab:'history'})}>Review details →</button>
   </div>;
   const options={sections,title,from,to};
@@ -58,8 +58,8 @@ export function RetirementReports(props) {
   function saveLayout() {
     try {
       localStorage.setItem(prefKey,JSON.stringify(sections));
-      notify('Default sections saved in this browser. Title and dates were left out.');
-    } catch {notify('This browser could not save the selection. You can still export the report.');}
+      notify('This browser will remember your sections. You can choose a new title and dates each time.');
+    } catch {notify('We couldn’t save your section choices in this browser. You can still export the report.');}
   }
   function download() {
     const blob=new Blob(['\uFEFF',reportCsv(report)],{type:'text/csv;charset=utf-8;'});
@@ -78,7 +78,7 @@ export function RetirementReports(props) {
   return <div className="rr-page">
     <section className="rr-editor">
       <h3>Build a report</h3>
-      <p>Use the open plan and selected forecast. Check the preview for personal details, including household names and any custom tasks, before sharing.</p>
+      <p>Your report uses the current plan and forecast. Before you share it, check the preview for names, personal tasks and other private details.</p>
       <div className="rr-options">{Object.keys(layouts).map(name=>
         <button type="button" key={name} onClick={()=>preset(name)}>{name}</button>)}</div>
       <div className="rr-params">
@@ -95,13 +95,13 @@ export function RetirementReports(props) {
       </fieldset>
       {sections.includes('actions') && <p>The checklist uses {from}. <button onClick={()=>onGo({tab:'annual',actionYear:from})}>Review your actions →</button></p>}
       {sections.includes('estate') && !(inputs.mode==='couple'?inputs.couple.shared:inputs).estatePlan &&
-        <p>Apply estate assumptions to include a legacy estimate. <button onClick={()=>onGo({tab:'estate'})}>Review estate settings →</button></p>}
+        <p>To include what you might leave behind, apply your settings in Estate and legacy. <button onClick={()=>onGo({tab:'estate'})}>Review estate settings →</button></p>}
       <div className="rr-actions">
         <button disabled={!report} onClick={saveLayout}>Remember sections</button>
         <button disabled={!report} onClick={download}>Download CSV</button>
         <button disabled={!report} className="primary-action" onClick={()=>window.print()}>Print or save PDF</button>
       </div>
-      <p role="status">{report?message:'Select a section for the preview.'}</p>
+      <p role="status">{report?message:'Choose at least one section to see your report.'}</p>
     </section>
     {report && <>
       <ReportBody report={report}/>

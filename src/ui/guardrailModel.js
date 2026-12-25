@@ -32,7 +32,7 @@ export function guardrailPlan(inputs,{trigger,cut},enabled=true) {
 
 function figures(projection,growth) {
   const {yearlyData:rows,summary}=projection;
-  if (!summary.calculationValid || !rows.length) throw Error('This test could not be resolved. Review the open plan or try a different market loss.');
+  if (!summary.calculationValid || !rows.length) throw Error('We couldn’t finish this test. Check your current plan or try a different market loss.');
   const gap=computeShortfallInfo(projection);
   return {
     firstGap:gap.firstShortfallYear,

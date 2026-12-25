@@ -28,7 +28,7 @@ function PlanRow({item,active,selected,full,real,busy,onSelect,onOpen,onCopy,onC
     </div>
     <div className="library-actions">
       {item.archived ? <button disabled={busy} onClick={()=>onChange('archive')}>Restore</button> : <>
-        <button disabled={busy} onClick={onOpen}>{active ? 'Edit working plan' : 'Open & edit'}</button>
+        <button disabled={busy} onClick={onOpen}>{active ? 'Edit current plan' : 'Open & edit'}</button>
         <button disabled={busy} onClick={onCopy}>Duplicate</button>
         <button disabled={busy} aria-expanded={editing} onClick={()=>setEditing(!editing)}>Name &amp; notes</button>
         <button disabled={busy} onClick={()=>onChange('base')}>{item.isBase ? 'Release base' : 'Set as base'}</button>
@@ -67,15 +67,15 @@ export function ScenarioCenter({plans,activeId,real,busy,onOpen,onSave,onCopy,on
   return <section className="scenario-library print:hidden">
     <div className="library-heading">
       <h3>Saved plans</h3>
-      <button className="primary-action" disabled={!canCreate} onClick={onSave}>Save working plan as new…</button>
+      <button className="primary-action" disabled={!canCreate} onClick={onSave}>Save current plan as a copy…</button>
     </div>
-    <p>Choose a base to protect it from overwrites. Edits to a base save as a new plan. Copies are independent.</p>
+    <p>Choose “Set as base” to keep an original safe while you experiment. When you edit the base, you’ll save your changes in a separate copy.</p>
     {visible.length ? <>
       <div className="library-heading">
-        <p>Choose 2–4 saved plans. The base goes first if selected.</p>
+        <p>Choose 2–4 saved plans to compare. If you include your base plan, you’ll see it first.</p>
         <button className="primary-action" disabled={selected.length<2} onClick={()=>onCompare(selected)}>Compare selected ({selected.length})</button>
       </div>
-      <p>Saved values only · {real ? 'Today’s dollars' : 'Future dollars'} · Excludes unsaved edits and forecast previews.</p>
+      <p>Saved values only · {real ? 'Today’s dollars' : 'Future dollars'} · Save edits or forecast previews first to include them.</p>
       <ul>{visible.map(row)}</ul>
     </> : <p>Save your first plan here, then duplicate it to try a different retirement date or budget.</p>}
     {archived.length > 0 && <details><summary>Archived plans ({archived.length})</summary><ul>{archived.map(row)}</ul></details>}

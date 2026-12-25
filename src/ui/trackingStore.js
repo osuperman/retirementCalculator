@@ -1,9 +1,12 @@
 import { inputError } from '../finance/inputValidation.js';
+import { coverageKey } from './planCoverage.js';
+import { setupKey } from './planSetup.js';
 
 // One independent journal per saved scenario, with distinct single/couple
 // histories. Drafts live only in this tab and transfer on first save.
 const drafts = new Map();
 const key = id => 'retirement-planner-tracking-v1:' + id;
+export { key as trackingKey };
 const empty = () => ({actions:{}, balances:[], snapshots:[]});
 const fresh = () => ({version:1, single:empty(), couple:empty()});
 const modes = ['single','couple'];
@@ -98,10 +101,12 @@ export function saveDraftTracking(draftKey,scenarioId,storage) {
 }
 
 export function removePlanTracking(scenarioId,storage) {
-  try {
-    (storage ?? window.localStorage).removeItem(key(scenarioId));
-    return null;
-  } catch {
-    return 'The plan was deleted, but its checklist and history could not be removed from this browser.';
+  if (scenarioId == null) return null;
+  const keys = [key(scenarioId), ...modes.flatMap(mode => [setupKey(scenarioId,mode),coverageKey(scenarioId,mode)])];
+  let failed = false;
+  for (const entry of keys) {
+    try { (storage ?? window.localStorage).removeItem(entry); }
+    catch { failed = true; }
   }
+  return failed ? 'The plan was deleted, but some setup choices or history could still be in this browser.' : null;
 }

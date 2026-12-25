@@ -29,11 +29,11 @@ function useStressWorker() {
         if (data.done) set({running:true,done:data.done});
         else {cancel();set(data);}
       };
-      task.onerror=()=>{if (worker.current===task) {cancel();set({error:'Unable to finish the tests. Try again.'});}};
+      task.onerror=()=>{if (worker.current===task) {cancel();set({error:'We couldn’t finish these tests. Please try again.'});}};
       task.postMessage(request);
     } catch {
       cancel();
-      set({error:'Unable to start the tests in this browser.'});
+      set({error:'This browser couldn’t start the tests. Reload the page and try again after saving your plan.'});
     }
   }
   return {...state,run,cancel};
@@ -43,7 +43,7 @@ function MatchedMarkets({inputs,trial}) {
   const {running,done,report,error,run,cancel}=useStressWorker();
   return <div className="stress-matched">
     <h4>How often are all bills paid?</h4>
-    <p>Both plans use the same 500 sets of market fluctuations around their own return assumptions. This test keeps any fixed first-year decline and turns off automatic spending cuts. Longer plans must cover more years.</p>
+    <p>We test both plans against the same 500 sets of market swings. Each plan keeps its own expected returns and any first-year drop you set. We turn off automatic spending cuts. A longer plan has more years of bills to cover.</p>
     <button type="button" onClick={()=>running ? cancel() : run({inputs,trial:trial.plan})}>
       {running?'Cancel market test':'Run 500 matched markets'}</button>
     <div role="status">
@@ -53,7 +53,7 @@ function MatchedMarkets({inputs,trial}) {
           {i===0?'Open plan':trial.name}<strong>{rateLabel(score)}</strong>
           {score.funded} of 500 funded{score.unresolved>0 && ' · '+score.unresolved+' unresolved'}
         </div>)}</div>
-        <p>Estimates use repeatable simulated returns. A range includes unresolved trials at the upper end.</p>
+        <p>Running the same test again uses the same simulated markets. If you see a range, the high end assumes every unfinished test covered all bills.</p>
       </>}
     </div>
     {error && <p role="alert">{error}</p>}
@@ -73,7 +73,7 @@ export function Impact({open,trial,real,onYear,matched=true}) {
       <div>Change in unpaid bills<strong>{money(gapChange)}</strong>Through {last.year}</div>
       <div>Years with unpaid bills<strong>{unpaid}</strong>Under {trial.name}</div>
     </div>
-    <p>Year-end savings in {real?'today’s dollars':'future dollars'}. {last.year!==rows.at(-1).year && 'The open plan ends earlier. Differences stop at its last year.'}</p>
+    <p>Year-end savings in {real?'today’s dollars':'future dollars'}. {last.year!==rows.at(-1).year && 'Your current plan ends earlier. We compare the years both plans cover.'}</p>
     <div className="stress-legend"><span>Open plan</span><span>{trial.name}</span></div>
     <div className="stress-chart" role="group" aria-label="Year-end savings for both projections. Annual table follows.">
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -134,7 +134,7 @@ function SweepForm({choice,inputs,results,real,onYear,onSave}) {
   return <>
     <form className="stress-extra" onSubmit={run}>
       <h3>{variable.label}</h3>
-      <p>{choice.note} Each point starts from the open plan and replaces only this test’s settings.</p>
+      <p>{choice.note} For each amount, we start with your current plan and change only the settings in this test.</p>
       <div className="stress-fields">
         {numberField('from','From',variable,from)}
         {numberField('to','To',variable,to)}
@@ -147,16 +147,16 @@ function SweepForm({choice,inputs,results,real,onYear,onSave}) {
     </form>
     {task.error && <p role="alert">{task.error}</p>}
     {task.report && <section className="stress-results">
-      <h3 role="status">{worstFunded ? 'Most severe tested value with all bills paid · '+caption(worstFunded.value) : 'No tested value confirmed full funding'}</h3>
-      <p>{funded.length} of {task.report.length} points paid all bills. Results between points can differ. Check each row for exceptions and unresolved calculations. Totals use {real?'today’s dollars':'future dollars'}.</p>
+      <h3 role="status">{worstFunded ? 'Largest setback your plan covered in this test · '+caption(worstFunded.value) : 'None of these tests showed that you could cover every bill'}</h3>
+      <p>Your plan covered every bill in {funded.length} of {task.report.length} tests. Amounts between the ones we tried could give different results. Check each row for warnings or incomplete results. Totals use {real?'today’s dollars':'future dollars'}.</p>
       <div className="stress-scroll" tabIndex={0} role="region" aria-label="Range results">
         <table><thead><tr>{['Value','First unpaid bill','Total unpaid','End year','Ending savings','Details'].map(s=><th key={s} scope="col">{s}</th>)}</tr></thead>
           <tbody>{task.report.map(row=><tr key={row.value} aria-selected={pick?.name===label(row.value)}>
             <th scope="row">{caption(row.value)}</th>
-            {row.error ? <td colSpan={5}>Unresolved · {row.error}</td> : <>
+            {row.error ? <td colSpan={5}>Couldn’t finish · {row.error}</td> : <>
               <td className={row[price].firstGap?'stress-gap':''}>{row[price].firstGap ?? 'None'}</td>
               <td>{money(row[price].unpaid)}</td><td>{row[price].end}</td><td>{money(row[price].total)}</td>
-              <td><button type="button" aria-label={'Inspect '+caption(row.value)} onClick={()=>inspect(row)}>{pick?.name===label(row.value)?'Selected':'Inspect'}</button></td>
+              <td><button type="button" aria-label={'See details for '+caption(row.value)} onClick={()=>inspect(row)}>{pick?.name===label(row.value)?'Selected':'See details'}</button></td>
             </>}
           </tr>)}</tbody>
         </table>
@@ -175,7 +175,7 @@ export function StressRange({inputs,initialStress,...props}) {
   const [selected,choose]=useState(initialStress);
   const choice=choices.find(c=>c.id===selected) ?? choices[0];
   return <>
-    <p>Find how much change your plan can absorb. Test up to 11 evenly spaced values and inspect any calculated row.</p>
+    <p>How much of a setback could your plan handle? Choose a range and try up to 11 evenly spaced values. Select a completed test to see the details.</p>
     <label className="stress-choice">What should vary?
       <select value={choice.id} onChange={e=>choose(e.target.value)}>
         {choices.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
@@ -199,10 +199,10 @@ export function ReturnOrder({inputs,results,real,onYear}) {
     catch (err) {warn(err.message);}
   }
   return <>
-    <p>Try the same investment returns in opposite orders. The compounded return over these years is identical, but withdrawals and their timing can change the outcome.</p>
+    <p>What if your worst years come first? We try the same returns in reverse order. The investments have the same compounded return either way, but withdrawing money along the way can change how much you have left.</p>
     <form className="stress-extra" onSubmit={run}>
       <h3>First retirement years</h3>
-      <p>Enter annual returns before fees, starting in {first}. Both tests replace any first-year override, then use the plan’s {(ordinaryReturn*100).toLocaleString('en-US')}% annual return for remaining years. Cash follows your cash rate.</p>
+      <p>Enter annual returns before fees, starting in {first}. Both tests replace any return you set for the first year. After these years, they use your plan’s {(ordinaryReturn*100).toLocaleString('en-US')}% annual return for remaining years. Cash follows your cash rate.</p>
       <div className="stress-fields">
         {values.map((v,i)=><label key={i}>{first+i} return (%)
           <input type="number" step="any" min={-100} max={100} required value={v} onChange={e=>edit(values.map((n,j)=>i===j?e.target.value:n))}/>
@@ -230,7 +230,7 @@ export function ReturnOrder({inputs,results,real,onYear}) {
           })}</tbody>
         </table>
       </div>
-      <p>Choose either sequence above to compare it with the open plan.</p>
+      <p>Choose either order above to compare it with your current plan.</p>
       <Impact open={{plan:inputs,results}} trial={trials[pick]} real={real} onYear={onYear} matched={false}/>
     </section>}
   </>;

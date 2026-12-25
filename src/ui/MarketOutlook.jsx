@@ -5,9 +5,9 @@ const messages = {
   idle: 'See how often your savings last when investment returns vary each year.',
   running: 'Testing your plan across 500 simulated markets…',
   stale: 'Your plan changed. Run the tests again to update this result.',
-  error: 'The last test did not finish. Open the market test to try again.',
-  blocked: 'Check the missing or invalid inputs before relying on a market test.',
-  unavailable: 'No usable market result. Open the test to review the details.',
+  error: 'We couldn’t finish the last test. Open the market test to try again.',
+  blocked: 'Check the details in your plan before you rely on a market test.',
+  unavailable: 'We don’t have a result yet. Open the market test to see what needs attention.',
 };
 
 export function MarketOutlook(props) {
@@ -23,7 +23,7 @@ export function MarketOutlook(props) {
       {result.isEstimate && ' Some inputs are estimates.'}
     </> : messages[state]}</p>
     <button className="metric-jump print:hidden" onClick={review ? onReview : onRisk}>
-      {review ? 'Review inputs' : state === 'idle' ? 'Explore 500 market tests' : 'Open market test'} <span aria-hidden="true">→</span>
+      {review ? 'Check plan details' : state === 'idle' ? 'Explore 500 market tests' : 'Open market test'} <span aria-hidden="true">→</span>
     </button>
   </section>;
 }

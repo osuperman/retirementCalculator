@@ -27,6 +27,10 @@
 .cp-actions button { color:var(--interactive); border-color:var(--brand-border); background:var(--brand-tint); }
 .cp-actions button:hover { background:var(--brand-tint-hover); }
 .cp-view section { border-top:1px solid var(--line); margin-top:20px; padding-top:20px; }
+.cp-view .comparison-story { background:var(--paper); border-top:1px solid var(--chart-milestone); padding:16px; break-inside:avoid; }
+.comparison-story h3 { font:700 21px/1.25 var(--display-font); color:var(--brand-header); }
+.comparison-story p { color:var(--ink-secondary); font-size:16px; line-height:1.55; max-width:82ch; }
+.comparison-story small { font-size:14px; color:var(--ink-muted); }
 .cp-view table { width:100%; table-layout:fixed; border-collapse:separate; border-spacing:0; margin:16px 0 8px; }
 .cp-view th,.cp-view td { text-align:right; padding:9px 12px; overflow-wrap:anywhere; border-bottom:1px solid var(--line); }
 .cp-view th:first-child { text-align:left; width:30%; }

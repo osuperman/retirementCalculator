@@ -14,7 +14,7 @@ function Ages({owner,title}) {
   </fieldset>;
 }
 
-export function PlanStart({onCreate,onSample,onImport,onBack,warning}) {
+export function PlanStart({onCreate,onSample,onImport,onBack,onBackup,onReading,warning}) {
   const [couple,setCouple]=useState(false);
   const [error,setError]=useState('');
   function submit(event) {
@@ -25,7 +25,7 @@ export function PlanStart({onCreate,onSample,onImport,onBack,warning}) {
     catch (err) { setError(err.message); }
   }
   return <div className="start-page">
-    <header>Retirement Planner</header>
+    <header>Retirement Planner <button onClick={onReading}>Reading preferences</button></header>
     <main>
       <div className="start-intro">
         <p>Plan setup</p>
@@ -45,7 +45,7 @@ export function PlanStart({onCreate,onSample,onImport,onBack,warning}) {
           <p>If already retired, enter the age you retired. “Plan through age” is the last age you want to include.</p>
           {error && <p role="alert">{error}</p>}
           <button className="primary-action">Continue to Basics →</button>
-          <p>Your balances, income and expenses start at zero. Review the default rates in Basics. Use Save plan to keep your work in this browser.</p>
+          <p>You’ll start with zero balances, income and expenses. Check the rates in Basics, then enter your own numbers. Choose Save plan to keep your work in this browser.</p>
         </form>
         <aside>
           <h2>What you’ll need</h2>
@@ -58,6 +58,7 @@ export function PlanStart({onCreate,onSample,onImport,onBack,warning}) {
           <hr/>
           <h2>Other ways to start</h2>
           <button type="button" onClick={onImport}>Import a plan →</button>
+          <button type="button" onClick={onBackup}>Back up or restore everything →</button>
           <button type="button" onClick={onSample}>Explore the sample plan →</button>
           {onBack && <button type="button" onClick={onBack}>Back to the open plan</button>}
         </aside>

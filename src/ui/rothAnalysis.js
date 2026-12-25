@@ -131,7 +131,7 @@ export function exploreRoth(inputs, {rate=22,protect=true,real=false,custom=null
   const issue = inputError(inputs);
   if (issue) throw Error(issue);
   const current = simulatePlan(inputs);
-  if (!current.summary.calculationValid || !current.yearlyData.length) throw Error('Review the open plan before comparing conversions.');
+  if (!current.summary.calculationValid || !current.yearlyData.length) throw Error('Check the details in your current plan before comparing Roth conversions.');
   const options = candidates(inputs,rate,protect);
   const reference = options[0].rows;
   if (custom) {

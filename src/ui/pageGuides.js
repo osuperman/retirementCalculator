@@ -5,31 +5,31 @@ function guide(purpose, steps, terms, label, tab, page) {
 
 const pages = {
   plan: guide(
-    'Can your projected income and savings pay your bills for the whole plan?',
+    'How long could your income and savings cover your bills?',
     [
       'Check the plan name. If you see the sample, enter your own numbers before relying on the results.',
       'Read any financial notes. A missing salary or expense can change the answer.',
-      'Look for the first unpaid bill. If every bill is covered, see how often that holds when markets vary.',
+      'Check whether any bills go unpaid. If you’re on track, try the market tests to see how often your savings last when returns vary.',
     ],
     ['Funding gap','Withdrawal rate','Today’s dollars'], 'Review your priorities', 'decisions'),
   decisions: guide(
-    'Find changes that could cover your bills and leave the amount you want at the end.',
+    'What could you change to pay your bills and still have the amount you want left over?',
     [
-      'Read Your priorities to see which decisions your current numbers bring up.',
-      'Try Find the smallest changes. To keep your retirement date, allow zero extra years of work.',
-      'Select an alternative and check both unpaid bills and ending savings. Save a new plan to keep it separate.',
+      'Start with “Your priorities” to see what’s worth a closer look in your plan.',
+      'Open “Find the smallest changes.” If you’d like to keep your retirement date, allow zero extra years of work.',
+      'Choose an option. Check for unpaid bills as well as the money left at the end. Save a copy to keep the original.',
     ],
     ['Funding gap','Scenario','Legacy'], 'Compare saved alternatives', 'savedCompare'),
   timeline: guide(
-    'See when income starts and major costs arrive. Look for several changes in the same year.',
+    'When will your income change? Look for years when a big expense comes up at the same time.',
     [
       'Find the year work stops and the year benefits begin. Check how many years lie between them.',
       'Select a year to trace income and withdrawals. Select an event to review its details.',
-      'Where Change year appears, check the new date before choosing Update plan. This edits the open plan.',
+      'If you choose “Change year,” double-check the new date. “Update plan” changes your current plan.',
     ],
-    ['Claiming age','Cash flow','RMD'], 'Inspect annual balances', 'years'),
+    ['Claiming age','Cash flow','RMD'], 'See balances by year', 'years'),
   years: guide(
-    'Trace a single year from income and bills to the balances left in your accounts.',
+    'Where could your money go in a given year, and how much might you have left?',
     [
       'Choose a year, such as the first year of retirement, and compare income with spending.',
       'Open Accounts to see which savings paid the difference. Check Income and taxes for other costs.',
@@ -37,7 +37,7 @@ const pages = {
     ],
     ['Cash flow','Withdrawal order','Funding gap'], 'Review projected taxes', 'taxReport'),
   lifestyle: guide(
-    'Separate what you need each month from the full amount you would like to spend.',
+    'Start with what you need each month. Then add the things you’d like to spend money on.',
     [
       'For $400 of essentials plus $100 of extras, enter $400 under Essential and $500 under Desired total.',
       'Reduce the starting category as you add new ones. Leave out costs you entered elsewhere.',
@@ -45,7 +45,7 @@ const pages = {
     ],
     ['Essential spending','Today’s dollars','Spending guardrails'], 'Test spending cuts', 'guardrails'),
   accounts: guide(
-    'Check that the opening balances in your plan match your statements.',
+    'Do the balances in your plan match what you see on your statements?',
     [
       'Choose the right owner and account group. Give each account a nickname instead of an account number.',
       'The list replaces the group total. To split $10,000 into two equal accounts, enter $5,000 for each.',
@@ -53,15 +53,15 @@ const pages = {
     ],
     ['Portfolio','401(k)','Taxable brokerage account'], 'Review yearly savings', 'settings','savings'),
   taxReport: guide(
-    'Find the years with the largest tax bills and see what else happens in those years.',
+    'Which years have the highest tax bills? You can check what else changes in those years.',
     [
       'Choose a period. The Total taxes view includes payroll tax and income tax on salary while you work.',
-      'Select the highest year. For working years, Year by year shows only extra tax above the tax on salary alone.',
+      'Choose the year with the largest bill. For years you work, “Year by year” shows only the extra tax above what you’d owe on your salary.',
       'Use Income and transfers to check whether a Roth conversion or required withdrawal coincides with a jump.',
     ],
     ['Roth conversion','RMD','MAGI'], 'Review tax inputs', 'settings','taxes'),
   healthReport: guide(
-    'Check how medical bills and long-term care affect your spending over time.',
+    'What could you pay for healthcare and long-term care as you get older?',
     [
       'Choose a period and compare the years before and after Medicare starts.',
       'Use Credits and surcharges to see how the plan adjusts premiums and uses health savings.',
@@ -69,31 +69,31 @@ const pages = {
     ],
     ['Medicare','IRMAA','HSA'], 'Review healthcare spending', 'settings','spending'),
   roth: guide(
-    'Compare paying tax on a transfer now with keeping money in the original account for later.',
+    'Would moving savings to a Roth account now leave you with more after taxes later?',
     [
-      'Start with No conversions and compare it with Open plan. They may already match.',
+      'Compare “No conversions” with “Open plan.” If you haven’t planned any conversions yet, the numbers may match.',
       'Select a schedule and check its annual figures. Look for years when the extra tax could leave bills unpaid.',
-      'Compare after-tax savings at the end. Save a separate plan to revisit the schedule before applying it.',
+      'Compare after-tax savings at the end. Save a copy to come back to the schedule without changing your current plan.',
     ],
     ['Roth conversion','Traditional IRA','Cash reserve'], 'Check annual tax bills', 'taxReport'),
   annual: guide(
-    'Turn one year of the projection into a checklist you can work through.',
+    'Choose one year and make a list of the decisions you want to revisit.',
     [
       'Choose the year. Follow a task link to review the numbers, then use Back to return here.',
       'Add a personal reminder, such as checking account balances in January. Save any private notes separately.',
-      'Check off what you reviewed. The amounts stay unchanged. Save the open plan to keep temporary entries in this browser.',
+      'Check off items as you review them. This won’t change the amounts. Save your plan to keep temporary entries in this browser.',
     ],
     ['Cash flow','RMD','Snapshot'], 'Record a balance or snapshot', 'snapshots'),
   snapshots: guide(
-    'Keep a dated record of your projections and compare them with actual account balances.',
+    'Save a record of today’s estimates so you can compare them with your statements later.',
     [
       'Capture a snapshot before making a change. Its figures include unsaved edits and the selected forecast.',
-      'Compare two snapshots or use the open plan. Check which settings changed and compare balances at year-end.',
+      'Compare two snapshots, or compare one with your current plan. Check which settings changed and how much you’d have at year-end.',
       'Record account totals minus card debt. Exclude property. Save the plan to keep this history in your browser.',
     ],
     ['Snapshot','Portfolio','Future dollars'], 'Review annual actions', 'annual'),
   reports: guide(
-    'Make a report for a particular question, such as what next year’s spending could look like.',
+    'What would you like your report to show? You can focus on something as specific as next year’s spending.',
     [
       'Choose a preset, then set the title and year range. Annual review starts with a single year.',
       'Pick the sections to include. The action checklist uses the first selected year.',
@@ -101,15 +101,15 @@ const pages = {
     ],
     ['Today’s dollars','Future dollars','Cash flow'], 'Review the action checklist', 'annual'),
   estate: guide(
-    'Estimate how much could remain for the people you choose after debts, costs and gifts.',
+    'After debts, costs and charitable gifts, how much could you leave to the people you choose?',
     [
       'Choose a year and set one goal for all beneficiaries together. Include the main home only once.',
       'Review the tax and cost assumptions, then divide the remaining amount. Check for an unassigned share.',
-      'Compare the estimate after a decline. Apply the assumptions to include them in reports. Account beneficiaries stay unchanged.',
+      'Try a drop in investments. You can apply these settings to include the estimate in reports. Your actual account beneficiaries stay the same.',
     ],
     ['Legacy','Beneficiary','Home equity'], 'Review property and debt', 'property'),
   property: guide(
-    'Test how another home, a rental or a fixed-payment loan changes your available savings.',
+    'Could you afford a second home, a rental property or another loan?',
     [
       'Keep the main home and credit cards in their own sections. Leave the start year blank for an existing property or loan.',
       'For a rental, enter rent after tax and before ownership costs. Keep mortgage payments out of those costs.',
@@ -117,7 +117,7 @@ const pages = {
     ],
     ['Mortgage','Amortization','Home equity'], 'Check the main home and monthly costs', 'budget'),
   center: guide(
-    'Keep an original plan and make separate copies to test different choices.',
+    'Keep one plan as your starting point. Make a copy whenever you want to try a different idea.',
     [
       'Save your current work. Set the plan you want to protect as the base.',
       'Duplicate a saved plan and give the copy a descriptive name, such as Retire at 65. Change one setting and save.',
@@ -125,31 +125,31 @@ const pages = {
     ],
     ['Scenario','Base plan','Forecast'], 'Open Compare plans', 'savedCompare'),
   savedCompare: guide(
-    'Compare two to four plans and trace what accounts for the difference in savings.',
+    'What would you gain or give up by choosing one plan over another?',
     [
-      'Use your reference as Plan A. For Plan B, try changing just one thing, such as retirement age.',
+      'Use your starting plan as Plan A. For Plan B, try changing just one thing, like the age you retire.',
       'Check unpaid bills before comparing ending savings. Look at Different settings for changes you may have missed.',
       'Use plans with the same dates. Run 500 matched simulations to see how often each plan pays all bills under the same markets.',
     ],
     ['Scenario','Market path','Probability of success'], 'Organize saved plans', 'center'),
   forecast: guide(
-    'See how much your outcome depends on growth and rising prices.',
+    'How much would slower growth or higher prices change your outlook?',
     [
-      'Start with Expected. Those rates come from your working plan.',
+      'Start with “Expected.” It uses the rates in your current plan.',
       'Compare Conservative and Optimistic. To isolate one change, use Custom and adjust just inflation.',
       'Apply rates to preview the effect. Save a copy to keep it or return to Expected to use your original rates.',
     ],
     ['Forecast','Inflation','Investment return'], 'Test a specific setback', 'stress'),
   stress: guide(
-    'Find out which setbacks could lead to unpaid bills and when the first gap might appear.',
+    'Which setbacks could leave you short, and when would you first feel the impact?',
     [
       'Choose one setback, such as a market drop at retirement. Check the example amount before running the test.',
-      'Add another setback and run the combined tests. Compare each result with the open plan.',
+      'Add another setback to see how they’d affect you together. Compare each result with your current plan.',
       'Try Return order to see what happens if the best and worst years arrive in a different order.',
     ],
     ['Stress test','Sequence risk','Funding gap'], 'Test many possible markets', 'risk'),
   budget: guide(
-    'Add large or irregular costs and see which months may require extra money from savings.',
+    'Which months might have larger bills than usual? See when you’d need extra money from savings.',
     [
       'Enter the main mortgage and yearly home bills separately. Check for taxes or insurance already in the payment.',
       'Add care costs or a one-time bill in the year you expect it. Leave these items out of your regular spending amount.',
@@ -157,7 +157,7 @@ const pages = {
     ],
     ['Mortgage','Long-term care','Cash flow'], 'Check regular spending', 'settings','spending'),
   guardrails: guide(
-    'See whether cutting optional spending after a drop in savings could help cover future bills.',
+    'If your savings fall, would spending less on extras for a while help you cover future bills?',
     [
       'Pick the drop that would trigger a cut and how much you could reduce spending the following year.',
       'Preview the rule. Check the largest cut and how many years you would spend less.',
@@ -165,7 +165,7 @@ const pages = {
     ],
     ['Spending guardrails','Essential spending','Market path'], 'Review the retirement budget', 'lifestyle'),
   compare: guide(
-    'How long could your savings last if you spent more or less each year?',
+    'How long could your savings last if you changed your retirement budget?',
     [
       'Find Your plan now in the grid. The yearly spending amount excludes healthcare and separately entered big costs.',
       'Compare spending levels within one row. If you are still working, compare retirement ages down a column.',
@@ -173,18 +173,18 @@ const pages = {
     ],
     ['Planning horizon','Funding gap','Future dollars'], 'Check the effect of changing markets', 'risk'),
   strategies: guide(
-    'Compare several answers to one planning question while holding the rest of your plan steady.',
+    'Choose one question to explore. We’ll keep the rest of your plan the same so you can see the difference.',
     [
       'Choose a question, such as When to start Social Security. Check any assumptions shown for that comparison.',
-      'Select Compare. Read how the planner orders the choices before interpreting the first result.',
+      'Choose “Compare.” Check what puts an option first. You may have other priorities.',
       'Check unpaid bills and taxes alongside money left. Use a separate plan to test a choice with other changes.',
     ],
     ['Claiming age','Withdrawal order','Roth conversion'], 'Create a separate plan', 'center'),
   risk: guide(
-    'See how often savings cover your bills when investments rise and fall in different years.',
+    'How often could you cover your bills if your investments rose and fell from year to year?',
     [
       'Run 500 market tests. A result of 400 out of 500 means bills were covered in 80% of those simulations.',
-      'If spending cuts are enabled, check how often the test needed them. Decide whether those cuts would be practical.',
+      'If you allowed spending cuts, check how often you’d need them. Could you manage on that smaller budget?',
       'Try the detailed tests or historical periods. Run the tests again after changing the plan.',
     ],
     ['Monte Carlo simulation','Volatility','Sequence risk'], 'Explore spending guardrails', 'guardrails'),
@@ -192,7 +192,7 @@ const pages = {
 
 const settings = {
   basics: guide(
-    'Set who the plan covers and how many years of bills it needs to pay.',
+    'Who are you planning for, and how far ahead would you like to look?',
     [
       'Choose individual or couple and check the start year. Use ages for the beginning of the plan.',
       'Enter the retirement age and the last age to include. For a couple, check both sets of dates.',
@@ -200,7 +200,7 @@ const settings = {
     ],
     ['Planning horizon','Investment return','Inflation'], 'Enter savings', 'settings','savings'),
   savings: guide(
-    'Give the planner a starting balance for each account and tell it how much you add while working.',
+    'What have you saved so far? Include what you expect to add each year while you’re working.',
     [
       'Use balances from the same date. If you used Accounts to list individual accounts, their totals are already here.',
       'Separate what you contribute each year from what your employer adds. For a couple, check each person’s accounts.',
@@ -208,7 +208,7 @@ const settings = {
     ],
     ['Employer match','Cash reserve','Withdrawal order'], 'Enter income', 'settings','income'),
   income: guide(
-    'Tell the planner when pay stops and retirement income begins.',
+    'When will your paychecks stop, and when will your retirement income start?',
     [
       'Enter annual pay before tax and the first month of retirement. Add part-time work separately.',
       'Use the yearly Social Security estimate at full retirement age. For a monthly estimate of $2,000, enter $24,000.',
@@ -216,15 +216,15 @@ const settings = {
     ],
     ['Full retirement age','Claiming age','Pension'], 'Enter spending', 'settings','spending'),
   spending: guide(
-    'Separate current expenses from the yearly amount you expect to spend in retirement.',
+    'How much do you spend now? Think about which costs you expect to change when you retire.',
     [
-      'If you enter a working budget, include healthcare. Leave the amount blank if you do not know it yet.',
+      'Include healthcare in your budget for the years you work. If you’re unsure what you spend now, you can leave the amount blank.',
       'For retirement, enter everyday spending at today’s prices. Enter healthcare separately for the years before and after 65.',
       'Leave out home bills, care and one-time costs already entered under Home, care and big costs.',
     ],
     ['Today’s dollars','Essential spending','Medicare'], 'Review taxes and health', 'settings','taxes'),
   taxes: guide(
-    'Check the account history and health coverage behind the projected tax and insurance bills.',
+    'Your tax and healthcare estimates depend on your past contributions, income and coverage. Check those details here.',
     [
       'Review which accounts have money you already paid tax on. Check each owner’s details for a couple.',
       'Check coverage dates and prior income where available. Review any missing information flagged by the planner.',
@@ -232,10 +232,10 @@ const settings = {
     ],
     ['Cost basis','RMD','IRMAA'], 'Review special situations', 'settings','special'),
   special: guide(
-    'Include unusual events or risks that apply to your household.',
+    'Are you expecting a one-time change, like an inheritance? Include it here to see how it affects your plan.',
     [
       'If you expect an inheritance, check the amount and year. Avoid entering the same money twice.',
-      'Review any planned benefit reductions or market changes. Leave unrelated options alone.',
+      'Check any benefit cuts or market changes you’d like to test. You can skip the rest.',
       'To see how much one event matters, compare a copy of the plan with and without that event.',
     ],
     ['Inherited IRA','Volatility','Scenario'], 'Review home and care costs', 'budget'),

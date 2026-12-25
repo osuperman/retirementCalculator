@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { fmtMoneyFull, getDisplayInputs } from '../finance/engine.js';
 import { COST_SECTIONS } from './navigation.js';
 import { moveEvent, timelineEvents } from './timelineModel.js';
+import { RetirementRoadmap } from './RetirementRoadmap.jsx';
 import './FinancialTimeline.css';
 
 function DateEditor({event, inputs, start, end, onApply, close}) {
@@ -25,7 +26,7 @@ function DateEditor({event, inputs, start, end, onApply, close}) {
   </form>;
 }
 
-export function FinancialTimeline({inputs, results, real, onYear, onPage, onSection, onCost, onSetting, onStress, onApply, onBudget}) {
+export function FinancialTimeline({inputs, results, real, onYear, onPage, onSection, onCost, onSetting, onStress, onApply, onBudget, onGo, scenarioId, draftKey}) {
   const [editing, setEditing] = useState(null);
   const rows = results.yearlyData;
   const display = getDisplayInputs(inputs);
@@ -43,7 +44,9 @@ export function FinancialTimeline({inputs, results, real, onYear, onPage, onSect
   const end = rows.at(-1).year;
   const groups = rows.map(row => ({row, events:events.filter(event => event.year === row.year)})).filter(group => group.events.length);
   return <section className="tl-view" aria-label="Plan milestones">
-    <p>Choose a year for the full breakdown. Change a date here or open the event to edit its assumptions.</p>
+    {results.summary.calculationValid && <RetirementRoadmap {...{inputs,results,real,onGo,scenarioId,draftKey}}/>}
+    <h3>Milestones over your lifetime</h3>
+    <p>Choose a year to see the numbers. To change an event, select its name or choose Change year.</p>
     <div className="tl-add"><strong>Add or edit</strong>
       <button onClick={() => onCost(COST_SECTIONS[0])}>Home sale or mortgage</button>
       <button onClick={() => onCost(COST_SECTIONS[1])}>Care or one-time cost</button>

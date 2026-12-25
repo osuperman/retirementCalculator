@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { baselineChanges } from './baselineChanges.js';
+import { comparisonStory } from './planStories.js';
 import { comparisonChoices, groupReport, measures, projectChoice } from './savedComparison.js';
 import './ComparePlans.css';
 
@@ -171,6 +172,7 @@ function Results({plans,names,real,target}) {
   const changes = useMemo(() => baselineChanges(a.inputs,b.inputs), [a,b]);
   const valid = plans.every(plan => !plan.issue);
   const report = useMemo(() => valid ? groupReport(plans,real,target) : null,[plans,valid,real,target]);
+  const story = report && comparisonStory(plans,report,target,real);
   const notices = plans.flatMap((plan,i) => (plan.results?.summary.modelNotices ?? []).map(text => letters[i]+' · '+text));
   const couples = plans.some(p=>p.spouseAge != null);
   return <>
@@ -178,6 +180,11 @@ function Results({plans,names,real,target}) {
       <strong>{letters[i]} · {names[i]}</strong> — {plan.issue} Review this plan before comparing results.
     </p>)}
     {valid && <>
+      <section className="comparison-story" aria-label="What you gain and give up">
+        <h3>What would change if you chose Plan {letters[target]}?</h3>
+        <p>{story.join(' ')}</p>
+        {changes.length > 1 && <small>These estimates include all the differences between the plans. Open “Different settings” below to see each one.</small>}
+      </section>
       {report.unequalPeriods && <p className="cp-warning">These plans cover different years. Each result uses its own dates. Differences in totals and success rates are hidden for mismatched periods.{real && ' Each plan uses its own start year for today’s dollars.'}</p>}
       <div className="cp-grid"><table aria-label="Plan outcomes"><Head title="Projected outcomes" names={names} target={target}/>
         <tbody>

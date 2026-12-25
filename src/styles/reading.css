@@ -1,0 +1,104 @@
+/* Screen-only choices. Native dialogs and portal-based search inherit the same settings. */
+@media screen {
+  html[data-reading=large] { --read-size:18px; --read-heading:23px; --read-chart:15px }
+  html[data-reading=extra] { --read-size:21px; --read-heading:26px; --read-chart:17px }
+  html[data-contrast] {
+    --ink:#091b14; --ink-secondary:#10271b; --ink-tertiary:#122d20; --ink-muted:#1e342c;
+    --brand-header:#062d1e; --brand-tint:#e5f1ff; --primary:#002e62; --interactive:#002e62;
+    --line:#807869; --line-strong:#544f48; --line-soft:#958975;
+    --chart-savings:#003e20; --chart-milestone:#6f2700; --focus:#8b2500;
+    --positive:#06351d; --warning-ink:#612300; --negative:#88091e;
+  }
+  html[data-contrast] :is(input,select,textarea,button):not(:disabled) { border-color:currentColor }
+  html[data-contrast] :is(.recharts-cartesian-axis text,.recharts-cartesian-axis-tick-value) { fill:var(--ink) }
+  html[data-contrast] .planner-app { --color-slate-400:#30433a; --color-slate-500:#27382f; --color-slate-600:#16261c }
+  html[data-reading] body :is(.planner-app,.start-page,dialog,.planner-search) :is(
+    p,li,small,button,summary,label,legend,input,select,textarea,td,th,dt,dd,caption,kbd,
+    .summary-name,.workspace-nav-title,.workspace-status,.metric-basis,.help-mode,.outlook-chart-caption,.save-state,
+    .start-page aside a,.compact-metric > span,.setup-toggle span:last-child,.reading-option small
+  ) { font-size:var(--read-size)!important; line-height:1.42; overflow-wrap:anywhere }
+  html[data-reading] :is(.planner-app,.start-page,.planner-tool,.planner-search,.tool-content,.workspace-content,.search-body) { font-size:var(--read-size) }
+  html[data-reading] :is(.planner-app,.start-page,dialog) :is(h3,h4):not(.outlook-story h3) { font-size:var(--read-heading) }
+  html[data-reading] .recharts-wrapper text { font-size:var(--read-chart) }
+  html[data-reading] .outlook-chart { height:260px }
+  html[data-reading] .planner-app :is(.forecast-toolbar,.scenario-toolbar,.help-row,.help-actions,.setup-bar,.overview-heading,.outlook-actions,.track-row) { flex-wrap:wrap; min-width:0 }
+  html[data-reading] .planner-app .scenario-toolbar { max-width:100% }
+  html[data-reading] .planner-app .scenario-toolbar select { min-width:0; max-width:min(100%,240px) }
+  html[data-reading] .planner-app :is(.workspace-nav button,.planner-menu-toggle,.search-launch,.dollar-switch button,.setup-toggle,.help-actions button,.assistant-launch) { white-space:normal; height:auto; min-width:0 }
+  html[data-reading] .planner-app .setup-toggle { flex-wrap:wrap; gap:6px }
+  html[data-reading] :is(.page-help,.planner-app,.planner-tool) .dollar-switch { flex-shrink:1; min-width:0 }
+  html[data-space] :is(.planner-app,.start-page,dialog) :is(button,summary,select,input:not([type=checkbox],[type=radio],[type=range])) { min-height:46px; padding-block:8px }
+  html[data-space] :is(.planner-app,.start-page,dialog) :is(input[type=checkbox],input[type=radio]) { min-width:21px; min-height:21px }
+  html[data-space] :is(.workspace-nav-item,.settings-field,.help-row,.outlook-metrics,.question-links button) { margin-block:6px }
+  html[data-space] :is(.planner-app,.planner-tool) :is(td,th) { padding-block:12px }
+  html:is([data-space],[data-reading]) .planner-app .scenario-menu > div { width:min(300px,85vw) }
+  html[data-reading] .workspace-content :is(.outlook-chart-caption,.help-mode) { flex-wrap:wrap }
+  html[data-reading] :is(.planner-app,dialog) :is(.setup-toggle progress,.search-launch kbd) { display:none }
+  html[data-reading] .planner-app .planner-header { position:relative; top:auto }
+  html[data-reading] .planner-app :is(.return-path,.save-reminder,.quick-sidebar,.sidebar-collapse,.changes-panel) { --workspace-header-height:0px }
+  html[data-reading] .planner-app .scenario-menu > div { max-height:48dvh }
+  html[data-reading] .funding-year { flex-wrap:wrap; white-space:normal }
+  html[data-reading] .planning-study form :is(label,select) { min-width:0; max-width:100% }
+
+  /* Let the full table scroll horizontally without ever breaking a dollar amount. */
+  html[data-reading] .year-table-scroll :is(th,td:not(:nth-child(2))) { white-space:nowrap }
+  html[data-reading] .year-table-scroll thead tr:first-child th:first-child { position:static }
+  html[data-reading] .year-table-scroll td:nth-child(2) span { font-size:var(--read-size); overflow-wrap:normal }
+  html[data-reading] .year-table-scroll { scroll-padding:8em 0 0 5em }
+  html[data-reading] .year-workspace { container:year-workspace / inline-size }
+  html[data-reading] .year-inspector { grid-template-columns:12em minmax(0,1fr) }
+  html[data-reading] :is(.year-list-title,.year-list [role=option],.year-view-switch > span,.composition-legend,.composition-legend strong) { font-size:var(--read-size) }
+  html[data-reading] .year-list [role=option] { flex-wrap:wrap }
+  html[data-reading] .year-tabs { flex-wrap:wrap }
+  html[data-reading] .year-tabs button { flex:1 1 auto; overflow-wrap:normal }
+  html[data-contrast] .year-tabs button[aria-selected=false] { border-bottom-color:transparent }
+  html[data-contrast] .year-tabs button[aria-selected=true] { border-bottom-color:var(--interactive); font-weight:800 }
+  html[data-reading] :is(.year-flow h3,.year-flow li,.year-groups dl > div) { flex-wrap:wrap; row-gap:4px }
+  html[data-reading] .year-flow strong { white-space:nowrap }
+  html[data-reading] .year-groups dd { margin-inline-start:auto }
+  html[data-reading] .year-detail { container-type:inline-size }
+  @container (max-width:420px) {
+    html[data-reading] .year-picker select { padding-inline:2px }
+    html[data-reading] .year-view-switch button { flex-basis:100% }
+  }
+  @container year-workspace (max-width:900px) {
+    html[data-reading] .year-inspector { grid-template-columns:minmax(0,1fr) }
+    html[data-reading] .year-list { display:none }
+    html[data-reading] .year-detail .year-picker { display:flex; max-width:100% }
+    html[data-reading] .year-picker label { min-width:0 }
+    html[data-reading] .year-inspector-heading { flex-direction:column; align-items:stretch }
+    html[data-reading] .year-tools { gap:8px; justify-content:space-between }
+  }
+  @container (max-width:900px) {
+    html[data-reading] .year-groups { grid-template-columns:minmax(0,1fr) }
+  }
+  html[data-reading] :is(.composition-tooltip,.composition-tooltip-heading strong,.composition-tooltip-heading span,.composition-tooltip p,.composition-tooltip-account small) { font-size:var(--read-chart) }
+  html[data-reading] .composition-tooltip-account { grid-template-columns:minmax(0,1fr) auto auto; gap:5px }
+  html[data-reading] .composition-tooltip-account > span { overflow-wrap:anywhere }
+  html[data-reading] :is(.composition-tooltip-heading,.composition-tooltip-total) { flex-wrap:wrap }
+  html[data-reading] .planner-app .compact-year-view { overflow:auto }
+  html[data-reading] .compact-year-table { table-layout:auto }
+  html[data-reading] .compact-year-table td { white-space:nowrap; flex-wrap:wrap; row-gap:2px }
+  html[data-reading] .compact-year-table td::before { white-space:normal }
+  @container (min-width:520px) and (max-width:800px) {
+    html[data-reading] :is(.compact-year-table,.compact-year-table tbody,.compact-year-table tr) { display:block }
+    html[data-reading] .compact-year-table thead { display:none }
+    html[data-reading] .compact-year-table tr { padding:10px 14px; border-bottom:1px solid var(--line-strong) }
+    html[data-reading] .compact-year-table th:first-child { display:block; width:auto }
+    html[data-reading] .compact-year-table td { display:flex; justify-content:space-between }
+    html[data-reading] .compact-year-table td::before { content:attr(data-label); text-align:left; font-weight:400; color:var(--ink-secondary) }
+  }
+  @media(max-width:760px) {
+    html[data-reading] .planner-app :is(.overview-heading,.help-mode,.setup-bar,.scenario-toolbar,.forecast-toolbar,.scenario-menu) { width:100% }
+    html[data-reading] .planner-app .scenario-menu > div { left:0; right:auto; width:100% }
+    html[data-reading] .planner-app .scenario-toolbar select { max-width:100% }
+    html[data-reading] .planner-app .outlook-metrics { grid-template-columns:1fr }
+    html[data-reading] .planner-app .outlook-metrics .compact-metric { padding:0; border:0 }
+    html[data-reading] .planner-app .outlook-chart { height:210px }
+    html[data-reading] .planner-app .help-actions { flex-wrap:wrap }
+  }
+  @media(max-width:375px) {
+    html[data-reading] .planner-app .help-mode span { flex-basis:100% }
+    html[data-reading] .planner-app .help-actions { grid-template-columns:minmax(0,1fr) }
+  }
+}
