@@ -1,3 +1,4 @@
+import { expectsInheritance, inheritanceScenario } from './inheritances.js';
 import { scaledBudget } from './fundingStatus.js';
 import { budgetForLevel } from './lifestyle.js';
 import { withHorizon } from './risk.js';
@@ -34,9 +35,10 @@ self.onmessage = ({ data: { inputs, settings } }) => {
         stress('Care costs $120,000 a year for the last 3 years',{careYear:Math.max(start,start+plan.planThroughAge-plan.currentAge-2),careYears:3,careCost:120000}),
         project('You live 5 years longer',{flexibleSpending:false},null,false,5)
       );
-      if (budget.inheritanceAmount>0 && budget.includeInheritance!==false) rows.push(
-        stress('Inheritance comes 5 years late',{inheritanceYear:budget.inheritanceYear+5}),
-        stress('No inheritance',{includeInheritance:false})
+      if (expectsInheritance(budget)) rows.push(
+        stress('Inheritances come 5 years late',inheritanceScenario(budget,5)),
+        stress('Inheritances come 10 years late',inheritanceScenario(budget,10)),
+        stress('No future inheritance',inheritanceScenario(budget))
       );
     }
     const episodes = stressYears.map(year => project('Retiring into ' + year, {flexibleSpending:false}, year));

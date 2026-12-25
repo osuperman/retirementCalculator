@@ -1,4 +1,6 @@
-import { DEFAULT_INPUTS } from '../finance/engine.js';
+import { PERSONAL_DEFAULTS } from '../finance/engine.js';
+import { openingInheritance } from '../finance/inheritances.js';
+import { HOME_COSTS } from '../finance/policy.js';
 
 export const coverageKeys=['basics','savings','income','spending','healthcare','taxes','special','budget'];
 export const coverageKey=(id,mode)=>id==null?null:'retirement-coverage-v1:'+JSON.stringify([id,mode]);
@@ -9,7 +11,7 @@ export function readCoverage(raw) {
 }
 
 const positive=(obj,keys)=>keys.some(key=>obj[key]>0);
-const matchesDefaults=(obj,keys)=>keys.every(k=>obj[k]===DEFAULT_INPUTS[k]);
+const matchesDefaults=(obj,keys)=>keys.every(k=>obj[k]===PERSONAL_DEFAULTS[k]);
 
 // Equal values alone cannot tell us who entered them, particularly after import.
 // Keep user confirmations separate from the automatic checks and financial notices.
@@ -18,7 +20,8 @@ export function planCoverage(inputs,notes={},invalid=false) {
   const shared=couple?inputs.couple.shared:inputs;
   const people=couple?[inputs.couple.primary,inputs.couple.spouse]:[inputs];
   const balances=['balance401k','balanceTradIra','balanceRoth','balanceHsa','balanceRoth401k','balanceInherited'];
-  const savings=positive(shared,['balanceCash','balanceTaxable','balanceInherited']) || people.some(p=>positive(p,balances));
+  const savings=positive(shared,['balanceCash','balanceTaxable','balanceInherited']) || people.some(p=>positive(p,balances))
+    || (!invalid && openingInheritance(shared,shared.projectionStartYear)>0);
   const needsPay=people.some(p=>(p.retirementAge>p.currentAge || (p.retirementAge===p.currentAge && p.retirementMonth>1)) &&
     !p.salaryConfirmed && !p.salaryIncome);
   const income=people.some(p=>positive(p,['salaryIncome','ssIncome','pensionIncome','partTimeIncome']));
@@ -28,12 +31,12 @@ export function planCoverage(inputs,notes={},invalid=false) {
     const coverage=p.medicareStartYear!=null ? p.currentAge+p.medicareStartYear-shared.projectionStartYear : 65;
     const firstMonth=p.retirementAge<p.currentAge ? 1 : (p.retirementMonth || 1);
     const gap=start<coverage || (start===coverage && firstMonth<p.medicareStartMonth);
-    return gap && start<=p.planThroughAge && !p.healthcarePre65 && !shared.acaAnnualPremium;
+    return gap && start<=p.planThroughAge && !p.healthcarePre65;
   });
-  const health=people.some(p=>positive(p,['healthcarePre65','healthcarePost65'])) || shared.acaAnnualPremium>0;
-  const special=shared.inheritanceAmount>0 && shared.includeInheritance!==false || shared.ssReductionRate>0 || shared.retirementShockRate!=null;
+  const health=people.some(p=>positive(p,['healthcarePre65','healthcarePost65']));
+  const special=shared.inheritances?.length>0 || shared.inheritanceAmount>0 && shared.includeInheritance!==false || shared.ssReductionRate>0 || shared.retirementShockRate!=null;
   const otherLoans=!!(shared.propertyDebt?.properties?.length || shared.propertyDebt?.debts?.length);
-  const housing=otherLoans || positive(shared,['mortgageBalance','expenseAmount','careCost','creditCardDebt']) || !!shared.saleYear || !!shared.moveYear;
+  const housing=otherLoans || positive(shared,[...HOME_COSTS,'monthlyRent','mortgageBalance','expenseAmount','careCost','creditCardDebt']) || !!shared.saleYear || !!shared.moveYear;
   const defaults=matchesDefaults(shared,['inflation','postReturn','preReturn']);
   const taxDefaults=matchesDefaults(shared,['taxableOrdinaryYield']) && !shared.acaEligible &&
     !Object.keys(shared.irmaaApprovedMagi || {}).length && !Object.keys(shared.historicalMagi || {}).length;
@@ -55,7 +58,7 @@ export function planCoverage(inputs,notes={},invalid=false) {
   add('income','Income',needsPay?'The plan includes working years without confirmed pay. Check your salary or confirm you won’t receive one.':
     income?'Review pay, pensions and when benefits begin.':'You haven’t included pay, Social Security or a pension.',
     {missing:needsPay || !income,optional:!income && !needsPay});
-  add('spending','Retirement spending',base?'Check that you’ve allowed for everyday costs without counting separate bills twice.':
+  add('spending','Retirement spending',base?'Review everyday costs in Spending. The plan adds other bills separately.':
     'Your everyday retirement budget is zero. Add a spending estimate before relying on the forecast.',{missing:!base});
   add('healthcare','Healthcare',before.length?
     'You have retirement years before Medicare with no health costs entered. Check how you’ll pay for coverage then.':
@@ -65,7 +68,7 @@ export function planCoverage(inputs,notes={},invalid=false) {
     'Some tax and insurance settings match the starting values. Check your filing status and any past income the plan needs.':
     'Check your filing status and any income used for healthcare costs.',{defaulted:taxDefaults});
   add('special','Special situations',special?'Check the timing and amounts of any unusual events.':'Only include an inheritance or a benefit cut if you want to model it.',{optional:!special});
-  add('budget','Housing, care and large costs',otherLoans?'Check that costs in Property and debt aren’t counted again in your budget.':
-    housing?'Check the timing of large bills and any remaining debt.':'If you have a mortgage or expect care costs, include them here.',{optional:!housing});
+  add('budget','Housing, care and large costs',otherLoans?'Review your property costs and scheduled loan payments.':
+    housing?'Check the timing of large bills and any remaining debt.':'If you have a mortgage or expect care costs, include them here.',{optional:!housing,page:'spending'});
   return rows;
 }

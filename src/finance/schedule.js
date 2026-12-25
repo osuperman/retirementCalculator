@@ -15,8 +15,7 @@ export function annualSchedule(plan, year, start, inflationFactor, monthsAlive =
     const payment = sold ? 0 : mortgage.payment;
   const home = sold ? 0 : HOME_COSTS.reduce((sum, key) => sum + (plan[key] || 0), 0) * inflationFactor * monthsAlive/12;
   const schedule = {
-    inheritance: plan.includeInheritance !== false && year === plan.inheritanceYear
-      && Number.isFinite(plan.inheritanceAmount) ? Math.max(0, plan.inheritanceAmount) : 0,
+    inheritance: 0, // Filled once by the dated inheritance schedule.
     paymentMonths: payment ? paymentMonths : 0,
     oneTime, care, home, payment, monthsAlive, mortgageBalance: sold ? 0 : mortgage.remaining,
     costs: payment + home + care + oneTime,
@@ -24,6 +23,11 @@ export function annualSchedule(plan, year, start, inflationFactor, monthsAlive =
     stateRate: moved ? plan.destinationRate || 0 : null,
     healthFactor: plan.healthInflation == null ? inflationFactor : (1 + plan.healthInflation) ** years,
   };
+  const rentStart=Math.max(start,plan.rentStartYear??start);
+  if(plan.monthlyRent && year>=rentStart && year<=(plan.rentEndYear??Infinity)){
+    schedule.rentPaid=plan.monthlyRent*monthsAlive*(1+(plan.rentGrowth??plan.inflation??0))**(year-rentStart);
+    schedule.costs+=schedule.rentPaid;
+  }
   if (plan.propertyDebt?.properties.length || plan.propertyDebt?.debts.length) {
     schedule.additional=propertyDebtYear(plan,year,monthsAlive,inflationFactor,start);
     schedule.costs+=schedule.additional.expenses;
@@ -129,7 +133,10 @@ export function monthlyBudget(row, plan, inputs = plan) {
     const add=row.schedule.additional;
     spread(incomeByMonth,add.rent,1,row.schedule.monthsAlive);
     spread(expenseByMonth,add.purchaseCash+add.saleDeficit,1,1);
-    for (const loan of add.loans) spread(expenseByMonth,loan.payment,1,loan.months);
+    for (const loan of add.loans) {
+      if(loan.monthly) loan.monthly.forEach((amount,i)=>{expenseByMonth[i]+=amount;});
+      else spread(expenseByMonth,loan.payment,1,loan.months);
+    }
   }
   const health = row.schedule?.medical ?? [];
   const eligible = health.reduce((sum, part) => sum + part.pre, 0);

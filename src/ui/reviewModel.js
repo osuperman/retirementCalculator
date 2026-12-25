@@ -20,7 +20,7 @@ export const rules = [
     ['Your salary is missing', ['salaryIncome'], 'your workplace contributions', 'Enter your salary'],
   ['Your yearly Roth IRA contributions are not counted', ['contribRothIra'], 'your Roth IRA contributions', 'Check your Roth IRA contributions'],
   ['The interest rate for your early payments (SEPP)', ['seppRateCeiling'], 'your early payments', 'Check the rate limit'],
-  ['This saved plan uses an older rule for leftover pay', ['workingBudgetVersion'], 'leftover pay', 'Go to Working budget', 'shared'],
+  ['This saved plan uses an older rule for leftover pay', ['workingBudgetVersion'], 'leftover pay', 'Go to Spending', 'shared'],
   ['What you spend while working is not entered', ['workingExpenses'], 'leftover pay', 'Enter what you spend', 'shared'],
   ['Your income for one or both', ['historicalMagi'], 'extra Medicare charges', 'Enter past income', 'shared'],
   ['Help paying for health insurance is on', ['acaEligible', 'acaAnnualPremium', 'acaBenchmarkPremium'], 'help with health insurance costs', 'Fill in the missing details', 'shared'],

@@ -18,6 +18,9 @@
 .risk-analysis .risk-assumptions .text-action { margin-top:0; }
 .risk-results > * { color:var(--ink); }
 .overview-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:20px; }
+.workspace-heading .overview-heading { min-width:0; flex-wrap:wrap; }
+.workspace-heading .overview-heading h2 { min-width:0; overflow-wrap:anywhere; }
+.workspace-heading .dollar-switch { max-width:100%; flex-wrap:wrap; }
 .overview-heading h2 { font-size:23px; font-weight:700; letter-spacing:-.5px; outline:none; }
 .dollar-switch { display:flex; background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:3px; flex-shrink:0; }
 .dollar-switch button { padding:6px 12px; font-size:12px; border-radius:4px; }
@@ -45,7 +48,7 @@
 .compact-notices p,.compact-notices li { margin-top:8px; line-height:1.5; }
 .compact-notices ul { padding-left:18px; list-style:disc; }
 .review-link { color:var(--interactive); align-self:flex-end; font-weight:600; }
-.quick-sidebar { position:sticky; top:24px; max-height:calc(100vh - var(--workspace-header-height,0px) - var(--workspace-save-height,0px) - 44px); overflow-y:auto; overflow-x:hidden; padding:3px; scrollbar-gutter:stable; }
+.quick-sidebar { position:sticky; top:24px; max-height:calc(100vh - var(--workspace-header-height,0px) - 44px); overflow-y:auto; overflow-x:hidden; padding:3px; scrollbar-gutter:stable; }
 .quick-controls { margin-top:14px; }
 .quick-controls input[type=number] { width:112px; min-height:32px; padding:4px 7px; font-size:14px; font-variant-numeric:tabular-nums; }
 .quick-controls input[type=range] { margin:7px 0 9px; height:16px; }

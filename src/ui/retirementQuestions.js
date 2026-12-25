@@ -1,3 +1,4 @@
+import { COST_SECTIONS } from './navigation.js';
 import { yearInText } from './yearLabels.js';
 import { computeShortfallInfo, simulatePlan } from '../finance/engine.js';
 import { inputError } from '../finance/inputValidation.js';
@@ -14,7 +15,7 @@ const choices = [
   ['health','Will I have enough for healthcare?', 'Review your costs before and after Medicare and see what might come out of pocket.', 'medical insurance bills', {tab:'healthReport'}],
   ['legacy','How much could I leave my family?', 'See what could go to your beneficiaries after debts, costs and estimated taxes.', 'children inheritance estate', {tab:'estate'}],
   ['life','What if I live to 100?', 'Try a longer retirement without changing your plan.', 'longevity life expectancy longer retirement age', {tab:'stress',stress:'life'}],
-  ['gift','Can I give money to my family now?', 'Try a one-time cash gift and see how it affects your portfolio.', 'gift grandchildren help child afford', {tab:'budget'}],
+  ['gift','Can I give money to my family now?', 'Try a one-time cash gift and see how it affects your portfolio.', 'gift grandchildren help child afford', {tab:'budget',section:COST_SECTIONS[1]}],
   ['adjust','What could I change to cover a shortfall?', 'Look for small changes to spending or retirement dates that could help cover your bills.', 'run out money savings last', {tab:'decisions',mode:'optimize'}],
   ['dates','What should I do in the next few years?', 'See upcoming milestones and open your checklist for each year.', 'roadmap reminders tasks retirement timeline', {tab:'timeline'}],
   ['order','Which accounts should I use first?', 'Compare withdrawal orders and the cash you keep in reserve.', 'savings cash withdrawals', {tab:'strategies',kind:'cash'}],
@@ -60,7 +61,7 @@ export function questionTrial(id,inputs,amount,year,month=1) {
   }
   if (id!=='gift') throw Error('Choose a question to explore.');
   const shared=inputs.mode==='couple'?inputs.couple.shared:inputs;
-  if (shared.expenseAmount>0) throw Error('Your plan already includes a one-time expense. To keep it in the comparison, open Home, care and big costs and review the two amounts together.');
+  if (shared.expenseAmount>0) throw Error('Your plan already includes a one-time expense. To keep it in the comparison, open Spending and review the two amounts together.');
   if (!Number.isSafeInteger(Number(amount)) || Number(amount)<=0) throw Error('Enter the gift in whole dollars, for example 5000.');
   const plan=stressedPlan(inputs,['expense'],{expenseAmount:Number(amount),expenseYear:year});
   const target=plan.mode==='couple'?plan.couple.shared:plan;
@@ -94,12 +95,13 @@ const next = {
   snapshots:['annual','savedCompare','reports'],
   reports:['annual','snapshots','estate'],
   estate:['property','accounts','reports'],
+  debts:['budget','property','years'],
   property:['budget','estate','years'],
   center:['savedCompare','forecast','snapshots'],
   savedCompare:['center','decisions','stress'],
   forecast:['stress','risk','savedCompare'],
   stress:['guardrails','risk','decisions'],
-  settings:['budget','timeline','accounts'],
+  settings:['budget','debts','timeline','accounts'],
   budget:['lifestyle','property','healthReport'],
   guardrails:['lifestyle','stress','risk'],
   compare:['decisions','lifestyle','savedCompare'],
@@ -113,6 +115,7 @@ const links = {
   years:'See the numbers year by year',snapshots:'Record my progress',taxReport:'See how much tax I could pay',
   healthReport:'Review healthcare costs',guardrails:'See when I might need to spend less',
   roth:'Compare Roth conversions',spending:'Check my spending estimates',estate:'See what I could leave my family',
+  debts:'Review Debts & Loans',
   property:'Review property and loans',accounts:'Check my account balances',budget:'Review housing and one-time costs',
   forecast:'Try a different forecast',center:'Manage my saved plans',risk:'Try different market returns',
   lifestyle:'Review my monthly budget',

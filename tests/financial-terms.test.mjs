@@ -24,7 +24,9 @@ test('Glossary links point to known pages and views in both modes',()=>{
     for(const {term,route} of financialTerms) {
       assert.ok(PAGE_TITLES[route.tab],term);
       if (route.tab==='settings') assert.ok(SETTINGS_PAGES.some(([page])=>page===route.page),term);
-      if (route.section) assert.ok(COST_SECTIONS.includes(route.section),term);
+      if (route.section) assert.ok(route.tab==='settings'
+        ? catalog.some(item=>item.page===route.page && item.section===route.section)
+        : COST_SECTIONS.includes(route.section),term);
       if (route.view!=null || route.kind || route.mode) {
         assert.ok(catalog.some(item=>Object.entries(route).every(([key,value])=>item[key]===value)),term);
       }

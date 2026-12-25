@@ -27,6 +27,7 @@ function valueText(value, path) {
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (typeof value === 'number') {
     const key = path.at(-1);
+    if (['workingExpensesItems','survivorBaseExpensesItems'].includes(path.at(-2))) return currency.format(value);
     if (PERCENT_FIELDS.has(key) || key.endsWith('StockWeight')) return `${number.format(Number((value * 100).toPrecision(15)))}%`;
     if (MONEY_FIELDS.has(key) || ['desired','essential','simpleAnnual'].includes(key) || path.includes('amounts') || /^(balance|contrib|conversion)/.test(key) || /Income$/.test(key) || path.some(key => ['historicalMagi','irmaaApprovedMagi','ssMonthlyEarnings'].includes(key))) return currency.format(value);
     if (key === 'percent') return number.format(value)+'%';

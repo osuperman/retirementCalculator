@@ -1,6 +1,7 @@
 // Search stays in memory. Only destination metadata and field labels are indexed.
 const ignore = new Set('a an am and are at be can change check do does edit enter find for from get give go have how i if in is it list look me much my of on open or our plan please see set show the to update want what when where which will with would you your'.split(' '));
 const roots = {
+  cars:'car', vehicles:'car', vehicle:'car', automobiles:'car', automobile:'car',
   taxes:'tax', taxation:'tax', taxed:'tax', taxable:'taxable', distributions:'distribution',
   withdrawals:'withdrawal', withdraw:'withdrawal', withdrawing:'withdrawal', conversions:'conversion',
   convert:'conversion', converting:'conversion', accounts:'account', contributions:'contribution',
@@ -11,7 +12,7 @@ const roots = {
   spouses:'spouse', goals:'goal', iras:'ira', loans:'loan', payments:'payment', claims:'claim',
   claiming:'claim', deductions:'deduction', penalties:'penalty', stocks:'stock', bonds:'bond',
   scenarios:'scenario', years:'year', strategies:'strategy', premiums:'premium', surcharges:'surcharge',
-  inheritance:'inherited', inherit:'inherited', beneficiaries:'beneficiary', gifts:'gift', rates:'rate',
+  inheritance:'inherited', inheritances:'inherited', inherit:'inherited', beneficiaries:'beneficiary', gifts:'gift', rates:'rate',
   projections:'projection', '401ks':'401k', '403bs':'403b', cuts:'cut', guardrail:'guardrails',
 };
 const terms = [
@@ -52,20 +53,29 @@ export function indexDestinations(catalog, labels = new Map()) {
   return catalog.map(item=>{
     const fields=(labels.get(item.section) || []).map(field=>({...field,tokens:words(field.label)}));
     const title=words(item.title), area=words(item.area);
-    const context=words(item.description+' '+item.keywords);
+    const context=words(item.description+' '+item.keywords+' '+(item.alias ?? ''));
     return {item,title,area,context,fields,tokens:[...title,...area,...context,...fields.flatMap(f=>f.tokens)]};
   });
 }
 
 function rank(index,query) {
   const results=[];
-  for (const {item,title,area,context,fields,tokens} of index) {
-    if (!query.every(q=>match(tokens,q))) continue;
-    const titleHit=query.every(q=>match(title,q));
-    const hits=fields.filter(f=>query.every(q=>match(f.tokens,q)));
+  // Compare whole-word coverage before applying title and field bonuses.
+  // Keep partial matches when the user is still typing a term.
+  let candidates=index.filter(({tokens})=>query.every(q=>match(tokens,q)));
+  for (const word of query) {
+    const whole=candidates.filter(({tokens})=>tokens.includes(word));
+    if (whole.length) candidates=whole;
+  }
+  for (const {item,title,area,context,fields,tokens} of candidates) {
+    const matches=part=>query.every(q=>match(part,q)===match(tokens,q));
+    const titleHit=matches(title);
+    const hits=fields.filter(f=>matches(f.tokens));
     const exactField=hits.find(f=>withoutFillers(f.tokens).join(' ')===query.join(' '));
     const field=exactField || (hits.length===1 && !titleHit ? hits[0] : null);
-    const score=(query.join(' ')===withoutFillers(title).join(' ')?120:0)
+    const exactTitle=query.join(' ')===withoutFillers(title).join(' ');
+    const aliasHit=item.alias && query.join(' ')===withoutFillers(words(item.alias)).join(' ');
+    const score=(exactTitle || aliasHit?120:0)
       +(titleHit?40:0)+(exactField?45:hits.length?20:0)
       +query.reduce((n,q)=>n+Math.max(match(title,q)*10,match(area,q)*4,match(context,q)*3,match(tokens,q)*2),0);
     results.push({...item,score,field,labels:hits.map(f=>f.label)});

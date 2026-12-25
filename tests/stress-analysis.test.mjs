@@ -33,7 +33,7 @@ for (const [name,inputs] of Object.entries({individual:plan,couple:joint})) {
     assert.ok(a.results.summary.portfolioAtEnd<b.results.summary.portfolioAtEnd);
   });
   test(name+' matched markets agree with the existing comparison when only a cost changes',()=>{
-    const changed=stressTrial(inputs,['expense']).plan;
+    const changed=stressTrial(inputs,['expense'],{expenseAmount:50000}).plan;
     const expected=pairedMarkets([inputs,changed],0,20);
     const project=score=>[score.funded,score.unresolved,score.lower,score.upper];
     assert.deepEqual(matchedStress(inputs,changed,20).map(project),expected.map(project));

@@ -1,4 +1,6 @@
 import { computeShortfallInfo, getDisplayInputs, runMonteCarlo, simulatePlan } from '../finance/engine.js';
+import { inheritancesFor } from './inheritance.js';
+import { homeSaleFor } from './homeSale.js';
 import { POLICY_DEFAULTS } from '../finance/policy.js';
 import { inputError } from '../finance/inputValidation.js';
 import { budgetAtAge } from '../finance/lifestyle.js';
@@ -77,7 +79,9 @@ export function guardrailPreview(inputs,rule,real) {
   const largest=cuts.reduce((peak,row)=>row.cut>(peak?.cut ?? 0)?row:peak,null);
   const totalCut=cuts.reduce((sum,row)=>sum+row.cut,0);
   const notices=[...new Set([...(fixed.summary.modelNotices ?? []),...(tested.summary.modelNotices ?? [])])];
-  return {plan,rows,off,on,totalCut,largest,yearsCut:cuts.length,notices};
+  const sale=homeSaleFor(scenario,tested,real);
+  return {plan,rows,off,on,totalCut,largest,yearsCut:cuts.length,notices,
+    sales:sale && rows.some(r=>r.year===sale.year) ? [sale] : [],deposits:inheritancesFor(scenario,tested,real)};
 }
 
 // Both runs use the same generator, seed, horizon and assumptions. Only the

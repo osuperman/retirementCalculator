@@ -1,4 +1,5 @@
 import { yearLabel } from './yearLabels.js';
+import { TIMELINE_SECTIONS } from './navigation.js';
 import { useEffect, useState } from 'react';
 import { readTracking } from './trackingStore.js';
 import { roadmap } from './roadmap.js';
@@ -17,16 +18,16 @@ export function RetirementRoadmap({inputs,results,real,onGo,scenarioId,draftKey}
     };
   },[scenarioId,draftKey,mode]);
   const {items,first}=roadmap({inputs,results,real,horizon,actions:journal.group.actions});
-  return <section className="retirement-roadmap print:hidden" aria-label="Your retirement roadmap">
+  return <section className="retirement-roadmap print:hidden" aria-label={TIMELINE_SECTIONS.roadmap}>
     <div className="roadmap-heading">
-      <h3>What’s coming up?</h3>
+      <h3>{TIMELINE_SECTIONS.roadmap}</h3>
       <div role="group" aria-label="How far ahead to look">
         {[1,3,5].map(n=><button key={n} aria-pressed={horizon===n} onClick={()=>setHorizon(n)}>
           {n===1?'Next 12 months':n+' years'}
         </button>)}
       </div>
     </div>
-    <p>Here are your upcoming milestones, reminders and a few things to check. Open a year for the full list. Some events have only a year, so check the month before making arrangements.</p>
+    <p>See what’s coming up in the next year, three years or five years. Open a checklist for tasks and reminders. Some events have only a year, so check the month before making arrangements.</p>
     {journal.error && <p role="alert">{journal.error}</p>}
     {!items.length && <p>Your plan doesn’t cover these dates. It starts in {yearLabel(first,results)} and ends in {yearLabel(results.yearlyData.at(-1)?.year,results)}. <button onClick={()=>onGo({tab:'settings',page:'basics'})}>Check my dates →</button></p>}
     {items.map(group=><div className="roadmap-year" key={group.year}>

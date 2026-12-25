@@ -15,10 +15,10 @@ export function rememberView(mode, storage) {
   } catch { return false; }
 }
 
-const core = ['settings','accounts','lifestyle','budget','plan','years','decisions','annual'];
+const core = ['settings','accounts','plan','timeline','years','decisions','annual'];
 export const coreMenu = [
-  ['Set up your plan',core.slice(0,4).map(tab=>[tab,PAGE_TITLES[tab]])],
-  ['Review your plan',core.slice(4).map(tab=>[tab,PAGE_TITLES[tab]])],
+  ['Set up your plan',core.slice(0,2).map(tab=>[tab,PAGE_TITLES[tab]])],
+  ['Review your plan',core.slice(2).map(tab=>[tab,PAGE_TITLES[tab]])],
 ];
 export const extraMenu = NAV_GROUPS.map(([group,items])=>[group,items.filter(([tab])=>!core.includes(tab))])
   .filter(([,items])=>items.length);

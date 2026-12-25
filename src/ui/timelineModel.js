@@ -2,6 +2,7 @@ import { computeShortfallInfo, updatePerson } from '../finance/engine.js';
 import { inputError } from '../finance/inputValidation.js';
 import { COST_SECTIONS } from './navigation.js';
 import { homeSaleFor, saleDetail } from './homeSale.js';
+import { inheritancesFor } from './inheritance.js';
 
 export function timelineEvents(inputs, results, real=false) {
   const rows = results.yearlyData;
@@ -49,6 +50,10 @@ export function timelineEvents(inputs, results, real=false) {
     milestone(first('rmdAmount'), 'First projected required withdrawal', section('Advanced tax settings','required withdrawals and Roth conversions'));
     if (couple) milestone(person.deathYear,'Modeled death', {setting:{owner, fields:['deathYear']}}, {owner,field:'deathYear'});
   }
+  if(shared.monthlyRent>0){
+    add(shared.rentStartYear??start,'Rent starts',home);
+    add(shared.rentEndYear,'Last rental year',home);
+  }
   if (shared.mortgageBalance > 0 && shared.mortgageMonths > 0) {
     const payoff = start + Math.ceil(shared.mortgageMonths / 12) - 1;
     if (!shared.saleYear || payoff < shared.saleYear) add(payoff,'Last mortgage payment',home);
@@ -58,7 +63,9 @@ export function timelineEvents(inputs, results, real=false) {
   add(shared.moveYear,'Move to another state',{cost:COST_SECTIONS[2]},sharedEdit('moveYear'));
   if (shared.expenseAmount > 0) add(shared.expenseYear,'One-time expense',expense,sharedEdit('expenseYear'));
   if (shared.careCost > 0 && shared.careYears > 0) add(shared.careYear,'Long-term care starts',expense,sharedEdit('careYear'),shared.careYears + (shared.careYears === 1 ? ' year' : ' years'));
-  if (shared.includeInheritance !== false && shared.inheritanceAmount > 0) add(shared.inheritanceYear,'Inheritance',{section:'Possible inheritance'},sharedEdit('inheritanceYear'));
+  for (const entry of inheritancesFor(inputs,results,real)) {
+    add(entry.year,'Inheritance',{section:'Inheritances'},undefined,entry.detail);
+  }
   if (shared.ssReductionRate > 0) add(shared.ssReductionYear,'Social Security cut',{page:'special'},sharedEdit('ssReductionYear'));
   if (shared.retirementShockRate != null) add(rows.find(r => r.phase !== 'accumulation')?.year, 'Market decline', {stress:true});
   if (results.summary.calculationValid) add(computeShortfallInfo(results).firstShortfallYear,'First year with a shortfall', {year:true});

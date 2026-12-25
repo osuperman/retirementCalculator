@@ -1,23 +1,60 @@
 .planner-page:not([hidden]) { display:contents }
 .planner-app .planner-page[hidden] { display:none!important }
-.return-path {
-  display:flex;align-items:stretch;justify-content:center;gap:8px;
+.planner-actions {
   position:sticky;top:var(--workspace-toolbar-height,0px);z-index:34;
-  padding:7px 16px;
-  background:var(--surface);border-bottom:1px solid var(--brand-border);
-  box-shadow:0 2px 8px rgba(29,22,94,.05);font-size:15px;
+  display:flex;align-items:center;justify-content:center;gap:clamp(20px,4vw,72px);
+  padding:7px 16px;background:var(--paper);border-bottom:1px solid var(--line-strong);
+  font-size:15px;line-height:1.3;color:var(--brand-header);
 }
-.return-path button {border-radius:10px;padding:10px 18px;background:var(--brand-tint);color:var(--brand-emphasis);font-weight:650;min-height:44px}
-.return-path button:first-child {background:var(--brand-emphasis);color:white;padding-inline:24px}
-.return-path button:hover {background:var(--interactive);color:white}
-@media screen and (min-width:761px) {
-  .planner-app:has(.return-path) .workspace-content :is(button,input,select,summary,textarea,a) {
-    scroll-margin-top:calc(var(--workspace-header-height,0px) + var(--workspace-save-height,0px) + 12px);
-  }
+.return-path,.plan-save,.planner-actions button {
+  display:flex;align-items:center;gap:14px;min-width:0;overflow-wrap:anywhere;
 }
-@media(max-width:640px) {
-  .return-path {font-size:13px}
-  .return-path button,.return-path button:first-child {padding:8px 12px}
-  .return-path button+button {flex-shrink:0}
+.planner-actions button {
+  min-height:44px;gap:8px;justify-content:center;border-radius:8px;
+  padding:8px 16px;font-weight:700;border:2px solid currentColor;
 }
-@media print {.return-path {display:none!important}}
+.planner-actions svg {flex:none}
+.return-back {color:var(--chart-milestone);background:var(--paper);text-align:left}
+.return-back:hover {background:var(--chart-milestone);color:var(--paper)}
+.return-current {font-weight:700;min-width:0}
+.return-current span {display:block;font-size:.92em;font-weight:400;color:var(--ink-secondary)}
+.planner-actions .return-forward {padding-inline:10px;border:1px solid var(--line-strong)}
+.return-forward:hover {background:var(--surface-muted)}
+.plan-save {padding-left:clamp(20px,4vw,72px);border-left:1px solid var(--line);flex-shrink:0}
+.plan-save button {background:var(--brand-header);color:var(--ink-inverse);border-color:var(--brand-header)}
+.plan-save button.revert-changes:not(:hover) {background:var(--paper);color:var(--brand-header)}
+.plan-save button:hover:enabled {background:var(--brand-header-control);text-decoration:underline;text-underline-offset:3px}
+.planner-actions .plan-save button:disabled {background:var(--surface-muted);border-color:var(--line);color:var(--ink-tertiary);opacity:1}
+.save-state {color:var(--ink-secondary);font-size:14px}
+.planner-actions:has(.plan-save[data-dirty=true]) {background:var(--warning-bg);border-color:var(--chart-milestone)}
+.save-state[data-dirty=true] {display:flex;align-items:center;gap:6px;color:var(--warning-ink);font-size:16px;font-weight:750}
+.save-state[data-dirty=true]::before {
+  content:'!';display:grid;place-items:center;flex:none;width:1.35em;height:1.35em;border-radius:50%;
+  background:var(--chart-milestone);color:var(--paper);font-weight:800;
+}
+.workspace-dialog.save-question {border-top:5px solid var(--chart-milestone);max-height:90dvh;overflow:auto;overflow-wrap:anywhere}
+.save-question .dialog-actions {flex-wrap:wrap;gap:8px 16px;align-items:center}
+.save-question button {min-height:44px;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.save-question .save-now {padding:8px 14px;background:var(--brand-header);color:var(--ink-inverse);border-radius:8px;text-decoration:none}
+.save-question .discard-edits {color:var(--negative)}
+@media(max-width:960px) {
+  .plan-save {flex-direction:column-reverse;gap:2px}
+  .save-state,.save-state[data-dirty=true] {font-size:13px}
+  .planner-actions,.return-path {gap:10px}
+  .plan-save {padding-left:10px}
+}
+@media(max-width:760px) {
+  .return-path:has(button) .return-current,.return-forward span {display:none}
+  .planner-actions {font-size:14px;padding:6px 10px}
+  .planner-actions button {padding:7px 10px}
+  .planner-actions .return-forward {min-width:40px;font-size:20px}
+  .plan-save {max-width:45%;text-align:center}
+}
+@media(max-width:460px) {
+  .planner-actions,.return-path {gap:6px}
+  .planner-actions button {padding:6px;gap:4px}
+  .plan-save {padding-left:6px}
+  .plan-save svg {display:none}
+  html[data-reading] .return-back svg {display:none}
+}
+@media print {.planner-actions {display:none!important}}

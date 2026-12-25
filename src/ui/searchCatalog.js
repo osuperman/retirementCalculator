@@ -1,7 +1,9 @@
-import { COST_SECTIONS, NAV_GROUPS, PAGE_TITLES, SETTINGS_PAGES } from './navigation.js';
+import { COST_SECTIONS, spendingSections, workingSection, NAV_GROUPS, PAGE_TITLES, SETTINGS_PAGES, YEAR_TABS } from './navigation.js';
 import { studies } from './planning.js';
 import { stressOptions } from './stressModel.js';
 import { reportSections } from './retirementReport.js';
+import { pageLinks } from './pageLinks.js';
+import { sectionHint } from './sectionHints.js';
 
 // Search covers actions and reports as well as the places to change inputs.
 // The parent area explains why a term can lead to several different results.
@@ -14,15 +16,17 @@ const pages = {
     'customizable reports customize PDF export CSV annual checklist balances cash flow healthcare estate Roth taxes conversions assumptions'],
   estate: ['Estimate what may be left for your beneficiaries after taxes, debts, gifts and costs.',
     'estate planning inheritance legacy heirs charity giving settlement bequest goal home equity beneficiary split deferred tax downside'],
-  property: ['Model additional homes, rental income, mortgages and installment loans.',
+  debts: ['Enter a combined credit card balance or individual loans and cards. Compare payoff dates and interest.',
+    'student loan parent PLUS car payment auto lease credit card medical HELOC variable rate personal installment debt snowball avalanche 401k repayment forgiveness alimony child support'],
+  property: ['Model additional homes, rental income and mortgages. Review loan payments in the annual schedule.',
     'real estate property second house properties debt car auto student loan payment interest payoff amortization sale proceeds rent investment mortgage equity'],
   plan: ['Review your retirement outlook, spending limit and total Roth conversions.',
-    'summary dashboard retirement savings final balance year withdrawal rate how much spend afford retirement sustainable safe spending estimated chance success market simulations unpaid bills shortfall legacy'],
+    'summary dashboard retirement savings final balance year withdrawal rate how much spend afford retirement sustainable safe spending estimated chance success market simulations unpaid bills shortfall legacy inheritance'],
   timeline: ['Find milestones such as retirement, Medicare and the first projected Roth conversion.',
     'events dates social security claim pension required withdrawal RMD mortgage payoff home sale death inheritance long term care spending phase'],
-  lifestyle: ['Build a monthly budget by age and compare essential and desired spending.',
-    'daily living expenses annual lifestyle category discretionary needs wants phases flexible cuts matched markets success probability'],
-  accounts: ['Organize account balances by name, institution and owner.',
+  lifestyle: ['Enter everyday spending by category and age. Compare essentials with your full budget.',
+    'retirement budget groceries travel utilities daily living expenses annual lifestyle category discretionary needs wants phases flexible cuts matched markets success probability'],
+  accounts: ['Review opening balances and go to the matching account settings.',
     'bank opening assets portfolio cash savings taxable brokerage employer workplace 401k 403b traditional IRA Roth IRA Roth 401k HSA credit card debt reconcile'],
   roth: ['Compare Roth conversion schedules, tax costs and estimated after-tax portfolio values.',
     'Roth explorer traditional IRA 401k move transfer optimizer strategy schedule conversion ladder annual target tax bracket IRMAA Medicare surcharge ACA Marketplace subsidy RMD required withdrawals break even cash reserve spending limit matched markets'],
@@ -45,7 +49,7 @@ const pages = {
 };
 
 const costs = [
-  ['Enter mortgage, home expenses and expected proceeds from a sale.',
+  ['Enter apartment rent, yearly rent increases, mortgage payments, home expenses and expected sale proceeds.',
     'house housing loan payments interest rate balance payoff term months property school tax insurance HOA condo fees repairs maintenance selling proceeds move downsize'],
   ['Set health cost inflation, long-term care and a large one-time expense.',
     'medical healthcare expenses nursing home assisted living LTC big purchase emergency bill'],
@@ -71,11 +75,11 @@ const strategyTopics = {
 };
 
 const yearDetails = {
-  summary: ['Summary', 'See money in, bills due and the closing portfolio value in a selected year.',
-    'annual cash flow income spending taxes shortfall gap unpaid bills balance portfolio composition'],
-  accounts: ['Accounts', 'Trace withdrawals, Roth conversions and ending balances for a year.',
+  summary: [YEAR_TABS.summary, 'See money in, bills due and the closing portfolio value in a selected year.',
+    'annual cash flow income spending taxes shortfall gap unpaid bills balance portfolio composition cash inheritance'],
+  accounts: [YEAR_TABS.accounts, 'Trace withdrawals, Roth conversions and ending balances for a year.',
     'funding order account transfers cash brokerage employer workplace 401k 403b traditional IRA Roth 401k HSA SEPP QCD charity credit card debt surplus investment spending cut'],
-  taxes: ['Income and taxes', 'Check pay, benefits, taxes, penalties and Medicare charges for a year.',
+  taxes: [YEAR_TABS.taxes, 'Check pay, benefits, taxes, penalties and Medicare charges for a year.',
     'salary wages part time pension Social Security spending payroll FICA federal state capital gains net investment income MAGI RMD required distributions ACA marketplace subsidy IRMAA Medicare surcharge HSA SEPP'],
 };
 
@@ -94,39 +98,37 @@ const reports = {
 
 const pay = 'salary wages paycheck part time work retirement month Social Security claim age annual benefits full retirement age FRA';
 const pension = 'pension income annual increase COLA cost of living start age New York exemption';
-const debt = 'cash HYSA taxable brokerage basis credit card debt APR interest rate payment';
+const debt = 'cash HYSA taxable brokerage basis';
 const retirementAccounts = 'employer retirement account 401k 403b traditional IRA Roth IRA contributions basis HSA health savings account';
 const workplace = 'annual contributions yearly savings employer match 401k 403b HSA';
 const personalTax = 'Roth IRA first contribution year past conversions five year rule employer Roth 401k basis catch up HSA medical coverage insurance premiums payroll COBRA Medicare enrollment Social Security birth claim month earnings test withheld SEPP fixed early payments penalty 72t';
-const householdTax = 'ACA Marketplace subsidy eligibility health insurance silver plan benchmark premium IRMAA Medicare surcharge MAGI income history filing status adjustment dividends interest yield survivor spending';
+const householdTax = 'IRMAA Medicare surcharge MAGI income history filing status adjustment dividends interest yield survivor spending';
 const health = 'healthcare medical expenses before after 65 Medicare insurance annual cost';
 
 // Named sections follow the person's current display name. Keep the suffix
 // separate so names containing punctuation still resolve to the right topic.
 const personal = {
   ages: ['basics', 'Set a name, current age, retirement age and planning horizon.', 'life expectancy longevity end age retirement date'],
-  'accounts and yearly contributions': ['savings', 'Enter retirement account balances, Roth contributions and workplace contributions.', retirementAccounts+' '+workplace],
+  'accounts and yearly contributions': ['savings', 'Enter retirement accounts, names, institutions and yearly contributions.', retirementAccounts+' '+workplace+' organize add account list accounts by name Roth workplace'],
   income: ['income', 'Set pay, retirement month, Social Security and pension details.', pay+' '+pension],
-  'healthcare costs': ['spending', 'Set yearly healthcare costs before and after age 65.', health],
   'required withdrawals and Roth conversions': ['taxes', 'Set the RMD start age and annual Roth conversions.', 'required minimum distributions IRA 401k move money manual schedule transfer'],
 };
 
 const individual = {
   'Your ages': ['basics', 'Set your current age, retirement age and how long to plan for.', 'life expectancy longevity end age horizon retirement date'],
-  'What you have now': ['savings', 'Enter balances, Roth IRA contributions, brokerage basis and debt.', debt+' '+retirementAccounts],
+  'What you have now': ['savings', 'Enter balances, names, institutions, Roth contributions and brokerage basis.', debt+' '+retirementAccounts+' organize add account list accounts by name Roth workplace'],
   'Contributions while you work': ['savings', 'Set workplace contributions, employer match and HSA contributions.', workplace],
   Income: ['income', 'Enter salary, retirement month, part-time pay and Social Security.', pay],
   'Pension (if you have one)': ['income', 'Set the amount, starting age and yearly increase.', pension],
   'Moving money to a Roth IRA': ['taxes', 'Set yearly Roth conversion amounts or compare strategies.', '401k traditional IRA transfer manual schedule automatic optimizer tax bracket retirement'],
   'Advanced tax settings': ['taxes', 'Review required withdrawals, household size and early payments.', 'RMD required minimum distribution start age dependents tax return SEPP 72t Medicare IRMAA MAGI'],
-  'Tax and account details': ['taxes', 'Review past Roth conversions, HSA, Medicare and Marketplace coverage.', personalTax+' '+householdTax+' inherited New York'],
-  'Inherited retirement account': ['special', 'Enter an inherited account and its payout rules.', 'inheritance beneficiary IRA 403b nonqualified annuity contract after tax basis death RMD distributions deadline withdrawal fees BCO'],
+  'Tax and account details': ['taxes', 'Review past Roth conversions, HSA eligibility and Medicare enrollment.', personalTax+' '+householdTax+' inherited New York'],
 };
 
 const joint = {
-  'What you have together': ['savings', 'Enter shared cash, brokerage balances and credit card debt.', debt],
+  'What you have together': ['savings', 'Enter shared cash and brokerage balances.', debt+' organize add account list accounts by name institution'],
   'Your tax return': ['taxes', 'Enter how many people are on your joint return.', 'dependents household size Marketplace health insurance'],
-  'Household: Tax and account details': ['taxes', 'Set Marketplace premiums, Medicare income history and survivor spending.', householdTax+' qualifying surviving spouse'],
+  'Household: Tax and account details': ['taxes', 'Set the income history Medicare uses.', householdTax+' qualifying surviving spouse'],
   ...Object.fromEntries(['Primary','Spouse'].map(owner=>[owner+': Tax and account details',
     ['taxes', 'Review past Roth conversions, HSA, Medicare and survivor benefits.', personalTax+' death year inheritance pension survivor benefits spouse']])),
 };
@@ -138,11 +140,13 @@ function settingsTopics(couple) {
     'Growth and inflation': ['basics', 'Set investment returns, cash interest and inflation.', 'assumptions growth rate before after retirement rising prices'],
     'When to spend your cash': ['savings', 'Choose a withdrawal order and minimum cash reserve.', 'cash strategy first last proportional floor emergency savings'],
     'Additional contributions and account rules': ['savings', 'Set annual Roth IRA, traditional IRA and brokerage contributions.', 'IRA eligibility after tax basis contribution growth limits reinvest surplus SEPP interest rate RMD pension tax exemption'+(couple?' step up beneficiary spouse inheritance':' inherited beneficiary')],
-    'Working budget': ['spending', 'Enter expenses before retirement and how pay covers bills.', 'working years salary leftover pay living costs savings'],
-    'Spending in retirement': ['spending', couple ? 'Set the annual household lifestyle budget.' : 'Set your annual lifestyle budget and healthcare costs.', 'retirement expenses base spending'+(couple?'':' '+health)],
+    [workingSection]: ['spending', 'Enter everyday costs and healthcare until retirement.', 'working budget years salary leftover pay living costs savings medical expenses'],
+    'Healthcare in retirement': ['spending', 'Enter yearly medical costs, HSA payment limits and Marketplace prices.', health+' ACA Marketplace subsidy eligibility Silver plan benchmark premium HSA payments'+(couple?' primary spouse':'')],
+    ...(couple ? {'Surviving spouse':['spending','Replace household expenses after one spouse dies.','retirement budget survivor everyday spending']} : {}),
     'Market ups and downs': ['special', 'Set volatility, brokerage tax drag and flexible spending.', 'investment swings risk market loss cut spending after bad year portfolio'],
     'Possible spending and Social Security cuts': ['special', 'Set spending cuts after losses or a reduction in benefits.', 'flexible spending guardrails trigger drop Social Security cut year'],
-    'Possible inheritance': ['special', 'Enter how much cash you expect to inherit and when.', 'windfall gift inheritance amount year'],
+    'Inheritances': ['special', 'Add cash, property, stocks or retirement accounts with separate dates.', 'windfall gift inheritance amount year house rental home sale inherited investment'],
+    'Inherited retirement account / BCO': ['special', 'Choose a Beneficiary Continuation Option (BCO) and check payment deadlines.', 'inheritance beneficiary IRA 403b nonqualified annuity contract after tax basis death RMD distributions deadline withdrawal fees BCO'],
     'Privacy and calculator test': ['special', 'Review browser storage or run the built-in calculation checks.', 'self test diagnostics privacy data backup'],
     ...(couple ? joint : individual),
   };
@@ -155,7 +159,16 @@ function settingsTopics(couple) {
 }
 
 export function searchCatalog({sections=[],couple=false,inputs}={}) {
-  const entries=[];
+  const timelineDescriptions={
+    '.tl-strip':'Choose a year to see which milestones happen together.',
+    '.retirement-roadmap':'See the next 12 months, three years or five years of milestones and reminders.',
+    '.tl-add':'Plan a move, home sale, inheritance or large expense.',
+    '.tl-events':'Review your whole timeline and change dates for individual events.',
+  };
+  const entries=pageLinks.timeline.map(({anchor,label})=>({
+    id:'timeline-'+anchor.slice(1),tab:'timeline',anchor,area:PAGE_TITLES.timeline,title:label,
+    description:timelineDescriptions[anchor],keywords:'milestones dates events',
+  }));
   entries.push(
     {id:'portfolio-breakdown',tab:'plan',anchor:'.pv-breakdown',area:PAGE_TITLES.plan,title:'Portfolio breakdown',
       description:'See your projected year-end portfolio value by account type, less remaining credit card debt.',
@@ -181,10 +194,20 @@ export function searchCatalog({sections=[],couple=false,inputs}={}) {
     let terms=keywords;
     if (!couple && tab==='accounts') terms+=' inherited retirement account';
     if (couple && tab==='timeline') terms+=' spouse';
-    entries.push({id:tab,tab,title:tab==='roth'?'Roth Explorer':PAGE_TITLES[tab],area:areas[tab],description,keywords:terms});
+    entries.push({id:tab,tab,title:tab==='roth'?'Roth Explorer':PAGE_TITLES[tab],area:spendingSections[tab]?'Spending':areas[tab],description,keywords:terms,
+      alias:tab==='lifestyle'?'Retirement budget':tab==='property'?'Property and debt':undefined});
+  }
+  // Index direct links to disclosures too, using the same destinations as the menu.
+  for (const [tab,links] of Object.entries(pageLinks)) {
+    links.forEach(({label,anchor,conditional,couple:joint},index)=>{
+      if (!anchor || conditional || label===spendingSections[tab] || (joint!=null && joint!==couple) ||
+        entries.some(item=>item.tab===tab && item.anchor===anchor)) return;
+      entries.push({id:tab+'-link-'+index,tab,anchor,title:label,area:PAGE_TITLES[tab],
+        description:sectionHint(tab,label),keywords:label});
+    });
   }
   for (const [reportSection,title] of Object.entries(reportSections)) {
-    const keywords={taxes:'Roth RMD withdrawals',health:'medical Medicare insurance HSA',assets:'portfolio value savings balances home sale',spending:'withdrawals expenses income shortfall home sale net proceeds deposit',estate:'inheritance giving home sale',property:'mortgage loan home sale net proceeds',timeline:'home sale',outlook:'home sale'};
+    const keywords={taxes:'Roth RMD withdrawals',health:'medical Medicare insurance HSA',assets:'portfolio value savings balances home sale inheritance',spending:'withdrawals expenses income shortfall home sale net proceeds deposit inheritance',estate:'inheritance giving home sale',property:'mortgage loan home sale net proceeds',timeline:'home sale inheritance',outlook:'home sale inheritance'};
     entries.push({id:'report-'+reportSection,tab:'reports',reportSection,title,area:PAGE_TITLES.reports,
       description:'Open this section and include it in your report.',keywords:'print export PDF CSV '+(keywords[reportSection] || '')});
   }
@@ -204,7 +227,7 @@ export function searchCatalog({sections=[],couple=false,inputs}={}) {
   }
   COST_SECTIONS.forEach((title,index)=>{
     const [description,keywords]=costs[index];
-    entries.push({id:'budget-'+index,tab:'budget',section:title,title,area:PAGE_TITLES.budget,description,keywords});
+    entries.push({id:'budget-'+index,tab:'budget',section:title,title,area:'Spending',description,keywords});
   });
 
   // Prefer mounted sections. They reflect renamed people and hide settings
@@ -215,7 +238,7 @@ export function searchCatalog({sections=[],couple=false,inputs}={}) {
   // Keep "spouse" searchable even when a person's name replaces it.
   const ownerTopics=new Set();
   for (const [page,area,detail] of SETTINGS_PAGES) {
-    const onPage=live.filter(item=>item.page===page);
+    const onPage=live.filter(item=>item.page===page && !COST_SECTIONS.includes(item.title) && !Object.values(spendingSections).includes(item.title));
     if (!onPage.some(item=>item.title===area)) {
       entries.push({id:'settings-'+page,tab:'settings',page,title:area,area:PAGE_TITLES.settings,description:detail,keywords:page==='savings'?'plan setup savings accounts portfolio':'plan setup'});
     }
@@ -230,7 +253,8 @@ export function searchCatalog({sections=[],couple=false,inputs}={}) {
         ownerTopics.add(suffix);
       }
       entries.push({id:'settings-'+page+'-'+index,tab:'settings',page,section:title,title,
-        area:title===area ? PAGE_TITLES.settings : area,description,keywords:keywords+owner});
+        area:title===area ? PAGE_TITLES.settings : area,description,keywords:keywords+owner,
+        alias:title===workingSection?'Working budget':undefined});
     });
   }
   entries.push({id:'history',tab:'history',title:'Things to check',area:PAGE_TITLES.settings,

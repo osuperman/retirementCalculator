@@ -20,7 +20,7 @@ export function portfolioItems(row) {
     ['tradIra','Traditional IRAs',row.tradIra],
     ['roth','Roth accounts',row.roth],
     ['hsa','Health savings accounts',row.hsa],
-    ...(row.spouseAge==null && row.inherited!=null ? [['inherited','Inherited accounts',row.inherited]] : []),
+    ...(row.inherited>0 || (row.spouseAge==null && row.inherited!=null) ? [['inherited','Inherited accounts',row.inherited]] : []),
     ['debtBalance','Less remaining credit card debt',row.debtBalance],
   ];
 }

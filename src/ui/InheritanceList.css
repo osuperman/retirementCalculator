@@ -1,0 +1,30 @@
+.inherit-list { grid-column:1/-1; min-width:0; display:grid; gap:1rem; font-size:1rem; overflow-wrap:anywhere; }
+.inherit-list > *, .inherit-fields > *, .inherit-add > * { min-width:0; }
+.inherit-entry { border:1px solid var(--line); border-radius:10px; container-type:inline-size; }
+.inherit-entry > summary { display:grid; grid-template-columns:1.6fr repeat(3,1fr) auto; gap:12px; align-items:center; cursor:pointer; font-weight:700; padding:1rem; list-style:none }
+.inherit-entry > summary::-webkit-details-marker {display:none}
+.inherit-entry small {display:block; font-weight:400; color:var(--ink-tertiary); font-size:.875rem}
+.inherit-toggle {grid-column:-2; text-align:center; padding:.5rem 1rem; color:var(--interactive); background:var(--surface); border:1px solid var(--line-strong); border-radius:7px}
+.inherit-entry[open] .inherit-toggle span:first-child,.inherit-entry:not([open]) .inherit-toggle span:last-child {display:none}
+.inherit-entry > summary:hover .inherit-toggle {background:var(--brand-surface)}
+.inherit-editor {padding:1rem; background:var(--paper); border-top:1px solid var(--line); border-radius:0 0 10px 10px}
+.inherit-actions {display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; margin-top:16px}
+.inherit-add {border-top:1px solid var(--line); padding-top:1rem}
+@container (max-width: 690px) {
+  .inherit-entry > summary {grid-template-columns:repeat(2,minmax(0,1fr)); padding:12px}
+  .inherit-entry > summary strong {grid-column:1/-1}
+  .inherit-editor {padding:12px}
+}
+.inherit-fields, .inherit-add { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:.5rem 1rem; }
+.inherit-date { font-size:.9rem; font-weight:500; color:var(--ink-secondary); }
+.inherit-date input { display:block; margin-top:.25rem; border:1px solid var(--line); border-radius:6px; padding:.4rem; width:100%; min-width:0; background:var(--surface); color:var(--ink); }
+.inherit-list :is(input,select) { font-size:1rem; }
+.inherit-list button:not([aria-label]) { background:var(--primary); color:white; border-radius:6px; padding:.6rem 1rem; font-weight:600; justify-self:start; }
+.inherit-list .inherit-add button { align-self:end; margin-bottom:.75rem; background:var(--surface); color:var(--interactive); border:1px solid var(--line-strong) }
+.inherit-list button.inherit-remove { background:var(--surface); color:var(--negative); border:1px solid currentColor; }
+.inherit-list button:not([aria-label]):hover {text-decoration:underline; text-underline-offset:3px}
+@media(max-width:600px){.inherit-list :is(.inherit-add,.inherit-compare) button {width:100%}}
+.inherit-list .help-note, .inherit-list .cash-deposit { margin:.5rem 0; }
+.inherit-compare table { width:100%; font-variant-numeric:tabular-nums; }
+.inherit-compare :is(th,td) { text-align:right; padding:.6rem; border-bottom:1px solid var(--line); min-width:8rem; }
+.inherit-compare th:first-child { text-align:left; }

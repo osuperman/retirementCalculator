@@ -9,7 +9,7 @@ import {yearLabel} from './yearLabels.js';
 // Translate the optimizer's legacy reason before displaying it.
 const reviewReasons=choice=>choice.issues.map(issue=>issue==='Unpaid bills'?expenseGap:issue);
 
-export default function RothOptimizer({inputs, apply, children}) {
+export default function RothOptimizer({inputs, apply, children, showCoverage}) {
   const active = inputs.rothSchedule;
   const manual = inputs.conversionBridge || inputs.conversionMid || inputs.conversionFinal;
   const [editing,setEditing] = useState(false);
@@ -37,13 +37,6 @@ export default function RothOptimizer({inputs, apply, children}) {
     setEditing(!choice.amounts);
     setOpen(false);
   }
-  function showCoverage() {
-    const group=document.getElementById('individual-marketplace');
-    if (!group) return;
-    group.closest('details').open=true;
-    group.scrollIntoView({block:'center'});
-    group.querySelector('input[type=checkbox]')?.focus({preventScroll:true});
-  }
   return <div className="col-span-full min-w-0 space-y-3 text-sm text-slate-700">
     <p className="help-note">A Roth conversion moves money from a 401(k) or traditional IRA to a Roth IRA. You generally pay income tax on the untaxed portion now. The planner uses workplace funds first, then your traditional IRA. It leaves inherited accounts out of this comparison.</p>
     {active && <div className="rounded-lg bg-indigo-50 p-3">
@@ -56,7 +49,7 @@ export default function RothOptimizer({inputs, apply, children}) {
     </div>}
     {!active && <strong className="block">In your plan now · {manual?'Your own amounts':'Not moving any money'}</strong>}
     <div className="flex flex-wrap items-center gap-4">
-      <button type="button" className="primary-action" aria-expanded={open} onClick={()=>{select('');setEditing(false);setOpen(!open)}}>{open?'Close comparison':'Compare Roth options'}</button>
+    <button type="button" className="primary-action" data-collapse-on-visit aria-expanded={open} onClick={()=>{select('');setEditing(false);setOpen(!open)}}>{open?'Close comparison':'Compare Roth options'}</button>
       <button type="button" className="underline" onClick={()=>applyChoice({name:'No conversions',amounts:{}})}>Don’t move any money</button>
       <button type="button" className="underline" onClick={()=>applyChoice({amounts:null})}>{active && manual?'Go back to my own amounts':'Enter my own amounts'}</button>
     </div>

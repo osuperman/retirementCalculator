@@ -164,7 +164,7 @@ export function comparePlans(inputs, options) {
     add('One payment into an IRA', owner === primary ? rollover : {}, owner === spouse ? rollover : {})
   } else if (kind === 'survivor' && couple) {
     const death = { deathYear: options.year, deathMonth: 12, spouseInheritance: 'own' }
-    const budget = { survivorBaseExpenses: shared.baseExpenses * options.survivor / 100 }
+    const budget = { survivorBaseExpenses: shared.baseExpenses * options.survivor / 100, survivorBaseExpensesItems:null }
     add(`If ${primary.name} dies`, death, { deathYear: null }, budget)
     add(`If ${spouse.name} dies`, { deathYear: null }, death, budget)
   } else if (['social', 'retirement', 'roth'].includes(kind)) {

@@ -1,3 +1,4 @@
+import { expectsInheritance, inheritanceScenario } from '../finance/inheritances.js';
 import { yearLabel } from './yearLabels.js';
 import { computeShortfallInfo, fmtMoneyFull as money, getDisplayInputs, simulatePlan } from '../finance/engine.js';
 import { inputError } from '../finance/inputValidation.js';
@@ -45,7 +46,7 @@ export function decisionNotes(inputs,results) {
     'Review income',{page:'income'});
   if (plan.creditCardDebt>0) add('Review debt payments',
     'Your opening credit card balance is '+money(plan.creditCardDebt)+'. Check the payment and interest rate before weighing cuts to retirement spending.',
-    'Review debt',{page:'savings'});
+    'Review debt',{tab:'debts'});
   const first=rows.find(r=>r.phase!=='accumulation' && r.grossWithdrawal>0);
   if (first) add('What if markets fall when you first take money out?',
     'Your first retirement withdrawal could be '+money(real(first.grossWithdrawal,first))+' in '+yearLabel(first.year,results)+'. Try the same returns in a different order to see how early losses affect later bills.',
@@ -63,7 +64,7 @@ export function decisionNotes(inputs,results) {
       'Compare claiming ages',{tab:'strategies',kind:'social'});
   add('Set a limit on spending cuts',plan.lifestyleBudget?.enabled
     ? 'Your detailed budget protects essentials. See how much flexible spending actually changes in a downturn.'
-    : 'Your plan uses a single annual budget. Check what a cut would mean in dollars and mark essential expenses in the retirement budget.',
+    : 'Your plan uses a single annual budget. Check what a cut would mean in dollars and mark essentials under Spending → Everyday costs in retirement.',
     'Test spending guardrails',{tab:'guardrails'});
   return notes;
 }
@@ -110,8 +111,8 @@ export function scenarioIdeas(inputs,results) {
   const strategy=shared.cashStrategy==='cashFirst'?'cashLast':'cashFirst';
   if (shared.balanceCash>0) offer(edit(inputs,household,{cashStrategy:strategy}),strategy==='cashFirst'?'Use cash first':'Use cash last',
     'Try using your accounts in a different order while keeping your cash reserve settings. Compare both income taxes and the amount left at the end.');
-  if (shared.includeInheritance!==false && shared.inheritanceAmount>0)
-    offer(edit(inputs,household,{includeInheritance:false}),'Without an inheritance','Exclude the expected cash inheritance and leave all current account balances unchanged.');
+  if (expectsInheritance(shared))
+    offer(edit(inputs,household,inheritanceScenario(shared)),'Without an inheritance','Exclude future inheritances and leave all current account balances unchanged.');
   if (shared.retirementShockRate==null && shared.postReturn>-.2)
     offer(edit(inputs,household,{retirementShockRate:-.2}),'A loss at retirement','Use a 20% investment loss before fees in the first retirement year, then return to your current rates.');
   return {baseline,choices,invalid};

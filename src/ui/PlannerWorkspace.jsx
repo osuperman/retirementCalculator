@@ -2,20 +2,23 @@ import { yearLabel } from './yearLabels.js';
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { fmtMoneyFull } from '../finance/engine.js';
 import { buildReviewItems } from './reviewModel.js';
-import { NAV_GROUPS, PAGE_TITLES, SETTINGS_PAGES, COST_SECTIONS, SettingsPageContext } from './navigation.js';
+import { NAV_GROUPS, PAGE_TITLES, SETTINGS_PAGES, COST_SECTIONS, PAGE_HINTS, SETTING_HINTS, YEAR_TABS, SettingsPageContext } from './navigation.js';
 import { ReviewContext } from './ReviewContext.js';
 import { coreMenu, extraMenu, isExtra } from './learningMode.js';
+import { navigationYears } from './yearNavigation.js';
 import { YearList } from './YearList.jsx';
 import { findPageAnchor, pageLinks } from './pageLinks.js';
+import { sectionHint } from './sectionHints.js';
 import { yearAnswer } from './yearAnswer.js';
 import { yearFigures } from './projectionView.js';
 import { findSection, revealSection, scrollToWorkspaceElement } from './revealSection.js';
 import './PlannerNavigation.css';
 
-export function NumericField({ value, onValue, nullable = false, wholeRange, ...props }) {
-  const [draft, setDraft] = useState(value ?? '');
+export function NumericField({ value, onValue, nullable = false, emptyZero = false, wholeRange, ...props }) {
+  const display = emptyZero && value===0 ? '' : value ?? '';
+  const [draft, setDraft] = useState(display);
   const [rejected, setRejected] = useState(false);
-  useEffect(() => { setDraft(value ?? ''); setRejected(false); }, [value]);
+  useEffect(() => { setDraft(display); setRejected(false); }, [display]);
   const [min,max] = wholeRange ?? [props.min,props.max];
   return <><input {...props} type="number" value={draft} min={min} max={max}
     onKeyDown={wholeRange ? event => {
@@ -36,8 +39,9 @@ export function NumericField({ value, onValue, nullable = false, wholeRange, ...
     }}
     onBlur={event => {
       if (wholeRange) setRejected(draft === '' || !event.target.validity.valid);
-      if (draft === '' && nullable && value!=null) onValue(null);
-      else setDraft(value ?? '');
+      if (draft === '' && !event.target.validity.badInput && nullable && value!=null) onValue(null);
+      else if (draft === '' && !event.target.validity.badInput && emptyZero && value) onValue(0);
+      else setDraft(display);
     }} />
     {rejected && <span className="block text-xs text-amber-800 mt-1" role="status">
         Please enter a whole number from {min} to {max}. We’ve kept {value} for now.
@@ -45,23 +49,46 @@ export function NumericField({ value, onValue, nullable = false, wholeRange, ...
   </>;
 }
 
-// A page with its sections under it. The current page opens by itself; the arrow opens any other.
-function NavPage({ label, current, sections, section, onOpen, onSection, className, icon, children }) {
-  const [open, setOpen] = useState(current);
-  useEffect(() => setOpen(current), [current]);
+// Keep the page tree mounted so folding a group preserves its open submenus.
+function NavGroup({title,destination,children}) {
+  const id = useId();
+  const [open,setOpen] = useState(true);
+  useEffect(() => { if (destination) setOpen(true); }, [destination]);
+  return <div className="workspace-nav-group" role="group" aria-label={title}>
+    <button type="button" className="workspace-nav-title" aria-expanded={open} aria-controls={id} onClick={()=>setOpen(!open)}>
+      {title}
+      <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 8l5 5 5-5"/></svg>
+    </button>
+    <div className="workspace-nav-pages" id={id} hidden={!open}>{children}</div>
+  </div>;
+}
+
+// Show the settings pages, but reveal their subsections only for a targeted visit.
+function NavPage({ pageKey, label, hint, current, sections, section, onOpen, onSection, className, icon, children, visit, targeted }) {
+  const reveal=current && Boolean(children || targeted);
+  const [open, setOpen] = useState(reveal);
+  useEffect(() => setOpen(reveal), [reveal,visit]);
   const id = useId();
   return <>
     <div className="workspace-nav-row">
-      <button className={className} aria-current={current ? 'page' : undefined} onClick={() => { setOpen(true); onOpen(); }}>
+      <button className={className} aria-label={label} aria-describedby={hint ? id+'-hint' : undefined} aria-current={current ? 'page' : undefined} onClick={onOpen}>
         {icon && <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon}/></svg>}
-        <span>{label}</span>
+        <span>{label}{hint && <small id={id+'-hint'}>{hint}</small>}</span>
       </button>
       {(sections.length > 0 || children) && <button className="workspace-nav-toggle" aria-expanded={open} aria-controls={id} aria-label={`${open ? 'Hide' : 'Show'} the parts of ${label}`} title={`${open ? 'Hide' : 'Show'} the parts of ${label}`}
         onClick={() => setOpen(!open)}><span aria-hidden="true">›</span></button>}
     </div>
     {children && <div id={id} className="workspace-subnav" hidden={!open}>{children}</div>}
-    {sections.length > 0 && <ul id={id} className="workspace-nav-sections" hidden={!open}>{sections.map(title => <li key={title}>
-      <button aria-label={label+' · '+title} aria-current={current && section === title ? 'location' : undefined} onClick={() => onSection(title)}>{title}</button></li>)}</ul>}
+    {sections.length > 0 && <ul id={id} className="workspace-nav-sections" hidden={!open}>{sections.map((title,index) => {
+      const description = id+'-section-'+index;
+      return <li key={title}>
+        <button aria-label={label+' · '+title} aria-describedby={description}
+          aria-current={current && section === title ? 'location' : undefined} onClick={() => onSection(title)}>
+          <span>{title}</span>
+          <small id={description}>{sectionHint(pageKey,title)}</small>
+        </button>
+      </li>;
+    })}</ul>}
   </>;
 }
 
@@ -121,22 +148,25 @@ export function WorkspaceNav({ beginner, active, onNavigate, onLink, location, c
   const menu = useId();
   const toggle = useRef(null);
   const choose = callback => (...args) => { setExpanded(false); callback(...args); };
-  const renderGroup = ([title,items]) => <div className="workspace-nav-group" role="group" aria-label={title} key={title}>
-      <p className="workspace-nav-title">{title}</p>
+  const destination = [active,location.visit,location.anchor,location.reportSection,location.yearTab,location.table,page,section].join('|');
+  const renderGroup = ([title,items]) => <NavGroup title={title} key={title} destination={items.some(([key])=>key===active) ? destination : null}>
       {items.map(([key, label]) => <div className="workspace-nav-item" key={key}>
-        <NavPage label={label} icon={icons[key]} current={active === key} className={active === key ? 'selected' : ''} onOpen={choose(() => onNavigate(key))}
+        <NavPage pageKey={key} label={label} hint={PAGE_HINTS[key]} icon={icons[key]} current={active === key} className={active === key ? 'selected' : ''} onOpen={choose(() => onNavigate(key))}
+          visit={location.visit} targeted={key==='budget' ? section : location.anchor || location.detail}
           sections={key === 'budget' ? COST_SECTIONS : linksFor(key).map(item=>item.label)}
           section={key==='budget'?section:currentLink(key)}
           onSection={choose(title => key==='budget'?onSection(key,title):onLink(key,linksFor(key).find(item=>item.label===title)))}>
           {key === 'settings' && SETTINGS_PAGES.map(([id, name]) =>
-            <NavPage key={id} label={name} current={active === 'settings' && page === id} onOpen={choose(() => onPage(id))}
+            <NavPage pageKey={key} key={id} label={name} hint={SETTING_HINTS[id]} current={active === 'settings' && page === id} onOpen={choose(() => onPage(id))}
+              visit={location.visit} targeted={section}
               sections={sections.filter(item => item.page === id).map(item => item.title)} section={section} onSection={choose(title => onSection(key, title))} />)}
         </NavPage>
-        {key === 'settings' && reviewCount > 0 && <button className="nav-review-link" onClick={choose(() => onNavigate('history'))}>
-          Things to check <span className="workspace-nav-badge">{reviewCount}</span>
+        {key === 'settings' && reviewCount > 0 && <button className="nav-review-link" aria-label={'Things to check '+reviewCount} aria-describedby={menu+'-review'} onClick={choose(() => onNavigate('history'))}>
+          <span>Things to check <span className="workspace-nav-badge">{reviewCount}</span></span>
+          <small id={menu+'-review'}>Which entries need another look?</small>
         </button>}
       </div>)}
-    </div>;
+    </NavGroup>;
   return <nav className="workspace-nav planner-navigation" aria-label="Planner pages" onKeyDown={event => {
     if (event.key === 'Escape' && expanded && toggle.current.offsetWidth) {
       setExpanded(false);
@@ -153,14 +183,18 @@ export function WorkspaceNav({ beginner, active, onNavigate, onLink, location, c
         {extraMenu.map(renderGroup)}
       </details>}
       <div className="workspace-nav-tools">
-        <button id="try-changes-button" className="assistant-launch" aria-expanded={changesOpen} onClick={choose(onChanges)}>Try changes</button>
-        <button className="assistant-launch" aria-expanded={assistantOpen} onClick={choose(onAssistant)}>Ask about this plan</button>
+        <button id="try-changes-button" className="assistant-launch" aria-label="Try changes" aria-describedby={menu+'-try'} aria-expanded={changesOpen} onClick={choose(onChanges)}>
+          Try changes<small id={menu+'-try'}>What if I change a few numbers?</small>
+        </button>
+        <button className="assistant-launch" aria-label="Ask about this plan" aria-describedby={menu+'-ask'} aria-expanded={assistantOpen} onClick={choose(onAssistant)}>
+          Ask about this plan<small id={menu+'-ask'}>How do I make sense of my results?</small>
+        </button>
       </div>
     </div>
   </nav>;
 }
 
-export function ScenarioDialog({ request, onSubmit, onClose, error }) {
+export function ScenarioDialog({ request, onSubmit, onClose, error, fromSample }) {
   const ref = useRef(null);
   const id = useId();
   const [name, setName] = useState(request.initial || '');
@@ -174,6 +208,7 @@ export function ScenarioDialog({ request, onSubmit, onClose, error }) {
     <form onSubmit={event => { event.preventDefault(); if (name.trim()) onSubmit(name.trim()); }}>
       <h2 id={id}>{request.kind === 'delete' ? 'Delete this plan?' : request.kind === 'rename' ? 'Rename plan' : 'Save a new plan'}</h2>
       <p>{request.kind === 'delete' ? `Delete “${request.initial}” and its action plans, snapshots and balance history from this browser? This cannot be undone. A plan export does not include these records.` : 'Your plan is saved in this browser only.'}</p>
+      {fromSample && ['new','snapshot'].includes(request.kind) && <p>This copy keeps all sample amounts you haven’t changed. To start with blank amounts, choose More → Set up a new plan.</p>}
       {request.kind === 'snapshot' && <p>This saves a separate copy. Your working plan stays open.</p>}
       {error && <p role="alert" className="save-error">{error}</p>}
       {request.kind !== 'delete' && <><label htmlFor={`${id}-name`}>Plan name</label>
@@ -209,7 +244,7 @@ export function SettingsPage({ id, children }) {
   return <div data-settings-page={id} hidden={useContext(SettingsPageContext) !== id}>{children}</div>;
 }
 
-export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeReview, onCosts, historyRequest, sectionRequest, onSections, notices = [], blockers = [], valid = true, inputs, active = true, onYear }) {
+export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeReview, guided, historyRequest, sectionRequest, onSections, notices = [], blockers = [], valid = true, inputs, active = true, onYear }) {
   const root = useRef(null);
   const reviewList = useRef(null);
   const [reveal, setReveal] = useState(null);
@@ -237,7 +272,10 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
     if (!active || !sectionRequest) return;
     if (sectionRequest.element && root.current.contains(sectionRequest.element)) show(sectionRequest.element,true);
     else if (sectionRequest.fields) show(...targetElement(root.current, sectionRequest));
-    else show(findSection(root.current, sectionRequest.title));
+    else {
+      const section=findSection(root.current, sectionRequest.title);
+      show((sectionRequest.anchor && section?.querySelector(sectionRequest.anchor)) || section);
+    }
   }, [active, sectionRequest, show]);
   // The menu lists what is really on each page, so it always matches the plan type and names.
   useEffect(() => {
@@ -249,7 +287,7 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
   const [, title, description] = SETTINGS_PAGES[step];
   const [previous, next] = [SETTINGS_PAGES[step - 1], SETTINGS_PAGES[step + 1]];
   return <ReviewContext.Provider value={reviews}><SettingsPageContext.Provider value={page}><section className="settings-workspace" aria-label="Your information">
-    <div className="settings-heading"><p>{onCosts ? 'Step' : 'Page'} {step + 1} of {SETTINGS_PAGES.length+(onCosts?1:0)}</p><h2>{title}</h2><p>{description}</p></div>
+    <div className="settings-heading"><p>{guided ? 'Step' : 'Page'} {step + 1} of {SETTINGS_PAGES.length}</p><h2>{title}</h2><p>{description}</p></div>
     <div ref={root} className="settings-editor">
       {reviews.length > 0 && <details ref={reviewList} className="settings-notices plan-review"><summary>Things to check ({reviews.length})
         {blockers.length > 0 && <strong className="review-must">We need more information</strong>}</summary>
@@ -269,7 +307,6 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
       <nav className="settings-steps" aria-label="Move between pages">
         {previous ? <button type="button" onClick={() => onPage(previous[0])}>← {previous[1]}</button> : <span />}
         {next ? <button type="button" className="primary-action" onClick={() => onPage(next[0])}>Next: {next[1]} →</button>
-          : onCosts ? <button type="button" className="primary-action" onClick={onCosts}>Next · Home, care and big costs →</button>
           : <button type="button" className="primary-action" onClick={() => onPage(null)}>See your results →</button>}
       </nav>
     </div>
@@ -277,13 +314,13 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
 }
 
 const YEAR_GROUPS = [
-  ['Income and spending', [['wages','Salary'],['partTimeGross','Part-time gross pay'],['partTime','Part-time spendable income'],['ss','Social Security'],['pension','Pension'],['spending','Spending'],['tax','Income taxes and penalties'],['ficaTax','Employee payroll tax'],['unmetCashFlow','Unfunded need']]],
+  ['Income and spending', [['wagesAvailable','Salary allocated to the plan'],['partTimeGross','Part-time gross pay'],['partTime','Part-time spendable income'],['ss','Social Security'],['pension','Pension'],['spending','Spending'],['fullYearTax','Income taxes and penalties'],['ficaTax','Employee payroll tax'],['unmetCashFlow','Unfunded need']]],
   ['Withdrawals and transfers', [['fromCash','Cash'],['fromTaxable','Taxable brokerage'],['from401k','Employer plan'],['fromIra','Traditional IRA (including SEPP)'],['fromRoth','Roth accounts'],['fromRoth401k','Included employer Roth'],['fromInherited','Inherited account'],['hsaWithdrawal','HSA'],['seppIncome','Included SEPP income'],['qcd','Direct charitable IRA gifts'],['debtPayment','Credit card payments'],['debtInterest','Credit card interest'],['conversion','Roth conversion (transfer)'],['surplusToCash','Surplus saved to cash'],['surplusToTaxable','Surplus invested'],['flexCut','Lifestyle reduction']]],
   ['Tax detail', [['magi','Modified adjusted gross income'],['federalOrdinary','Federal ordinary income tax'],['federalGains','Federal capital gains tax'],['investmentTax','Net investment income tax'],['stateTax','State income tax'],['recaptureTax','SEPP recapture and interest'],['taxableSs','Taxable Social Security'],['realizedGain','Realized capital gains'],['rmdAmount','Required distributions'],['inheritedRmdAmount','Inherited required distribution'],['taxableHsaWithdrawal','Taxable HSA withdrawal'],['irmaaSurcharge','IRMAA surcharge'],['acaSubsidy','Marketplace premium assistance'],['earlyPenalty','Early withdrawal penalty']]],
   ['End-of-year accounts', [['cash','Cash'],['taxable','Taxable brokerage'],['k401','Pre-tax workplace plans'],['tradIra','Traditional IRA (including SEPP)'],['roth','Roth accounts'],['roth401k','Included employer Roth'],['hsa','HSA'],['inherited','Inherited account'],['seppBalance','Included SEPP account'],['debtBalance','Remaining credit card debt'],['total','Year-end portfolio value']]],
 ];
 
-const YEAR_TABS = [['summary','Summary'],['accounts','Accounts'],['taxes','Income and taxes']];
+const yearTabs = Object.entries(YEAR_TABS);
 
 function FlowBar({ title, amount, items, scale, money }) {
   return <div className="year-flow">
@@ -293,7 +330,7 @@ function FlowBar({ title, amount, items, scale, money }) {
   </div>;
 }
 
-export function YearInspector({ tab, setTab, row, rows, years, active, hidden, onSelect, onShowAll, onReport, real, inflation, firstYear, couple, composition, children, fundingExplanation }) {
+export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, onSelect, onShowAll, onReport, real, inflation, firstYear, couple, composition, children, fundingExplanation }) {
   const [showZeros, setShowZeros] = useState(false);
   const id = useId();
   if (!row) return null;
@@ -301,21 +338,25 @@ export function YearInspector({ tab, setTab, row, rows, years, active, hidden, o
   const closingFactor = real ? factor*(1+inflation) : 1;
   const index = rows.findIndex(item => item.year === row.year);
   const money = value => fmtMoneyFull(value/factor);
-  const choice=years.find(item=>item.year===row.year);
+  const choices = navigationYears(rows, inputs).map((item,i) => ({...item,...years[i]}));
+  const choice = choices[index];
+  const balance = row.total / closingFactor;
+  const change = index > 0 ? balance - rows[index-1].total / factor : null;
   const answer = yearAnswer(row, { money, homeSale:choice?.homeSale, closingMoney: value => fmtMoneyFull(value/closingFactor), couple, short: choice?.short });
   const sum = items => items.reduce((total, item) => total+item.amount, 0);
   const { income, withdrawals, gap, out } = answer.flow;
   const moneyIn = [...income,...withdrawals];
   const scale = Math.max(1, sum(moneyIn)+sum(gap), sum(out));
-  const descriptions = ['Income and annual costs.', 'Account withdrawals and transfers.', row.phase === 'accumulation' ? 'Incremental taxes above the salary-only baseline.' : 'Income measures, taxes and surcharges.', 'Balances after withdrawals, transfers and growth.'];
-  const renderFields = fields => <><dl>{fields.filter(([key]) => row[key] !== undefined).map(([key, label]) => {
-    const isZero = row[key] === 0;
+  const descriptions = ['Salary is the pay allocated to the plan after payroll deductions and before income tax.', 'Account withdrawals and transfers.', row.phase === 'accumulation' ? 'This breakdown shows taxes above the tax on your salary. The annual total includes both.' : 'Income measures, taxes and surcharges.', 'Balances after withdrawals, transfers and growth.'];
+  const values = {...row, fullYearTax:row.fullYearTax ?? row.tax};
+  const renderFields = fields => <><dl>{fields.filter(([key]) => values[key] !== undefined).map(([key, label]) => {
+    const isZero = values[key] === 0;
     const included = label.startsWith('Included ');
     return <div key={key} hidden={!showZeros && isZero && key !== 'total' && key !== 'unmetCashFlow'}
       className={`year-value${isZero ? ' is-zero' : ''}${included ? ' is-included' : ''}${key === 'total' ? ' is-total' : ''}${key === 'unmetCashFlow' && row[key] > 0 ? ' is-shortfall' : ''}`}>
-      <dt>{label}</dt><dd>{fmtMoneyFull(row[key] / (YEAR_GROUPS[3][1].some(([field])=>field===key) ? closingFactor : factor))}</dd>
+      <dt>{label}</dt><dd>{fmtMoneyFull(values[key] / (YEAR_GROUPS[3][1].some(([field])=>field===key) ? closingFactor : factor))}</dd>
     </div>;
-  })}</dl>{!showZeros && fields.every(([key]) => row[key] === undefined || row[key] === 0) && !fields.some(([key]) => key === 'total' || key === 'unmetCashFlow') && <p className="year-empty">There’s nothing to show here for this year.</p>}</>;
+  })}</dl>{!showZeros && fields.every(([key]) => values[key] === undefined || values[key] === 0) && !fields.some(([key]) => key === 'total' || key === 'unmetCashFlow') && <p className="year-empty">There’s nothing to show here for this year.</p>}</>;
   const nestIncluded = fields => fields.filter(([key]) => !['seppIncome', 'seppBalance'].includes(key)).flatMap(field => {
     const includedKey = field[0] === 'fromIra' ? 'seppIncome' : field[0] === 'tradIra' ? 'seppBalance' : null;
     const included = fields.find(([key]) => key === includedKey);
@@ -338,28 +379,40 @@ export function YearInspector({ tab, setTab, row, rows, years, active, hidden, o
     const step = {ArrowRight:1, ArrowLeft:-1}[event.key];
     if (!step) return;
     event.preventDefault();
-    const next = YEAR_TABS[(YEAR_TABS.findIndex(([key]) => key === tab)+step+YEAR_TABS.length)%YEAR_TABS.length][0];
+    const next = yearTabs[(yearTabs.findIndex(([key]) => key === tab)+step+yearTabs.length)%yearTabs.length][0];
     setTab(next);
     document.getElementById(`${id}-${next}`)?.focus();
   };
   const panel = (key, content) => <div role="tabpanel" id={`${id}-${key}-panel`} aria-labelledby={`${id}-${key}`} className={`year-tab-panel${tab === key ? '' : ' is-closed'}`}>{content}</div>;
   return <section className={`year-inspector${hidden ? ' is-closed' : ''}`} aria-label="Selected year breakdown">
-    <YearList years={years} selected={row.year} onSelect={onSelect} active={active && !hidden} />
+    <YearList years={choices} selected={row.year} onSelect={onSelect} onShowAll={onShowAll} valueLabel="Year-end balance" />
     <div className="year-detail">
-      <div className="year-inspector-heading"><div><h2 tabIndex={-1}>Age {row.age}{row.spouseAge != null ? ` / ${row.spouseAge}` : ''} in {row.year}</h2><p>{real ? "Today's dollars" : 'Future dollars'}</p></div>
+      <div className="year-inspector-heading">
+        <div aria-live="polite"><strong>{choice.phase}</strong><h2 tabIndex={-1}>{choice.age} in {row.year}</h2>
+          <p>{real ? "Today's dollars" : 'Future dollars'}</p></div>
         <div className="year-tools">
-          <div className="year-picker"><button type="button" aria-label="Previous year" title="Previous year" disabled={index <= 0} onClick={() => onSelect(rows[index-1].year)}>‹</button>
-            <label><span className="sr-only">Year</span><select value={row.year} onChange={event => onSelect(Number(event.target.value))}>{years.map(item => <option key={item.year} value={item.year}>{item.year} · Age {item.age}{item.homeSale?' · Home sale':''}{item.short ? ' · Expenses exceed available funds' : ''}</option>)}</select></label>
-            <button type="button" aria-label="Next year" title="Next year" disabled={index < 0 || index === rows.length-1} onClick={() => onSelect(rows[index+1].year)}>›</button></div>
-          <button type="button" className="year-show-all" onClick={onShowAll}>See all years</button>
-        </div></div>
+          <button type="button" className="year-show-all" disabled={!index} onClick={() => onSelect(rows[index-1].year)}>Previous</button>
+          <button type="button" className="year-show-all" disabled={index === rows.length-1} onClick={() => onSelect(rows[index+1].year)}>Next year</button>
+        </div>
+      </div>
+      {choice.events.length > 0 && <div className="year-notes">{choice.events.map(({tag,text}) =>
+        <p key={tag}>{text}</p>)}</div>}
+      <dl className="year-balance">
+        <div><dt>Year-end balance</dt><dd>{fmtMoneyFull(balance)}</dd></div>
+        <div><dt>Change from last year</dt><dd>{change == null ? 'First year' : (Math.round(change) > 0 ? '+' : Math.round(change) < 0 ? '−' : '') + fmtMoneyFull(Math.abs(Math.round(change)))}</dd></div>
+      </dl>
       <div className="year-answer" aria-live="polite"><p>{answer.text}</p>
-        {answer.notes.map(note => <p key={note} className={note.includes('not covered') ? 'is-shortfall' : ''}>{note}</p>)}</div>
+        {answer.highlights.length>0 && <ul className="year-highlights" aria-label="Important changes this year">
+          {answer.highlights.map(({label,tone,amount,before,after})=><li key={label} data-event={tone}>
+            <strong>{label}</strong>
+            <span>{before}<b>{amount}</b>{after}</span>
+          </li>)}
+        </ul>}</div>
       {row.calculationNotice && <p role="status">{row.calculationNotice}</p>}
       <dl className="year-figures">{yearFigures(row,firstYear,inflation,real).map(([label,value],i)=>
         (i!==4 || value>0) && <div key={label} className={i===4?'is-shortfall':''}><dt>{label}</dt><dd>{Number.isFinite(value)?fmtMoneyFull(value):'—'}</dd></div>)}</dl>
       <button type="button" className="text-action print:hidden" onClick={()=>onReport(row.year)}>Review {yearLabel(row.year,row)} in Reports →</button>
-      <div className="year-tabs" role="tablist" aria-label="Year details" onKeyDown={moveTab}>{YEAR_TABS.map(([key, label]) =>
+    <div className="year-tabs" role="tablist" aria-label="Year details" onKeyDown={moveTab}>{yearTabs.map(([key, label]) =>
         <button type="button" role="tab" key={key} id={`${id}-${key}`} aria-controls={`${id}-${key}-panel`} aria-selected={tab === key} tabIndex={tab === key ? 0 : -1} onClick={() => setTab(key)}>{label}</button>)}</div>
       {panel('summary', <>
         {row.phase !== 'accumulation' && <>

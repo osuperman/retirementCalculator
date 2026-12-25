@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readChecks, savingDraft, setupKey, steps } from '../src/ui/planSetup.js';
-import { SETTINGS_PAGES, PAGE_TITLES } from '../src/ui/navigation.js';
+import { SETTINGS_PAGES } from '../src/ui/navigation.js';
 
-test('the guide uses current settings pages and the separate budget page', () => {
-  assert.deepEqual(steps.map(({ id }) => id), [...SETTINGS_PAGES.map(([id]) => id), 'budget']);
-  assert.equal(steps.at(-1).label, PAGE_TITLES.budget);
+test('the guide covers all expenses in one Spending step', () => {
+  assert.deepEqual(steps.map(({ id }) => id), SETTINGS_PAGES.map(([id]) => id));
+  assert.equal(steps.filter(step=>step.id==='spending').length, 1);
 });
 
 test('review counts ignore duplicates, unknown sections and invalid lists', () => {

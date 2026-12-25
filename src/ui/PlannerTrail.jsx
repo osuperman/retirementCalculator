@@ -1,12 +1,21 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { PAGE_TITLES, SETTINGS_PAGES } from './navigation.js';
+import { PAGE_TITLES, SETTINGS_PAGES, YEAR_TABS, YEAR_TABLES } from './navigation.js';
+import { pageLinks } from './pageLinks.js';
 import { reportSections } from './retirementReport.js';
 import './PlannerTrail.css';
+
+function sectionName(route) {
+  if (route.anchor) return pageLinks[route.activeTab]?.find(link=>link.anchor===route.anchor)?.label;
+  if (route.activeTab==='reports') return reportSections[route.reportSection];
+  if (route.activeTab==='years') return route.showAllYears
+    ? 'All years · '+YEAR_TABLES[route.fullYearTable?'full':'compact'] : YEAR_TABS[route.yearTab];
+  if (route.activeTab==='settings') return SETTINGS_PAGES.find(([id])=>id===route.settingsPage)?.[1];
+}
 
 function label(route) {
   if (route.reviewOpen) return 'Things to check';
   if (route.activeTab==='years' && route.showAllYears) return 'All years';
-  if (route.activeTab==='settings') return SETTINGS_PAGES.find(([id])=>id===route.settingsPage)?.[1] || 'Your information';
+  if (route.activeTab==='settings') return sectionName(route) || 'Your information';
   if (route.activeTab==='years' && route.selectedYear) return 'Year '+(route.selectedYearLabel || route.selectedYear);
   return PAGE_TITLES[route.activeTab];
 }
@@ -81,11 +90,24 @@ export function usePlannerTrail(enabled,route,restore,heading) {
   // pages. Limit retained screens so long sessions have a bounded footprint.
   const keep=new Set(entries.slice(Math.max(0,position-6),position+4).map(e=>e?.activeTab));
   const prev=entries[position-1],next=entries[position+1];
-  const destination=target=>target.activeTab==='reports' && route.activeTab==='reports' && target.reportSection
-    ? reportSections[target.reportSection] : label(target);
-  const controls=(prev || next) && <nav className="return-path print:hidden" aria-label="Recent pages">
-    {prev && <button onClick={()=>go(-1)}>← Back to {destination(prev)}</button>}
-    {next && <button onClick={()=>go(1)} aria-label={'Forward to '+destination(next)} title={'Forward to '+destination(next)}>Forward →</button>}
+  const currentSection=sectionName(route);
+  const destination=target=>{
+    if (target.activeTab!==route.activeTab || target.reviewOpen) return label(target);
+    const section=sectionName(target);
+    if (section && section!==currentSection) return section;
+    if (route.anchor && !target.anchor) return target.top===0?'the top':'your previous spot';
+    return label(target);
+  };
+  const controls=<nav className="return-path" aria-label="Recent pages">
+    {prev && <button className="return-back" onClick={()=>go(-1)}>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 4L3 10l6 6M3 10h11a6 6 0 0 1 6 6v4"/></svg>
+      <span>Back to {destination(prev)}</span>
+    </button>}
+    <span className="return-current" aria-current="page">
+      {PAGE_TITLES[route.activeTab]}
+      {currentSection && <span>{currentSection}</span>}
+    </span>
+    {next && <button className="return-forward" onClick={()=>go(1)} aria-label={'Forward to '+destination(next)} title={'Forward to '+destination(next)}><span>Forward</span> →</button>}
   </nav>;
   return {remember,controls,keep};
 }

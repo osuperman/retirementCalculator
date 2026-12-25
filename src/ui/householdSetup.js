@@ -17,7 +17,8 @@ export function previewMode(inputs, mode) {
     taxableAnnualTaxDrag taxableOrdinaryYield creditCardDebt creditCardApr debtAnnualPayment baseExpenses
     preReturn postReturn inflation cashReturn useAcaSubsidyEstimate acaEligible acaAnnualPremium acaBenchmarkPremium
     acaCoverageMonths historicalMagi irmaaApprovedMagi portfolioVolatility flexibleSpending cashStrategy
-    cashReserveFloor allowReserveAsLastResort inheritanceAmount inheritanceYear includeInheritance
+    cashReserveFloor allowReserveAsLastResort inheritances inheritanceAmount inheritanceYear includeInheritance
+    monthlyRent rentGrowth rentStartYear rentEndYear
     homeInsurance homeSchoolTax homePropertyTax homeFees homeRepairs mortgageApr mortgageMonths mortgageBalance saleYear netProceeds careCost careYear careYears moveYear
     destinationRate expenseYear expenseMonth expenseAmount healthInflation investmentFee workingExpenses
     ssReductionRate ssReductionYear ssCola retirementShockRate flexibleTriggerRate flexibleCutRate reinvestSurplus`.split(/\s+/));
@@ -28,6 +29,7 @@ export function previewMode(inputs, mode) {
   Object.assign(primary,splitAccountList(inputs,'primary'));
   if (inputs.rothSchedule?.amounts) primary.rothSchedule=structuredClone(inputs.rothSchedule);
   if (inputs.lifestyleBudget) shared.lifestyleBudget=structuredClone(inputs.lifestyleBudget);
+  if (inputs.workingExpensesItems) shared.workingExpensesItems=structuredClone(inputs.workingExpensesItems);
   if (inputs.propertyDebt) shared.propertyDebt=structuredClone(inputs.propertyDebt);
   if (inputs.estatePlan) shared.estatePlan=structuredClone(inputs.estatePlan);
   Object.assign(shared,splitAccountList(inputs,'shared'));

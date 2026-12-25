@@ -1,6 +1,7 @@
 import './ChartTooltip.css';
 import { saleColor, saleDash, saleColumn } from './homeSale.js';
 import { fmtMoneyFull } from '../finance/engine.js';
+import { InheritanceAmount } from './InheritanceNotice.jsx';
 
 // Use the plotted stroke and dash pattern, or the category fill for bars and
 // stacked areas. Never tint the text itself, even for very light series.
@@ -11,10 +12,12 @@ export function SeriesMark({color, line=false, dash}) {
   </svg>;
 }
 
-export function ChartTooltip({active,payload,label,labelFormatter,formatter,series,lines=false,sales=[]}) {
+export function ChartTooltip({active,payload,label,labelFormatter,formatter,series,lines=false,sales=[],deposits=[]}) {
   if (!active || !payload?.length) return null;
   return <div className="chart-tooltip">
     <b>{labelFormatter ? labelFormatter(label,payload) : label}</b>
+    {deposits.filter(d=>d.year===Number(payload[0].payload?.year ?? label)).map(d=>
+      <InheritanceAmount key={d.plan || 'inheritance'} deposit={d}/>)}
     {sales.filter(s=>s && s.year===Number(payload[0].payload?.year ?? label)).map(s=>
       <div className="chart-tooltip-row" key={s.plan || 'sale'}>
         <SeriesMark color={saleColor} line dash={saleDash}/>

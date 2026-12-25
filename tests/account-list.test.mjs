@@ -6,10 +6,27 @@ import {chatProfile} from '../src/finance/chatFields.js';
 import {inputError} from '../src/finance/inputValidation.js';
 import {previewMode} from '../src/ui/householdSetup.js';
 import {baselineChanges} from '../src/ui/baselineChanges.js';
+import {newInheritance} from '../src/finance/inheritances.js';
 
 const row = (name,amount,institution='Local bank') => ({name,institution,amount});
 const single = normalizeInputs(DEFAULT_INPUTS);
 const couple = normalizeInputs({...DEFAULT_INPUTS,mode:'couple'});
+
+test('Accounts includes held inheritances once and excludes future deposits for both household types',()=>{
+  const account={...newInheritance('retirement'),birth:'1960-01-01',death:'2024-03-01',date:'2024-07-01',amount:200000,share:50};
+  const stock={...newInheritance('stocks'),death:'2024-03-01',date:'2024-07-01',amount:50000,sale:'2035-05-01'};
+  const inheritances=[account,stock,{...account,date:'2030-06-01'},{...account,included:false}];
+  const individual={...single,projectionStartYear:2026,balanceInherited:360000,inheritances};
+  const two={...couple,couple:{...couple.couple,shared:{...couple.couple.shared,projectionStartYear:2026,inheritances}}};
+  for (const plan of [individual,two]) {
+    const groups=accountGroups(plan).flatMap(s=>s.groups);
+    const retirement=groups.filter(g=>g.series==='inherited');
+    assert.equal(retirement.length,1);
+    assert.equal(retirement[0].amount,plan===individual?460000:100000);
+    assert.equal(groups.find(g=>g.field==='held-stocks').amount,50000);
+    assert.equal(groups.reduce((s,g)=>s+g.amount,0)-(plan===individual?plan:plan.couple.shared).creditCardDebt,simulatePlan(plan).summary.currentTotal);
+  }
+});
 
 test('organizing a balance preserves the entire projection and leaves the source untouched',()=>{
   const source = structuredClone(single);
@@ -40,17 +57,18 @@ test('a split changes precisely one total and does not reset tax and contributio
   assert.equal(emptied.accountList,undefined);
 });
 
-test('direct balance edits stay authoritative, mismatch can be reconciled either way',()=>{
+test('a mismatched stored balance blocks projections until the user chooses one source',()=>{
   const initial = applyAccountList(single,'individual','balanceTaxable',[row('Taxable',600)]);
   const edited = {...initial,balanceTaxable:750};
   const group = accountGroups(edited)[0].groups.find(g=>g.field==='balanceTaxable');
   assert.equal(group.stale,true);
   assert.equal(group.amount,750);
-  assert.equal(inputError(edited),null);
-  assert.equal(simulatePlan(edited).summary.currentTotal,simulatePlan(initial).summary.currentTotal+150);
+  assert.match(inputError(edited),/differs from the listed accounts/);
+  assert.equal(simulatePlan(edited).summary.calculationValid,false);
   assert.equal(applyAccountList(edited,'individual',group.field,group.rows).balanceTaxable,600);
   const cleared = applyAccountList(edited,'individual',group.field,null);
   assert.equal(cleared.balanceTaxable,750);
+  assert.equal(simulatePlan(cleared).summary.currentTotal,simulatePlan(initial).summary.currentTotal+150);
   assert.equal(cleared.accountList,undefined);
 });
 

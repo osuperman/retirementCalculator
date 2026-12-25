@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { OptionChart } from './OptionChart.jsx';
 import { homeSaleFor } from './homeSale.js';
+import { comparisonInheritances } from './inheritance.js';
 import { SaleAmount } from './HomeSale.jsx';
 import { baselineChanges } from './baselineChanges.js';
 import { comparisonStory } from './planStories.js';
@@ -132,6 +133,7 @@ function AnnualComparison({report, plans, names, real, target}) {
     {differentAges && <p>These plans use different ages. The letter on each date identifies the plan used for the age on the chart. Choose a year to see every plan’s ages.</p>}
     <OptionChart title={measures[metric]} rows={rows} real={real} labelYear={yearCaption} tickYear={tick}
       sales={metric==='total' || metric==='homeSale' ? sales : []}
+      deposits={metric==='total' || metric==='inheritance' ? comparisonInheritances(plans.map((p,i)=>({...p,plan:'Plan '+letters[i]})),real) : []}
       series={names.map((name,i)=>[letters[i],letters[i]+' · '+name])}
       details={row=> <p>{letters[target]} compared with A · {real && !report.sameStart?'Different starting years':difference(row.A,row[letters[target]])}</p>}/>
     <p>{real ? 'Today’s dollars' : 'Future dollars'} · Projected using each plan’s own assumptions.</p>
@@ -208,7 +210,7 @@ function Results({plans,names,real,target}) {
           <Row target={target} title="Plan years" values={plans.map(p => yearSpan(p.start,p.end,p.results))} format={number} comparable={false}/>
           <Row target={target} title={couples ? 'Primary retirement age' : 'Retirement age'} values={plans.map(p => p.retirementAge)} format={number}/>
           {couples && <Row target={target} title="Spouse retirement age" values={plans.map(p => p.spouseAge)} format={number}/>}
-          <Row target={target} title={plans.some(p=>p.display.lifestyleBudget?.enabled) ? "Lifestyle before age limits and phases¹" : "Annual lifestyle budget¹"} values={plans.map(p => p.display.baseExpenses)} comparable={report.sameStart}/>
+          <Row target={target} title={plans.some(p=>p.display.lifestyleBudget?.enabled) ? "Annual everyday budget before phases¹" : "Annual lifestyle budget¹"} values={plans.map(p => p.display.baseExpenses)} comparable={report.sameStart}/>
           <Row target={target} title="First year with a shortfall" values={plans.map(p => p.gap == null ? 'None' : yearLabel(p.gap,p.results))} format={number} comparable={false}/>
           <Row target={target} title="Total still needed" values={report.gaps} comparable={report.samePeriod}/>
           <Row target={target} title="Taxes over plan²" values={report.taxes} comparable={report.samePeriod}/>

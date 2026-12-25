@@ -1,7 +1,9 @@
+import { confirmAction } from './confirmAction.js';
 import { yearLabel } from './yearLabels.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { OptionChart } from './OptionChart.jsx';
 import { homeSaleFor } from './homeSale.js';
+import { comparisonInheritances } from './inheritance.js';
 import { SaleAmount } from './HomeSale.jsx';
 import { fmtMoneyFull, getDisplayInputs, simulatePlan } from '../finance/engine.js';
 import { decisionLimits, decisionMetrics } from '../finance/decisionSearch.js';
@@ -27,6 +29,7 @@ function Path({inputs,results,choice,real,onYear}) {
   return <div className="dc-path">
     <OptionChart title="Year-end portfolio value" real={real} rows={chart} source={trial} onYear={onYear}
       sales={sale?[sale]:[]}
+      deposits={comparisonInheritances([{plan:'Current plan',inputs,results},{plan:'Selected change',inputs:choice.plan,results:trial}],real)}
       initialYear={choice.firstGap} series={[['open','Current plan'],['trial','Selected change']]}
       markers={choice.firstGap ? [[choice.firstGap,'First shortfall with this change']] : []}
       details={row=><p>{difference(row.trial-row.open,'portfolio value')}</p>}/>
@@ -73,8 +76,8 @@ function Comparison({report,options,onApply,onSave,...props}) {
         <p>{choice.funded?'This option could cover your bills.':'Your income and available funds would still fall short.'} {difference(choice.ending-baseline.ending,'ending portfolio value')} {difference(choice.tax-baseline.tax,'income taxes')}</p>
         <div className="dc-line">
           <button className="primary-action" onClick={()=>onSave(choice.plan,title(choice))}>Save as new plan</button>
-          <button className="dc-link" onClick={()=>{
-            if (window.confirm('Apply “'+title(choice)+'” to your current plan? Your saved copies will stay as they are.')) onApply(choice.plan);
+          <button className="dc-link" onClick={async()=>{
+            if (await confirmAction('Apply “'+title(choice)+'” to your current plan? Your saved copies will stay as they are.')) onApply(choice.plan);
           }}>Apply to current plan</button>
         </div>
       </div>
@@ -124,13 +127,13 @@ function SearchForm({owner,...props}) {
   return <>
     <form onSubmit={run} onChange={reset}>
       <div className="dc-fields">
-        <label>Target ending portfolio value ($)<input type="number" name="goal" min="0" max="1000000000000" step="1" defaultValue="0" required/></label>
+        <label>Target ending portfolio value ($)<input type="number" name="goal" min="0" max="1000000000000" step="1" placeholder="No target"/></label>
         <label>Priority<select name="priority"><option value="fewest">Change the fewest settings</option><option value="spending">Protect spending first</option><option value="retirement">Protect retirement date first</option></select></label>
       </div>
       <div className="dc-fields dc-limits">
         <label>Extra years of work<input type="number" name="delay" min="0" max={limits.delay} defaultValue={Math.min(limits.delay,2)} disabled={!limits.delay} required/>
           <span>{limits.delay?'Up to '+limits.delay+' years beyond age '+p.retirementAge:'Retirement date fixed'}</span></label>
-        <label>Monthly spending cut ($)<input type="number" name="cut" min="0" max={limits.cut} step="50" defaultValue={Math.min(limits.cut,500)} disabled={!limits.cut} required/>
+        <label>Monthly spending cut ($)<input type="number" name="cut" min="0" max={limits.cut} step="50" placeholder="No cut" disabled={!limits.cut}/>
           <span>{limits.cut?'Up to '+money(limits.cut)+' in $50 steps':'No available cut in $50 steps'}</span></label>
         <label>Social Security delay (years)<input type="number" name="claim" min="0" max={limits.claim} defaultValue={Math.min(limits.claim,2)} disabled={!limits.claim} required/>
           <span>{limits.claim?'Up to '+limits.claim+' years beyond age '+p.ssAge:'No eligible delay'}</span></label>

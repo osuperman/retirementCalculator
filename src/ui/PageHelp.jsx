@@ -22,7 +22,7 @@ export function PageHelp({tab,page,beginner,expanded,onToggle,onView,onGlossary,
     return ()=>media.removeEventListener('change',resize);
   },[]);
   const showIntro = beginner && tab!=='roth';
-  const open = expanded ?? (showIntro && !narrow);
+  const open = expanded ?? false;
   const [more,setMore]=useState(false);
   return <section aria-label="Planning help and view" className="page-help print:hidden">
     {narrow && <div className="help-short">

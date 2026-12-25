@@ -1,6 +1,9 @@
+import { inheritanceError } from './inheritances.js';
 import { fieldLabel } from './fieldLabels.js';
 import {accountListError} from './accountList.js';
-import {budgetError} from './lifestyle.js';
+import {budgetFormatError} from './lifestyle.js';
+import {annualCostsError} from './spendingCategories.js';
+import {entryConflict} from './entryConflicts.js';
 import {propertyDebtError} from './propertyDebt.js';
 import {estateError} from './estate.js';
 import { validateFinancialFacts } from './policy.js';
@@ -18,6 +21,7 @@ const flags = new Set(`pensionNyExempt useAcaSubsidyEstimate allowReserveAsLastR
   flexibleSpending salaryConfirmed rmdOverride iraRothEligible spouseSoleIra spouseSole401k
   inheritedEligibleBeneficiary inheritedSpouseUniform reinvestSurplus`.split(/\s+/));
 const selections = {
+  inheritedContinuation: ['unknown','bco','standard'],
   mode: ['single','couple'], filingStatus: ['single','mfj'],
   cashStrategy: ['cashFirst','cashLast','preserveReserve','proportional'],
   hsaCoverage: ['unknown','self','family','none'],
@@ -45,7 +49,14 @@ const words = key => `“${fieldLabel(key)}”`;
 
 function sectionError(raw, person, owner='individual') {
   if (!raw || typeof raw!=='object' || Array.isArray(raw)) return 'Invalid plan details.';
-  const issue=accountListError(raw,owner) || budgetError(raw.lifestyleBudget)
+  if (raw.inheritances!==undefined) {
+    if (!Array.isArray(raw.inheritances)) return 'Check your list of inheritances.';
+    for (const event of raw.inheritances) {
+      const error=inheritanceError(event);
+      if (error) return error;
+    }
+  }
+  const issue=accountListError(raw,owner,true) || budgetFormatError(raw.lifestyleBudget) || annualCostsError(raw)
     || propertyDebtError(raw.propertyDebt,owner) || estateError(raw.estatePlan);
   if(issue) return issue;
   try { validateFinancialFacts(raw); } catch (e) { return e.message; }
@@ -78,7 +89,8 @@ function sectionError(raw, person, owner='individual') {
   return null;
 }
 
-export function inputError(raw) {
+// A correctable duplicate in one stored scenario must not lock the library.
+export function storedInputError(raw) {
   const problem=sectionError(raw,false);
   if (problem || raw.couple===undefined) return problem;
   if (!raw.couple || typeof raw.couple !== 'object' || Array.isArray(raw.couple)) return 'Invalid household.';
@@ -94,4 +106,8 @@ export function inputError(raw) {
     if (error) return `${raw.couple[section]?.name || fieldLabel(section)}: ${error}`;
   }
   return null;
+}
+
+export function inputError(raw) {
+  return storedInputError(raw) || entryConflict(raw)?.message || null;
 }

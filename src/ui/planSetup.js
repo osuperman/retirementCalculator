@@ -1,9 +1,6 @@
-import { PAGE_TITLES, SETTINGS_PAGES } from './navigation.js';
+import { SETTINGS_PAGES } from './navigation.js';
 
-export const steps = [
-  ...SETTINGS_PAGES.map(([id, label, detail]) => ({ id, label, detail })),
-  { id: 'budget', label: PAGE_TITLES.budget, detail: 'Check housing costs, care and large purchases that apply to you.' },
-];
+export const steps = SETTINGS_PAGES.map(([id, label, detail]) => ({ id, label, detail }));
 
 // Store only the IDs the user has checked, separate from simulation inputs.
 export function setupKey(scenarioId, mode) {

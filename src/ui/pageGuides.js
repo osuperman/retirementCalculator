@@ -24,7 +24,7 @@ const pages = {
     'When will your income change? Look for years when a big expense comes up at the same time.',
     [
       'Find the year work stops and the year benefits begin. Check how many years lie between them.',
-      'Select a year to trace income and withdrawals. Select an event to review its details.',
+      'Look in “Your roadmap” for the next few years. “All events” covers your whole plan. Choose a year there to trace income and withdrawals.',
       'If you choose “Change year,” double-check the new date. “Update plan” changes your current plan.',
     ],
     ['Claiming age','Cash flow','RMD'], 'See balances by year', 'years'),
@@ -32,24 +32,24 @@ const pages = {
     'Where could your money go in a given year, and how much might you have left?',
     [
       'Choose a year, such as the first year of retirement, and compare income with spending.',
-      'Open Accounts to see which accounts paid the difference. Check Income and taxes for other costs.',
+      'Open “Account activity” to see which accounts paid the difference. Check “Income and taxes” for other costs.',
       'Select See all years to find jumps in spending or withdrawals. Choose a year to return to its details.',
     ],
     ['Cash flow','Withdrawal order','Funding gap'], 'Review projected taxes', 'taxReport'),
   lifestyle: guide(
     'Start with what you need each month. Then add the things you’d like to spend money on.',
     [
-      'For $400 of essentials plus $100 of extras, enter $400 under Essential and $500 under Desired total.',
-      'Reduce the starting category as you add new ones. Leave out costs you entered elsewhere.',
+      'For $400 of essentials plus $100 of extras, enter $400 under Essential and $100 under Extras. We calculate the $500 total.',
+      'Choose monthly or yearly amounts. Applying the categories replaces your previous everyday budget. Each category can appear only once at any age.',
       'Compare both budgets in the same markets. Apply a budget or save a new plan to keep the changes.',
     ],
     ['Essential spending','Today’s dollars','Spending guardrails'], 'Test spending cuts', 'guardrails'),
   accounts: guide(
     'Do the balances in your plan match what you see on your statements?',
     [
-      'Choose the right owner and account group. Give each account a nickname instead of an account number.',
-      'The list replaces the group total. To split $10,000 into two equal accounts, enter $5,000 for each.',
-      'Review the proposed total before applying it. Check yearly contributions separately under Balances and contributions.',
+        'Choose Edit balance or Enter balance to go to the matching field in Balances and contributions.',
+        'Choose List accounts by name to split a total. For two equal accounts worth $10,000 together, enter $5,000 for each.',
+        'Use Manage inheritances to check dates and payments in Special situations.',
     ],
     ['Portfolio','401(k)','Taxable brokerage account'], 'Review yearly contributions', 'settings','savings'),
   taxReport: guide(
@@ -108,12 +108,18 @@ const pages = {
       'Try a drop in investments. You can apply these settings to include the estimate in reports. Your actual account beneficiaries stay the same.',
     ],
     ['Legacy','Beneficiary','Home equity'], 'Review property and debt', 'property'),
+  debts: guide(
+    'How much of your retirement income could go toward debt?',
+    ['Add one entry per statement. Leave the start year blank for a balance you owe today.',
+      'Use a combined card balance or list your cards separately. The planner accepts one method at a time.',
+      'Compare payoff options and save a copy to keep a different schedule.'],
+    ['Amortization','Mortgage'], 'Review your other properties','property'),
   property: guide(
-    'Could you afford a second home, a rental property or another loan?',
+    'Could you afford a second home or a rental property?',
     [
-      'Keep the main home and credit cards in their own sections. Leave the start year blank for an existing property or loan.',
+      'Enter your main home under Your home. For an additional property you already own, leave the purchase year blank here.',
       'For a rental, enter rent after tax and before ownership costs. Keep mortgage payments out of those costs.',
-      'Preview the annual schedule. Remove any duplicate payments from your budget before relying on the results.',
+      'Preview the annual schedule. To edit other loans, open Debts & Loans.',
     ],
     ['Mortgage','Amortization','Home equity'], 'Check the main home and monthly costs', 'budget'),
   center: guide(
@@ -151,8 +157,8 @@ const pages = {
   budget: guide(
     'Which months might have larger bills than usual? See when you’d need extra money from your accounts.',
     [
-      'Enter the main mortgage and yearly home bills separately. Check for taxes or insurance already in the payment.',
-      'Add care costs or a one-time bill in the year you expect it. Leave these items out of your regular spending amount.',
+      'Enter apartment rent or your mortgage and yearly home bills.',
+      'Add care costs or a one-time bill in the year you expect it.',
       'Open Your budget month by month and pick a year. A negative amount under “Withdrawal needed” means you have money left over.',
     ],
     ['Mortgage','Long-term care','Cash flow'], 'Check regular spending', 'settings','spending'),
@@ -163,7 +169,7 @@ const pages = {
       'Preview the rule. Check the largest cut and how many years you would spend less.',
       'Test both versions in the same markets. Applying a rule affects market simulations. Summary still shows scheduled spending.',
     ],
-    ['Spending guardrails','Essential spending','Market path'], 'Review the retirement budget', 'lifestyle'),
+    ['Spending guardrails','Essential spending','Market path'], 'Review everyday costs in Spending', 'lifestyle'),
   compare: guide(
     'How long could your portfolio last if you changed your retirement budget?',
     [
@@ -218,9 +224,9 @@ const settings = {
   spending: guide(
     'How much do you spend now? Think about which costs you expect to change when you retire.',
     [
-      'Include healthcare in your budget for the years you work. If you’re unsure what you spend now, you can leave the amount blank.',
-      'For retirement, enter everyday spending at today’s prices. Enter healthcare separately for the years before and after 65.',
-      'Leave out home bills, care and one-time costs already entered under Home, care and big costs.',
+      'Before retirement, enter yearly everyday costs and healthcare. Without an estimate, we assume you spend your remaining pay.',
+      'In retirement, apply your everyday budget and enter healthcare separately for the months before and after Medicare starts.',
+      'Enter housing, loans, care and one-time bills once. The dates you choose can cover both periods.',
     ],
     ['Today’s dollars','Essential spending','Medicare'], 'Review taxes and health', 'settings','taxes'),
   taxes: guide(
@@ -234,11 +240,11 @@ const settings = {
   special: guide(
     'Are you expecting a one-time change, like an inheritance? Include it here to see how it affects your plan.',
     [
-      'If you expect an inheritance, check the amount and year. Avoid entering the same money twice.',
-      'Check any benefit cuts or market changes you’d like to test. You can skip the rest.',
-      'To see how much one event matters, compare a copy of the plan with and without that event.',
+      'Use Add inheritance for each cash payment, property, investment or retirement account. Enter your share and receipt date. Leave out assets you already counted.',
+      'For a retirement account you hold now, search for BCO to find the Beneficiary Continuation Option. Check the withdrawal rules against your contract.',
+      'Test benefit cuts or market changes. Compare your plan without future inheritances or with a delay of 5 or 10 years.',
     ],
-    ['Inherited IRA','Volatility','Scenario'], 'Review home and care costs', 'budget'),
+    ['BCO','Inherited IRA','Volatility'], 'Review home and care costs', 'budget'),
 };
 
 export function pageGuide(tab,settingsPage = 'basics') {

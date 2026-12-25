@@ -1,19 +1,35 @@
 import { ReferenceLine } from 'recharts';
 import { saleColor, saleDash } from './homeSale.js';
+import { InheritanceSymbol } from './InheritanceNotice.jsx';
+import { HouseSymbol } from './HomeSale.jsx';
 
 function houseLabel({viewBox},above=false) {
-  return <g aria-hidden="true" transform={`translate(${viewBox.x},${viewBox.y+(above?-13:12)})`} pointerEvents="none">
-    <circle r="10" stroke="var(--surface)" strokeWidth="2" fill={saleColor}/>
-    <path d="M-6 0L0 -5 6 0 M-4 -1V5H4V-1" fill="none" stroke="var(--surface)" strokeWidth="1.6" strokeLinejoin="round"/>
+  return <g className="home-sale-marker" aria-hidden="true" transform={`translate(${viewBox.x},${viewBox.y+(above?-13:12)})`} pointerEvents="none">
+    <HouseSymbol/>
   </g>;
 }
 
 // Recharts inspects direct chart children, so return a ReferenceLine element.
 export function saleMarker(sale,x=sale?.year,above=false) {
-  return sale && <ReferenceLine key={'sale-'+x} x={x} stroke={saleColor} strokeWidth={2}
+  return sale && <ReferenceLine key={'sale-'+x} x={x} ifOverflow={above?'visible':'discard'} stroke={saleColor} strokeWidth={2}
     strokeDasharray={saleDash} label={props=>houseLabel(props,above)} isFront pointerEvents="none"/>;
 }
 
 export function saleMarkers(sales) {
   return [...new Set(sales.map(s=>s.year))].map(year=>saleMarker({year}));
+}
+
+// Recharts needs direct ReferenceLine children. Keep one symbol per visible year
+// in a separate strip above the plot, clear of home sales and selection labels.
+export function inheritanceMarkers(deposits, xFor=year=>year, yearWidth=0) {
+  const years=[...new Set(deposits.map(d=>d.year))].sort((a,b)=>a-b);
+  const dense=years.some((year,i)=>i && (year-years[i-1])*yearWidth<23);
+  const scale=dense ? (yearWidth ? Math.min(.7,Math.max(.3,yearWidth/11)) : .7) : 1;
+  const lines=years.map((year,i)=><ReferenceLine key={'inheritance-'+year} x={xFor(year)}
+    stroke="var(--positive-ink)" strokeWidth={2} strokeDasharray="2 4" ifOverflow="visible" isFront pointerEvents="none"
+    label={({viewBox})=><g className="pv-inheritance-marker" data-year={year} aria-hidden="true"
+      transform={`translate(${viewBox.x},${dense ? 9+16*(i%2) : 13}) scale(${scale})`}>
+      <InheritanceSymbol/>
+    </g>}/>);
+  return {lines,space:years.length ? (dense?35:26) : 0};
 }

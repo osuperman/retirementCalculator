@@ -1,9 +1,30 @@
-// Monthly amounts use today's prices. Desired is the full amount including essentials.
-export function annualTotal(budget, level) {
-  return budget.items.reduce((total, item) => total + Number(item[level]), 0) * 12;
+import {categoryConflict} from './spendingCategories.js';
+
+// The annual target for a changing budget is the most spent at any one age,
+// before phase adjustments. Keep the old scaling basis on previously stored
+// schedules until edited, so opening them never changes a projected payment.
+export function scheduleBudget(budget) {
+  const latestStart=Math.max(...budget.items.map(item=>item.from ?? 0));
+  const earliestEnd=Math.min(...budget.items.map(item=>item.to ?? 150));
+  return latestStart>earliestEnd ? {...budget,annualBasis:'peak'} : budget;
 }
 
-export function budgetError(budget) {
+export function annualTotal(budget, level) {
+  const amount=item=>level==='extra'?item.desired-item.essential:Number(item[level]);
+  if (budget.annualBasis!=='peak')
+    return budget.items.reduce((total,item)=>total+amount(item),0)*12;
+  // A maximum can only occur when a category starts.
+  let peak=0;
+  for (const age of new Set(budget.items.map(item=>item.from ?? 0))) {
+    let monthly=0;
+    for (const item of budget.items)
+      if (age>=(item.from ?? 0) && age<=(item.to ?? 150)) monthly+=amount(item);
+    peak=Math.max(peak,monthly);
+  }
+  return peak*12;
+}
+
+export function budgetFormatError(budget) {
   if (budget == null) return null;
   const age = n => Number.isInteger(n) && n >= 0 && n <= 150;
   const cost = n => Number.isFinite(n) && n >= 0 && n <= 1e10;
@@ -13,7 +34,7 @@ export function budgetError(budget) {
     return 'Check the retirement budget and original annual amount.';
   if (budget.items.length < 1 || budget.items.length > 100) return 'Use between 1 and 100 budget categories.';
   for (const item of budget.items) {
-    if (!named(item)) return 'Give every category a name.';
+    if (!named(item)) return 'Choose a category for each amount.';
     if (!cost(item.essential) || !cost(item.desired) || item.desired < item.essential)
       return item.label + ' needs two nonnegative amounts. The desired total must include essentials.';
     if ((item.from != null && !age(item.from)) || (item.to != null && !age(item.to)) ||
@@ -29,6 +50,10 @@ export function budgetError(budget) {
     starts.add(phase.age);
   }
   return null;
+}
+
+export function budgetError(budget) {
+  return budgetFormatError(budget) || (budget && categoryConflict(budget.items)?.message) || null;
 }
 
 // Existing sliders and spending searches vary baseExpenses. Scale the entire
@@ -66,6 +91,7 @@ export function firstLifestyle(plan) {
 }
 
 export function setBudget(inputs, budget) {
+  budget=scheduleBudget(budget);
   const changes = {lifestyleBudget:budget,baseExpenses:budget.enabled ? annualTotal(budget,budget.level) : budget.simpleAnnual};
   return inputs.mode === 'couple'
     ? {...inputs,couple:{...inputs.couple,shared:{...inputs.couple.shared,...changes}}}

@@ -5,6 +5,7 @@ import { timelineEvents } from './timelineModel.js';
 import { reportTasks } from './trackingModel.js';
 import { ageLabel,yearSpan,yearLabel } from './yearLabels.js';
 import { homeSaleFor, saleColumn, saleDetail } from './homeSale.js';
+import { inheritancesFor } from './inheritance.js';
 
 export const reportSections = {
   outlook:'Period summary', assumptions:'Plan assumptions', actions:'Action checklist', timeline:'Milestones',
@@ -67,7 +68,7 @@ export function retirementReport(props,options,storage) {
       ['Investment return before retirement',pct(plan.preReturn)],['Investment return after retirement',pct(plan.postReturn)],
       ['Inflation',pct(plan.inflation)],['Cash return',pct(plan.cashReturn)],
       ...(plan.retirementShockRate==null?[]:[['First retirement year override',pct(plan.retirementShockRate)]])],
-      'Your starting budget comes before age limits and spending phases. This projection uses your current assumptions without automatic cuts.');
+      'Your annual budget covers everyday costs before spending phases. This projection uses your current assumptions without automatic cuts.');
   }
   if (sections.includes('actions')) {
     const tasks=reportTasks({...props,year:from},storage);
@@ -75,10 +76,11 @@ export function retirementReport(props,options,storage) {
       'The checklist covers the first year you selected. It includes personal tasks and leaves out private notes.');
   }
   if (sections.includes('timeline')) add('timeline',['Year','Milestone'],timelineEvents(inputs,results,real)
-    .filter(e=>e.year>=from && e.year<=to).map(e=>[String(e.year),e.edit?.field==='saleYear' && e.detail?e.label+' · '+e.detail:e.label]));
-  if (sections.includes('spending')) add('spending',['Year','Income','Withdrawals','Spending','Taxes','Amount still needed','Year-end portfolio value',...saleFields],
+    .filter(e=>e.year>=from && e.year<=to).map(e=>[String(e.year),(e.label==='Inheritance' || e.edit?.field==='saleYear') && e.detail?e.label+' · '+e.detail:e.label]));
+  const withRent=rows.some(r=>r.schedule?.rentPaid);
+  if (sections.includes('spending')) add('spending',['Year','Income','Withdrawals','Spending','Taxes','Amount still needed','Year-end portfolio value',...saleFields,...(withRent?['Rent included in spending']:[])],
     rows.map(r=>[label(r),flow(r,r.wagesAvailable+r.partTime+r.pension+r.ss),flow(r,r.grossWithdrawal),
-      flow(r,r.spending),flow(r,r.fullYearTax??r.tax),flow(r,r.unmetCashFlow),closing(r,r.total),...deposit(r)]),
+      flow(r,r.spending),flow(r,r.fullYearTax??r.tax),flow(r,r.unmetCashFlow),closing(r,r.total),...deposit(r),...(withRent?[flow(r,r.schedule.rentPaid||0)]:[])]),
     'Income includes allocated pay after payroll deductions, part-time pay, pensions and Social Security. Taxes exclude payroll tax. Transfers, other inflows and growth affect ending balances.');
   if (sections.includes('assets')) add('assets',['Year','Cash','Brokerage','Pre-tax workplace plans','Traditional IRAs','Roth','HSA','Inherited','Year-end portfolio value'],
     rows.map(r=>[label(r),...['cash','taxable','k401','tradIra','roth','hsa','inherited','total'].map(key=>closing(r,r[key]))]),
@@ -90,14 +92,16 @@ export function retirementReport(props,options,storage) {
     costs.map(r=>[label(r),...[r.medical,r.care,r.surcharge,r.subsidy,r.qualified].map(round)]),
     'Medical costs already include assistance and surcharges. Paying from a health savings account (HSA) changes how you pay the bill, while the cost stays the same.');
   if (sections.includes('property')) {
-    const withDetails=rows.filter(r=>r.schedule?.additional);
+    const inherited=rows.some(r=>r.schedule?.bequests?.property);
+    const withDetails=rows.filter(r=>r.schedule?.additional || inherited);
     if (sale && !withDetails.length) {
       add('property',['Year',saleColumn],[[String(sale.year),round(sale.amount)]],
         'Your plan stops the main home’s mortgage payments and ownership costs at the start of the sale year.');
-    } else add('property',['Year','Property value','Mortgages','Other loans','Net equity','Costs','Inflows',...saleFields],
+    } else add('property',['Year','Property value','Mortgages','Other loans','Net equity','Costs','Inflows',...saleFields,...(inherited?['Inherited property equity']:[])],
       withDetails.map(r=>{
-        const d=r.schedule.additional;
-        return [label(r),...[d.propertyValue,d.mortgageBalance,d.debtBalance,d.net].map(n=>closing(r,n)),flow(r,d.expenses),flow(r,d.inflows),...deposit(r)];
+        const d=r.schedule.additional??{};
+        return [label(r),...[d.propertyValue,d.mortgageBalance,d.debtBalance,d.net].map(n=>closing(r,n)),flow(r,d.expenses),flow(r,d.inflows),...deposit(r),
+          ...(inherited?[closing(r,r.schedule.bequests?.property)]:[])];
       }),'Property values, equity, costs and loans cover additional properties and installment debts. Inflows include rent and sales of those properties only.');
   }
   if (sections.includes('estate')) {
@@ -108,6 +112,15 @@ export function retirementReport(props,options,storage) {
       ['Other property equity',round(e.otherEquity)],['Other debt',round(e.otherDebt)],['Settlement costs',round(e.costs)],
       ['Giving',round(e.charity)],['Available for beneficiaries',round(e.available)],['Target',round(e.target)],['After a downside shock',round(e.downside)]],
       estate?.configured?'Illustration using saved assumptions, excluding beneficiary names.':'Apply your estate assumptions in Estate and legacy to include this estimate.');
+  }
+  const deposits=inheritancesFor(inputs,results,real).filter(d=>d.year>=from && d.year<=to);
+  if (deposits.length) {
+    for (const block of blocks) {
+      if (['outlook','spending','assets'].includes(block.key)) {
+        block.inheritance=deposits[0];
+        block.deposits=deposits;
+      }
+    }
   }
   if (sale) {
     for (const block of blocks) {
@@ -140,6 +153,7 @@ export function reportCsv(report) {
     const data=annual?block.data.map(row=>[...row,ageLabel(row[0],yearRows)]):
       block.key==='outlook'?block.data.map(row=>row.map(dated)):block.data;
     lines.push([], [block.heading],headings,...data,
+      ...(block.deposits??[]).map(d=>['Inheritance · '+d.date,d.detail]),
       ...(block.sale && !block.columns.includes(saleColumn)?[['Home sale · '+block.sale.date,saleDetail(block.sale)]]:[]),
       ...(block.note?[[block.note]]:[]));
   }

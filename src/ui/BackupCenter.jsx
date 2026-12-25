@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { writeDraft } from './reloadDraft.js';
 import { browserStorage } from './scenarioStore.js';
 import { localDate } from './trackingStore.js';
 import { encodeBackup, MAX_FILE_BYTES, readEnvelope, unlockBackup } from './backupFile.js';
@@ -130,6 +131,7 @@ function RestoreBackup({busy,run,dirty}) {
   function restore() {
     run(async()=>{
       await restoreWorkspace(preview,window.localStorage,browserStorage(),prefs);
+      writeDraft(null);
       window.location.reload();
     });
   }

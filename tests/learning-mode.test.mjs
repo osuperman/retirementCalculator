@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { coreMenu, extraMenu, focusTopic, isExtra, readView, rememberView } from '../src/ui/learningMode.js';
-import { PAGE_TITLES } from '../src/ui/navigation.js';
+import { PAGE_TITLES, spendingSections } from '../src/ui/navigation.js';
 import { withHelp } from '../src/ui/helpSearch.js';
 import { searchCatalog } from '../src/ui/searchCatalog.js';
 import { indexDestinations, searchDestinations } from '../src/ui/plannerSearch.js';
@@ -11,10 +11,10 @@ test('Beginner includes every page exactly once and keeps setup and the annual c
   const ids=menu=>menu.flatMap(([,entries])=>entries.map(([tab])=>tab));
   const core=ids(coreMenu);
   const extras=ids(extraMenu);
-  assert.deepEqual([...core,...extras].sort(),Object.keys(PAGE_TITLES).sort());
+  assert.deepEqual([...core,...extras].sort(),Object.keys(PAGE_TITLES).filter(tab=>!spendingSections[tab]).sort());
   assert.ok(core.every(tab=>!isExtra(tab)));
   assert.ok(extras.every(isExtra));
-  for(const tab of ['settings','accounts','plan','lifestyle','annual']) assert.ok(core.includes(tab));
+  for(const tab of ['settings','accounts','plan','annual']) assert.ok(core.includes(tab));
 });
 
 test('The view is stored independently from plan values and survives blocked storage',()=>{

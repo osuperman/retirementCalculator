@@ -1,8 +1,8 @@
 import { makeScenarioId } from './scenarioStore.js';
 
 // Metadata is optional on v1 records. No plan becomes a base implicitly.
-export function scenarioSnapshot(name, inputs) {
-  return {id:makeScenarioId(), name:name.trim(), inputs:structuredClone(inputs), savedAt:Date.now()};
+export function scenarioSnapshot(name, inputs, fromSample=false) {
+  return {id:makeScenarioId(), name:name.trim(), inputs:structuredClone(inputs), savedAt:Date.now(), ...(fromSample ? {fromSample:true} : {})};
 }
 
 export function changeScenario(plans, id, action, details = {}) {

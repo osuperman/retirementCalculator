@@ -85,7 +85,7 @@ export function RetirementQuestions({initial,inputs,results,real,blocked,onGo,on
       <h3 tabIndex={-1} ref={heading}>{selected.title}</h3>
       <p>{selected.description}</p>
       {['gift','life'].includes(picked) && <QuickTest id={picked} {...{inputs,results,real,blocked,onGo}}/>}
-      <button className="question-open" onClick={()=>onGo(selected.route)}>Open {selected.route.page==='basics'?'Basics':PAGE_TITLES[selected.route.tab]} →</button>
+      <button className="question-open" onClick={()=>onGo(selected.route)}>Open {selected.route.section || (selected.route.page==='basics'?'Basics':PAGE_TITLES[selected.route.tab])} →</button>
     </article>:<>
       <label>What would you like to explore?
         <input type="search" ref={searchRef} placeholder="Try retirement age, Social Security or a gift" value={filter} onChange={e=>search(e.target.value)}/>

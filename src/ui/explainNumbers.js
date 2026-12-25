@@ -147,7 +147,7 @@ export function explainNumbers({inputs,results,real,mcResults},topic,selectedYea
         ['Paid with qualified HSA withdrawals',money(cost.qualified)],
       ],
       note:'Add the first two amounts. The health savings account helps pay the bill, so spending that money does not reduce the price of care.'+
-        (cost.retired?'':' This working year has no separate retirement premium estimate. Check your working budget for medical expenses.'),
+        (cost.retired?'':' This working year has no separate retirement premium estimate. Check Before retirement in Spending for medical expenses.'),
       action:link('Review healthcare costs','settings','spending'),yearTab:'summary',
     };
     case 'social': {

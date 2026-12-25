@@ -2,6 +2,7 @@ import { ageLabel, yearLabel } from './yearLabels.js';
 import {useEffect, useRef, useState} from 'react';
 import { OptionChart } from './OptionChart.jsx';
 import { homeSaleFor } from './homeSale.js';
+import { comparisonInheritances } from './inheritance.js';
 import { SaleAmount } from './HomeSale.jsx';
 import {computeShortfallInfo} from '../finance/engine.js';
 import {rateLabel} from './useSpendingSearch.js';
@@ -79,7 +80,9 @@ export function Impact({open,trial,real,onYear,matched=true}) {
     <p>Year-end portfolio value in {real?'today’s dollars':'future dollars'}. {last.year!==rows.at(-1).year && 'Your current plan ends earlier. We compare the years both plans cover.'}</p>
     <OptionChart title="Year-end portfolio value" real={real} rows={rows} source={trial.results} onYear={onYear}
       sales={sale?[sale]:[]}
-      initialYear={yearLabel(worst.year,trial.results)} series={[['open','Current plan'],['total',trial.name]]}
+      deposits={comparisonInheritances([{plan:'Current plan',inputs:open.plan,results:open.results},
+        {plan:trial.name,inputs:trial.plan,results:trial.results}],real)}
+      initialYear={worst.year} series={[['open','Current plan'],['total',trial.name]]}
       markers={[[worst.year,'Lowest difference'],...(firstShortfallYear ? [[firstShortfallYear,'First shortfall in this test']] : [])]}
       details={row=><p>{row.open==null?'Beyond your current plan.':'Difference · '+money(row.difference)}
         <br/>Amount still needed in this test · {money(row.unpaid)}</p>}/>

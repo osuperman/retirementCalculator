@@ -1,13 +1,6 @@
 .planner-navigation .planner-menu-toggle { display:none; }
 .planner-navigation .workspace-nav-group { padding-top:14px; border-top:1px solid var(--line); }
 .planner-navigation .workspace-nav-group:first-child { padding-top:0; border-top:0; }
-.planner-navigation .workspace-nav-title {
-  color:var(--ink-tertiary);
-  font-size:11px;
-  letter-spacing:.11em;
-  text-transform:uppercase;
-  padding:0 10px 6px;
-}
 .planner-navigation .workspace-nav-item { margin-left:0; }
 .planner-navigation .planner-menu-pages .workspace-nav-group {
   margin:0 0 16px;
@@ -17,6 +10,8 @@
   background:var(--paper);
 }
 .planner-navigation .workspace-nav-group .workspace-nav-title {
+  width:calc(100% + 8px);
+  min-height:44px;
   font:700 15px/1.3 var(--display-font);
   letter-spacing:.01em;
   text-transform:none;
@@ -27,24 +22,33 @@
   border-radius:8px 8px 0 0;
   border-bottom:1px solid var(--line);
 }
+.planner-navigation .workspace-nav-title svg {flex:none}
+.planner-navigation .workspace-nav-title[aria-expanded=false] svg {transform:rotate(-90deg)}
+.planner-navigation .workspace-nav-group .workspace-nav-title[aria-expanded=false] {
+  margin-bottom:-4px;border:0;border-radius:8px;
+}
+.planner-navigation .workspace-nav-title:hover {text-decoration:underline;text-underline-offset:3px}
+.planner-navigation small {
+  display:block;margin-top:2px;font:400 13px/1.35 'Segoe UI',system-ui,sans-serif;color:var(--ink-secondary);
+}
 .planner-navigation .workspace-nav-group:has([aria-current=page]) .workspace-nav-title {
   background:var(--brand-header);
   color:var(--ink-inverse);
 }
-.planner-navigation .workspace-nav-group > .workspace-nav-item + .workspace-nav-item {
+.planner-navigation .workspace-nav-pages > .workspace-nav-item + .workspace-nav-item {
   border-top:1px solid var(--line-soft);
   padding-top:2px;
 }
-.planner-navigation .workspace-nav-group > .workspace-nav-item > .workspace-nav-row > button:first-child {
+.planner-navigation .workspace-nav-pages > .workspace-nav-item > .workspace-nav-row > button:first-child {
   font:500 15px/1.35 'Segoe UI',system-ui,sans-serif;
   padding:10px 8px;
   min-height:43px;
   overflow-wrap:anywhere;
 }
-.planner-navigation .workspace-nav-group > .workspace-nav-item > .workspace-nav-row > button[aria-current=page] {font-weight:700}
+.planner-navigation .workspace-nav-pages > .workspace-nav-item > .workspace-nav-row > button[aria-current=page] {font-weight:700}
 .planner-navigation .workspace-nav-group .workspace-subnav {margin-left:12px;border-left:2px solid var(--chart-milestone)}
 .planner-navigation .workspace-nav-tools {padding:12px 0;margin:0;border-top:1px solid var(--line-strong)}
-.planner-navigation .workspace-nav-tools button {background:var(--paper);border:1px solid var(--line)}
+.planner-navigation .workspace-nav-tools button {display:block;white-space:normal;overflow-wrap:anywhere;background:var(--paper);border:1px solid var(--line)}
 .planner-workspace .quick-sidebar {scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
 .planner-navigation .workspace-nav-row > button:first-child { justify-content:flex-start; gap:10px; }
 .planner-navigation .workspace-nav-row svg { flex:none; color:var(--brand-header); }
@@ -58,8 +62,12 @@
   display:block; width:auto; margin:3px 3px 10px 17px; padding:0 0 0 6px; border-left:2px solid var(--line-strong);
 }
 .workspace-nav.planner-navigation .workspace-nav-sections button {
-  display:block; text-align:left; width:100%; padding:7px 9px; min-height:33px;
-  color:var(--ink-secondary); font-size:14px; line-height:1.35; overflow-wrap:anywhere;
+  display:block; text-align:left; width:100%; padding:8px 9px; min-height:44px;
+  color:var(--ink); font-size:14px; font-weight:600; line-height:1.35; overflow-wrap:anywhere;
+}
+.workspace-nav.planner-navigation .workspace-nav-sections button:is(:hover,[aria-current]) {text-decoration:none}
+.workspace-nav.planner-navigation .workspace-nav-sections button:is(:hover,[aria-current]) > span {
+  text-decoration:underline;text-underline-offset:3px;
 }
 .workspace-nav.planner-navigation .workspace-nav-sections button[aria-current] {
   color:var(--interactive); background:var(--surface-muted); box-shadow:inset 3px 0 var(--interactive); font-weight:700;
@@ -78,15 +86,16 @@
     font: 600 16px/1.35 var(--display-font);
     padding:10px 12px;
   }
-  .planner-navigation .workspace-nav-title { font-size:12px; }
 }
 .planner-navigation .workspace-subnav {
   margin:2px 0 6px 18px;
   padding-left:6px;
   border-left:1px solid var(--line);
 }
-.planner-navigation .nav-review-link {
-  width:fit-content;
+.planner-navigation .nav-review-link > span {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.workspace-nav.planner-navigation .nav-review-link {
+  display:block;
+  width:calc(100% - 28px);
   margin-left:28px;
   color:var(--warning-ink);
   font-size:13px;

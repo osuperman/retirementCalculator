@@ -35,7 +35,6 @@
   html[data-reading] .workspace-content :is(.outlook-chart-caption,.help-mode) { flex-wrap:wrap }
   html[data-reading] :is(.planner-app,dialog) :is(.setup-toggle progress,.search-launch kbd) { display:none }
   html[data-reading] .planner-app .planner-header { position:relative; top:auto }
-  html[data-reading] .planner-app :is(.return-path,.save-reminder,.quick-sidebar,.sidebar-collapse,.changes-panel) { --workspace-header-height:0px }
   html[data-reading] .planner-app .scenario-menu > div { max-height:48dvh }
   html[data-reading] .funding-year { flex-wrap:wrap; white-space:normal }
   html[data-reading] .planning-study form :is(label,select) { min-width:0; max-width:100% }
@@ -46,9 +45,7 @@
   html[data-reading] .year-table-scroll td:nth-child(2) span { font-size:var(--read-size); overflow-wrap:normal }
   html[data-reading] .year-table-scroll { scroll-padding:8em 0 0 5em }
   html[data-reading] .year-workspace { container:year-workspace / inline-size }
-  html[data-reading] .year-inspector { grid-template-columns:12em minmax(0,1fr) }
-  html[data-reading] :is(.year-list-title,.year-list [role=option],.year-view-switch > span,.composition-legend,.composition-legend strong) { font-size:var(--read-size) }
-  html[data-reading] .year-list [role=option] { flex-wrap:wrap }
+  html[data-reading] :is(.year-list button,.year-list small,.year-view-switch > span,.composition-legend,.composition-legend strong) { font-size:var(--read-size) }
   html[data-reading] .year-tabs { flex-wrap:wrap }
   html[data-reading] .year-tabs button { flex:1 1 auto; overflow-wrap:normal }
   html[data-contrast] .year-tabs button[aria-selected=false] { border-bottom-color:transparent }
@@ -58,14 +55,9 @@
   html[data-reading] .year-groups dd { margin-inline-start:auto }
   html[data-reading] .year-detail { container-type:inline-size }
   @container (max-width:420px) {
-    html[data-reading] .year-picker select { padding-inline:2px }
     html[data-reading] .year-view-switch button { flex-basis:100% }
   }
   @container year-workspace (max-width:900px) {
-    html[data-reading] .year-inspector { grid-template-columns:minmax(0,1fr) }
-    html[data-reading] .year-list { display:none }
-    html[data-reading] .year-detail .year-picker { display:flex; max-width:100% }
-    html[data-reading] .year-picker label { min-width:0 }
     html[data-reading] .year-inspector-heading { flex-direction:column; align-items:stretch }
     html[data-reading] .year-tools { gap:8px; justify-content:space-between }
   }

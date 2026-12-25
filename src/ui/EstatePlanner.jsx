@@ -1,9 +1,12 @@
+import { confirmAction } from './confirmAction.js';
 import { useRef, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { homeSaleFor, saleDetail } from './homeSale.js';
 import { SaleAmount, SaleNotice } from './HomeSale.jsx';
-import { saleMarker } from './saleMarker.jsx';
+import { saleMarker, inheritanceMarkers } from './saleMarker.jsx';
+import { InheritanceNotice } from './InheritanceNotice.jsx';
+import { inheritancesFor } from './inheritance.js';
 import { MoneyYearPanel } from './MoneyYearPanel.jsx';
 import { yearLabel, yearTick } from './yearLabels.js';
 import { estateSteps } from './estateSteps.js';
@@ -16,27 +19,29 @@ const compact=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',max
 const money=n=>dollars.format(n);
 const number=s=>s===''?'':Number(s);
 
-function Projection({rows,onPick,row,setYear,real,sale}) {
+function Projection({rows,onPick,row,setYear,real,sale,deposits}) {
+  const gifts=inheritanceMarkers(deposits);
   return <section data-jump="estate-years">
     <h3>How the amount changes over time</h3>
     <p>Each year shows what you could leave behind at that point. We deduct gifts and settlement costs once for the year you choose.</p>
     <div className="estate-key"><span>For beneficiaries</span><span>After a decline</span><span>Goal</span></div>
-    <MoneyYearPanel legend={<SaleNotice sale={sale} onSelect={setYear}/>} title="Estimated legacy" rows={rows} year={row.year} pick={setYear} real={real}
+    <MoneyYearPanel legend={<><SaleNotice sale={sale} onSelect={setYear}/><InheritanceNotice deposit={deposits} onSelect={setYear}/></>} title="Estimated legacy" rows={rows} year={row.year} pick={setYear} real={real}
       fields={[['For beneficiaries',money(row.available)],['After a decline',money(row.downside)],['Goal',row.target?money(row.target):'Not set']]}
       onYear={onPick} link={'Review the estimate for '+yearLabel(row.year,row)}>
     <div className="estate-chart">
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        <LineChart data={rows} margin={{top:8,right:22,left:0,bottom:0}} accessibilityLayer
+        <LineChart data={rows} margin={{top:8+gifts.space,right:22,left:0,bottom:0}} accessibilityLayer
           onClick={point=>{if (point?.activeLabel!=null) setYear(Number(point.activeLabel));}}>
           <CartesianGrid vertical={false} stroke="#dce0eb"/>
           <XAxis dataKey="year" minTickGap={22} interval="preserveStartEnd" tickFormatter={year=>yearTick(year,rows)} tick={{fontSize:12}}/>
           <YAxis width={68} tickFormatter={value=>compact.format(value)} tick={{fontSize:12}}/>
-          <Tooltip content={<ChartTooltip lines sales={[sale]}/>} formatter={money} labelFormatter={year=>yearLabel(year,rows)+' · '+(real?'Today’s dollars':'Future dollars')} isAnimationActive={false}/>
+          <Tooltip content={<ChartTooltip lines deposits={deposits} sales={[sale]}/>} formatter={money} labelFormatter={year=>yearLabel(year,rows)+' · '+(real?'Today’s dollars':'Future dollars')} isAnimationActive={false}/>
           <Line dataKey="available" name="For beneficiaries" stroke="var(--chart-comparison)" dot={rows.length===1} strokeWidth={2.5} isAnimationActive={false}/>
           <Line dataKey="downside" name="After a decline" stroke="#b65517" dot={rows.length===1} strokeDasharray="5 3" strokeWidth={2} isAnimationActive={false}/>
           <Line dataKey="target" name="Goal" stroke="#067262" dot={rows.length===1} strokeDasharray="3 4" strokeWidth={2} isAnimationActive={false}/>
           <ReferenceLine x={row.year} stroke="var(--chart-milestone)" strokeWidth={2} strokeDasharray="4 3" isFront/>
           {saleMarker(sale)}
+            {gifts.lines}
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -105,7 +110,7 @@ function Estimate({sale,row,shared,settings,real,onYear,onGo}) {
       {row.funded && row.goalsMet && !row.downsideMet && <p>The decline leaves too little for the same costs, gift or legacy goal.</p>}
       {!settings.homeValue && row.mortgage>0 && <p role="alert">We’ve subtracted your mortgage, but your home value is still $0. Enter what your home is worth so we can include your equity.</p>}
     </div>
-    <details open>
+    <details>
         <summary>How the estimate was calculated · {yearLabel(row.year,row)}</summary>
       <p>Read from the top down. Each step adds to or subtracts from what you could leave. Amounts are rounded to the nearest dollar.</p>
       <dl className="estate-steps">{steps.map(({label,value,total,left,width,zero})=>
@@ -124,7 +129,7 @@ function Estimate({sale,row,shared,settings,real,onYear,onGo}) {
       <div className="estate-actions">
         <button type="button" onClick={()=>onYear(row.year,'accounts')}>See accounts in {yearLabel(row.year,row)} →</button>
         <button type="button" onClick={()=>onGo({tab:'budget',section:COST_SECTIONS[0]})}>Review the main home →</button>
-        <button type="button" onClick={()=>onGo({tab:'property'})}>Review property and debt →</button>
+        <button type="button" onClick={()=>onGo({tab:'property'})}>Review additional properties in Spending →</button>
       </div>
     </details>
   </>;
@@ -144,7 +149,7 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
   const change=patch=>setDraft({...draft,...patch});
   const saved=!!shared.estatePlan && !issue && JSON.stringify(preview)===JSON.stringify(shared.estatePlan);
   const field=(key,label,max=1e12,min=0)=><label>{label}
-    <input type="number" min={min} max={max} step="any" value={draft[key]} onChange={e=>change({[key]:number(e.target.value)})}/>
+    <input type="number" min={min} max={max} step="any" value={label.includes('($)') ? draft[key] || '' : draft[key]} onChange={e=>change({[key]:label.includes('($)') ? Number(e.target.value) : number(e.target.value)})}/>
   </label>;
   return <div className="estate-view">
     <section>
@@ -180,12 +185,12 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
       <div className="estate-actions">
         <button type="button" className="primary-action" disabled={!!issue || !row || saved} onClick={()=>onApply(plan)}>Apply to current plan</button>
         <button type="button" disabled={!!issue || !row} onClick={()=>onSave(plan,'Legacy goal')}>Save as new plan</button>
-        {shared.estatePlan && <button type="button" onClick={()=>{
-          if (window.confirm('Remove these assumptions and beneficiary shares from your current plan?')) onApply(setEstate(inputs,null));
+        {shared.estatePlan && <button type="button" onClick={async()=>{
+          if (await confirmAction('Remove these assumptions and beneficiary shares from your current plan?')) onApply(setEstate(inputs,null));
         }}>Clear estate assumptions</button>}
       </div>
     </section>
-    {report && <Projection sale={sale} rows={report.rows} {...{row,setYear,real}} onPick={value=>{
+    {report && <Projection sale={sale} deposits={inheritancesFor(inputs,results,real)} rows={report.rows} {...{row,setYear,real}} onPick={value=>{
       setYear(value);
       const select=picker.current;
       select?.scrollIntoView({block:'center'});

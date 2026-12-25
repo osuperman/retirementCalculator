@@ -1,0 +1,125 @@
+import {useEffect,useMemo,useState} from 'react';
+import {computeShortfallInfo,simulatePlan} from '../finance/engine.js';
+import {propertyDebtPlan,propertyHousehold} from '../finance/propertyDebt.js';
+import {isCommitment,strategies} from '../finance/loanSchedule.js';
+import {yearLabel} from './yearLabels.js';
+
+const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+const money=value=>Number.isFinite(value)?dollars.format(value):'—';
+const sum=(rows,fn)=>rows.reduce((n,r)=>n+(fn(r)||0),0);
+const payments=r=>r.schedule.payment+(r.debtPayment||0)+(r.schedule.additional?.payments||0)-(r.schedule.additional?.commitments||0);
+const balance=r=>r.schedule.mortgageBalance+(r.debtBalance||0)+(r.schedule.additional?.mortgageBalance||0)+(r.schedule.additional?.debtBalance||0);
+const retirementIndex=d=>Math.max(0,d.retirementAge-d.currentAge);
+
+function figures(result,d){
+  const rows=result.yearlyData;
+  let last=d.mortgageBalance||0;
+  const interest=sum(rows,r=>{
+    const s=r.schedule;
+    const home=s.payment?Math.max(0,s.payment+s.mortgageBalance-last):0;
+    last=s.mortgageBalance;
+    return home+(s.additional?.interest||0)+(r.debtInterest||0);
+  });
+  const retirement=rows[retirementIndex(d)];
+  const gap=computeShortfallInfo(result).firstShortfallYear;
+  const lastOwed=rows.findLast(r=>payments(r)>0 || balance(r)>0 || r.schedule.additional?.salePayoff);
+  return {interest,retirement,gap:gap==null?'None':yearLabel(gap,result),
+    end:balance(rows.at(-1))>0?'Beyond this plan':lastOwed?yearLabel(lastOwed.year,result):'None scheduled'};
+}
+
+export function DebtSummary({projection,display:d,plan,changed,onCost,onGo,valid}){
+  const p=propertyHousehold(plan);
+  const data=p.propertyDebt;
+  const current=(d.creditCardDebt||0)+(d.mortgageBalance||0)+sum([...(data?.properties||[]),...(data?.debts||[])],l=>l.startYear==null&&!isCommitment(l.kind)?l.balance:0);
+  const {interest,retirement:r,end}=valid?figures(projection,d):{};
+  const income=r?sum(['grossSalary','partTimeGross','ss','pension'],k=>r[k])+(r.schedule.additional?.rent||0):0;
+  return <div data-jump="summary" className="pd-intro">
+    <h3>Debt summary {changed?'· Preview':''}</h3>
+    <dl>
+      <div><dt>Current balances</dt><dd>{money(current)}</dd></div>
+      <div><dt>Interest through the plan</dt><dd>{money(interest)}</dd></div>
+      <div><dt>Last year with debt</dt><dd>{end||'—'}</dd></div>
+    </dl>
+    {r && <>
+      <h4>{d.mode==='couple'?'First retirement':'Retirement'} · {yearLabel(r.year,projection)}</h4>
+      <dl>
+        <div><dt>Year-end debt</dt><dd>{money(balance(r))}</dd></div>
+        <div><dt>Average monthly payments</dt><dd>{money(payments(r)/12)}</dd></div>
+        <div><dt>Share of income</dt><dd>{income?(100*payments(r)/income).toFixed(1)+'%':'No income entered'}</dd></div>
+      </dl>
+      <p>Income includes wages, part-time work, Social Security, pensions and net rent. It excludes withdrawals. We use the first plan year if you’ve already retired.</p>
+    </>}
+    <p>Future dollars, assuming all payments are made. Includes mortgages and combined cards. Payments include lump sums except mortgage payoffs from sales. A drop in payments leaves more for other expenses if your income and other bills stay the same.</p>
+    {valid && <details><summary>See when monthly payments change</summary>
+      <div className="pd-table" role="region" aria-label="Monthly payment changes" tabIndex={0}><table>
+        <thead><tr><th>Year</th><th>Monthly average</th><th>Freed up vs. prior year</th><th>Year-end debt</th></tr></thead>
+        <tbody>{projection.yearlyData.map((row,i)=><tr key={row.year}><th scope="row">{yearLabel(row.year,projection)}</th><td>{money(payments(row)/12)}</td><td>{i?money((payments(projection.yearlyData[i-1])-payments(row))/12):'—'}</td><td>{money(balance(row))}</td></tr>)}</tbody>
+      </table></div>
+    </details>}
+    <p>The combined card balance reduces portfolio value. Individual cards follow their own loan schedules outside portfolio value.</p>
+    {!changed && <div className="pd-actions">
+      <button onClick={()=>onCost('Your home')}>Review main mortgage</button>
+      <button onClick={()=>onGo({tab:'property'})}>Review other properties</button>
+    </div>}
+  </div>;
+}
+
+function MarketTest({options}){
+  const [running,start]=useState(false);
+  const [state,set]=useState({});
+  useEffect(()=>{
+    if(!running) return;
+    let worker;
+    try{
+      worker=new Worker(new URL('../finance/pairedMarkets.worker.js',import.meta.url),{type:'module'});
+      worker.onmessage=({data})=>{set(data);if(data.scores||data.error) worker.terminate();};
+      worker.onerror=()=>{set({error:true});worker.terminate();};
+      worker.postMessage({inputs:options.map(o=>o.plan),source:0});
+    }catch{set({error:true});}
+    return ()=>worker?.terminate();
+  },[running,options]);
+  if(!running) return <button className="pd-add" onClick={()=>start(true)}>Test options in 500 matching markets</button>;
+  if(state.error) return <p role="alert">We couldn’t finish the market tests. Try again in a browser that supports workers.</p>;
+  if(!state.scores) return <p role="status">Testing markets · {state.done||0} of 500</p>;
+  return <div role="status"><h4>Tests that covered expenses without spending cuts</h4>
+    {state.scores.map(({funded,count,unresolved},i)=><p key={i}>{options[i].label} · {funded} of {count-unresolved} completed · {unresolved} unfinished</p>)}</div>;
+}
+
+export function PayoffOptions({draft,update,plan,display,onSave}){
+  const [amount,set]=useState('');
+  const people=plan.mode==='couple'?[plan.couple.primary,plan.couple.spouse]:[plan];
+  const untilRetirement=Math.min(...people.map(p=>(p.retirementAge-p.currentAge)*12+(p.retirementMonth||1)-1));
+  const months=Math.max(1,untilRetirement);
+  const options=useMemo(()=>{
+    const base={...draft,budget:0,settleMonth:null};
+    function option(label,data,cashStrategy){
+      const input=propertyDebtPlan(plan,data);
+      if(cashStrategy) propertyHousehold(input).cashStrategy=cashStrategy;
+      const result=simulatePlan(input);
+      return {label,data,plan:input,rows:result.yearlyData,stats:result.summary.calculationValid && result.yearlyData.length?figures(result,display):null};
+    }
+    return [option('As entered',draft),option('Scheduled payments',base),
+      ...strategies.filter(()=>amount>0).map(order=>option(order,{...base,budget:Number(amount),order})),
+      option(untilRetirement>0?'Before retirement':'Pay now · current order',{...base,settleMonth:months}),
+      option('Pay now · cash first',{...base,settleMonth:1},'cashFirst'),
+      option('Pay now · investments first',{...base,settleMonth:1},'cashLast')];
+  },[draft,plan,amount,months,display,untilRetirement]);
+  return <section data-jump="payoff">
+    <h3>Compare payoff options</h3>
+    {draft.budget>0 && <p>Shared extra payments · {money(draft.budget)} a month · {draft.order}</p>}
+    {draft.settleMonth>0 && <p>Pay off active loans in month {draft.settleMonth} of the plan.</p>}
+    <p>Try one extra monthly amount across the loans above. Scheduled payments keep each loan’s own extra payments. Shared extra payments skip paused loans, leases and support. Mortgages in property settings and combined cards keep their schedules.</p>
+    <label>Extra each month ($)<input type="number" min="0" max="1000000000" value={amount} onChange={e=>set(e.target.value===''?'':Math.min(1e9,Math.max(0,Number(e.target.value))))}/></label>
+    <p>{untilRetirement>0 && <>Before retirement pays the remaining balances in month {months} of your plan. </>}Pay now uses month one. Only active loans are settled. Leases and support stay on schedule. Cash first and investments first change the withdrawal order for the entire plan. Investments can include brokerage and retirement accounts.</p>
+    <div className="pd-table" tabIndex={0} role="region" aria-label="Payoff comparisons"><table>
+      <thead><tr>{['Option','Interest','Total tax','First year payments','Cash used in first year','Retirement account withdrawals in first year','Last year with debt','First shortfall','Ending portfolio value','Keep option'].map(h=><th key={h}>{h}</th>)}</tr></thead>
+      <tbody>{options.map(({label,rows,stats,plan:input,data},i)=><tr key={label}><th scope="row">{label}</th>
+        {stats?<><td>{money(stats.interest)}</td><td>{money(sum(rows,r=>r.fullYearTax??r.tax))}</td>
+          <td>{money(payments(rows[0]))}</td><td>{money(rows[0].fromCash)}</td><td>{money(sum(['from401k','fromIra','fromRoth','fromInherited'],key=>rows[0][key]))}</td>
+          <td>{stats.end}</td><td>{stats.gap}</td><td>{money(rows.at(-1).total)}</td>
+          <td>{i>0 && (i<options.length-2?<button onClick={()=>update(data)} aria-label={'Preview '+label}>Preview</button>:<button onClick={()=>onSave(input,label)} aria-label={'Save a copy · '+label}>Save a copy</button>)}</td></>:<td colSpan={9}>Calculation incomplete</td>}</tr>)}</tbody>
+    </table></div>
+    <p>Future dollars across your plan. Withdrawals cover all expenses. A shortfall means some payments may be unaffordable. Ending portfolio value excludes separate loans.</p>
+    <MarketTest key={JSON.stringify([plan,amount])} options={options}/>
+  </section>;
+}

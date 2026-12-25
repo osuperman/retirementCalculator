@@ -89,7 +89,7 @@ export function reportSeries(block) {
   const columns=block.trend ? ['Year','Year-end portfolio value'] : block.columns;
   const data=(block.trend || block.data).map(row=>Object.fromEntries(columns.map((col,i)=>[col,row[i]])));
   const series=block.key==='property' && columns.length===2 ? [bar(saleColumn,saleColor)] : charts[block.key];
-  return {data,columns,series,sale:block.sale};
+  return {data,columns,series,sale:block.sale,deposits:block.deposits ?? []};
 }
 
 // Expand report headings for display and printing only. Keep CSV headings,

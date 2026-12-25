@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { SaleNotice, SaleAmount } from './HomeSale.jsx';
-import { saleMarkers } from './saleMarker.jsx';
+import { saleMarkers, inheritanceMarkers } from './saleMarker.jsx';
+import { InheritanceNotice, InheritanceAmount } from './InheritanceNotice.jsx';
 import './OptionChart.css';
 import { yearLabel, yearTick } from './yearLabels.js';
 
@@ -13,7 +14,9 @@ const colors=['var(--chart-comparison)','var(--chart-savings)','var(--chart-mile
 const strokes=[undefined,'7 4','2 4','9 3 2 3'];
 
 // Use the exact rows shown in each comparison table. Missing years stay blank.
-export function OptionChart({title,real,rows,series,initialYear,details,onYear,markers=[],points=[],selectedYear,onSelectYear,source=rows,labelYear,tickYear,sales=[]}) {
+export function OptionChart({title,real,rows,series,initialYear,details,onYear,markers=[],points=[],selectedYear,onSelectYear,source=rows,labelYear,tickYear,sales=[],deposits=[]}) {
+  const visible=deposits.filter(d=>rows.some(row=>row.year===d.year));
+  const gifts=inheritanceMarkers(visible);
   const [localYear,setLocalYear]=useState(null);
   const year=selectedYear ?? localYear;
   const setYear=value=>{
@@ -41,17 +44,19 @@ export function OptionChart({title,real,rows,series,initialYear,details,onYear,m
       }}>{inDialog?'Close chart':'Expand chart'}</button>
     </div>
     {sales.map(s=><SaleNotice key={s.plan || s.year} sale={s} onSelect={setYear}/>)}
+    <InheritanceNotice deposit={visible} onSelect={setYear}/>
     <div className="option-chart-grid">
       <div className="option-chart-plot" role="group" aria-label={title+'. Select a year beside the chart to read exact amounts.'}>
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <LineChart data={rows} margin={{left:0,right:16,bottom:0,top:12}} accessibilityLayer onClick={choose}>
+          <LineChart data={rows} margin={{left:0,right:16,bottom:0,top:12+gifts.space}} accessibilityLayer onClick={choose}>
             <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 4"/>
             <XAxis dataKey="year" minTickGap={28} tickFormatter={tick} tickMargin={10} height={40}
               tickLine={false} axisLine={false} tick={{fontSize:13,fill:'var(--ink-tertiary)'}}/>
             <YAxis width={74} tickFormatter={value=>compact.format(value)} tickLine={false} axisLine={false} tick={{fontSize:13,fill:'var(--ink-tertiary)'}}/>
-            <Tooltip content={<ChartTooltip lines sales={sales}/>} formatter={format} labelFormatter={year=>label(year)+' · '+(real?'Today’s dollars':'Future dollars')} isAnimationActive={false}/>
+            <Tooltip content={<ChartTooltip lines sales={sales} deposits={visible}/>} formatter={format} labelFormatter={year=>label(year)+' · '+(real?'Today’s dollars':'Future dollars')} isAnimationActive={false}/>
             <ReferenceLine x={selected.year} stroke="var(--chart-milestone)" strokeWidth={2}/>
             {saleMarkers(sales)}
+            {gifts.lines}
             {series.map(([key,label],index)=><Line key={key} dataKey={key} name={label} type="linear"
               stroke={colors[index]} strokeDasharray={strokes[index]} strokeWidth={index?3:2.5}
               isAnimationActive={false} dot={rows.filter(r=>r[key]!=null).length===1}/>)}
@@ -75,6 +80,7 @@ export function OptionChart({title,real,rows,series,initialYear,details,onYear,m
             <b>{format(selected[key])}</b>
           </div>)}
           {sales.filter(s=>s.year===selected.year).map(s=><SaleAmount key={s.plan || s.year} sale={s}/>)}
+          {visible.filter(d=>d.year===selected.year).map(d=><InheritanceAmount key={d.plan || d.year} deposit={d}/>)}
           {details?.(selected)}
         </div>
         {onYear && selected.open!=null && <button className="print:hidden" type="button" onClick={()=>{

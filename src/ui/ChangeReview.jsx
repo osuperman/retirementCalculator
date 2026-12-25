@@ -35,7 +35,7 @@ function TestOneChange({source, inputs, groups, previewing, onUndo}) {
     </div>
     {result?.undo && (previewing ? <p>Return to the Expected forecast to undo individual changes in your plan.</p> :
       <>
-        {result.checkAccounts && <p>Undoing this total keeps your account list. Check the amounts in Accounts afterward.</p>}
+        {result.checkAccounts && <p>Undoing this balance also restores the previous list of accounts for this balance.</p>}
         <div className="baseline-actions">
           <button type="button" onClick={() => onUndo(result.undo,selected.title)}>
             {selected.changes.length === 1 ? 'Undo just this change' : 'Undo these linked entries'}

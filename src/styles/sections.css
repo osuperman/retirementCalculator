@@ -1,0 +1,77 @@
+/* Shared section frame, including native disclosures and fixed tool panels. */
+@media screen {
+  .planner-workspace {
+    --section-pad: clamp(14px, 2vw, 24px);
+    --section-gap: clamp(20px, 2.4vw, 32px);
+  }
+  .settings-section, :is(.settings-editor,.cost-sections) [data-settings-title],
+  .accounts-view .accounts-owner,
+  :is(.estate-view,.rx-view,.pd-panel,.dc-panel) > section:has(> h3:first-child) {
+    margin-block: var(--section-gap,24px);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: none;
+    min-width: 0;
+  }
+  .settings-section:first-child { margin-top: 0 }
+  .settings-section > [data-section-toggle],
+  :is(.settings-editor,.cost-sections) details[data-settings-title] > summary,
+  .accounts-view .accounts-owner > .accounts-line,
+  :is(.estate-view,.rx-view,.pd-panel,.dc-panel) > section > h3:first-child,
+  .rr-document > section > h3:first-child,
+  .projection-view > .pv-toolbar:first-child {
+    padding: 16px var(--section-pad,20px);
+    background: var(--surface-muted);
+    color: var(--ink);
+    border-radius: 12px 12px 0 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .settings-section > [data-section-toggle],
+  :is(.settings-editor,.cost-sections) details[data-settings-title] > summary {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .settings-section > [aria-expanded=false],
+  :is(.settings-editor,.cost-sections) details[data-settings-title]:not([open]) > summary { border-radius: 12px }
+  .settings-section > [data-section-toggle]:hover,
+  :is(.settings-editor,.cost-sections) details[data-settings-title] > summary:hover { background: var(--nav-selected) }
+  .settings-section > [data-section-toggle] > svg { color: var(--interactive) }
+  :is(.settings-editor,.cost-sections) details[data-settings-title] > summary::after { border-color: var(--interactive) }
+  .section-label { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; min-width:0 }
+  .settings-editor .settings-section > button .section-label h3 { font-size:inherit; font-weight:700 }
+  .section-badge { font-size: .9375rem; font-weight: 400; color: var(--ink-tertiary) }
+  .settings-editor .settings-section .section-body { padding:var(--section-pad,20px); gap:16px 24px }
+  .settings-editor .section-body > * { min-width:0 }
+  :is(.settings-editor,.cost-sections) :is(input:not([type=checkbox],[type=radio],[type=range]),select) {
+    min-height:40px; max-width:100%; font-size:1rem; border-radius:7px; font-weight:400;
+  }
+  :is(.settings-editor,.cost-sections) :is(input,select).border-slate-300:not([aria-invalid=true]):not([data-needs-review=true]) {border-color:var(--line-strong)}
+  :is(.settings-editor,.cost-sections) label { color:var(--ink-secondary); font-weight:600 }
+  :is(.settings-editor,.cost-sections) input[type=checkbox] { accent-color:var(--primary) }
+  :is(.estate-view,.rx-view,.pd-panel,.dc-panel) > section:has(> h3:first-child) { padding:var(--section-pad,20px) }
+  :is(.estate-view,.rx-view,.pd-panel,.dc-panel) > section > h3:first-child {
+    margin:calc(-1 * var(--section-pad,20px)) calc(-1 * var(--section-pad,20px)) 16px;
+  }
+  .rr-document > section > h3:first-child { margin-bottom:16px; border-radius:8px }
+  .retirement-outlook .projection-view { padding:var(--section-pad,20px); margin-block:var(--section-gap,24px) }
+  .projection-view > .pv-toolbar:first-child {
+    margin:calc(-1 * var(--section-pad,20px)) calc(-1 * var(--section-pad,20px)) 16px;
+    font-size:1rem; font-weight:400;
+  }
+  .projection-view > .pv-toolbar:first-child h3 { font-family:inherit; font-size:1.125rem; color:var(--ink) }
+  @media (max-width:600px) {
+    .settings-section > [data-section-toggle], :is(.settings-editor,.cost-sections) details[data-settings-title] > summary {
+      padding:14px 12px; font-size:1rem;
+    }
+    .section-badge { font-size:.875rem }
+  }
+}

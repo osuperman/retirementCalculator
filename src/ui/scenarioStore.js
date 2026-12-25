@@ -1,4 +1,4 @@
-import { inputError } from '../finance/inputValidation.js';
+import { storedInputError } from '../finance/inputValidation.js';
 
 export const STORE_KEY = 'retirement-planner-store-v1';
 export const BACKUP_KEY = STORE_KEY + '-backup';
@@ -9,7 +9,7 @@ export function makeScenarioId() {
 }
 
 function checkInputs(inputs) {
-  if (inputError(inputs) || Object.keys(inputs).length===0) throw Error('This saved plan has details that can’t be read.');
+  if (storedInputError(inputs) || Object.keys(inputs).length===0) throw Error('This saved plan has details that can’t be read.');
 }
 
 export function readStore(raw) {
@@ -55,7 +55,7 @@ export async function openStore(storage) {
         const inputs=JSON.parse(old);
         checkInputs(inputs);
         const id=makeScenarioId();
-        store={version:1,scenarios:[{id,name:'My saved values',inputs,savedAt:Date.now()}],activeScenarioId:id};
+        store={version:1,scenarios:[{id,name:'My saved values',inputs,savedAt:Date.now()}],activeScenarioId:null};
       }
     }
   } catch { damaged=true; }

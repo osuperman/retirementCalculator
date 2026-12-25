@@ -2,6 +2,7 @@ import { computeShortfallInfo, fmtMoneyFull, getDisplayInputs, isShortfallYear }
 import { makeScenarioId } from './scenarioStore.js';
 import { localDate, readTracking, validBalance } from './trackingStore.js';
 import { timelineEvents } from './timelineModel.js';
+import { inheritancesFor } from './inheritance.js';
 
 export const newYear = () => ({custom:[],done:[],note:''});
 export const months=Array.from({length:12},(_,i)=>new Date(2020,i,1).toLocaleString('en-US',{month:'long'}));
@@ -95,9 +96,10 @@ export function saveBalance(balances,entry,originalDate=null) {
   return [row,...balances.filter(r=>r.date!==originalDate)].sort((a,b)=>b.date.localeCompare(a.date));
 }
 
-export function projectionFigures(results) {
+export function projectionFigures(results,inputs) {
   if (!results.summary.calculationValid || !results.yearlyData.length) return null;
   return {
+    deposits:inheritancesFor(inputs,results),
     opening:results.summary.currentTotal,
     gap:computeShortfallInfo(results).firstShortfallYear,
     years:results.yearlyData.map(({year,total})=>({year,total})),
@@ -105,7 +107,7 @@ export function projectionFigures(results) {
 }
 
 export function captureSnapshot(inputs,results,title,note='') {
-  const figures=projectionFigures(results);
+  const figures=projectionFigures(results,inputs);
   if (!figures) throw Error('Resolve the projection warning before capturing a snapshot.');
   if (!title.trim() || title.trim().length>80 || note.length>400) throw Error('Enter a snapshot name of up to 80 characters and a note of up to 400.');
   return {...figures,id:makeScenarioId(),time:Date.now(),title:title.trim(),note:note.trim(),inputs:structuredClone(inputs)};

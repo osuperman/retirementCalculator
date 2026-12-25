@@ -58,6 +58,7 @@ Avoid “savings” by itself. A person looking for a bank account, a paycheck d
 
 - Use **current plan** in prose for the plan being edited. **Saved plan** means a stored version. **Preview** is temporary. **Save a copy** keeps an alternative separate. If a control is named differently, quote its actual label.
 - Label actions with a verb and an object. Prefer **Review income**, **Compare Roth options** and **See 2035** over generic “Go” or “Inspect.” Keep navigation names consistent with Search and **Back to…**.
+- Under every page and nested menu link, answer “Why would I click here?” with a short question in the reader’s voice. Match the link title to the destination. Make the question specific enough to distinguish neighboring choices. For example, **Account activity** asks “Which accounts will I draw from?”
 - Distinguish a regular plan export, a shareable report and a full backup. Say which contains private information. Avoid promising recovery until the file or save has been verified.
 - For a destructive action, name what will change and what stays intact. For an error, explain what happened, what was saved and the next safe step. Do not repeat the same warning in several places on one screen.
 - Use complete, useful sentences for screen-reader labels. Never convey a result by color alone. Make the essential message fit at large text sizes and on a phone. Keep technical details available below it.

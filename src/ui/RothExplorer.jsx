@@ -1,10 +1,13 @@
+import { confirmAction } from './confirmAction.js';
 import { useEffect, useMemo, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { MoneyYearPanel } from './MoneyYearPanel.jsx';
 import { homeSaleFor } from './homeSale.js';
 import { SaleNotice, SaleAmount } from './HomeSale.jsx';
-import { saleMarker } from './saleMarker.jsx';
+import { saleMarker, inheritanceMarkers } from './saleMarker.jsx';
+import { InheritanceNotice } from './InheritanceNotice.jsx';
+import { inheritancesFor } from './inheritance.js';
 import { yearLabel, yearTick } from './yearLabels.js';
 import { RothSideBySide } from './RothSideBySide.jsx';
 import { fmtMoneyFull, getDisplayInputs } from '../finance/engine.js';
@@ -81,9 +84,11 @@ function MatchedTest({current, choice}) {
   </section>;
 }
 
-function Annual({current,choice,couple,real,selectedYear,onSelectYear,onYear,homeSale}) {
+function Annual({current,choice,couple,real,selectedYear,onSelectYear,onYear,homeSale,events}) {
   const [measure,setMeasure] = useState('conversion');
   const sale=measure==='wealth' ? homeSale : null;
+  const deposits=measure==='wealth' ? events : [];
+  const gifts=inheritanceMarkers(deposits);
   const data = choice.series.map((row,i)=>({year:row.year, age:row.age, spouseAge:row.spouseAge,
     now:current.series[i][measure], proposed:row[measure]}));
   const year = leadYear(current,choice);
@@ -98,21 +103,22 @@ function Annual({current,choice,couple,real,selectedYear,onSelectYear,onYear,hom
     </div>
     <p><span className="rx-open">━━ Current plan</span> · <strong className="rx-proposal">– – {choice.name}</strong></p>
     <MoneyYearPanel title={columns[measure]} rows={data} year={selected.year} pick={onSelectYear} real={real}
-      legend={<SaleNotice sale={sale} onSelect={onSelectYear}/>}
+      legend={<><SaleNotice sale={sale} onSelect={onSelectYear}/><InheritanceNotice deposit={deposits} onSelect={onSelectYear}/></>}
       fields={[[current.name,money(selected.now)],[choice.name,money(selected.proposed)],['Change',delta(selected.proposed-selected.now)]]}
       onYear={year=>onYear(year,'taxes')} link={'Current plan taxes in '+yearLabel(selected.year,current.series)}>
     <div className="rx-chart">
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        <LineChart data={data} margin={{top:10,right:24,left:0,bottom:0}} accessibilityLayer
+        <LineChart data={data} margin={{top:10+gifts.space,right:24,left:0,bottom:0}} accessibilityLayer
           onClick={point=>{if (point?.activeLabel!=null) onSelectYear(Number(point.activeLabel));}}>
           <CartesianGrid vertical={false} stroke="#dce0eb"/>
           <XAxis dataKey="year" tickFormatter={year=>yearTick(year,data)} interval="preserveStartEnd" minTickGap={22} tick={{fontSize:12}}/>
           <YAxis width={64} tickFormatter={v=>compact.format(v)} tick={{fontSize:12}}/>
-          <Tooltip content={<ChartTooltip lines sales={[sale]}/>} formatter={money} labelFormatter={year=>yearLabel(year,data)+' · '+(real?'Today’s dollars':'Future dollars')} isAnimationActive={false}/>
+          <Tooltip content={<ChartTooltip lines deposits={deposits} sales={[sale]}/>} formatter={money} labelFormatter={year=>yearLabel(year,data)+' · '+(real?'Today’s dollars':'Future dollars')} isAnimationActive={false}/>
           <Line dataKey="now" name="Current plan" stroke="var(--chart-savings)" dot={data.length===1} strokeWidth={2.5} isAnimationActive={false}/>
           <Line dataKey="proposed" name={choice.name} stroke="var(--chart-comparison)" strokeDasharray="6 4" dot={data.length===1} strokeWidth={2.5} isAnimationActive={false}/>
           <ReferenceLine x={selected.year} stroke="var(--chart-milestone)" strokeDasharray="4 3" strokeWidth={2} isFront/>
           {saleMarker(sale)}
+            {gifts.lines}
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -131,7 +137,7 @@ function Annual({current,choice,couple,real,selectedYear,onSelectYear,onYear,hom
   </section>;
 }
 
-function Comparison({choices,goal,onGoal,custom,real,onApply,onSave,selectedYear,onSelectYear,onYear,homeSale}) {
+function Comparison({choices,goal,onGoal,custom,real,onApply,onSave,selectedYear,onSelectYear,onYear,homeSale,events}) {
   const [selection,select] = useState(custom?'Custom schedule':'');
   const [limits,setLimits] = useState(null);
   const [failure,setFailure] = useState('');
@@ -207,11 +213,11 @@ function Comparison({choices,goal,onGoal,custom,real,onApply,onSave,selectedYear
         <p>Preview only. The amounts in your current plan won’t change until you apply this schedule.</p>
         <div className="rx-actions">
           <button className="primary-action" onClick={()=>onSave(choice.plan,'Roth · '+choice.name)}>Save a separate plan</button>
-          <button className="metric-jump" onClick={()=>{if(window.confirm('Replace your current Roth conversion schedule with '+choice.name+'?'+(choice.issues.length?' Please review these concerns first. '+choice.issues.join(', ')+'.':''))) onApply(choice.plan);}}>Apply to current plan</button>
+          <button className="metric-jump" onClick={async()=>{if(await confirmAction('Replace your current Roth conversion schedule with '+choice.name+'?'+(choice.issues.length?' Please review these concerns first. '+choice.issues.join(', ')+'.':''))) onApply(choice.plan);}}>Apply to current plan</button>
         </div>
       </>}
     </section>
-    {choice.valid && <><Annual {...{current,choice,couple,real,selectedYear,onSelectYear,onYear,homeSale}}/><MatchedTest key={choice.name} current={current} choice={choice}/></>}
+    {choice.valid && <><Annual {...{current,choice,couple,real,selectedYear,onSelectYear,onYear,homeSale,events}}/><MatchedTest key={choice.name} current={current} choice={choice}/></>}
   </>;
 }
 
@@ -283,7 +289,7 @@ export function RothExplorer({inputs,results,real,onApply,onSave,onPage,onSettin
       <CustomSchedule key={JSON.stringify([years,initial])} years={years} results={results} owners={owners} schedule={custom || initial} onTest={schedule=>setDraft({inputs,schedule})}/>
       {report?.request !== request ? <p role="status" data-roth-loading>Calculating conversion schedules…</p> :
         report.error ? <p role="alert">{report.error}</p> :
-          <Comparison homeSale={homeSaleFor(inputs,results,real)} choices={report.choices} {...{goal,onGoal,custom,real,onApply,onSave,selectedYear,onSelectYear,onYear}}/>}
+          <Comparison homeSale={homeSaleFor(inputs,results,real)} events={inheritancesFor(inputs,results,real)} choices={report.choices} {...{goal,onGoal,custom,real,onApply,onSave,selectedYear,onSelectYear,onYear}}/>}
     </>}
   </div>;
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_INPUTS, normalizeInputs, simulatePlan } from '../src/finance/engine.js';
+import { DEFAULT_INPUTS, DEFAULT_COUPLE_INPUTS, normalizeInputs, simulatePlan } from '../src/finance/engine.js';
 import { costRows, costSeries, costSummary, periodRows } from '../src/ui/costModel.js';
 import { zero } from './fixtures.mjs';
 
@@ -25,7 +25,7 @@ test('tax dashboard uses the full working tax and separates payroll from income 
 });
 
 test('period boundaries follow the first retired household year and include transition years',()=>{
-  const data = project({...DEFAULT_INPUTS,mode:'couple'});
+  const data = project({...DEFAULT_INPUTS,mode:'couple',couple:DEFAULT_COUPLE_INPUTS});
   const rows = costRows(data,.03,false);
   const working = periodRows(rows,'working');
   const retired = periodRows(rows,'retirement');

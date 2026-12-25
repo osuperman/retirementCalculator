@@ -15,6 +15,7 @@ export function CompactYearTable({ rows, adjustRow, summary, selectedYear, onSel
         return <tr key={row.year} data-shortfall={shortfall} data-selected={selectedYear === row.year}>
           <th scope="row"><button aria-label={`See details for ${yearLabel(row.year,row)}`} onClick={() => onSelect(row.year)}>{row.year}<small>Age {Math.round(row.primaryAge ?? row.age)}{row.spouseAge != null ? ` / ${Math.round(row.spouseAge)}` : ''}</small></button>
             {row.homeSale && <SaleAmount sale={row.homeSale}/>}
+            {row.inheritanceDeposit && <span className="cash-deposit">Inheritance · {row.inheritanceDeposit.detail}</span>}
             {shortfall && <span className="compact-year-warning">SHORTFALL</span>}</th>
           {[['Income', income], ['Withdrawals', withdrawals], ['Spending + tax', (row.spending || 0) + (row.tax || 0)], ['Year-end portfolio value', row.total]].map(([label, value]) => <td key={label} data-label={label}>{fmtMoneyFull(value)}</td>)}
         </tr>;

@@ -126,7 +126,9 @@ test('linked rows can be reverted together while private account and beneficiary
   assert.equal(Object.hasOwn(reverted.undo,'rothSchedule'),false);
   const total = testSetting(projected(plan),edited,groups.find(group => group.fields.includes('balanceCash')));
   assert.equal(total.checkAccounts,true);
-  assert.deepEqual(total.undo.accountList,edited.accountList);
+  assert.deepEqual(total.undo.accountList,plan.accountList);
+  assert.notEqual(total.undo.accountList.balanceCash,plan.accountList.balanceCash);
+  assert.equal(edited.accountList.balanceCash[0].amount,60000);
   assert.equal(total.undo.balanceCash,50000);
   assert.doesNotMatch(JSON.stringify(groups),/private|changed/);
   assert.deepEqual(changeGroups([{path:'couple.__proto__.field'},{path:'__proto__.field'},{path:'constructor.prototype.hi'}]),[]);

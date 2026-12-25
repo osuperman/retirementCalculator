@@ -1,4 +1,4 @@
-.accounts-view, .accounts-modal {
+.accounts-view {
   container-type:inline-size;
   background:var(--surface);
   color:var(--ink);
@@ -36,16 +36,14 @@
 .accounts-view > .accounts-alert {margin-top:12px;border-radius:6px}
 .accounts-group > strong, .accounts-group button { text-align:right; }
 .accounts-view .accounts-alert { background:var(--warning-bg); color:var(--warning-ink); border-left:3px solid var(--warning); padding:10px 12px; }
-.accounts-modal { width:min(730px,94vw); max-height:90dvh; margin:auto; box-shadow:0 8px 24px var(--shadow-menu); }
-.accounts-modal::backdrop { background:var(--backdrop); }
-.accounts-modal h3 { outline:none; }
-.accounts-modal .accounts-line, .accounts-modal fieldset { margin-top:14px; padding-top:8px; border-top:1px solid var(--line); }
-.accounts-modal fieldset { display:grid; grid-template-columns:1fr 1fr 1fr auto; align-items:end; gap:10px; }
-.accounts-modal legend { padding-right:6px; font-weight:600; }
-.accounts-modal label { font-size:13px; color:var(--ink-secondary); }
-.accounts-modal input { display:block; width:100%; min-width:0; margin-top:5px; padding:8px; border-radius:6px; border:1px solid var(--line-strong); font-size:16px; }
+.inline-accounts { min-width:0; }
+.inline-accounts.has-accounts { grid-column:1/-1; padding:14px; background:var(--brand-surface); border:1px solid var(--line); border-radius:8px; }
+.inline-accounts fieldset { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:12px; border-top:1px solid var(--line); margin-top:12px; padding-top:8px; min-width:0; }
+.inline-accounts legend,.inline-accounts label { font-size:14px; color:var(--ink-secondary); }
+.inline-accounts label > input { display:block; width:100%; min-width:0; margin-top:4px; padding:8px; border:1px solid var(--line-strong); background:var(--surface); border-radius:6px; font-size:16px; }
+.inline-accounts button:not([aria-label]) { font-size:14px; font-weight:600; color:var(--interactive); padding:8px 14px 8px 0; text-align:left; text-decoration:underline; }
+.inline-accounts .accounts-alert { color:var(--warning-ink); padding:10px; background:var(--warning-bg); }
 @container (max-width:590px) {
-  .accounts-modal fieldset { grid-template-columns:1fr 1fr; }
   .accounts-group { grid-template-columns:1fr auto; gap:4px; padding-inline:4px; }
   .accounts-group > button:not(.accounts-toggle) {grid-column:1/-1;justify-self:end}
   .accounts-group > strong { max-width:36cqw; }

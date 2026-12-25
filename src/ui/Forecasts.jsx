@@ -105,7 +105,7 @@ function RateEditor({inputs, row, custom, onCustom, onSave,expected,real}) {
     edits[field] = value === '' ? null : Number(value) / (field === 'homeValue' ? 1 : 100);
   }
   const valid=Object.entries(draft).every(([field,value])=>{
-    if (value==='') return ['ssCola','healthInflation'].includes(field);
+    if (value==='') return ['ssCola','healthInflation','homeValue'].includes(field);
     const min=rates.find(([name])=>name===field)?.[2] ?? (field==='homeValue'?0:-100);
     return Number(value)>=min && Number(value)<=(field==='homeValue'?1e12:100);
   });
@@ -126,11 +126,11 @@ function RateEditor({inputs, row, custom, onCustom, onSave,expected,real}) {
   function input(field, title, min = -100) {
     const home = field === 'homeValue';
     const linked = field === 'healthInflation' || field === 'ssCola';
-    const value = draft[field] ?? (home ? profile[field] : pct(profile[field]));
+    const value = draft[field] ?? (home ? profile[field] || '' : pct(profile[field]));
     return <label key={field}>
       {title}
       <span><input type="number" aria-label={title} step="any" min={min} max={home ? 1e12 : 100}
-        required={!linked} value={value} placeholder={linked ? 'Use inflation' : ''}
+        required={!linked && !home} value={value} placeholder={linked ? 'Use inflation' : ''}
         onChange={event => setDraft({...draft, [field]:event.target.value})} />{home ? '$' : '%'}</span>
     </label>;
   }
