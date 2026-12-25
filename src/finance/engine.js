@@ -8086,7 +8086,7 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
       impact: "negative",
       severity: "high",
       title: "You take out too much each year",
-      detail: `You take out ${(wdRate * 100).toFixed(1)}% of your savings early in retirement. A common guide for a ${horizonYears}-year retirement is about ${wdGuidelinePct}%. Taking out this much makes it much more likely that your money runs out.`,
+      detail: `You take out ${(wdRate * 100).toFixed(1)}% of your starting portfolio early in retirement. A common guide for a ${horizonYears}-year retirement is about ${wdGuidelinePct}%. Taking out this much makes it much more likely that your money runs out.`,
       fix: "Spend less, earn more part-time income, or retire 2 to 3 years later.",
     });
   } else if (wdRate > wdGuideline + 0.005) {
@@ -8094,7 +8094,7 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
       impact: "negative",
       severity: "medium",
       title: "You take out a little too much each year",
-      detail: `You take out ${(wdRate * 100).toFixed(1)}% of your savings early in retirement. A common guide for a ${horizonYears}-year retirement is about ${wdGuidelinePct}%. This can work, but it leaves little room for bad markets early on.`,
+      detail: `You take out ${(wdRate * 100).toFixed(1)}% of your starting portfolio early in retirement. A common guide for a ${horizonYears}-year retirement is about ${wdGuidelinePct}%. This can work, but it leaves little room for bad markets early on.`,
       fix: "Even small spending cuts or a little part-time income can help.",
     });
   } else if (wdRate < wdGuideline) {
@@ -8102,7 +8102,7 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
       impact: "positive",
       severity: "high",
       title: "You take out a small share each year",
-      detail: `You take out ${(wdRate * 100).toFixed(1)}% of your savings early in retirement. That is below the common guide of about ${wdGuidelinePct}% for a ${horizonYears}-year retirement. This is one of the biggest things that helps money last.`,
+      detail: `You take out ${(wdRate * 100).toFixed(1)}% of your starting portfolio early in retirement. That is below the common guide of about ${wdGuidelinePct}% for a ${horizonYears}-year retirement. This is one of the biggest things that helps money last.`,
       fix: null,
     });
   } else {
@@ -8110,7 +8110,7 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
       impact: "neutral",
       severity: "medium",
       title: "You take out about as much as the common guide",
-      detail: `You take out ${(wdRate * 100).toFixed(1)}% of your savings early in retirement. A common guide for a ${horizonYears}-year retirement is about ${wdGuidelinePct}%. This can work, but there is no extra cushion.`,
+      detail: `You take out ${(wdRate * 100).toFixed(1)}% of your starting portfolio early in retirement. A common guide for a ${horizonYears}-year retirement is about ${wdGuidelinePct}%. This can work, but there is no extra cushion.`,
       fix: null,
     });
   }
@@ -8123,7 +8123,7 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
       severity: "medium",
       title: "Your money has to last a very long time",
       detail: `Your plan covers ${retYears} years of retirement. Most research on safe spending looks at 30 years. Over a longer time, small problems grow.`,
-      fix: "Try to take out less than about 3.5% of your savings a year, or retire later.",
+      fix: "Try to take out less than about 3.5% of your starting portfolio a year, or retire later.",
     });
   } else if (retYears > 35) {
     factors.push({
@@ -8143,7 +8143,7 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
       impact: "negative",
       severity: "medium",
       title: `A long wait for Social Security (${gapYears} years)`,
-      detail: `Your savings and other income must pay your bills for ${gapYears} years before Social Security starts. Bad markets in those years do more harm.`,
+      detail: `Your portfolio and income must pay your bills for ${gapYears} years before Social Security starts. Bad markets in those years do more harm.`,
       fix: "Try a different Social Security age under “Ways to improve your plan”. Starting earlier means smaller checks for life.",
     });
   } else if (gapYears <= 7) {
@@ -8151,7 +8151,7 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
       impact: "positive",
       severity: "low",
       title: "Social Security starts soon after you retire",
-      detail: `${gapYears <= 0 ? 'Social Security has started by the time you retire' : `Social Security starts within ${gapYears} year${gapYears === 1 ? '' : 's'} of retiring`}, so you need less from your savings.`,
+      detail: `${gapYears <= 0 ? 'Social Security has started by the time you retire' : `Social Security starts within ${gapYears} year${gapYears === 1 ? '' : 's'} of retiring`}, so you need less from your portfolio.`,
       fix: null,
     });
   }
@@ -8164,7 +8164,7 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
       impact: "positive",
       severity: "medium",
       title: "Part-time work pays a good share of your bills",
-      detail: `Your $${inputs.partTimeIncome.toLocaleString()} a year of part-time income covers ${(ptCoverage * 100).toFixed(0)}% of your early spending, so you take less out of your savings.`,
+      detail: `Your $${inputs.partTimeIncome.toLocaleString()} a year of part-time income covers ${(ptCoverage * 100).toFixed(0)}% of your early spending, so you take less out of your portfolio.`,
       fix: null,
     });
   } else if (ptCoverage < 0.1 && inputs.partTimeIncome < 10000) {
@@ -8172,7 +8172,7 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
       impact: "negative",
       severity: "low",
       title: "Little or no part-time income",
-      detail: `Part-time income covers ${(ptCoverage * 100).toFixed(0)}% of your spending. Earning a little in bad market years helps your savings last longer.`,
+      detail: `Part-time income covers ${(ptCoverage * 100).toFixed(0)}% of your spending. Earning a little in bad market years helps your portfolio last longer.`,
       fix: "If you can work, even $15,000 to $25,000 a year in the first years makes a real difference.",
     });
   }
@@ -8184,8 +8184,8 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
     factors.push({
       impact: "negative",
       severity: "low",
-      title: "A lot of your savings is in cash",
-      detail: `${(cashPct * 100).toFixed(0)}% of your savings is in cash, which earns about ${(inputs.cashReturn * 100).toFixed(1)}% a year in your plan. Over many years, cash usually grows more slowly than investments.`,
+      title: "A lot of your portfolio is in cash",
+      detail: `${(cashPct * 100).toFixed(0)}% of your portfolio is in cash, which earns about ${(inputs.cashReturn * 100).toFixed(1)}% a year in your plan. Over many years, cash usually grows more slowly than investments.`,
       fix: "A common rule of thumb is to keep 2 to 3 years of spending in cash. See what a smaller cash amount does to your results.",
     });
   }
@@ -8197,8 +8197,8 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
     factors.push({
       impact: "neutral",
       severity: "medium",
-      title: "Your spending is high for the savings you have",
-      detail: `You plan to spend about $${totalSpending.toLocaleString()} a year. That is ${(spendingRatio * 100).toFixed(1)}% of the savings you have today, which is close to the limit of what usually lasts.`,
+      title: "Your spending is high relative to your portfolio",
+      detail: `You plan to spend about $${totalSpending.toLocaleString()} a year. That is ${(spendingRatio * 100).toFixed(1)}% of the portfolio you have today, which is close to the limit of what usually lasts.`,
       fix: null,
     });
   }
@@ -8220,7 +8220,7 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
       impact: "negative",
       severity: "low",
       title: "Healthcare before 65 costs a lot",
-      detail: `$${inputs.healthcarePre65.toLocaleString()} a year for healthcare until 65 takes a lot from your savings. You may get help paying for Marketplace health insurance if your income is low enough.`,
+      detail: `$${inputs.healthcarePre65.toLocaleString()} a year for healthcare until 65 takes a lot from your portfolio. You may get help paying for Marketplace health insurance if your income is low enough.`,
       fix: "Check HealthCare.gov or your state’s Marketplace to see if you could get help with the cost.",
     });
   }
@@ -8538,7 +8538,7 @@ function generatePlanNarrative(inputs, results, mcResults, maxSustainableSpendin
     watchItems.push("The market simulation could not give a success rate. Open “What if markets fall?” to see what needs fixing.");
   } else {
     watchItems.push(
-      `Monte Carlo success rate is ${fmtPct(mcResults.successRate)}, with a median age-${inputs.planThroughAge} ending balance of ${fmtMoney(mcResults.finalP50)}.`,
+      `Monte Carlo success rate is ${fmtPct(mcResults.successRate)}, with a median age-${inputs.planThroughAge} ending portfolio value of ${fmtMoney(mcResults.finalP50)}.`,
     );
   }
 

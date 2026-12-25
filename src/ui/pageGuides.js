@@ -5,11 +5,11 @@ function guide(purpose, steps, terms, label, tab, page) {
 
 const pages = {
   plan: guide(
-    'How long could your income and savings cover your bills?',
+    'How long could your income and portfolio cover your bills?',
     [
       'Check the plan name. If you see the sample, enter your own numbers before relying on the results.',
       'Read any financial notes. A missing salary or expense can change the answer.',
-      'Check whether any bills go unpaid. If you’re on track, try the market tests to see how often your savings last when returns vary.',
+      'See whether your income and portfolio cover your expenses each year. If you’re on track, try the market tests to see how often your plan covers expenses when returns vary.',
     ],
     ['Funding gap','Withdrawal rate','Today’s dollars'], 'Review your priorities', 'decisions'),
   decisions: guide(
@@ -17,7 +17,7 @@ const pages = {
     [
       'Start with “Your priorities” to see what’s worth a closer look in your plan.',
       'Open “Find the smallest changes.” If you’d like to keep your retirement date, allow zero extra years of work.',
-      'Choose an option. Check for unpaid bills as well as the money left at the end. Save a copy to keep the original.',
+      'Choose an option. Check for years when you’d need more money, even if you have money left in your accounts at the end. Save a copy to keep the original.',
     ],
     ['Funding gap','Scenario','Legacy'], 'Compare saved alternatives', 'savedCompare'),
   timeline: guide(
@@ -32,7 +32,7 @@ const pages = {
     'Where could your money go in a given year, and how much might you have left?',
     [
       'Choose a year, such as the first year of retirement, and compare income with spending.',
-      'Open Accounts to see which savings paid the difference. Check Income and taxes for other costs.',
+      'Open Accounts to see which accounts paid the difference. Check Income and taxes for other costs.',
       'Select See all years to find jumps in spending or withdrawals. Choose a year to return to its details.',
     ],
     ['Cash flow','Withdrawal order','Funding gap'], 'Review projected taxes', 'taxReport'),
@@ -49,9 +49,9 @@ const pages = {
     [
       'Choose the right owner and account group. Give each account a nickname instead of an account number.',
       'The list replaces the group total. To split $10,000 into two equal accounts, enter $5,000 for each.',
-      'Review the proposed total before applying it. Check yearly contributions separately under Savings.',
+      'Review the proposed total before applying it. Check yearly contributions separately under Balances and contributions.',
     ],
-    ['Portfolio','401(k)','Taxable brokerage account'], 'Review yearly savings', 'settings','savings'),
+    ['Portfolio','401(k)','Taxable brokerage account'], 'Review yearly contributions', 'settings','savings'),
   taxReport: guide(
     'Which years have the highest tax bills? You can check what else changes in those years.',
     [
@@ -64,16 +64,16 @@ const pages = {
     'What could you pay for healthcare and long-term care as you get older?',
     [
       'Choose a period and compare the years before and after Medicare starts.',
-      'Use Credits and surcharges to see how the plan adjusts premiums and uses health savings.',
+      'Use Credits and surcharges to see how the plan adjusts premiums and uses your HSA.',
       'Open the annual breakdown and select a high-cost year. Check which costs the plan already includes.',
     ],
     ['Medicare','IRMAA','HSA'], 'Review healthcare spending', 'settings','spending'),
   roth: guide(
-    'Would moving savings to a Roth account now leave you with more after taxes later?',
+    'Would moving money to a Roth account now leave you with more after taxes later?',
     [
       'Compare “No conversions” with “Open plan.” If you haven’t planned any conversions yet, the numbers may match.',
-      'Select a schedule and check its annual figures. Look for years when the extra tax could leave bills unpaid.',
-      'Compare after-tax savings at the end. Save a copy to come back to the schedule without changing your current plan.',
+      'Select a schedule and check its annual figures. Look for years when you may need more money to cover the extra tax.',
+      'Compare estimated after-tax portfolio values at the end. Save a copy to come back to the schedule without changing your current plan.',
     ],
     ['Roth conversion','Traditional IRA','Cash reserve'], 'Check annual tax bills', 'taxReport'),
   annual: guide(
@@ -96,7 +96,7 @@ const pages = {
     'What would you like your report to show? You can focus on something as specific as next year’s spending.',
     [
       'Choose a preset, then set the title and year range. Annual review starts with a single year.',
-      'Pick the sections to include. The action checklist uses the first selected year.',
+      'Choose sections to include. Each new section opens right away. Switch between the chart and the exact amounts, or pick a year to explore it.',
       'Check the preview for names and personal tasks. Print or save a PDF to read, or download CSV for a spreadsheet.',
     ],
     ['Today’s dollars','Future dollars','Cash flow'], 'Review the action checklist', 'annual'),
@@ -128,7 +128,7 @@ const pages = {
     'What would you gain or give up by choosing one plan over another?',
     [
       'Use your starting plan as Plan A. For Plan B, try changing just one thing, like the age you retire.',
-      'Check unpaid bills before comparing ending savings. Look at Different settings for changes you may have missed.',
+      'Check for years when expenses exceed available funds before comparing ending portfolio value. Look at Different settings for changes you may have missed.',
       'Use plans with the same dates. Run 500 matched simulations to see how often each plan pays all bills under the same markets.',
     ],
     ['Scenario','Market path','Probability of success'], 'Organize saved plans', 'center'),
@@ -149,15 +149,15 @@ const pages = {
     ],
     ['Stress test','Sequence risk','Funding gap'], 'Test many possible markets', 'risk'),
   budget: guide(
-    'Which months might have larger bills than usual? See when you’d need extra money from savings.',
+    'Which months might have larger bills than usual? See when you’d need extra money from your accounts.',
     [
       'Enter the main mortgage and yearly home bills separately. Check for taxes or insurance already in the payment.',
       'Add care costs or a one-time bill in the year you expect it. Leave these items out of your regular spending amount.',
-      'Open Your budget month by month and pick a year. A negative amount needed from savings means money is left over.',
+      'Open Your budget month by month and pick a year. A negative amount under “Withdrawal needed” means you have money left over.',
     ],
     ['Mortgage','Long-term care','Cash flow'], 'Check regular spending', 'settings','spending'),
   guardrails: guide(
-    'If your savings fall, would spending less on extras for a while help you cover future bills?',
+    'If your portfolio value falls, would spending less on extras for a while help you cover future bills?',
     [
       'Pick the drop that would trigger a cut and how much you could reduce spending the following year.',
       'Preview the rule. Check the largest cut and how many years you would spend less.',
@@ -165,7 +165,7 @@ const pages = {
     ],
     ['Spending guardrails','Essential spending','Market path'], 'Review the retirement budget', 'lifestyle'),
   compare: guide(
-    'How long could your savings last if you changed your retirement budget?',
+    'How long could your portfolio last if you changed your retirement budget?',
     [
       'Find Your plan now in the grid. The yearly spending amount excludes healthcare and separately entered big costs.',
       'Compare spending levels within one row. If you are still working, compare retirement ages down a column.',
@@ -177,7 +177,7 @@ const pages = {
     [
       'Choose a question, such as When to start Social Security. Check any assumptions shown for that comparison.',
       'Choose “Compare.” Check what puts an option first. You may have other priorities.',
-      'Check unpaid bills and taxes alongside money left. Use a separate plan to test a choice with other changes.',
+      'Check for shortfalls and compare taxes alongside the money left. Use a separate plan to test a choice with other changes.',
     ],
     ['Claiming age','Withdrawal order','Roth conversion'], 'Create a separate plan', 'center'),
   risk: guide(
@@ -198,7 +198,7 @@ const settings = {
       'Enter the retirement age and the last age to include. For a couple, check both sets of dates.',
       'Review investment growth and inflation separately. To test other rates later, use Economic forecasts.',
     ],
-    ['Planning horizon','Investment return','Inflation'], 'Enter savings', 'settings','savings'),
+    ['Planning horizon','Investment return','Inflation'], 'Enter account balances', 'settings','savings'),
   savings: guide(
     'What have you saved so far? Include what you expect to add each year while you’re working.',
     [

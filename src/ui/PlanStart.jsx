@@ -30,7 +30,7 @@ export function PlanStart({onCreate,onSample,onImport,onBack,onBackup,onReading,
       <div className="start-intro">
         <p>Plan setup</p>
         <h1>Let’s build your retirement plan</h1>
-        <p>Start with your ages. Then add savings, income and expenses to see how long your money could last.</p>
+        <p>Start with your ages. Then add account balances, income and expenses to see how long your money could last.</p>
       </div>
       {warning && <p role="alert">{warning}</p>}
       <div className="start-layout">

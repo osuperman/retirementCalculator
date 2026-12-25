@@ -1,3 +1,5 @@
+import { yearInText } from './yearLabels.js';
+import { portfolioItems } from './projectionView.js';
 import {
   adjustedSocialSecurityBenefit, effectiveSsClaimAge, fmtPct, fullRetirementAgeForBirthYear,
   getDisplayInputs, isShortfallYear,
@@ -8,7 +10,7 @@ import { marketStatus } from './marketStatus.js';
 import { rateLabel } from './useSpendingSearch.js';
 
 export const topics = {
-  savings:'Savings balance', cash:'Spending and unpaid bills', rate:'First-year withdrawal rate',
+  savings:'Portfolio value', cash:'Spending and any shortfall', rate:'First-year withdrawal rate',
   tax:'Taxes', health:'Healthcare', social:'Social Security', roth:'Roth conversions', market:'Market test',
 };
 const pageTopics = {
@@ -45,8 +47,8 @@ function market(result,flexible) {
   const action=link('Open market tests','risk');
   const status=marketStatus({result,flexible});
   if (status!=='ready') return {
-    label:'Savings lasted through the plan',value:'Unavailable',action,
-    note:'Run a market test for the current plan to see how often savings covered the bills.',
+    label:'Expenses covered throughout the plan',value:'Unavailable',action,
+    note:'Run a market test for the current plan to see how often your plan covered the bills.',
     steps:[],
   };
   const range=flexible?result.flexible:result.fixed;
@@ -95,11 +97,11 @@ export function explainNumbers({inputs,results,real,mcResults},topic,selectedYea
       return {
         year,label:'First-year withdrawal rate',value:known?fmtPct(summary.year1WithdrawalRate):'Unavailable',
         steps:cost.retired ? [
-          ['Taken from savings in '+year,flow(row.grossWithdrawal)],
-          ['Savings at the start of '+year,flow(opening)],
+          ['Account withdrawals in '+yearInText(year,row),flow(row.grossWithdrawal)],
+          ['Portfolio value at the start of '+yearInText(year,row),flow(opening)],
         ]:[],
-        note:known?'We divide what you’d withdraw by your savings at the start of the year and multiply by 100. Withdrawals include money for taxes. Your first year of retirement may cover only part of the year.'
-          :'We can show a withdrawal rate only if you start the retirement year with some savings.',
+        note:known?'We divide what you’d withdraw by your portfolio at the start of the year and multiply by 100. Withdrawals include money for taxes. Your first year of retirement may cover only part of the year.'
+          :'We can show a withdrawal rate only if you start the retirement year with a positive portfolio value.',
         action:link('Review retirement dates','settings','basics'),yearTab:'accounts',
       };
     }
@@ -112,11 +114,11 @@ export function explainNumbers({inputs,results,real,mcResults},topic,selectedYea
           ['Spending including scheduled bills',flow(row.spending)],
           [cost.retired?'Income taxes and penalties':'Tax beyond salary tax',flow(row.tax)],
           ['Pay, pension and Social Security available',flow(income)],
-          ['Taken from savings',flow(row.grossWithdrawal)],
+          ['Account withdrawals',flow(row.grossWithdrawal)],
           ...(saved>0?[['Extra money saved',flow(saved)]]:[]),
-          ['Unpaid bills',flow(row.unmetCashFlow)],
+          ['Amount still needed',flow(row.unmetCashFlow)],
         ],
-        note:'Add spending and taxes. The plan uses available income and then savings. Required withdrawals can leave extra money to save.'+
+        note:'Add spending and taxes. The plan uses available income and then account withdrawals. Required withdrawals can leave extra money to save.'+
           (cost.retired?'':' Pay shown here already deducts the estimated tax on salary.'),
         detail:isShortfallYear(row,summary)?'You could come up short this year. Open the yearly details to see which accounts were available to pay your bills.':'',
         action:link('Review spending','settings','spending'),yearTab:'summary',
@@ -141,8 +143,8 @@ export function explainNumbers({inputs,results,real,mcResults},topic,selectedYea
       year,label:'Medical and long-term care costs',value:money(cost.combinedCare),
       steps:[
         ['Medical costs after adjustments',money(cost.medical)],['Long-term care',money(cost.care)],
-        ['Medicare surcharge included',money(cost.surcharge)],['Marketplace help already deducted',money(cost.subsidy)],
-        ['Paid with eligible health savings',money(cost.qualified)],
+        ['Medicare surcharge included',money(cost.surcharge)],['Marketplace premium assistance already deducted',money(cost.subsidy)],
+        ['Paid with qualified HSA withdrawals',money(cost.qualified)],
       ],
       note:'Add the first two amounts. The health savings account helps pay the bill, so spending that money does not reduce the price of care.'+
         (cost.retired?'':' This working year has no separate retirement premium estimate. Check your working budget for medical expenses.'),
@@ -159,14 +161,14 @@ export function explainNumbers({inputs,results,real,mcResults},topic,selectedYea
         return [
           [prefix+'Annual benefit entered at full retirement age',money(p.ssIncome)],
           [prefix+'Own annual benefit at age '+effectiveSsClaimAge(p.ssAge),money(adjusted)],
-          [prefix+'Paid in '+year,flow(couple?row.ownerDetails[owner].ss:row.ss)],
+          [prefix+'Paid in '+yearInText(year,row),flow(couple?row.ownerDetails[owner].ss:row.ss)],
         ];
       });
       return {
         year,label:'Social Security paid',value:flow(row.ss),
         steps:[...steps,['Benefits included in taxable income',money(cost.taxableBenefits)]],
         note:'The first two amounts for each person are in today’s dollars. Your benefit depends on the age and month you start collecting it.'+
-          (i ? ' It applies a '+fmtPct(annualChange)+' annual change from '+start+' to '+year+'.' : '')+
+          (i ? ' It applies a '+fmtPct(annualChange)+' annual change from '+yearInText(start,rows)+' to '+yearInText(year,row)+'.' : '')+
           ' The amount paid also reflects months covered, any benefit cuts and any withholding for work.'+
           (couple?' Payments can include spousal or survivor benefits.':''),
         detail:'Taxable benefits are the part of your payment that counts as taxable income. They’re already included in the amount you receive.',
@@ -177,29 +179,23 @@ export function explainNumbers({inputs,results,real,mcResults},topic,selectedYea
       const opening=rows[i-1]?.roth ?? (couple?[inputs.couple.primary,inputs.couple.spouse]:[inputs])
         .reduce((sum,p)=>sum+p.balanceRoth+(p.balanceRoth401k||0),0);
       return {
-        year,label:'Moved into Roth accounts in '+year,value:flow(row.conversion),
+        year,label:'Moved into Roth accounts in '+yearInText(year,row),value:flow(row.conversion),
         steps:[
-          ['Opening Roth savings',flow(opening)],
+          ['Opening Roth balance',flow(opening)],
           ...(couple?[
             ['Primary conversion',flow(row.ownerDetails.primary.conversion)],
             ['Spouse conversion',flow(row.ownerDetails.spouse.conversion)],
           ]:[['Conversion into Roth',flow(row.conversion)]]),
-          ['Withdrawn from Roth',flow(row.fromRoth)],['Closing Roth savings',closing(row.roth)],
+          ['Withdrawn from Roth',flow(row.fromRoth)],['Closing Roth balance',closing(row.roth)],
         ],
-        note:'A conversion moves savings into a Roth account, so the money isn’t available to pay bills as part of the transfer. Your year-end balance also reflects investment returns, contributions and changes in ownership.',
+        note:'A conversion moves money into a Roth account, so the money isn’t available to pay bills as part of the transfer. Your year-end balance also reflects investment returns, contributions and changes in ownership.',
         detail:'Your conversions add up to '+money(summary.totalConverted)+' in future dollars for the whole plan. To see how conversions affect taxes, compare your plan with and without them in Roth explorer.',
         action:link('Compare conversions','roth'),yearTab:'accounts',
       };
     }
     default: return {
-      year,label:'Savings at the end of '+year,value:closing(row.total),
-      steps:[
-        ['Cash',closing(row.cash)],['Brokerage',closing(row.taxable)],
-        ['Pre-tax workplace plans',closing(row.k401)],['Traditional retirement accounts',closing(row.tradIra)],
-        ['Roth including workplace accounts',closing(row.roth)],['Health savings accounts',closing(row.hsa)],
-        ...(row.inherited?[['Inherited savings',closing(row.inherited)]]:[]),
-        ['Less remaining credit card debt',closing(row.debtBalance)],
-      ],
+      year,label:'Portfolio value at the end of '+yearInText(year,row),value:closing(row.total),
+      steps:portfolioItems(row).map(([,label,value])=>[label,closing(value)]),
       note:'Add the year-end balances and subtract any remaining credit card debt. The balances reflect investment returns and money added or taken out. Property equity and separate installment loans are outside this total.',
       detail:real?'To show what that money could buy at today’s prices, we adjust for inflation through the end of this year.':'',
       action:link('Review starting accounts','accounts'),yearTab:'accounts',

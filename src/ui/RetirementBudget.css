@@ -38,7 +38,16 @@
 .rb-track {height:12px;border-radius:4px;display:flex;background:var(--surface-muted);overflow:hidden}
 .rb-legend i {height:10px;width:10px;border-radius:2px;margin-right:-6px}
 .rb-track i,.rb-legend i {background:var(--interactive)}
-.rb-track i+i,.rb-legend i+i {background:#51b3a0}
+.rb-track i+i,.rb-legend i+i {background:var(--chart-milestone)}
+.rb-preview {margin-top:14px;background:var(--surface-muted);padding:14px 16px;border-radius:8px;font-size:14px}
+.rb-preview .rb-track {margin:14px 0 8px}
+.rb-preview .rb-overview {display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));color:var(--ink-tertiary)}
+.rb-overview strong {display:block;font:700 clamp(18px,2.4cqw,26px)/1.35 var(--display-font);color:var(--brand-header)}
+.rb-preview .rb-legend,.rb-editor p,.rb-editor label,.rb-band {font-size:14px}
+.rb-editor .rb-preview[role=status] {padding:14px 16px;font-weight:400}
+.rb-preview p {color:var(--warning-ink);margin:0}
+.rb-editor input,.rb-editor select {font-size:16px}
+.rb-editor > section:first-child .rb-line label {min-width:0}
 .rb-pair {display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .rb-pair>div {padding:16px}
 .rb-pair strong {display:block;font-size:22px}

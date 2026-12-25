@@ -1,3 +1,5 @@
+import { yearLabel } from './yearLabels.js';
+import { homeSaleFor, saleDetail } from './homeSale.js';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { defaultTopic, explainNumbers, milestones, topics } from './explainNumbers.js';
@@ -23,8 +25,10 @@ export function ExplainNumbers(props) {
   const dates=milestones(results);
   const available=yearlyData.length>0 && summary.calculationValid && !summary.blocked;
   const selectable=yearTab && topic!=='rate';
+  const sale=selectable && ['savings','cash'].includes(topic) ? homeSaleFor(props.inputs,results,real) : null;
   const jumps=[
-    ['Retirement',dates.retirement],['Last year',dates.final],['First unpaid bill',dates.gap],
+    ['Retirement',dates.retirement],['Last year',dates.final],['First year with a shortfall',dates.gap],
+    ['Home sale',sale?.year],
     ...(topic==='social'?[['First payment',dates.social]]:[]),
     ...(topic==='roth'?[['First conversion',dates.conversion]]:[]),
   ].filter(([,date])=>date!=null);
@@ -53,7 +57,7 @@ export function ExplainNumbers(props) {
         </div>}
         {selectable && jumps.length>0 && <div className="explain-dates" role="group" aria-label="Jump to a year">
           {jumps.map(([name,date])=><button type="button" key={name}
-            aria-pressed={date===year} onClick={()=>chooseYear(date)}>{name} · {date}</button>)}
+            aria-pressed={date===year} onClick={()=>chooseYear(date)}>{name} · {yearLabel(date,yearlyData)}</button>)}
         </div>}
         <div className="explain-result" aria-live="polite" aria-atomic="true">
           {label}<strong>{value}</strong>
@@ -61,15 +65,16 @@ export function ExplainNumbers(props) {
         {steps.length>0 && <dl>
           {steps.map(([key,amount])=><div key={key}><dt>{key}</dt><dd>{amount}</dd></div>)}
         </dl>}
+        {sale && sale.year===year && <p>Home sale · {saleDetail(sale)}. Your plan already includes this deposit in cash before withdrawals and growth.</p>}
         <p>{note}</p>
         {detail && <p>{detail}</p>}
         {available && <p className="explain-basis">
-          Open plan · {topic==='market'?'Full projection':year+' · '+(real?'Today’s':'Future')+' dollars, rounded. Parts may differ slightly from totals.'}
+          Open plan · {topic==='market'?'Full projection':yearLabel(year,yearlyData)+' · '+(real?'Today’s':'Future')+' dollars, rounded. Parts may differ slightly from totals.'}
           {summary.modelNotices?.length>0?' Some of these figures depend on estimates.':''}
         </p>}
-        {noSpending && <p className="explain-flag">How much do you expect to spend in retirement? Add that amount to see how long your savings could last.</p>}
+        {noSpending && <p className="explain-flag">How much do you expect to spend in retirement? Add that amount to see how long your portfolio could last.</p>}
         <div className="explain-links">
-          {yearTab && <button type="button" onClick={()=>{close();onYear(year,yearTab);}}>See what happens in {year} →</button>}
+          {yearTab && <button type="button" onClick={()=>{close();onYear(year,yearTab);}}>Review {yearLabel(year,yearlyData)} →</button>}
           {(action.route.tab!==activeTab || action.route.page) &&
             <button type="button" onClick={()=>{close();onGo(action.route);}}>{action.label} →</button>}
         </div>

@@ -36,5 +36,5 @@ test('working years do not claim a spending need, and long source lists are grou
   const working=plan.yearlyData.find(item=>item.phase==='accumulation');
   assert.match(answer(working).text,/still working/);
   const row={phase:'retired',spending:60,tax:0,ss:10,pension:10,fromCash:10,fromTaxable:10,from401k:10,fromIra:10};
-  assert.match(answer(row).text,/\$20 from income and \$40 from savings/);
+  assert.match(answer(row).text,/\$20 from income and \$40 from your accounts/);
 });

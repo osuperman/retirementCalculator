@@ -106,7 +106,7 @@ export function searchDecisions(inputs, options, progress) {
   const valid = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
   if (!Number.isFinite(goal) || goal < 0 || !valid(delay,5) || !valid(claim,3) ||
       !valid(cut,2000) || cut % 50 || !['fewest','spending','retirement'].includes(priority))
-    throw Error('Check the savings goal, priority and allowed changes.');
+    throw Error('Check the portfolio goal, priority and allowed changes.');
   const source = normalizeInputs(inputs);
   const issue = inputError(source);
   if (issue) throw Error(issue);

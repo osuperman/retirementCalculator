@@ -191,15 +191,15 @@ export function financialNotices(inputs,rows=[],includeAdvisories=true) {
       const startAge = +p.seppStartDate.slice(0,4)-Number(p.birthDate.slice(0,4));
       if(startAge<18 || startAge>=60) add(owner+'New early payments (SEPP) must start between ages 18 and 59. We can’t work out your plan until you change the dates.');
     }
-    if (includeAdvisories && p.contribRothIra>0 && !p.iraRothEligible) add(owner+'Your yearly Roth IRA savings are not counted yet. Under “Extra savings and account rules”, confirm that your income lets you add to a Roth IRA.');
+    if (includeAdvisories && p.contribRothIra>0 && !p.iraRothEligible) add(owner+'Your yearly Roth IRA contributions are not counted yet. Under “Additional contributions and account rules”, confirm that your income lets you add to a Roth IRA.');
     if (includeAdvisories && p.balanceInherited>0 && p.inheritedRelationship!=='spouse' && p.inheritedPayoutRule==='lifeExpectancy' && p.inheritedDeathYear>=2020 && !p.inheritedEligibleBeneficiary)
       add(owner+'Check that you can take lifetime payments from your inherited account. Most people who are not the husband or wife must empty it within 10 years.');
     if (includeAdvisories && p.rmdOverride) add(owner+'You changed the age when required withdrawals start. Check that it is right for your accounts.');
     if (p.balanceRoth401k>0 && p.roth401kFirstYear == null) add(owner+'The year you first put Roth money in your work plan is missing. Some withdrawals may be taxed.');
     if (includeAdvisories && p.currentAge < p.retirementAge && !(p.salaryIncome > 0) && (p.contrib401k > 0 || p.contribMatch > 0 || p.contribHsa > 0))
-      add(owner+'Your salary is missing or zero. Without it, we can’t count your work savings, employer match or HSA savings.');
-    if (p.contrib401k>24500 && p.currentAge>=50 && p.priorEmployerWages == null) add(owner+'What this employer paid you last year is missing. We need it to know if your extra savings after age 50 must be Roth.');
-    if (p.contribHsa>0 && p.hsaCoverage==='unknown') add(owner+'Your HSA health plan is not entered. New HSA savings are not counted yet.');
+      add(owner+'Your salary is missing or zero. Without it, we can’t count your workplace contributions, employer match or HSA contributions.');
+    if (p.contrib401k>24500 && p.currentAge>=50 && p.priorEmployerWages == null) add(owner+'What this employer paid you last year is missing. We need it to know if your catch-up contributions after age 50 must be Roth.');
+    if (p.contribHsa>0 && p.hsaCoverage==='unknown') add(owner+'Your HSA health plan is not entered. New HSA contributions are not counted yet.');
     if (p.balanceHsa>0 && (p.healthcarePre65>0 || p.healthcarePost65>0) && !(p.hsaQualifiedExpenses>0 || p.hsaQualifiedPremiums>0)) add(owner+'The health costs your HSA can pay are not entered. We assume your HSA pays none of them tax-free.');
     if (p.useSepp && (!p.birthDate || !p.seppStartDate || !(p.seppAccountAmount>0))) add(owner+'Early payments (SEPP) need a date of birth, a first payment date and an account amount. We can’t work out your plan until you enter them.');
     if (p.useSepp && p.seppStartDate && Number(p.seppStartDate.slice(0,4))<startYear && p.seppAnnualPayment == null) add(owner+'Your early payments (SEPP) have already started, so we need the yearly amount. Check that you have followed the payment schedule.');

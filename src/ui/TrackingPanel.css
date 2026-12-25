@@ -28,10 +28,14 @@
 .tracking-panel button:not(.primary-action),.tracking-panel summary {font-weight:600;color:var(--interactive);text-align:left;padding:5px 0;min-height:36px}
 .tracking-panel button.track-remove:not(.primary-action) {color:var(--negative-ink)}
 .tracking-panel button:not(:disabled,.primary-action):hover,.tracking-panel summary:hover {text-decoration:underline}
-.track-row,.track-progress,.track-buttons,.track-steps,.track-entry,.track-key {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
+.track-row,.track-progress,.track-buttons,.track-entry,.track-key {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
 .track-row {justify-content:space-between}
-.track-steps {gap:4px;flex-wrap:nowrap;max-width:100%}
-.track-steps button:not(.primary-action) {font-size:22px;min-width:36px;text-align:center}
+.tracking-panel .pv-years {max-width:100%;margin:0}
+.tracking-panel .pv-years button:not(.primary-action) {font-size:22px;min-width:40px;min-height:42px;text-align:center}
+.track-group,.track-complete {margin-top:20px}
+.track-group h4 {padding:8px 12px;color:var(--brand-emphasis);background:var(--brand-tint);border-radius:6px 6px 0 0}
+.track-group h4 span {color:var(--negative-ink);border-left:1px solid var(--line-strong);padding-left:12px;margin-left:12px;font-size:14px}
+.track-complete summary {cursor:pointer}
 .track-progress {background:var(--surface-muted);padding:8px 12px;border-radius:9px;margin:14px 0}
 .track-progress progress {accent-color:var(--primary);height:10px;flex:1;min-width:80px}
 .track-list li {display:flex;align-items:center;justify-content:space-between;gap:10px 22px;padding:15px 0;border-top:1px solid var(--line)}
@@ -48,14 +52,23 @@
 .track-figures {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
 .track-figures div {border:1px solid var(--line);background:var(--brand-surface);padding:12px;border-radius:8px;font-size:13px;color:var(--ink-tertiary)}
 .track-figures strong {display:block;font-size:clamp(17px,2.5cqw,23px);color:var(--ink)}
+.track-figures small {display:block}
 .track-key {font-size:13px;color:var(--ink-tertiary);margin-top:14px}
 .track-key strong {color:var(--interactive)}
-.track-chart {height:220px}
+.track-compare .track-key {margin-top:0;color:var(--chart-savings)}
+.track-compare .track-key strong {color:var(--chart-comparison)}
+.track-compare .track-chart {cursor:crosshair}
+.track-scroll tr[aria-current] {background:var(--brand-tint);font-weight:650}
+.track-scroll tr[aria-current] th {box-shadow:inset 3px 0 var(--interactive)}
+.track-chart {height:220px;overflow:clip}
 .track-scroll {max-height:360px;overflow:auto;margin:10px 0}
 .track-scroll table {width:100%;font-size:13px;border-collapse:collapse}
 .track-scroll th,.track-scroll td {text-align:right;min-width:105px;padding:10px;border-bottom:1px solid var(--line)}
 .track-scroll thead th {font-weight:600;background:var(--surface-muted);position:sticky;top:0}
 .track-scroll th:first-child {text-align:left}
+.track-scroll tbody th:first-child {position:sticky;left:0;background:var(--paper)}
+.track-scroll thead th:first-child {left:0;z-index:2}
+.track-scroll thead th {z-index:1}
 .track-scroll td button+button {margin-left:8px}
 @container(max-width:600px) {
   .track-figures {grid-template-columns:minmax(0,1fr)}
@@ -65,4 +78,8 @@
   .track-progress {gap:5px 10px}
   .track-progress progress {width:100%}
   .tracking-panel input:not([type=checkbox]),.tracking-panel textarea,.tracking-panel select {font-size:16px}
+}
+@container(max-width:300px) {
+  .tracking-panel .pv-years {display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .tracking-panel .pv-years select {grid-column:1/-1;grid-row:1;width:100%}
 }

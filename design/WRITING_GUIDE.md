@@ -4,7 +4,7 @@ Use this guide alongside [Heritage](STYLE_GUIDE.md) when writing a page, field l
 
 ## Start with the person’s question
 
-1. **Give the answer first.** “Your savings could run out at age 91.” State the assumption or comparison that makes the answer meaningful.
+1. **Give the answer first.** “Your portfolio could run out at age 91.” State the assumption or comparison that makes the answer meaningful.
 2. **Explain what it means.** “You’ve planned through age 95, so that leaves 4 more years of expenses to cover.”
 3. **Offer a useful next step.** “See what happens in 2072” takes the reader to the year the gap appears. Put the full calculation in **Explain my numbers** or the relevant detail view.
 
@@ -15,21 +15,41 @@ Use **you** and **your** for the person and their plan. Use **we** for a specifi
 | Situation | Example | Why it works |
 | --- | --- | --- |
 | New visitor | “How much do you expect to spend each month?” | Asks about a familiar decision and gives a unit. |
-| Missing detail | “Your plan has no retirement expenses yet. Add your expected spending to see how long your savings could last.” | Explains why the missing amount matters. |
+| Missing detail | “Your plan has no retirement expenses yet. Add your expected spending to see how long your portfolio could last.” | Explains why the missing amount matters. |
 | Invalid entry | “Enter the age you plan to start Social Security, from 62 to 70.” | Gives the supported range for this field. Use the actual validation limits. |
 | Partial result | “We couldn’t finish 3 of the tests. The range shows how much those missing results could change the answer.” | Gives an honest reason for uncertainty. |
-| Money still in the plan | “You could have a shortfall at age 83. You’d still have some savings, but you couldn’t use enough of them to cover that year’s bills.” | Distinguishes an unpaid bill from an empty account. |
+| Money still in the plan | “You’d need about $2,000 more to cover expenses in 2035 (age 76). You’d still have money in your accounts, but you couldn’t use enough of it that year.” | Explains how a shortfall can occur while account balances remain positive. |
+| Projected expenses | “Amount still needed” in a column, or “You’d need $2,000 more to cover expenses in 2035 (age 76).” | Name the period and amount when available. A projected gap does not mean someone missed a payment. |
+| Dates | “2042 · Age 66” or “2051 · Ages 75 / 73” in a chart. Use “in 2042 (age 66)” in a sentence. | Readers should never need to calculate their ages. Use each plan’s calendar. |
 | Proposed change | “This is a preview. To keep it, apply your changes or save a copy before you leave.” | Makes clear when an action affects the current plan. |
 | Unavailable comparison | “These plans cover different years. Choose a snapshot that overlaps this one to compare balances.” | Names the obstacle and how to fix it. |
 | Sensitive decision | “Could one of you cover the bills on your own?” | Gives a couple a practical reason to look at survivor planning. |
 | Storage failure | “Your browser is out of space. We couldn’t save these changes.” | Says what happened. Offer a safe recovery action if one is available. |
+
+## Financial vocabulary
+
+Use the same name for a figure in navigation, forms, search results, chart keys, tooltips, tables, explanations, reports and exports. Choose the name from the underlying calculation. Keep older search phrases as aliases. Preserve user-entered names and the internal keys used by saved plans.
+
+| What the figure measures | Wording to use |
+| --- | --- |
+| Cash and investments across the plan, less remaining credit card debt | **Portfolio value**. Use **starting portfolio value**, **year-end portfolio value** or **ending portfolio value** to identify the date. Home equity and separate loans are outside this figure. |
+| Bank balances and cash | **Cash** or **cash and savings accounts**. Keep the actual names **savings account**, **high-yield savings account** and **health savings account (HSA)**. Reserve **cash reserve** for money the user has chosen to set aside. |
+| Invested assets | **Investments**. Use **taxable brokerage** or a specific account type when that is all the number includes. |
+| New deposits for retirement or investing | **Contributions**. Identify the account, period, employer match and any additional contributions. A Roth conversion is a transfer. |
+| Money drawn from accounts during a period | **Account withdrawals**. Distinguish projected withdrawals from the amount needed after income, and show transfers separately. |
+| A projection that applies an assumed tax rate to remaining deferred balances | **Estimated after-tax portfolio value**. Name the assumption. The regular portfolio figure includes money that could be taxed later. |
+| A reduction in costs | **Estimated tax reduction** for tax comparisons, **Marketplace premium assistance** for help paying premiums. |
+| Assets including property, less liabilities | **Net worth**. Use only for a measure that includes those assets and debts. |
+| Money kept from selling the main home | **Home sale deposit**. Show the cash added to the portfolio in January, separately from income and withdrawals. The year-end balance also reflects spending, transfers and returns. |
+
+Avoid “savings” by itself. A person looking for a bank account, a paycheck deduction or a tax reduction should be able to tell which one a number describes. A balance is measured at one point in time. Contributions and withdrawals cover a period. Keep them in separate groups even when they appear beside the same chart.
 
 ## Be precise about money
 
 - Say **could**, **estimate**, **projected** or **under these assumptions** when talking about the future. Reserve definite language for what the user entered, what the model tested and what has actually been saved.
 - Say whether a number is monthly, annual, a balance at a point in time or a total for the full plan. Name the year or age, the person in a couple, and whether the figure uses **today’s dollars** or **future dollars**.
 - If a plan covers expenses to the chosen final age, stop there. A last modeled year tells us nothing about the following year. If there is no spending estimate, explain what’s missing before drawing a conclusion.
-- Distinguish **a bill**, **a payment source** and **a transfer**. For example, a Roth conversion moves savings between accounts. The tax it may create can affect available cash.
+- Distinguish **a bill**, **a payment source** and **a transfer**. For example, a Roth conversion moves money between accounts. The tax it may create can affect available cash.
 - Give comparison results a clear reference. Say “$200 more each month than your current plan.” A ranking reflects the goal, limits and options tested. Mention the trade-off and let the reader decide.
 - Explain simulated results as counts or shares of completed tests, with the actual denominator used. If a range includes unfinished tests, explain the endpoints. Identify any automatic spending cuts and keep a single setback separate from a probability.
 - Explain an unfamiliar term where it first matters, then offer the glossary or a short example. Keep exact names in financial reports. Avoid unexplained abbreviations on buttons and status messages.
@@ -44,4 +64,4 @@ Use **you** and **your** for the person and their plan. Use **we** for a specifi
 
 ## Review before release
 
-Read a new plan, a fully funded plan, a tight budget, a shortfall with savings left, a depleted plan and a couple’s plan. Check zero, one, many and missing values. Verify that years, ages, account names, totals and comparison direction agree with the calculation each time. Test links and keyboard flow. Keep explanation text local, using reviewed sentences and existing results. No additional AI service is needed.
+Read a new plan, a fully funded plan, a tight budget, a shortfall with money left in accounts, a depleted plan and a couple’s plan. Check zero, one, many and missing values. Verify that years, ages, account names, totals and comparison direction agree with the calculation each time. Test links and keyboard flow. Keep explanation text local, using reviewed sentences and existing results. No additional AI service is needed.

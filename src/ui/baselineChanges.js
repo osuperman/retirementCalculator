@@ -1,3 +1,4 @@
+import { yearLabel } from './yearLabels.js';
 import { fieldLabel } from '../finance/fieldLabels.js';
 import { HOME_COSTS } from '../finance/policy.js';
 // Presentation-only comparison of the inputs used by the active planning mode.
@@ -69,7 +70,9 @@ export function baselineChanges(beforeInputs, afterInputs) {
       }
       if (beforeObject && afterObject) return;
     }
-    changes.push({ path: path.join('.'), label: labelFor(path), before: valueText(before, path), after: valueText(after, path) });
+    const show=(value,plan)=>/year$/i.test(path.at(-1)) && /^\d{4}$/.test(value)
+      ? yearLabel(value,plan) : valueText(value,path);
+    changes.push({ path: path.join('.'), label: labelFor(path), before: show(before,beforeInputs), after: show(after,afterInputs) });
   }
   visit(activeInputs(beforeInputs), activeInputs(afterInputs));
   return changes.sort((a, b) => Number(b.path === 'mode') - Number(a.path === 'mode'));

@@ -48,9 +48,9 @@ export function planCoverage(inputs,notes={},invalid=false) {
     rows.push({id,name,detail,status,attention:required || (!accepted && !choice && defaulted),optional,page});
   }
   add('basics','Ages and assumptions',invalid?'There’s a problem with the projection. Check any warnings before relying on these numbers.':
-    defaults?'Growth and inflation match the starting assumptions. See whether they fit your plan.':'Check your ages and how quickly you expect prices and savings to grow.',
+    defaults?'Growth and inflation match the starting assumptions. See whether they fit your plan.':'Check your ages and how quickly you expect prices and investments to grow.',
     {missing:invalid,defaulted:defaults});
-  add('savings','Savings',savings?'Check that each balance appears only once.':'Your starting balances are all zero. Is that what you intended?',
+  add('savings','Balances and contributions',savings?'Check that each balance appears only once.':'Your starting balances are all zero. Is that what you intended?',
     {missing:!savings,optional:!savings});
   add('income','Income',needsPay?'The plan includes working years without confirmed pay. Check your salary or confirm you won’t receive one.':
     income?'Review pay, pensions and when benefits begin.':'You haven’t included pay, Social Security or a pension.',

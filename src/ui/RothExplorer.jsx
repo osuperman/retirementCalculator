@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { ChartTooltip } from './ChartTooltip.jsx';
+import { MoneyYearPanel } from './MoneyYearPanel.jsx';
+import { homeSaleFor } from './homeSale.js';
+import { SaleNotice, SaleAmount } from './HomeSale.jsx';
+import { saleMarker } from './saleMarker.jsx';
+import { yearLabel, yearTick } from './yearLabels.js';
+import { RothSideBySide } from './RothSideBySide.jsx';
 import { fmtMoneyFull, getDisplayInputs } from '../finance/engine.js';
 import { rateLabel } from './useSpendingSearch.js';
 import { goals, leadYear, ownersFor, rankRoth, scheduleYears } from './rothAnalysis.js';
@@ -9,12 +16,12 @@ const money = value => Number.isFinite(value) ? fmtMoneyFull(value) : '—';
 const compact = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:1});
 const delta = value => (Math.round(value)>0?'+':'')+money(value);
 const charts = {conversion:'Moved to Roth',tax:'Income tax and penalties',medical:'Healthcare',surcharge:'Medicare surcharges',
-  subsidy:'Marketplace assistance',rmd:'Required withdrawals',deferred:'Traditional balances',roth:'Roth balances',wealth:'After-tax savings',unpaid:'Unpaid bills'};
+  subsidy:'Marketplace premium assistance',rmd:'Required withdrawals',deferred:'Traditional balances',roth:'Roth balances',wealth:'Estimated after-tax portfolio value',unpaid:'Amount still needed for expenses'};
 const createWorker = () => new Worker(new URL('./rothExplorer.worker.js',import.meta.url),{type:'module'});
 const fail = 'We couldn’t finish comparing these schedules. Check your assumptions and try again.';
 const taxRates = [0,10,12,15,20,22,24,28,30,32,35,37,40];
 
-function CustomSchedule({owners, years, schedule, onTest}) {
+function CustomSchedule({owners, years, results, schedule, onTest}) {
   return <details className="rx-custom">
     <summary>Build an annual schedule</summary>
     <p>Enter how much you’d like to convert each year in today’s dollars. Leave a year blank to skip it. This schedule replaces your manual settings, even after Social Security starts. You can only convert what’s available in the account. After making changes, choose “Test this schedule” again.</p>
@@ -30,10 +37,10 @@ function CustomSchedule({owners, years, schedule, onTest}) {
     }}>
       <div className="rx-scroll rx-years" tabIndex={0} role="region" aria-label="Annual Roth targets">
         <table><thead><tr><th>Year</th>{owners.map(o=><th key={o}>{o==='individual'?'You':o==='primary'?'Primary':'Spouse'} ($)</th>)}</tr></thead>
-          <tbody>{years.map(({year,ages})=><tr key={year}><th scope="row">{year}</th>
+          <tbody>{years.map(({year,ages})=><tr key={year}><th scope="row">{yearLabel(year,results)}</th>
             {owners.map(o=><td key={o}>{ages[o] == null ? '—' :
               <label>Age {ages[o]} <input type="number" name={o+ages[o]} min={0} max={1e12} step="any" placeholder="0"
-                aria-label={o+' conversion for '+year} defaultValue={schedule?.[o]?.[ages[o]] ?? ''}/></label>}</td>)}
+                aria-label={o+' conversion for '+yearLabel(year,results)} defaultValue={schedule?.[o]?.[ages[o]] ?? ''}/></label>}</td>)}
           </tr>)}</tbody>
         </table>
       </div>
@@ -60,7 +67,7 @@ function MatchedTest({current, choice}) {
     return ()=>worker?.terminate();
   },[current,choice,start]);
   const running = start && !report.scores && !report.error;
-  return <section>
+  return <section className="rx-markets">
     <h4>How often were all bills paid?</h4>
     <p>To make this a fair comparison, both plans use the same 500 simulated markets. These tests leave spending unchanged and replace any market drop you’ve set for the first year.</p>
     <button type="button" className="metric-jump" onClick={()=>{setReport({}); setStart(running?0:start+1);}}>
@@ -74,37 +81,48 @@ function MatchedTest({current, choice}) {
   </section>;
 }
 
-function Annual({current,choice,couple}) {
+function Annual({current,choice,couple,real,selectedYear,onSelectYear,onYear,homeSale}) {
   const [measure,setMeasure] = useState('conversion');
-  const data = choice.series.map((row,i)=>({year:row.year, now:current.series[i][measure], proposed:row[measure]}));
+  const sale=measure==='wealth' ? homeSale : null;
+  const data = choice.series.map((row,i)=>({year:row.year, age:row.age, spouseAge:row.spouseAge,
+    now:current.series[i][measure], proposed:row[measure]}));
   const year = leadYear(current,choice);
+  const selected=data.find(r=>r.year===selectedYear) || data[0];
   const columns = couple ? {...charts,primary:'Primary conversion',spouse:'Spouse conversion'} : charts;
-  return <section>
+  return <section data-jump="roth-years">
     <div className="rx-controls">
       <h4>Year by year</h4>
       <label>Show <select value={measure} onChange={event=>setMeasure(event.target.value)}>
         {Object.entries(columns).map(([key,label])=><option key={key} value={key}>{label}</option>)}
       </select></label>
     </div>
-    <p><span className="rx-open">– – Open plan</span> · <strong className="rx-proposal">━━ {choice.name}</strong></p>
+    <p><span className="rx-open">━━ Current plan</span> · <strong className="rx-proposal">– – {choice.name}</strong></p>
+    <MoneyYearPanel title={columns[measure]} rows={data} year={selected.year} pick={onSelectYear} real={real}
+      legend={<SaleNotice sale={sale} onSelect={onSelectYear}/>}
+      fields={[[current.name,money(selected.now)],[choice.name,money(selected.proposed)],['Change',delta(selected.proposed-selected.now)]]}
+      onYear={year=>onYear(year,'taxes')} link={'Current plan taxes in '+yearLabel(selected.year,current.series)}>
     <div className="rx-chart">
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        <LineChart data={data} margin={{top:10,right:24,left:0,bottom:0}} accessibilityLayer>
+        <LineChart data={data} margin={{top:10,right:24,left:0,bottom:0}} accessibilityLayer
+          onClick={point=>{if (point?.activeLabel!=null) onSelectYear(Number(point.activeLabel));}}>
           <CartesianGrid vertical={false} stroke="#dce0eb"/>
-          <XAxis dataKey="year" minTickGap={18} tick={{fontSize:12}}/>
+          <XAxis dataKey="year" tickFormatter={year=>yearTick(year,data)} interval="preserveStartEnd" minTickGap={22} tick={{fontSize:12}}/>
           <YAxis width={64} tickFormatter={v=>compact.format(v)} tick={{fontSize:12}}/>
-          <Tooltip formatter={money} isAnimationActive={false}/>
-          <Line dataKey="now" name="Open plan" stroke="#04766a" strokeDasharray="6 4" dot={data.length===1} strokeWidth={2} isAnimationActive={false}/>
-          <Line dataKey="proposed" name={choice.name} stroke="var(--chart-comparison)" dot={data.length===1} strokeWidth={2.5} isAnimationActive={false}/>
+          <Tooltip content={<ChartTooltip lines sales={[sale]}/>} formatter={money} labelFormatter={year=>yearLabel(year,data)+' · '+(real?'Today’s dollars':'Future dollars')} isAnimationActive={false}/>
+          <Line dataKey="now" name="Current plan" stroke="var(--chart-savings)" dot={data.length===1} strokeWidth={2.5} isAnimationActive={false}/>
+          <Line dataKey="proposed" name={choice.name} stroke="var(--chart-comparison)" strokeDasharray="6 4" dot={data.length===1} strokeWidth={2.5} isAnimationActive={false}/>
+          <ReferenceLine x={selected.year} stroke="var(--chart-milestone)" strokeDasharray="4 3" strokeWidth={2} isFront/>
+          {saleMarker(sale)}
         </LineChart>
       </ResponsiveContainer>
     </div>
-    <p>{year ? 'This schedule could leave you with more after-tax savings than your current plan every year from '+year+' through the final year.' : 'This schedule doesn’t consistently leave you with more after-tax savings than your current plan through the final year.'}</p>
+    </MoneyYearPanel>
+    <p>{year ? 'Starting in '+yearLabel(year,data)+', this schedule could leave you with a higher estimated after-tax portfolio value than your current plan every year.' : 'This schedule doesn’t consistently leave you with a higher estimated after-tax portfolio value than your current plan through the final year.'}</p>
     <details><summary>Annual figures and projected conversions</summary>
       <div className="rx-scroll rx-years" tabIndex={0} role="region" aria-label="Annual conversion comparison">
         <table><thead><tr><th>Year</th><th>Open plan<br/>{columns[measure]}</th><th>Selected<br/>{columns[measure]}</th>
           <th>Change</th><th>Moved to Roth</th>{couple && <><th>Primary</th><th>Spouse</th></>}</tr></thead>
-          <tbody>{data.map(({year,now,proposed},i)=><tr key={year}><th>{year}</th><td>{money(now)}</td><td>{money(proposed)}</td>
+          <tbody>{data.map(({year,now,proposed},i)=><tr key={year}><th>{yearLabel(year,data[i])}{sale?.year===year && <SaleAmount sale={sale}/>}</th><td>{money(now)}</td><td>{money(proposed)}</td>
             <td>{delta(proposed-now)}</td><td>{money(choice.series[i].conversion)}</td>
             {couple && <><td>{money(choice.series[i].primary)}</td><td>{money(choice.series[i].spouse)}</td></>}</tr>)}</tbody>
         </table>
@@ -113,7 +131,7 @@ function Annual({current,choice,couple}) {
   </section>;
 }
 
-function Comparison({choices,goal,onGoal,custom,real,onApply,onSave}) {
+function Comparison({choices,goal,onGoal,custom,real,onApply,onSave,selectedYear,onSelectYear,onYear,homeSale}) {
   const [selection,select] = useState(custom?'Custom schedule':'');
   const [limits,setLimits] = useState(null);
   const [failure,setFailure] = useState('');
@@ -154,11 +172,21 @@ function Comparison({choices,goal,onGoal,custom,real,onApply,onSave}) {
     </div>
     <p role="status" className="rx-outcome">{loading ? failure || 'We’re checking how much you could spend each year with each schedule. This can take a minute.' :
       best ? <>Best match for your goal · <strong>{best.name}</strong> · {spending ? limitText(best) : money(best[goal])}</> :
-        'None of these strategies passed every check. See which bills might go unpaid and review the reasons in the table.'}</p>
+        'Each schedule needs a closer look. Check when your income and portfolio might fall short and review the reasons in the table.'}</p>
     <p>{real?'Today’s':'Future'} dollars · Figures cover the full plan. Choose a strategy to compare it with your current plan. SS means Social Security.</p>
     {spending && <p>We test annual spending in $500 steps up to $250,000, in today’s dollars, with healthcare counted separately. A “+” means we reached the test limit. We leave out incomplete results. A plan that falls short today may still qualify at a lower budget.</p>}
+    <div className="rx-controls">
+      <label>Compare my plan with <select value={choice.name} onChange={e=>select(e.target.value)}>
+        {choices.slice(1).map(c=><option key={c.name}>{c.name}</option>)}
+      </select></label>
+      <button className="metric-jump" onClick={()=>select('')}>Reset selection</button>
+    </div>
+    {choice.valid && <RothSideBySide current={current} choice={choice} real={real}/>}
+    {choice.issues.length>0 && <p className="rx-caution" role="status">{choice.issues.join(' · ')}{choice.unpaid>0 && ' · '+money(choice.unpaid)+' still needed to cover expenses'}</p>}
+    <details className="rx-all">
+    <summary>Compare all {choices.length} options and see what needs attention</summary>
     <div className="rx-scroll" tabIndex={0} role="region" aria-label="Roth strategy results">
-      <table><thead><tr><th>Strategy</th>{spending && <th>Spending limit</th>}<th>Converted</th><th>After-tax savings</th><th>Tax</th><th>Health costs</th><th>RMDs</th><th>Medicare extra</th><th>ACA help</th><th>Checks</th></tr></thead>
+      <table><thead><tr><th>Strategy</th>{spending && <th>Spending limit</th>}<th>Converted</th><th>Estimated after-tax portfolio value</th><th>Tax</th><th>Health costs</th><th>RMDs</th><th>Medicare extra</th><th>ACA help</th><th>Checks</th></tr></thead>
         <tbody>{choices.map(c=><tr key={c.name} className={c===choice?'rx-selected':''}>
           <th scope="row">{c===current?'Open plan':<button aria-pressed={c===choice} onClick={()=>select(c.name)}>{c.name}</button>}</th>
           {spending && <td>{limitText(c)}</td>}
@@ -167,52 +195,52 @@ function Comparison({choices,goal,onGoal,custom,real,onApply,onSave}) {
         </tr>)}</tbody>
       </table>
     </div>
-    <details><summary>How strategies and checks work</summary>
+    </details>
+    <details className="rx-method"><summary>How strategies and checks work</summary>
       <p>Each percentage refers to a federal income tax bracket. The idea is to convert enough to reach the top of that bracket. How much you can convert depends on your balance and required withdrawals. {couple ? 'We split the household target equally among retired account owners. The $25,000 options test converting that much each year before the person named starts Social Security.' : 'If you see a Marketplace or Medicare option, it aims to keep income below the estimated threshold.'}</p>
-      <p>Tax includes your working years and estimated penalties. Payroll taxes are separate. Health costs already reflect estimated subsidies and Medicare surcharges. Required withdrawals here exclude inherited accounts. To estimate after-tax savings, we apply your chosen rate to the untaxed portion of your remaining tax-deferred savings.</p>
-      <p>We leave a strategy out of the ranking if we can’t finish the calculation or it misses a tax or income target. We also leave it out if it requires deeper spending cuts or uses more protected cash than “No conversions.” If two strategies tie, the one with more after-tax savings at the end comes first. Applying a schedule fixes the amounts, so check them again if your plan changes.</p>
+      <p>Tax includes your working years and estimated penalties. Payroll taxes are separate. Health costs already reflect estimated subsidies and Medicare surcharges. Required withdrawals here exclude inherited accounts. To estimate after-tax portfolio value, we apply your chosen rate to the untaxed portion of your remaining tax-deferred balances.</p>
+      <p>We leave a strategy out of the ranking if we can’t finish the calculation or it misses a tax or income target. We also leave it out if it requires deeper spending cuts or uses more protected cash than “No conversions.” If two strategies tie, the one with a higher estimated after-tax portfolio value at the end comes first. Applying a schedule fixes the amounts, so check them again if your plan changes.</p>
     </details>
     <section>
       <h4>{choice.name} compared with your current plan</h4>
-      {choice.issues.length>0 && <p className="rx-caution">{choice.issues.join(' · ')}{choice.unpaid>0 && ' · '+money(choice.unpaid)+' unpaid'}</p>}
       {choice.valid && <>
-        <dl className="rx-deltas">{['wealth','tax','medical','rmd'].map(key=><div key={key}><dt>{charts[key]}</dt><dd>{delta(choice[key]-current[key])}</dd></div>)}</dl>
+        <p>Preview only. The amounts in your current plan won’t change until you apply this schedule.</p>
         <div className="rx-actions">
           <button className="primary-action" onClick={()=>onSave(choice.plan,'Roth · '+choice.name)}>Save a separate plan</button>
           <button className="metric-jump" onClick={()=>{if(window.confirm('Replace your current Roth conversion schedule with '+choice.name+'?'+(choice.issues.length?' Please review these concerns first. '+choice.issues.join(', ')+'.':''))) onApply(choice.plan);}}>Apply to current plan</button>
         </div>
       </>}
     </section>
-    {choice.valid && <><Annual current={current} choice={choice} couple={couple}/><MatchedTest key={choice.name} current={current} choice={choice}/></>}
+    {choice.valid && <><Annual {...{current,choice,couple,real,selectedYear,onSelectYear,onYear,homeSale}}/><MatchedTest key={choice.name} current={current} choice={choice}/></>}
   </>;
 }
 
 function RothGuide({onSettings,onPage,hasFunds}) {
   return <div className="rx-guide">
     <h3>Would paying some tax now help later?</h3>
-    <p>A <strong>Roth conversion</strong> moves savings from a traditional IRA or pre-tax workplace plan into a Roth account. You generally owe income tax on the untaxed amount this year. Qualified Roth withdrawals later are tax-free.</p>
+    <p>A <strong>Roth conversion</strong> moves money from a traditional IRA or pre-tax workplace plan into a Roth account. You generally owe income tax on the untaxed amount this year. Qualified Roth withdrawals later are tax-free.</p>
     <p>You might have a lower tax rate between retirement and the start of Social Security or required withdrawals. Converting in those years could reduce later taxes. It can also use up cash or raise Medicare premiums. This tool lets you compare both outcomes before deciding.</p>
-    <div className="rx-example"><strong>Example</strong> · Moving $10,000 of pre-tax savings at a flat 12% would add about $1,200 in federal tax that year. Your actual cost depends on your other income, deductions and benefits.</div>
+    <div className="rx-example"><strong>Example</strong> · Moving $10,000 of pre-tax money at a flat 12% would add about $1,200 in federal tax that year. Your actual cost depends on your other income, deductions and benefits.</div>
     <details>
       <summary>Quick guide · How to read your first comparison</summary>
       <ol>
         <li><strong>Start with “No conversions.”</strong> Compare it with “Open plan,” which uses your current settings. If the numbers match, you may already have a plan without conversions.</li>
-        <li><strong>Try the 12% option.</strong> A 12% strategy tries to fill the 12% federal bracket. It does not convert 12% of your savings. Select the row to compare annual taxes and balances.</li>
-        <li><strong>Check the tradeoff.</strong> Look at unpaid bills, the cash reserve and after-tax savings. RMDs are required minimum distributions, amounts you may have to withdraw from pre-tax accounts. A smaller pre-tax balance can mean smaller RMDs.</li>
-        <li><strong>Change the assumptions.</strong> The remaining tax rate estimates what you might owe on deferred savings left at the end. It does not set the tax rate for conversions. Reserve protection excludes strategies that draw down your protected cash more than the no-conversion test.</li>
+        <li><strong>Try the 12% option.</strong> A 12% strategy tries to fill the 12% federal bracket. It does not convert 12% of your portfolio. Select the row to compare annual taxes and balances.</li>
+        <li><strong>Check the tradeoff.</strong> Could you still cover your expenses and keep your cash reserve? Compare the estimated after-tax portfolio values and required minimum distributions (RMDs). A smaller pre-tax balance can mean smaller required withdrawals.</li>
+        <li><strong>Change the assumptions.</strong> The remaining tax rate estimates what you might owe on deferred balances left at the end. It does not set the tax rate for conversions. Reserve protection excludes strategies that draw down your protected cash more than the no-conversion test.</li>
         <li><strong>Save a copy.</strong> Save a separate plan to preserve your original. Applying a schedule changes only the planner. It never transfers money.</li>
       </ol>
       <p>Optional reading · <a href="https://www.irs.gov/publications/p590a" target="_blank" rel="noreferrer">IRS conversions</a> · <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noreferrer">Roth withdrawals</a> · <a href="https://www.ssa.gov/benefits/medicare/medicare-premiums.html" target="_blank" rel="noreferrer">Medicare premiums</a></p>
     </details>
-    {!hasFunds && <p>Your plan shows no pre-tax retirement savings yet. Check your balances and future contributions before comparing schedules.</p>}
+    {!hasFunds && <p>Your plan shows no pre-tax retirement balances yet. Check your balances and future contributions before comparing schedules.</p>}
     <div className="rx-guide-links">
       <button type="button" onClick={onSettings}>Open Roth settings →</button>
-      <button type="button" onClick={()=>onPage('savings')}>Review savings →</button>
+      <button type="button" onClick={()=>onPage('savings')}>Review balances and contributions →</button>
     </div>
   </div>;
 }
 
-export function RothExplorer({inputs,results,real,onApply,onSave,onPage,onSettings}) {
+export function RothExplorer({inputs,results,real,onApply,onSave,onPage,onSettings,selectedYear,onSelectYear,onYear}) {
   const owners = ownersFor(inputs);
   const schedules = owners.map(o=>(o==='individual' ? inputs : inputs.couple[o]).rothSchedule);
   const active = schedules.find(s=>s?.amounts);
@@ -244,7 +272,7 @@ export function RothExplorer({inputs,results,real,onApply,onSave,onPage,onSettin
     <p>Try different amounts and dates. Save a copy to keep your current plan as it is.</p>
     {!ready ? <p className="rx-caution">Check your plan details before testing conversions.</p> : <>
       <div className="rx-controls rx-assumptions">
-        <label>Estimated tax rate on remaining pre-tax savings <select value={rate} onChange={e=>setRate(Number(e.target.value))}>
+        <label>Estimated tax rate on remaining pre-tax balances <select value={rate} onChange={e=>setRate(Number(e.target.value))}>
           {taxRates.map(r=><option key={r} value={r}>{r}%</option>)}
         </select></label>
         <label><input type="checkbox" checked={protect} onChange={e=>setProtect(e.target.checked)}/> Protect the cash reserve</label>
@@ -252,10 +280,10 @@ export function RothExplorer({inputs,results,real,onApply,onSave,onPage,onSettin
       {results.summary.modelNotices?.length>0 && <p className="rx-caution">Before choosing a schedule, review the financial notes in your Summary. They may affect these results.</p>}
       {display.retirementShockRate!=null && <p>This comparison includes the market drop you set for your first year of retirement.</p>}
       {active && <p>You’ll see your current yearly targets below. Clear them in Roth settings to use your manual amounts again.</p>}
-      <CustomSchedule key={JSON.stringify([years,initial])} years={years} owners={owners} schedule={custom || initial} onTest={schedule=>setDraft({inputs,schedule})}/>
-      {report?.request !== request ? <p role="status">Calculating conversion schedules…</p> :
+      <CustomSchedule key={JSON.stringify([years,initial])} years={years} results={results} owners={owners} schedule={custom || initial} onTest={schedule=>setDraft({inputs,schedule})}/>
+      {report?.request !== request ? <p role="status" data-roth-loading>Calculating conversion schedules…</p> :
         report.error ? <p role="alert">{report.error}</p> :
-          <Comparison choices={report.choices} goal={goal} onGoal={onGoal} custom={custom} real={real} onApply={onApply} onSave={onSave}/>}
+          <Comparison homeSale={homeSaleFor(inputs,results,real)} choices={report.choices} {...{goal,onGoal,custom,real,onApply,onSave,selectedYear,onSelectYear,onYear}}/>}
     </>}
   </div>;
 }

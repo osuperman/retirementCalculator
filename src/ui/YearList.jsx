@@ -26,7 +26,7 @@ export function YearList({ years, selected, onSelect, active }) {
       <p className="year-list-title" aria-hidden="true">{title}</p>
       {items.map(item => <div role="option" key={item.year} data-year={item.year} aria-selected={item.year === selected} tabIndex={item.year === selected ? 0 : -1} onClick={() => onSelect(item.year)}>
         <span>Age {item.age}<small>{item.year}</small></span>
-        <span>{item.balance}{item.short && <small className="year-list-short">Unpaid bills</small>}</span>
+        <span>{item.balance}{item.homeSale && <small>Home sale</small>}{item.short && <small className="year-list-short">Shortfall</small>}</span>
       </div>)}
     </div>)}
   </div>;

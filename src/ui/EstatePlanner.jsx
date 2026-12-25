@@ -1,5 +1,12 @@
 import { useRef, useState } from 'react';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { ChartTooltip } from './ChartTooltip.jsx';
+import { homeSaleFor, saleDetail } from './homeSale.js';
+import { SaleAmount, SaleNotice } from './HomeSale.jsx';
+import { saleMarker } from './saleMarker.jsx';
+import { MoneyYearPanel } from './MoneyYearPanel.jsx';
+import { yearLabel, yearTick } from './yearLabels.js';
+import { estateSteps } from './estateSteps.js';
 import { estateDefaults, estateError, estateReport, setEstate } from '../finance/estate.js';
 import { COST_SECTIONS } from './navigation.js';
 import './EstatePlanner.css';
@@ -8,32 +15,38 @@ const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',max
 const compact=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:1,notation:'compact'});
 const money=n=>dollars.format(n);
 const number=s=>s===''?'':Number(s);
-const age=row=>row.spouseAge==null?'Age '+row.age:'Ages '+row.age+' and '+row.spouseAge;
 
-function Projection({rows,onPick}) {
-  return <section>
+function Projection({rows,onPick,row,setYear,real,sale}) {
+  return <section data-jump="estate-years">
     <h3>How the amount changes over time</h3>
     <p>Each year shows what you could leave behind at that point. We deduct gifts and settlement costs once for the year you choose.</p>
     <div className="estate-key"><span>For beneficiaries</span><span>After a decline</span><span>Goal</span></div>
+    <MoneyYearPanel legend={<SaleNotice sale={sale} onSelect={setYear}/>} title="Estimated legacy" rows={rows} year={row.year} pick={setYear} real={real}
+      fields={[['For beneficiaries',money(row.available)],['After a decline',money(row.downside)],['Goal',row.target?money(row.target):'Not set']]}
+      onYear={onPick} link={'Review the estimate for '+yearLabel(row.year,row)}>
     <div className="estate-chart">
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        <LineChart data={rows} margin={{top:8,right:22,left:0,bottom:0}} accessibilityLayer>
+        <LineChart data={rows} margin={{top:8,right:22,left:0,bottom:0}} accessibilityLayer
+          onClick={point=>{if (point?.activeLabel!=null) setYear(Number(point.activeLabel));}}>
           <CartesianGrid vertical={false} stroke="#dce0eb"/>
-          <XAxis dataKey="year" minTickGap={22} tick={{fontSize:12}}/>
+          <XAxis dataKey="year" minTickGap={22} interval="preserveStartEnd" tickFormatter={year=>yearTick(year,rows)} tick={{fontSize:12}}/>
           <YAxis width={68} tickFormatter={value=>compact.format(value)} tick={{fontSize:12}}/>
-          <Tooltip formatter={money} isAnimationActive={false}/>
+          <Tooltip content={<ChartTooltip lines sales={[sale]}/>} formatter={money} labelFormatter={year=>yearLabel(year,rows)+' · '+(real?'Today’s dollars':'Future dollars')} isAnimationActive={false}/>
           <Line dataKey="available" name="For beneficiaries" stroke="var(--chart-comparison)" dot={rows.length===1} strokeWidth={2.5} isAnimationActive={false}/>
           <Line dataKey="downside" name="After a decline" stroke="#b65517" dot={rows.length===1} strokeDasharray="5 3" strokeWidth={2} isAnimationActive={false}/>
           <Line dataKey="target" name="Goal" stroke="#067262" dot={rows.length===1} strokeDasharray="3 4" strokeWidth={2} isAnimationActive={false}/>
+          <ReferenceLine x={row.year} stroke="var(--chart-milestone)" strokeWidth={2} strokeDasharray="4 3" isFront/>
+          {saleMarker(sale)}
         </LineChart>
       </ResponsiveContainer>
     </div>
+    </MoneyYearPanel>
     <details>
       <summary>Annual estimates</summary>
       <div role="region" aria-label="Annual estate estimates" tabIndex={0} className="estate-scroll">
         <table><thead><tr><th>Year</th><th>Net estate</th><th>Charity</th><th>For beneficiaries</th><th>After a decline</th><th>Goal</th></tr></thead>
           <tbody>{rows.map(row=><tr key={row.year}>
-            <th scope="row"><button type="button" onClick={()=>onPick(row.year)}>{row.year} →</button></th>
+            <th scope="row"><button type="button" onClick={()=>onPick(row.year)}>{yearLabel(row.year,row)} →</button>{sale?.year===row.year && <SaleAmount sale={sale}/>}</th>
             {['net','charity','available','downside','target'].map(key=><td key={key}>{money(row[key])}</td>)}
           </tr>)}</tbody>
         </table>
@@ -47,7 +60,7 @@ function Split({settings,change,allocation,issue}) {
   const assign=beneficiaries=>change({beneficiaries});
   const edit=(index,patch)=>assign(list.map((row,i)=>i===index?{...row,...patch}:row));
   const total=list.reduce((sum,item)=>sum+Number(item.percent),0);
-  return <section>
+  return <section data-jump="beneficiaries">
     <h3>Divide the remaining amount</h3>
     <p>Divide what’s left after your charitable gift. Use nicknames because they appear in saved plans and exports. Changing these shares leaves your actual beneficiaries and accounts untouched.</p>
     {list.map(({label,percent},i)=><div className="estate-recipient" key={i}>
@@ -69,25 +82,19 @@ function Split({settings,change,allocation,issue}) {
   </section>;
 }
 
-function Estimate({row,shared,settings,real,onYear,onGo}) {
+function Estimate({sale,row,shared,settings,real,onYear,onGo}) {
   const gap=row.margin;
   const hasGoal=settings.target>0;
-  const status=!row.funded?'Your plan shows unpaid bills. Check when they occur before relying on this estimate.'
+  const status=!row.funded?'Your income and portfolio may fall short of expenses. Review those years before relying on this estimate.'
     :row.net<0?'Your debts and costs could exceed what you own by '+money(-row.net)+'.'
     :row.charity<row.requestedGift?'The charitable gift falls short by '+money(row.requestedGift-row.charity)+'.'
     :!hasGoal?'How much would you like to leave behind? Enter a goal to see how close you are.'
     :row.goalsMet?'You could meet your goal with '+money(gap)+' to spare.'
     :money(-gap)+' below the legacy goal.';
-  const parts=[
-    ['Portfolio after card debt',row.portfolio],['Estimated tax on deferred funds',-row.deferredTax],
-    ['Main home value',row.homeValue],['Main mortgage',-row.mortgage],
-    ['Additional property equity',row.otherEquity],['Other installment debt',-row.otherDebt],
-    ['Settlement costs',-row.costs],['Net estate',row.net],['Charitable gift',-row.charity],
-    ['For beneficiaries',row.available],
-  ];
+  const steps=estateSteps(row);
   return <>
     <div className="estate-highlight">
-      <p>End of {row.year} · {age(row)} · {real?'Today’s dollars':'Future dollars'}</p>
+      <p>End of {yearLabel(row.year,row)} · {real?'Today’s dollars':'Future dollars'}</p>
       <dl className="estate-metrics">
         <div><dt>For beneficiaries</dt><dd>{money(row.available)}</dd></div>
         <div><dt>Legacy goal</dt><dd>{hasGoal?money(row.target):'Not set'}</dd></div>
@@ -99,11 +106,23 @@ function Estimate({row,shared,settings,real,onYear,onGo}) {
       {!settings.homeValue && row.mortgage>0 && <p role="alert">We’ve subtracted your mortgage, but your home value is still $0. Enter what your home is worth so we can include your equity.</p>}
     </div>
     <details open>
-      <summary>How the estimate was calculated</summary>
-      <dl className="estate-ledger">{parts.map(([name,value])=><div key={name}><dt>{name}</dt><dd>{money(value)}</dd></div>)}</dl>
-      {shared.saleYear>0 && row.year>=shared.saleYear && <p>The plan already includes the home sale. The main home and mortgage are no longer counted here.</p>}
+        <summary>How the estimate was calculated · {yearLabel(row.year,row)}</summary>
+      <p>Read from the top down. Each step adds to or subtracts from what you could leave. Amounts are rounded to the nearest dollar.</p>
+      <dl className="estate-steps">{steps.map(({label,value,total,left,width,zero})=>
+        <div key={label} className={total?'estate-total':''}>
+          <dt>{label}</dt>
+          <dd>
+            <span aria-hidden="true" className="estate-track">
+              <i style={{left:zero+'%'}}/>
+              <b style={{left:left+'%',width:width+'%',background:total?'var(--chart-comparison)':value<0?'var(--chart-milestone)':'var(--chart-savings)'}}/>
+            </span>
+            <span>{!total && value>0?'+':''}{money(value)}</span>
+          </dd>
+        </div>)}
+      </dl>
+      {shared.saleYear>0 && row.year>=shared.saleYear && <p>{sale && <>Home sale · {sale.date} · {saleDetail(sale)}. </>}The main home and mortgage are no longer counted here.</p>}
       <div className="estate-actions">
-        <button type="button" onClick={()=>onYear(row.year,'accounts')}>See accounts in {row.year} →</button>
+        <button type="button" onClick={()=>onYear(row.year,'accounts')}>See accounts in {yearLabel(row.year,row)} →</button>
         <button type="button" onClick={()=>onGo({tab:'budget',section:COST_SECTIONS[0]})}>Review the main home →</button>
         <button type="button" onClick={()=>onGo({tab:'property'})}>Review property and debt →</button>
       </div>
@@ -119,6 +138,7 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
   const invalid=estateError(financial);
   const preview=issue?financial:draft;
   const plan=invalid?null:setEstate(inputs,preview);
+  const sale=homeSaleFor(inputs,results,real);
   const report=plan && estateReport(plan,results,real);
   const row=report?.rows.find(item=>item.year===year) ?? report?.last;
   const change=patch=>setDraft({...draft,...patch});
@@ -132,13 +152,15 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
       <p>Choose a year to estimate what your household could pass on after debt, taxes, costs and giving. These settings affect this estimate only. They do not change retirement withdrawals or spending.</p>
       <div className="estate-fields">
         <label>Year to review<select ref={picker} value={year} onChange={e=>setYear(Number(e.target.value))}>
-          {results.yearlyData.map(r=><option key={r.year} value={r.year}>{r.year} · {age(r)}</option>)}
+          {results.yearlyData.map(r=><option key={r.year} value={r.year}>{yearLabel(r.year,r)}</option>)}
         </select></label>
         {field('target','Goal for beneficiaries ($)')}
         {field('charity','Gift to charity ($)')}
       </div>
       <p>Enter amounts in today’s dollars. The goal is the total for all beneficiaries after the charitable gift.</p>
-      <div className="estate-fields">
+      <details>
+        <summary>Home value, estimated taxes, settlement costs and investment decline</summary>
+        <div className="estate-fields">
         {field('homeValue','Main home value today ($)')}
         {field('homeGrowth','Annual home growth (%)',100,-100)}
         {field('exitRate','Tax on deferred funds (%)',100)}
@@ -147,11 +169,12 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
         {field('shock','Investment decline (%)',100)}
       </div>
       <p>Fees use the positive estate value after estimated tax and debt, before fixed costs. A decline reduces noncash financial assets once at year-end. Earlier returns and home values stay unchanged.</p>
+      </details>
       {invalid ? <p role="alert">{invalid}</p> : !row ? <p role="alert">We can’t estimate your estate yet. Check your growth rates and the dates in your plan.</p> :
-        <Estimate row={row} settings={draft} shared={shared} real={real} onYear={onYear} onGo={onGo}/>}
+        <Estimate sale={sale} row={row} settings={draft} shared={shared} real={real} onYear={onYear} onGo={onGo}/>}
     </section>
     <Split settings={draft} change={change} allocation={!issue && row} issue={!invalid && issue}/>
-    <section>
+    <section data-jump="save-legacy">
       <h3>Keep these assumptions</h3>
       <p>{saved?'Your current plan uses these assumptions. Save your plan to keep them.':'This is a preview. To keep these assumptions, apply them to your current plan or save a copy before you leave.'}</p>
       <div className="estate-actions">
@@ -162,7 +185,7 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
         }}>Clear estate assumptions</button>}
       </div>
     </section>
-    {report && <Projection rows={report.rows} onPick={value=>{
+    {report && <Projection sale={sale} rows={report.rows} {...{row,setYear,real}} onPick={value=>{
       setYear(value);
       const select=picker.current;
       select?.scrollIntoView({block:'center'});
@@ -170,7 +193,7 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
     }}/>}
     <section>
       <h3>What this estimate assumes</h3>
-      <p>You can adjust the estimated tax rate. As in Roth explorer, it applies to pre-tax workplace savings and the amounts in traditional IRAs and inherited accounts above the after-tax contributions you’ve recorded. HSA, brokerage and Roth balances use their projected values. Separate estate taxes, sales costs and beneficiary-specific taxes are excluded unless you allow for them in costs.</p>
+      <p>You can adjust the estimated tax rate. As in Roth explorer, it applies to pre-tax workplace balances and the amounts in traditional IRAs and inherited accounts above the after-tax contributions you’ve recorded. HSA, brokerage and Roth balances use their projected values. Separate estate taxes, sales costs and beneficiary-specific taxes are excluded unless you allow for them in costs.</p>
       <p>Main home growth here estimates unsold equity only. After a planned sale, the projection already includes net proceeds. Add the value of the main home only once. Additional properties and loans use their projected balances.</p>
       {inputs.mode==='couple' && <p>Figures cover the remaining household assets together. Transfers already modeled between spouses are reflected in the balances. Assets excluded from the household after a death stay excluded.</p>}
       <p>This estimate assumes your assets could pass to others at year-end. It’s for planning only. It won’t create a will or change any instructions on your accounts.</p>

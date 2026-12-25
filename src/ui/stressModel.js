@@ -1,5 +1,6 @@
 import { computeShortfallInfo, getDisplayInputs, simulatePlan } from '../finance/engine.js';
 import { inputError } from '../finance/inputValidation.js';
+import { yearLabel } from './yearLabels.js';
 
 // Examples for exploration only. Each control sets the engine's own input
 // rather than adding a second cost or stacking another reduction.
@@ -15,7 +16,7 @@ export function stressOptions(inputs) {
   const year = (field,label,value) => ({field,label,value:Math.min(value,end),min:start,max:end});
   const amount = (field,label,value) => ({field,label,value,min:1,max:1e12});
   return [
-    {id:'crash',name:'Market decline', note:'Replaces the investment return for ' + retirement + ' before fees. Random market tests use their own returns.',fields:[
+    {id:'crash',name:'Market decline', note:'Replaces the investment return before fees for ' + yearLabel(retirement,inputs) + '. Random market tests use their own returns.',fields:[
       rate('retirementShockRate','First retirement year return (%)',-30,-100,0),
     ]},
     {id:'returns',name:'Weak markets',note:'Applies throughout retirement, except for a separate first-year decline.',fields:[

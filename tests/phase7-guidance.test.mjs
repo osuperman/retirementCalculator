@@ -132,7 +132,7 @@ test('a gift that increases unpaid bills is visible even when both plans end wit
   const before=stressFigures(a,original,false),after=stressFigures(b,plan,false);
   assert.equal(before.total,after.total);
   assert.equal(after.unpaid-before.unpaid,2500);
-  assert.match(trialOutcome(b),/unpaid bill is 2026/);
+  assert.match(trialOutcome(b),/first falls short in 2026/);
 });
 
 test('the roadmap uses rolling months, skips completed reminders and honors all three ranges',()=>{

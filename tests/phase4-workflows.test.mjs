@@ -80,7 +80,7 @@ test('Catalog covers planner destinations, valid settings, cost sections and mod
   }
 });
 test('Dynamic sections and precise label matches keep the correct household member',()=>{
-  const title='Avery: required withdrawals and Roth moves';
+  const title='Avery: required withdrawals and Roth conversions';
   const catalog=searchCatalog({sections:[{title,page:'taxes'}],couple:true});
   const labels=new Map([[title,[{label:'Roth transfer history'}]]]);
   const result=searchDestinations(indexDestinations(catalog,labels),'Roth transfer history').results[0];

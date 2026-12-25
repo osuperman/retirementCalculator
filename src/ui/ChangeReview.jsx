@@ -1,3 +1,4 @@
+import { yearLabel } from './yearLabels.js';
 import { useMemo, useState } from 'react';
 import { fmtMoneyFull, simulatePlan } from '../finance/engine.js';
 import { compareBaseline } from './planComparison.js';
@@ -85,9 +86,9 @@ export function ChangeReview({comparison, baseline, savedInputs, inputs, results
         <>
           {source && <p role="status"><strong>{effectDescription(source.results,results)}</strong></p>}
           <dl className="baseline-impact">
-            <div><dt>First unpaid bill</dt><dd>{diff.beforeYear ?? 'None'} → {diff.afterYear ?? 'None'}</dd></div>
+            <div><dt>First year with a shortfall</dt><dd>{diff.beforeYear?yearLabel(diff.beforeYear,source.results):'None'} → {diff.afterYear?yearLabel(diff.afterYear,results):'None'}</dd></div>
             {equalDates ? <>
-              <div><dt>Savings in {diff.afterHorizon}</dt><dd>{fmtMoneyFull(diff.beforeEnding)} → {fmtMoneyFull(diff.afterEnding)}</dd></div>
+              <div><dt>Portfolio value in {yearLabel(diff.afterHorizon,results)}</dt><dd>{fmtMoneyFull(diff.beforeEnding)} → {fmtMoneyFull(diff.afterEnding)}</dd></div>
               <div><dt>Difference</dt><dd>{diff.ending > 0 ? '+' : diff.ending < 0 ? '−' : ''}{fmtMoneyFull(Math.abs(diff.ending))}</dd></div>
             </> : <div><dt>Age the plan ends</dt><dd>{diff.beforeEndAge} → {diff.endAge}</dd></div>}
           </dl>

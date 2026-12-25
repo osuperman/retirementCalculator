@@ -1,63 +1,198 @@
-import { useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { layouts, reportSections, reportCsv, retirementReport } from './retirementReport.js';
+import { headings, openReportLink, presetName, reportPeriod, reportSelection, selectPreset, toggleSection } from './reportView.js';
+import { PrintGraphic, ReportTable, SectionVisual } from './ReportVisuals.jsx';
+import { SaleNotice } from './HomeSale.jsx';
+import { yearLabel, yearSpan } from './yearLabels.js';
 import './RetirementReports.css';
 
-const currency=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
-const format=n=>typeof n==='number'?currency.format(n):n;
 const prefKey='retirement-report-sections-v1';
-function initialSections() {
-  try {
-    const list=JSON.parse(localStorage.getItem(prefKey));
-    if (Array.isArray(list)) {
-      const valid=Object.keys(reportSections).filter(key=>list.includes(key));
-      if (valid.length) return valid;
-    }
-  } catch { /* Local preferences are optional. */ }
-  return layouts.Overview;
+const sectionCount=n=>n+' '+(n===1?'section':'sections');
+const dollars=report=>report.real?'Today’s dollars':'Future dollars';
+const period=({from,to,yearRows},source=yearRows)=>from===to?yearLabel(from,source):yearSpan(from,to,source);
+const hasChart=key=>['outlook','spending','assets','taxes','health','property'].includes(key);
+
+function getInitial(range) {
+  let saved;
+  try { saved=JSON.parse(localStorage.getItem(prefKey)); }
+  catch { /* Local preferences are optional. */ }
+  return reportSelection(saved,range);
+}
+
+function Notes({notes}) {
+  if (!notes.length) return null;
+  return <section className="rr-notes"><h3>Financial notes for the full plan</h3>
+    <ul>{notes.map((note,i)=><li key={i}>{note}</li>)}</ul></section>;
 }
 
 function ReportBody({report}) {
-  const {blocks,notes,real,title,from,to}=report;
   return <article className="rr-document">
-    <p className="rr-kicker">Retirement Planner · {from===to?from:from+'–'+to} · {real?'Today’s dollars':'Future dollars'}</p>
-    <h2>{title}</h2>
+    <p className="rr-kicker">Retirement Planner · {period(report)} · {dollars(report)}</p>
+    <h2>{report.title}</h2>
     <p>Prepared {new Date().toLocaleDateString('en-US',{dateStyle:'long'})} · Projected figures, rounded to the nearest dollar.</p>
-    {blocks.map(({key,heading,columns,data,note})=><section key={key}>
-      <h3>{heading}</h3>
-      {data.length ? <div className="rr-scroll" role="region" aria-label={heading} tabIndex={0}>
-        <table className={['actions','timeline','assumptions'].includes(key)?'rr-text':''}>
-          <thead><tr>{columns.map(value=><th scope="col" key={value}>{value}</th>)}</tr></thead>
-          <tbody>{data.map((row,i)=><tr key={i}>
-            <th scope="row">{row[0]}</th>
-            {row.slice(1).map((value,j)=><td key={j}>{format(value)}</td>)}
-          </tr>)}</tbody>
-        </table>
-      </div> : <p>No entries for this period.</p>}
-      {note && <p>{note}</p>}
+    {report.blocks.map(block=><section key={block.key}>
+      <h3>{block.heading}</h3>
+      <SaleNotice sale={block.sale}/>
+      <PrintGraphic block={block} report={report}/>
+      {block.data.length?<ReportTable block={block} yearRows={report.yearRows}/>:<p>No entries for this period.</p>}
+      {block.note && <p>{block.note}</p>}
     </section>)}
-    {notes.length>0 && <section><h3>Financial notes for the full plan</h3><ul>{notes.map((note,i)=><li key={i}>{note}</li>)}</ul></section>}
+    <Notes notes={report.notes}/>
   </article>;
 }
 
+function SectionNav({blocks,active,go,id,index}) {
+  function move(event) {
+    const last=blocks.length-1;
+    const direction={ArrowLeft:index?index-1:last,ArrowRight:index===last?0:index+1,Home:0,End:last}[event.key];
+    if (direction==null) return;
+    event.preventDefault();
+    const target=blocks[direction].key;
+    go(target);
+    document.getElementById(id+target)?.focus();
+  }
+  return <>
+    <div role="tablist" className="rr-tabs" aria-label="Report sections" onKeyDown={move}>
+      {blocks.map(({key,heading})=><button role="tab" key={key} id={id+key} aria-selected={key===active}
+        tabIndex={key===active?0:-1} aria-controls={key===active?id+'panel':undefined} onClick={()=>go(key)}>
+        {heading}
+      </button>)}
+    </div>
+    <label className="rr-jump">Section {index+1} of {blocks.length}
+      <select value={active} onChange={e=>go(e.target.value)}>
+        {blocks.map(({key,heading})=><option key={key} value={key}>{heading}</option>)}
+      </select>
+    </label>
+  </>;
+}
+
+function ReportSection({block,report,props,year,pick}) {
+  const [table,setTable]=useState(false);
+  const [expanded,expand]=useState(false);
+  const {key,data,note}=block;
+  const view=key==='timeline'?'Timeline':key==='actions'?'Checklist':key==='assumptions'?'Overview':'Chart';
+  const {onGo,onYear}=props;
+  return <div className={'rr-panel'+(expanded?' rr-expanded':'')}>
+    <div className="rr-line">
+      <h3>{headings[key]}</h3>
+      {!!data.length && <div className="rr-buttons">
+        {!table && hasChart(key) && (block.trend || data).length>1 &&
+          <button onClick={()=>expand(!expanded)} aria-pressed={expanded}>{expanded?'Reduce chart':'Expand chart'}</button>}
+        <div role="group" aria-label="Display section" className="rr-switch">
+          <button aria-pressed={!table} onClick={()=>setTable(false)}>{view}</button>
+          <button aria-pressed={table} onClick={()=>setTable(true)}>Table</button>
+        </div>
+      </div>}
+    </div>
+    <p className="rr-basis">{report.title} · {period(report)} · {dollars(report)} · Projected amounts</p>
+    <SaleNotice sale={block.sale} onSelect={key==='estate' || data.length===1 ? onYear : pick}/>
+    {block.sale && key==='spending' && <p>The deposit goes into cash once. Income and withdrawals exclude the deposit. Spending and investment returns also affect your year-end balance.</p>}
+    {block.sale && key==='estate' && <p>After the sale, the estimate leaves out your main home and its mortgage. The portfolio already reflects the deposit.</p>}
+    {!data.length ? <div className="rr-empty">
+      <p>{key==='property'?'There are no additional properties or loans to show for these years.':
+        key==='estate'?'We need your estate settings to show this estimate.':'There are no entries for these years.'}</p>
+      {key==='estate' && <button onClick={()=>onGo({tab:'estate'})}>Review estate settings →</button>}
+      {key==='property' && <button onClick={()=>onGo({tab:'property'})}>Review property and debt →</button>}
+    </div>:table ? <>
+      <ReportTable yearRows={report.yearRows} {...{block,onYear,year}}/>
+      {block.trend && <><h4>Year-end portfolio value</h4>
+        <ReportTable yearRows={report.yearRows} block={{heading:'Year-end portfolio value',columns:['Year','Year-end portfolio value'],data:block.trend,sale:block.sale}} {...{onYear,year}}/></>}
+    </>:<SectionVisual {...{block,report,year,pick,onGo,onYear}}/>}
+    {note && <p className="rr-note">{note}</p>}
+  </div>;
+}
+
 export function RetirementReports(props) {
-  const {inputs,results,onGo}=props;
-  const years=results.yearlyData.map(r=>r.year);
-  const [sections,select]=useState(initialSections);
-  const [title,rename]=useState('Retirement report');
-  const [range,setRange]=useState(null);
+  const {results,onGo,initialRange,onReportSection}=props;
+  const id=useId();
+  const [selection,setSelection]=useState(()=>getInitial(initialRange));
   const [message,notify]=useState('');
-  const from=years.includes(range?.from)?range.from:years[0];
-  const to=years.includes(range?.to)&&range.to>=from?range.to:years.at(-1);
-  if (!results.summary.calculationValid || !years.length) return <div className="rr-editor">
+  const [previous,remember]=useState(null);
+  const [editing,edit]=useState(false);
+  const [preview,show]=useState(false);
+  const controls=useRef(null);
+  const editButton=useRef(null);
+  const request=initialRange?.request ?? initialRange;
+  const incoming=useRef(request);
+  const [revision,refresh]=useState(0);
+  const years=results.yearlyData.map(r=>r.year);
+  const {from,to,year}=reportPeriod(selection,years);
+  const {sections,active,title}=selection;
+  useLayoutEffect(()=>{
+    // Leaving this page clears the active link. Back restores that same link
+    // and should keep the year, selections and table the reader was viewing.
+    if (initialRange && incoming.current!==request) {
+      incoming.current=request;
+      setSelection(current=>openReportLink(current,initialRange));
+      remember(null);
+      notify('');
+      edit(false);
+      show(false);
+      refresh(n=>n+1);
+    }
+  },[initialRange,request]);
+  useEffect(()=>{onReportSection?.(active || null);},[active,onReportSection]);
+
+  if (!results.summary.calculationValid || !years.length) return <div className="rr-page rr-panel">
     <p>Please check the warnings in your plan before creating a report.</p>
     <button onClick={()=>onGo({tab:'history'})}>Review details →</button>
   </div>;
-  const options={sections,title,from,to};
-  const report=sections.length?retirementReport(props,options):null;
+  const report=sections.length?retirementReport(props,{sections,title,from,to}):null;
+  const index=report?.blocks.findIndex(b=>b.key===active);
+  const count=sections.length;
+  const preset=presetName(sections);
+  const yearOptions=list=>list.map(y=><option key={y} value={y}>{yearLabel(y,results)}</option>);
+  function revealChange() {
+    // Keep controls in view while bringing the updated result above the fold.
+    // Never move focus away from an active date field or keyboard control.
+    requestAnimationFrame(()=>{
+      const editor=controls.current;
+      if (!editor?.getClientRects().length) return;
+      const panel=document.getElementById(id+'panel') || editor.parentElement.querySelector('.rr-document');
+      if (!panel || panel.getBoundingClientRect().top > window.innerHeight-350) {
+        editor.scrollIntoView({block:'start'});
+      }
+    });
+  }
+  function change(patch,text) {
+    remember(selection);
+    setSelection({...selection,...patch});
+    notify(text);
+    show(false);
+    revealChange();
+  }
+  function undo() {
+    setSelection(previous);
+    remember(null);
+    notify('Your previous report settings are back.');
+    show(false);
+    revealChange();
+  }
+  function choose(name) {
+    const next=selectPreset(name,from);
+    change(next,name+' selected. '+sectionCount(next.sections.length)+' for '+period(reportPeriod(next,years),results)+'.');
+    edit(false);
+  }
+  function toggle(key) {
+    const next=toggleSection(selection,key);
+    const action=sections.includes(key)?' removed. ':' added. ';
+    change(next,reportSections[key]+action+sectionCount(next.sections.length)+' selected.');
+    if (controls.current.clientWidth<810 || window.innerHeight<760) {
+      edit(false);
+      editButton.current.focus({preventScroll:true});
+    }
+  }
+  function go(key) {
+    setSelection({...selection,active:key});
+    notify('');
+    remember(null);
+    revealChange();
+  }
   function saveLayout() {
     try {
       localStorage.setItem(prefKey,JSON.stringify(sections));
+      remember(null);
       notify('This browser will remember your sections. You can choose a new title and dates each time.');
     } catch {notify('We couldn’t save your section choices in this browser. You can still export the report.');}
   }
@@ -69,43 +204,79 @@ export function RetirementReports(props) {
     link.download='retirement-report-'+from+'-'+to+'.csv';
     link.click();
     setTimeout(()=>URL.revokeObjectURL(url),2000);
+    remember(null);
+    notify('CSV prepared with all '+sectionCount(count)+'. Check your downloads.');
   }
-  function preset(name) {
-    select(layouts[name]);
-    setRange(name==='Annual review'?{from,to:from}:null);
-    notify('');
+  function focusPreview() {
+    requestAnimationFrame(()=>{
+      const panel=document.getElementById(id+'panel');
+      panel?.focus({preventScroll:true});
+      panel?.scrollIntoView({block:'start'});
+    });
   }
   return <div className="rr-page">
-    <section className="rr-editor">
-      <h3>Build a report</h3>
-      <p>Your report uses the current plan and forecast. Before you share it, check the preview for names, personal tasks and other private details.</p>
-      <div className="rr-options">{Object.keys(layouts).map(name=>
-        <button type="button" key={name} onClick={()=>preset(name)}>{name}</button>)}</div>
-      <div className="rr-params">
-        <label>Report title<input value={title} maxLength={90} onChange={e=>rename(e.target.value)}/></label>
-        <label>From year<select value={from} onChange={e=>setRange({from:+e.target.value,to:Math.max(to,+e.target.value)})}>
-          {years.map(year=><option key={year}>{year}</option>)}</select></label>
-        <label>Through year<select value={to} onChange={e=>setRange({from,to:+e.target.value})}>
-          {years.filter(y=>y>=from).map(year=><option key={year}>{year}</option>)}</select></label>
+    <section className="rr-editor" aria-label="Build a report" ref={controls}>
+      <div className="rr-controls">
+        <label>Report
+          <select value={preset} onChange={e=>choose(e.target.value)}>
+            {!preset && <option value="" disabled>Custom report</option>}
+            {Object.keys(layouts).map(name=><option key={name}>{name}</option>)}
+          </select>
+        </label>
+        <label>From year<select value={from} onChange={e=>{
+          const start=Number(e.target.value),end=Math.max(to,start);
+          change({from:start,to:end},'Showing '+period({from:start,to:end},results)+'.');
+        }}>{yearOptions(years)}</select></label>
+        <label>Through year<select value={to} onChange={e=>{
+          const end=Number(e.target.value);
+          change({from,to:end},'Showing '+period({from,to:end},results)+'.');
+        }}>{yearOptions(years.filter(y=>y>=from))}</select></label>
+        <button className="rr-outline" ref={editButton} aria-expanded={editing} aria-controls={id+'edit'}
+          onClick={()=>{edit(!editing);show(false);revealChange();}}>Edit sections ({count})</button>
+        <button className="rr-outline" disabled={!report} aria-pressed={preview}
+          onClick={()=>{show(!preview);edit(false);revealChange();}}>{preview?'Back to sections':'Preview full report'}</button>
       </div>
-      <fieldset><legend>Include in this report</legend>
-        {Object.entries(reportSections).map(([key,name])=><label key={key}>
-          <input type="checkbox" checked={sections.includes(key)}
-            onChange={e=>{select(e.target.checked?[...sections,key]:sections.filter(s=>s!==key));notify('');}}/>{name}</label>)}
-      </fieldset>
-      {sections.includes('actions') && <p>The checklist uses {from}. <button onClick={()=>onGo({tab:'annual',actionYear:from})}>Review your actions →</button></p>}
-      {sections.includes('estate') && !(inputs.mode==='couple'?inputs.couple.shared:inputs).estatePlan &&
-        <p>To include what you might leave behind, apply your settings in Estate and legacy. <button onClick={()=>onGo({tab:'estate'})}>Review estate settings →</button></p>}
-      <div className="rr-actions">
-        <button disabled={!report} onClick={saveLayout}>Remember sections</button>
-        <button disabled={!report} onClick={download}>Download CSV</button>
-        <button disabled={!report} className="primary-action" onClick={()=>window.print()}>Print or save PDF</button>
+      <div id={id+'edit'} hidden={!editing} className="rr-edit">
+        <div className="rr-line">
+          <label>Report title<input value={title} maxLength={90} onChange={e=>{
+            setSelection({...selection,title:e.target.value});remember(null);notify('');
+          }}/></label>
+          <button onClick={saveLayout} disabled={!report}>Remember sections</button>
+          <button onClick={()=>{edit(false);editButton.current.focus();revealChange();}}>Done</button>
+        </div>
+        <fieldset><legend>Include in this report</legend>
+          {Object.entries(reportSections).map(([key,name])=><label key={key}>
+            <input type="checkbox" checked={sections.includes(key)} onChange={()=>toggle(key)}/>{name}</label>)}
+        </fieldset>
       </div>
-      <p role="status">{report?message:'Choose at least one section to see your report.'}</p>
+      <div className="rr-line rr-tools">
+        <div className="rr-line rr-feedback" role="status">
+          <span>{message || (report?sectionCount(count)+' · '+period(report)+' · '+dollars(report):'Choose at least one report section.')}</span>
+          {previous && <button onClick={undo}>Undo</button>}
+        </div>
+        <div className="rr-buttons">
+          {(from!==years[0] || to!==years.at(-1)) && <button onClick={()=>change({from:undefined,to:undefined},'Showing your full plan.')}>Full plan</button>}
+          <button disabled={!report} onClick={download}>Download CSV</button>
+          <button disabled={!report} className="primary-action" onClick={()=>window.print()}>Print or save PDF</button>
+        </div>
+      </div>
+      {report && <p className="rr-privacy">Exports include {sectionCount(count)}. Check for names{sections.includes('actions')?', personal tasks':''} and private details before sharing.</p>}
     </section>
-    {report && <>
-      <ReportBody report={report}/>
+    {report ? <>
+      {preview?<ReportBody report={report}/>:<>
+        <SectionNav {...{active,go,id,index}} blocks={report.blocks}/>
+        <div id={id+'panel'} role="tabpanel" aria-label={reportSections[active]} tabIndex={-1}>
+          <ReportSection key={active+revision} block={report.blocks[index]} {...{report,props,year}}
+            pick={value=>setSelection({...selection,year:value})}/>
+          {count>1 && <div className="rr-line rr-next">
+            {[index-1,index+1].map(i=>report.blocks[i]?<button key={i} onClick={()=>{go(report.blocks[i].key);focusPreview();}}>
+              {i<index?'← ':''}{report.blocks[i].heading}{i>index?' →':''}
+            </button>:<span key={i}/>)}
+          </div>}
+        </div>
+        <Notes notes={report.notes}/>
+      </>}
       {createPortal(<div className="rr-print"><ReportBody report={report}/></div>,document.body)}
-    </>}
+    </>:<p className="rr-empty">Select <button onClick={()=>{edit(true);revealChange();}}>Edit sections</button> or choose a report to get started.</p>}
   </div>;
 }

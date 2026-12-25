@@ -4,11 +4,11 @@ import { inputError } from '../finance/inputValidation.js';
 import { compareRoth } from '../finance/rothOptimizer.js';
 
 export const goals = {
-  wealth:'Highest after-tax ending savings',
+  wealth:'Highest estimated after-tax ending portfolio value',
   tax:'Lowest total tax',
   rmd:'Lowest required withdrawals',
   surcharge:'Lowest Medicare surcharges',
-  subsidy:'Most Marketplace assistance',
+  subsidy:'Most Marketplace premium assistance',
   spending:'Highest annual spending limit',
 };
 
@@ -98,12 +98,14 @@ function candidates(inputs, rate, protect) {
       plan:withSchedules(inputs,c.amounts ? {individual:c.amounts} : null,c.name,rate,protect)}));
 }
 
+export const expenseGap='Portfolio and income fall short of expenses';
+
 function summarize(choice,reference,rate,protect,real) {
   const {name,plan,rows} = choice;
   const {inflation,projectionStartYear:start} = getDisplayInputs(plan);
   const issues = [];
   if (choice.missed) issues.push('Above target');
-  if (rows.some(r=>r.unmetCashFlow>1)) issues.push('Unpaid bills');
+  if (rows.some(r=>r.unmetCashFlow>1)) issues.push(expenseGap);
   if (protect && rows.some((r,i)=>r.cash+1 < Math.min(reference[i]?.cash ?? 0,r.cashFloor))) issues.push('Uses reserve');
   if (rows.some((r,i)=>r.flexCut>(reference[i]?.flexCut || 0)+1)) issues.push('More cuts');
   const totals = {tax:0,medical:0,rmd:0,conversion:0,subsidy:0,surcharge:0,unpaid:0};
@@ -116,7 +118,7 @@ function summarize(choice,reference,rate,protect,real) {
       subsidy:(r.acaSubsidy || 0)/factor, surcharge:(r.irmaaSurcharge || 0)/factor, unpaid:(r.unmetCashFlow || 0)/factor,
     };
     for (const key in totals) totals[key]+=flows[key];
-    return {year:r.year,...flows,roth:r.roth/closing,deferred:(r.k401+r.tradIra)/closing,
+    return {year:r.year,age:r.age,spouseAge:r.spouseAge,...flows,roth:r.roth/closing,deferred:(r.k401+r.tradIra)/closing,
       wealth:afterTaxWealth(r,rate,real?inflation:0,start),
       primary:(r.ownerDetails?.primary?.conversion || 0)/factor,spouse:(r.ownerDetails?.spouse?.conversion || 0)/factor};
   });
@@ -149,7 +151,7 @@ export function rankRoth(options,goal,limits) {
   const maximize = ['wealth','subsidy','spending'].includes(goal);
   const value = choice => goal==='spending' ? limits?.[choice.name]?.amount : choice[goal];
   return options.filter(c=>c.valid && Number.isFinite(value(c)) &&
-    (goal==='spending' ? !limits[c.name].unresolved && c.issues.every(s=>s==='Unpaid bills') : !c.issues.length))
+    (goal==='spending' ? !limits[c.name].unresolved && c.issues.every(s=>s===expenseGap) : !c.issues.length))
     .sort((a,b)=>(maximize?1:-1)*(value(b)-value(a)) || b.wealth-a.wealth)[0];
 }
 

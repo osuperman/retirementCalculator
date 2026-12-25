@@ -23,12 +23,17 @@ export function PageHelp({tab,page,beginner,expanded,onToggle,onView,onGlossary,
   },[]);
   const showIntro = beginner && tab!=='roth';
   const open = expanded ?? (showIntro && !narrow);
+  const [more,setMore]=useState(false);
   return <section aria-label="Planning help and view" className="page-help print:hidden">
-    <div className="help-row">
+    {narrow && <div className="help-short">
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={()=>onToggle(!open)}><Icon name="guide"/> Page guide {open?'−':'+'}</button>
+      <button type="button" aria-expanded={more} aria-controls={id+'-tools'} onClick={()=>setMore(!more)}>Help &amp; view {more?'−':'+'}</button>
+    </div>}
+    <div id={id+'-tools'} className="help-row" hidden={narrow && !more}>
       <div className="help-actions">
-        <button type="button" aria-expanded={open} aria-controls={id} onClick={()=>onToggle(!open)}>
+        {!narrow && <button type="button" aria-expanded={open} aria-controls={id} onClick={()=>onToggle(!open)}>
           <Icon name="guide"/>Page guide <span aria-hidden="true">⌄</span>
-        </button>
+        </button>}
         <button type="button" aria-haspopup="dialog" onClick={onExplain}><Icon name="numbers"/>Explain my numbers</button>
         <button type="button" aria-haspopup="dialog" onClick={()=>onGlossary('')}><Icon name="glossary"/>Glossary</button>
         <button type="button" aria-haspopup="dialog" onClick={()=>onGo({tool:'questions'})}>Retirement questions</button>

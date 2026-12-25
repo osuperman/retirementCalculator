@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import {ageLabel, yearLabel} from './yearLabels.js';
 import { fmtMoneyFull } from '../finance/engine.js';
 import { clearShock, stressFigures, stressOptions, stressTrial } from './stressModel.js';
 import { Impact, StressRange, ReturnOrder } from './StressAnalysis.jsx';
@@ -12,17 +13,27 @@ function TrialResults({inputs,results,report,real,onSave,onYear}) {
   const detail=report[index] ?? tested;
   const warnings = [...new Set(report.flatMap(trial => trial.results.summary.modelNotices ?? []))];
   const cash = n => Number.isFinite(n) ? fmtMoneyFull(n) : '—';
+  const outlook=i=>figures[i].firstGap
+    ? 'First shortfall in '+yearLabel(figures[i].firstGap,trials[i].results)
+    : 'Covered through '+yearLabel(figures[i].end,trials[i].results);
   return <section className="stress-results" aria-label="Stress results">
     <h3>When could you first come up short?</h3>
+    <div className="stress-first" role="status">
+      <div>Current plan<strong>{outlook(0)}</strong></div>
+      <div>{detail.name}<strong>{outlook(index+1)}</strong></div>
+      <div>Total still needed · {real?'today’s dollars':'future dollars'}<strong>{cash(figures[0].unpaid)} → {cash(figures[index+1].unpaid)}</strong>
+        {figures[index+1].end!==figures[0].end && 'Different end years'}</div>
+    </div>
     <p>Each row tests one change to your current plan. {report.length > 1 && 'The last row combines all selected changes.'} These tests show what could happen under those conditions. They can’t tell you how likely each setback is.</p>
     <div className="stress-scroll" role="region" aria-label="Stress comparison" tabIndex={0}>
       <table>
-        <thead><tr><th scope="col">Test</th><th scope="col">First unpaid bill</th><th scope="col">Total unpaid</th><th scope="col">End year</th><th scope="col">Ending savings</th></tr></thead>
+        <thead><tr><th scope="col">Test</th><th scope="col">First year with a shortfall</th><th scope="col">Total still needed</th><th scope="col">End year</th><th scope="col">Ending portfolio value</th></tr></thead>
         <tbody>{trials.map(({name},index) => {
           const {firstGap,unpaid,end,total} = figures[index];
-          return <tr key={name}><th scope="row">{name}</th>
-            <td className={firstGap ? 'stress-gap' : ''}>{firstGap ?? 'None'}</td><td>{cash(unpaid)}</td>
-            <td>{end}</td><td>{cash(total)}</td>
+          return <tr key={name} aria-selected={trials[index]===detail}><th scope="row">{index===0?name:
+            <button type="button" aria-pressed={trials[index]===detail} onClick={()=>select(index-1)}>{name}</button>}</th>
+            <td className={firstGap ? 'stress-gap' : ''}>{firstGap ? yearLabel(firstGap,trials[index].results) : 'None'}</td><td>{cash(unpaid)}</td>
+            <td>{yearLabel(end,trials[index].results)}</td><td>{cash(total)}</td>
           </tr>;
         })}</tbody>
       </table>
@@ -33,7 +44,7 @@ function TrialResults({inputs,results,report,real,onSave,onYear}) {
     </details>}
     <div className="stress-actions">
       <button type="button" className="primary-action" onClick={() => onSave(tested.plan,tested.name)}>Save {report.length > 1 ? 'combined test' : 'test'} as a new plan</button>
-      {figures[0].firstGap && <button type="button" onClick={() => onYear(figures[0].firstGap)}>See {figures[0].firstGap} in your current plan →</button>}
+      {figures[0].firstGap && <button type="button" onClick={() => onYear(figures[0].firstGap)}>See {yearLabel(figures[0].firstGap,results)} in your current plan →</button>}
     </div>
     <label className="stress-choice">Compare with open plan
       <select value={index} onChange={event=>select(Number(event.target.value))}>
@@ -65,7 +76,7 @@ export function StressLab({inputs,results,real,onApply,onSave,onYear,initialMode
     } catch (err) {update({error:err.message});}
   }
   return <div className="stress-lab">
-    <div role="group" className="stress-modes" aria-label="Test type">
+    <div role="group" data-page-view={mode} className="stress-modes" aria-label="Test type">
       {[['setbacks','Setbacks'],['limits','Test a range'],['sequence','Return order']].map(([id,label])=>
         <button key={id} type="button" aria-pressed={mode===id} onClick={()=>setMode(id)}>{label}</button>)}
     </div>
@@ -94,6 +105,7 @@ export function StressLab({inputs,results,real,onApply,onSave,onYear,initialMode
                 {fields.map(({field,value,label,min,max,percent}) => <label key={field}>{label}
                   <input type="number" min={min} max={max} step={percent?'any':1} required
                     value={values[field] ?? value} onChange={e => update({values:{...values,[field]:e.target.value}})} />
+                  {field.endsWith('Year') && <small>{ageLabel(values[field] ?? value,results)}</small>}
                 </label>)}
               </div>
               <p>{note}</p>
@@ -104,7 +116,8 @@ export function StressLab({inputs,results,real,onApply,onSave,onYear,initialMode
       <div className="stress-actions">
         <button className="primary-action" disabled={!selected.length || blocked}>Run {selected.length > 1 ? 'combined tests' : 'stress test'}</button>
         <button type="button" onClick={() => update({selected:[],values:{}})}>Clear selections</button>
-        <span role="status">{report ? 'Results updated below.' : selected.length + ' selected'}</span>
+        <span role="status">{report ? (report.at(-1).name+' · '+(stressFigures(report.at(-1).results,report.at(-1).plan,real).firstGap
+          ? 'You may need more to cover expenses.' : 'Your plan covers expenses in this test.')) : selected.length + ' selected'}</span>
       </div>
     </form>
     {error && <p role="alert">{error}</p>}

@@ -1,3 +1,4 @@
+import { yearInText } from './yearLabels.js';
 const EPSILON = 0.01;
 const STRATEGIES = {
   cashFirst: 'Cash first before Social Security',
@@ -39,7 +40,7 @@ export function buildFundingExplanation(row) {
       if (mandatoryUsed > EPSILON) {
         category = 'Modeled requirement';
         reasons.push(account.key === 'inherited'
-          ? row.inheritedFinalDistributionRequired ? `Final inherited-account payout is due in ${row.inheritedFinalDistributionYear}; the remaining account must be distributed.` : 'The inherited-account payout schedule requires a distribution this year.'
+          ? row.inheritedFinalDistributionRequired ? `Final inherited-account payout is due in ${yearInText(row.inheritedFinalDistributionYear,row)}; the remaining account must be distributed.` : 'The inherited-account payout schedule requires a distribution this year.'
           : 'An account-specific required minimum distribution is due this year.');
       }
       if (additional > EPSILON || (used && !mandatoryUsed)) {

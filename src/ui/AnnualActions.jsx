@@ -1,16 +1,41 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { annualTasks, months, newCustomTask, newYear, taskList } from './trackingModel.js';
 import { TrackingPanel } from './TrackingPanel.jsx';
+import { groupActions } from './projectionView.js';
+import { yearInText } from './yearLabels.js';
+import { YearControls } from './ProjectionExplorer.jsx';
 
-function Checklist({tasks,record,year,save,onGo,onYear}) {
+function Checklist({tasks,record,year,date,save,onGo,onYear}) {
   const [issue,warn]=useState('');
   const [note,edit]=useState(record.note);
+  const [added,setAdded]=useState(null);
+  const list=useRef(null);
+  const groups=groupActions(tasks,year);
+  const newItem=tasks.find(t=>t.id===added);
+  function reveal(id) {
+    const item=Array.from(list.current.querySelectorAll('input')).find(input=>input.value===id);
+    if (!item) return;
+    const fold=item.closest('details');
+    if (fold) fold.open=true;
+    item.focus({preventScroll:true});
+    item.scrollIntoView({block:'center'});
+  }
   function toggle(id) {
+    const fields=Array.from(list.current.querySelectorAll('input'));
+    const index=fields.indexOf(document.activeElement);
     const done=record.done.includes(id) ? record.done.filter(value=>value!==id) : [...record.done,id];
-    save({done},'Checklist updated for '+year+'.');
+    if (save({done},'Checklist updated for '+date+'.') && index>=0) {
+      requestAnimationFrame(()=>{
+        if (!list.current) return;
+        if (!done.includes(id)) return reveal(id);
+        const next=fields[index+1];
+        const target=next?.getClientRects().length?next:list.current.querySelector('summary');
+        target?.focus();
+      });
+    }
   }
   function remove(task) {
-    if (!window.confirm('Remove “'+task.title+'” from '+year+'?')) return;
+    if (!window.confirm('Remove “'+task.title+'” from '+date+'?')) return;
     save({custom:record.custom.filter(t=>t.id!==task.id),done:record.done.filter(id=>id!==task.id)},'Action removed.');
   }
   function add(event) {
@@ -19,20 +44,38 @@ function Checklist({tasks,record,year,save,onGo,onYear}) {
     try {
       const task=newCustomTask(form.get('title'),Number(form.get('month')));
       warn('');
-      if (save({custom:[...record.custom,task]},'Your action was added to '+year+'.')) event.currentTarget.reset();
+      if (save({custom:[...record.custom,task]},'Your action was added to '+date+'.')) {
+        event.currentTarget.reset();
+        setAdded(task.id);
+      }
     } catch (err) { warn(err.message); }
   }
-  return <>
-    <ul className="track-list">{tasks.map(task=><li key={task.id}>
+  function entries(items) {
+    return <ul className="track-list">{items.map(task=><li key={task.id}>
       <label>
-        <input type="checkbox" aria-label={task.title} checked={task.done} onChange={()=>toggle(task.id)}/>
-        <span><strong>{task.title}</strong>{task.detail && <small>{task.detail}</small>}</span>
+        <input type="checkbox" aria-label={task.title} value={task.id} checked={task.done} onChange={()=>toggle(task.id)}/>
+        <span><strong>{task.title}</strong>{task.detail && (!task.custom || task.done) && <small>{task.detail}</small>}</span>
       </label>
       {task.custom ? <button className="track-remove" aria-label={'Remove '+task.title} onClick={()=>remove(task)}>Remove</button> :
         <button onClick={()=>task.target.yearTab ? onYear(year,task.target.yearTab) : onGo(task.target)}>{task.link} →</button>}
-    </li>)}</ul>
-    <section className="track-section">
-      <h3>Add an action for {year}</h3>
+    </li>)}</ul>;
+  }
+  return <>
+    <div ref={list}>
+      {tasks.every(t=>t.done) && <p>You’ve finished your checklist for {date}.</p>}
+      {groups.map(({month,done,items,past})=>done?
+        <details key="complete" className="track-complete">
+          <summary>Completed actions ({items.length})</summary>
+          {entries(items)}
+        </details>:
+        <section key={month || 'any'} className="track-group">
+          <h4>{month?months[month-1]:'Any time this year'} · {items.length}{' '}
+            {past && <span>Past due</span>}</h4>
+          {entries(items)}
+        </section>)}
+    </div>
+    <section className="track-section track-add">
+      <h3>Add an action for {date}</h3>
       <form className="track-entry" onSubmit={add}>
         <label>Action<input name="title" required maxLength={160} placeholder="Review beneficiary designations"/></label>
         <label>When<select name="month" defaultValue="">
@@ -41,8 +84,11 @@ function Checklist({tasks,record,year,save,onGo,onYear}) {
         <button className="primary-action">Add action</button>
       </form>
       {issue && <p role="alert">{issue}</p>}
-      <label>Private notes for {year}<textarea rows={3} maxLength={2000} value={note} onChange={e=>edit(e.target.value)}/></label>
-      <button disabled={note===record.note} onClick={()=>save({note},'Notes saved for '+year+'.')}>Save notes</button>
+      {newItem && <p role="status">Added “{newItem.title}”. <button onClick={()=>reveal(newItem.id)}>View action →</button></p>}
+    </section>
+    <section className="track-section track-notes">
+      <label>Private notes for {date}<textarea rows={3} maxLength={2000} value={note} onChange={e=>edit(e.target.value)}/></label>
+      <button disabled={note===record.note} onClick={()=>save({note},'Notes saved for '+date+'.')}>Save notes</button>
       {note!==record.note && <small> Save edits before leaving this year.</small>}
     </section>
   </>;
@@ -55,6 +101,7 @@ function Actions({inputs,results,real,onYear,onGo,group,update,initialYear}) {
   const index=Math.max(0,rows.findIndex(r=>r.year===(picked ?? new Date().getFullYear())));
   const row=rows[index];
   const {year}=row;
+  const date=yearInText(year,rows);
   const record=group.actions[year] || newYear();
   const tasks=taskList(annualTasks(inputs,results,year,real),record);
   const count=tasks.filter(t=>t.done).length;
@@ -62,26 +109,18 @@ function Actions({inputs,results,real,onYear,onGo,group,update,initialYear}) {
     return update({actions:{...group.actions,[year]:{...record,...patch}}},message);
   }
   return <>
-    <div className="track-row">
-      <div><h3>Your {year} checklist</h3><p>Check off what you’ve done and add reminders for later.</p>
+    <div className="track-row track-checklist">
+      <div><h3>Your checklist for {date}</h3><p>Check off what you’ve done and add reminders for later.</p>
         <button onClick={()=>onGo({tab:'timeline'})}>See what’s coming up on my timeline →</button></div>
-      <div className="track-steps">
-        <button aria-label="Previous action year" disabled={index===0} onClick={()=>choose(rows[index-1].year)}>‹</button>
-        <select aria-label="Action year" value={year} onChange={e=>choose(Number(e.target.value))}>
-          {rows.map(item=><option key={item.year} value={item.year}>
-            {item.year} · {item.spouseAge!=null?'Ages '+item.age+' / '+item.spouseAge:'Age '+item.age}
-          </option>)}
-        </select>
-        <button aria-label="Next action year" disabled={index===rows.length-1} onClick={()=>choose(rows[index+1].year)}>›</button>
-      </div>
+      <YearControls rows={rows} index={index} onSelect={choose} label="Action year"/>
     </div>
     <div className="track-progress">
       <strong aria-live="polite">{count} of {tasks.length} completed</strong>
       <progress max={tasks.length} value={count} aria-label="Checklist progress"/>
-      <button onClick={()=>onYear(year)}>See the numbers for {year} →</button>
+      <button onClick={()=>onYear(year)}>See the numbers for {date} →</button>
     </div>
     <p>Amounts use {real?'today’s':'future'} dollars. Checking a box won’t change your plan. If you edit your numbers, take another look at the items you’ve already checked.</p>
-    <Checklist key={year} {...{year,tasks,record,save,onGo,onYear}}/>
+    <Checklist key={year} {...{year,date,tasks,record,save,onGo,onYear}}/>
   </>;
 }
 

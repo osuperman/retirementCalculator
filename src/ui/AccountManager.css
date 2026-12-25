@@ -22,7 +22,18 @@
 .accounts-owner .accounts-line { background:var(--brand-tint); padding:10px 12px; border-radius:6px; font-weight:700; color:var(--brand-header); }
 .accounts-group { display:grid; grid-template-columns:minmax(0,1fr) minmax(90px,auto) 110px; gap:6px 16px; align-items:center; padding:8px 12px; border-bottom:1px solid var(--line); }
 .accounts-group i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:9px; }
-.accounts-group li { margin:3px 0 0 19px; }
+.accounts-group li { display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;justify-content:space-between;border-bottom:1px solid var(--line-soft);padding:6px 0 }
+.accounts-listed {grid-column:1/-1;background:var(--brand-surface);padding:6px 14px 12px;border-radius:6px}
+.accounts-listed b {color:var(--ink)}
+.accounts-group .accounts-toggle {text-align:left;color:var(--ink);display:flex;align-items:center;gap:8px;min-width:0}
+.accounts-group .accounts-toggle i {margin:0;flex:none}
+.accounts-toggle span {font-size:21px;line-height:1;width:12px;flex:none}
+.accounts-view .accounts-change {margin-top:10px}
+.accounts-view > .accounts-change > div {border-left:2px solid var(--line);padding-left:14px}
+.accounts-view > .accounts-change strong {font-family:var(--display-font);color:var(--brand-header);font-size:clamp(21px,2.8cqw,30px)}
+.accounts-view p,.accounts-view li,.accounts-change,.accounts-view button:not(.primary-action) {font-size:14px}
+.accounts-view .accounts-saved {padding:8px 14px;background:var(--positive-bg);color:var(--positive-ink)}
+.accounts-view > .accounts-alert {margin-top:12px;border-radius:6px}
 .accounts-group > strong, .accounts-group button { text-align:right; }
 .accounts-view .accounts-alert { background:var(--warning-bg); color:var(--warning-ink); border-left:3px solid var(--warning); padding:10px 12px; }
 .accounts-modal { width:min(730px,94vw); max-height:90dvh; margin:auto; box-shadow:0 8px 24px var(--shadow-menu); }
@@ -36,7 +47,7 @@
 @container (max-width:590px) {
   .accounts-modal fieldset { grid-template-columns:1fr 1fr; }
   .accounts-group { grid-template-columns:1fr auto; gap:4px; padding-inline:4px; }
-  .accounts-group > div { grid-row:span 2; }
+  .accounts-group > button:not(.accounts-toggle) {grid-column:1/-1;justify-self:end}
   .accounts-group > strong { max-width:36cqw; }
   .accounts-view button:not(.primary-action) { min-height:42px; }
   .accounts-change { grid-template-columns:1fr; gap:5px; }

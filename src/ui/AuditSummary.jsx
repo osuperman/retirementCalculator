@@ -1,9 +1,10 @@
+import { yearLabel, ageLabel } from './yearLabels.js';
 import { rateLabel } from './useSpendingSearch.js';
 
 const money = amount => amount.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
 const percent = p => (p*100).toFixed(1)+'%';
 
-export function SpendingEstimate({search, summary, age, onSpending, onReview, hasShock, detailed}) {
+export function SpendingEstimate({search, rows, summary, age, onSpending, onReview, hasShock, detailed}) {
   const amount = search?.amount;
   const review = summary.calculationValid === false || search?.status === 'missing';
   return <section aria-live="polite">
@@ -18,7 +19,7 @@ export function SpendingEstimate({search, summary, age, onSpending, onReview, ha
       <p>Today’s prices, excluding healthcare. This estimate assumes {hasShock ? 'steady returns after the first retirement year' : 'steady growth'} and may leave little or no cushion.</p>
     </>}
     {summary.calculationValid===false && <p className="mt-1 text-amber-800">Check this detail before relying on the estimate. {summary.modelNotices?.[0]}</p>}
-    {summary.fullRetirementYear && <p className="mt-1 text-xs">{summary.fullWithdrawalRate==null ? `Your plan shows no savings at the start of ${summary.fullRetirementYear}, your first full year of retirement.` : `In ${summary.fullRetirementYear}, your first full year of retirement, you’d withdraw ${percent(summary.fullWithdrawalRate)} of your savings.`}</p>}
+    {summary.fullRetirementYear && <p className="mt-1 text-xs">{summary.fullWithdrawalRate==null ? `Your plan shows no portfolio value at the start of ${yearLabel(summary.fullRetirementYear,rows)}, your first full year of retirement.` : `In ${yearLabel(summary.fullRetirementYear,rows)}, your first full year of retirement, you’d withdraw ${percent(summary.fullWithdrawalRate)} of your starting portfolio.`}</p>}
     <button className="metric-jump print:hidden" onClick={review ? onReview : onSpending}>
       {review ? 'Check missing details' : 'Edit spending'} <span aria-hidden="true">→</span>
     </button>
@@ -86,12 +87,12 @@ export function RiskRules({inputs,onChange}) {
     ? {...inputs,couple:{...inputs.couple,shared:{...plan,...changes}}} : {...inputs,...changes});
   return <section data-settings-title="Possible spending and Social Security cuts" className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
     <h2 className="font-semibold">Possible spending and Social Security cuts</h2>
-    <p className="help-note">If your savings drop a lot in one year, the plan can cut your everyday spending the next year. Money you take out counts as part of the drop. Health costs, debt payments and one-time costs are never cut. “What if markets fall?” uses this if “Spend less after a bad year” is selected.</p>
+    <p className="help-note">If your portfolio value drops a lot in one year, the plan can cut your everyday spending the next year. Money you take out counts as part of the drop. Health costs, debt payments and one-time costs are never cut. “What if markets fall?” uses this if “Spend less after a bad year” is selected.</p>
     <div className="grid gap-3 sm:grid-cols-2">
       {[['flexibleTriggerRate','How big a drop starts the cut',.15],['flexibleCutRate','How much to cut spending',.1],['ssReductionRate','Cut to Social Security',0]].map(([key,label,value])=>
         <label key={key}>{label} (%)<input className="block border rounded p-2 w-full" type="number" min="0" max="100" step="any" value={+((plan[key]??value)*100).toFixed(6)}
           onChange={e=>set({[key]:Number(e.target.value)/100})}/></label>)}
-      <label>Year the Social Security cut starts<input type="number" className="block border rounded p-2 w-full" placeholder="No cut" value={plan.ssReductionYear??''} onChange={e=>set({ssReductionYear:e.target.value?Number(e.target.value):null})}/></label>
+      <label>Year the Social Security cut starts {ageLabel(plan.ssReductionYear,inputs)}<input type="number" className="block border rounded p-2 w-full" placeholder="No cut" value={plan.ssReductionYear??''} onChange={e=>set({ssReductionYear:e.target.value?Number(e.target.value):null})}/></label>
     </div>
     {plan.ssReductionRate>0 && !plan.ssReductionYear && <p role="alert" className="help-note">Enter the year the cut starts, or it won’t be used.</p>}
     <p className="help-note">What if your Social Security benefit were smaller than expected? Enter the percentage you’d like to test, or leave it at 0 for full benefits.</p>

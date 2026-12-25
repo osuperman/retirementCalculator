@@ -22,19 +22,19 @@ export function annualTasks(inputs,results,year,real=false) {
     return tasks;
   }
   if (isShortfallYear(row,results.summary))
-    add('shortfall','Review unpaid bills','Your plan could fall short by '+value(row.unmetCashFlow)+'. See whether changing your budget or retirement date helps.',
+    add('shortfall','See how to cover the gap','Your plan could fall short by '+value(row.unmetCashFlow)+'. See whether changing your budget or retirement date helps.',
       'Compare changes',{tab:'decisions',mode:'optimize'});
-  const milestones=timelineEvents(inputs,results).filter(e=>e.year===year && !e.target.year && !['Plan begins','Plan ends'].includes(e.label));
+  const milestones=timelineEvents(inputs,results,real).filter(e=>e.year===year && !e.target.year && !['Plan begins','Plan ends'].includes(e.label));
   if (milestones.length)
-    add('dates','Confirm this year’s milestones',milestones.map(e=>e.label).join(' · '),'Check dates',{tab:'timeline'});
+    add('dates','Confirm this year’s milestones',milestones.map(e=>e.edit?.field==='saleYear' && e.detail ? e.label+' · '+e.detail : e.label).join(' · '),'Check dates',{tab:'timeline'});
   if (row.phase==='accumulation') {
     // Employer deposits already include contributions to the Roth portion.
     const deposits=r=>(r.contribution401kApplied || 0)+(r.contributionMatchApplied || 0);
     const applied=row.ownerDetails ? Object.values(row.ownerDetails).reduce((sum,r)=>sum+deposits(r),0) : deposits(row);
-    add('saving','Check your paycheck and savings',applied>0
-      ? 'Your plan includes '+value(applied)+' in workplace savings, including any employer match. Does that match your statements?'
+    add('saving','Check your paycheck and contributions',applied>0
+      ? 'Your plan includes '+value(applied)+' in workplace contributions, including any employer match. Does that match your statements?'
       : 'Compare your pay and workplace contributions with a recent statement.',
-      'Review savings',page('savings'));
+      'Review balances and contributions',page('savings'));
   }
   if (row.rmdAmount>0 || row.inheritedRmdAmount>0) {
     const items=[];
@@ -52,7 +52,7 @@ export function annualTasks(inputs,results,year,real=false) {
   if (row.medicalCost>0 || row.irmaaSurcharge>0 || row.acaSubsidy>0)
     add('health','Review healthcare coverage',value(row.medicalCost || 0)+' in net medical costs.'+
       (row.irmaaSurcharge>0?' Includes a '+value(row.irmaaSurcharge)+' Medicare surcharge.':'')+
-      (row.acaSubsidy>0?' Includes '+value(row.acaSubsidy)+' of Marketplace assistance.':''),
+      (row.acaSubsidy>0?' Includes '+value(row.acaSubsidy)+' of Marketplace premium assistance.':''),
       'Review healthcare',{tab:'healthReport',view:row.irmaaSurcharge>0 || row.acaSubsidy>0 ? 2 : 0});
   const tax=row.fullYearTax ?? row.tax;
   if (tax>0)

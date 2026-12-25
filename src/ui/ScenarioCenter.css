@@ -19,8 +19,23 @@
 .library-actions button:hover { text-decoration:underline; }
 .scenario-library form { padding:14px; background:var(--brand-surface); }
 .scenario-library form input, .scenario-library textarea { display:block; background:white; border:1px solid var(--line-strong); padding:8px; border-radius:6px; width:100%; margin:4px 0 12px; }
+.scenario-library {overflow-wrap:anywhere}
+.scenario-library h3 {font:700 22px/1.3 var(--display-font);color:var(--brand-header)}
+.scenario-library > h3 {margin-top:20px;border-top:1px solid var(--line);padding-top:18px}
+.scenario-library .library-draft {border-left:3px solid var(--chart-milestone);padding:12px;background:var(--paper);margin:12px 0;font-size:14px}
+.library-selection {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;color:var(--brand-emphasis);background:var(--brand-tint);padding:12px 16px;font-size:14px}
+.library-selection button {font-weight:650;text-decoration:underline}
+.scenario-library li {padding-inline:14px;border-left:3px solid transparent}
+.scenario-library li.library-current {border-left-color:var(--chart-milestone);background:var(--paper)}
+.scenario-library li.library-picked {border-left-color:var(--interactive);background:var(--brand-surface)}
+.library-name span {display:inline-block;background:var(--surface-muted);padding:2px 8px;margin-bottom:4px;border-radius:5px}
+.library-current .library-name span {background:var(--nav-selected);color:var(--positive-ink)}
+.library-picked .library-name span {background:var(--brand-tint)}
+.scenario-library dl {max-width:65%;gap:clamp(12px,2.5cqw,48px)}
+.scenario-library dd {font-variant-numeric:tabular-nums}
+.scenario-library details {margin-top:15px}
 @container (max-width:680px) {
   .library-line { display:block; }
-  .scenario-library dl { margin-top:12px; }
+  .scenario-library dl { margin-top:12px; max-width:100%;flex-wrap:wrap; }
   .library-actions button { min-height:44px; }
 }

@@ -1,4 +1,4 @@
-.scenario-grid-panel { padding:20px; border:1px solid var(--line); border-radius:10px; background:var(--surface); font-size:14px; line-height:1.55; }
+.scenario-grid-panel { container-type:inline-size; padding:20px; border:1px solid var(--line); border-radius:10px; background:var(--surface); font-size:14px; line-height:1.55; overflow-wrap:anywhere; }
 .scenario-grid-panel h2 { font-size:18px; font-weight:700; }
 .scenario-grid-panel h3 { margin:22px 0 6px; font-size:15px; font-weight:700; }
 .scenario-answer { margin-top:8px; font-size:16px; }
@@ -26,11 +26,21 @@
 .scenario-key { display:grid; gap:4px; margin:14px 0; font-size:13px; }
 .scenario-key div { display:flex; flex-wrap:wrap; gap:0 8px; }
 .scenario-key dt { font-weight:700; }
-@media (max-width:760px) {
+.scenario-one summary,.scenario-close {font-weight:650;color:var(--interactive);padding:9px 0;cursor:pointer}
+.scenario-cell {width:100%;text-align:left;align-items:stretch;position:relative}
+.scenario-cell:hover,.scenario-cell[aria-pressed=true] {box-shadow:inset 0 0 0 3px var(--chart-milestone)}
+.scenario-cell:focus-visible {outline:3px solid var(--focus);outline-offset:2px}
+.scenario-chosen {font-weight:700}
+.scenario-focus {display:flex;justify-content:space-between;align-items:center;gap:12px 18px;flex-wrap:wrap;background:var(--paper);padding:16px;border-left:3px solid var(--chart-milestone)}
+.scenario-focus p {font-size:16px;margin-block:5px}
+.scenario-mobile {display:none}
+@container (max-width:670px) {
   .scenario-grid,.scenario-grid tbody,.scenario-grid tr,.scenario-grid tbody th,.scenario-grid td { display:block; width:auto; height:auto; margin:0; }
   .scenario-grid thead { display:none; }
   .scenario-grid tbody th { width:auto; padding:16px 0 4px; font-size:16px; }
   .scenario-grid td { margin-bottom:12px; }
   .scenario-grid td::before { content:attr(data-label); display:block; margin-bottom:4px; font-size:13px; }
   .scenario-cell { min-height:0; }
+  .scenario-grid .scenario-desktop {display:none}
+  .scenario-mobile {display:block}
 }

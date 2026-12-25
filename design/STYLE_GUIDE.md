@@ -42,7 +42,7 @@ Use the existing CSS variable for the role. An interactive link and a plotted li
 
 ### Palette history
 
-| Study | Primary action | Savings | Retirement | Tradeoff |
+| Study | Primary action | Portfolio | Retirement | Tradeoff |
 | --- | --- | --- | --- | --- |
 | Coastal | `#005D62` | `#255EB4` | `#9E4B05` | Earlier light-header study. Check separation between light surfaces. |
 | Midnight | `#194B99` | `#087887` | `#9E4B05` | Dark navigation and a wide plot favor comparison. Keep the active row quieter than the next step. |
@@ -56,6 +56,20 @@ Use the existing CSS variable for the role. An interactive link and a plotted li
 - Label forecasts as projections. Distinguish a plan ending at age 95 from a shortfall at age 95. Never invent a zero for missing information or show a favorable result without its required assumptions.
 
 ## Interaction patterns
+
+- **Home sales.** Mark the projected sale with a house and a dashed navy line. Pair it with a visible date, age, dollar basis and amount added to the portfolio. Let people select the year without hovering. Use the scheduled January deposit, including a sale with $0 kept. Never stack this deposit with withdrawals or year-end assets. Keep additional property sales separate.
+
+- **Portfolio figures.** Follow the [financial vocabulary](WRITING_GUIDE.md#financial-vocabulary) in controls, charts, hover text, tables, reports and exports. Keep the year-end portfolio value beside the selected year and age. Provide a keyboard-accessible breakdown by account type, with the applicable debt deduction and a separate section for annual cash flow. Use the same dollar basis and account colors throughout.
+- **Tooltip markers.** Use the plotted series color and shape beside each label, including zero amounts. Copy the stroke pattern for a dashed line and the fill for a bar or stacked area. Keep text in the Heritage ink color and right-align the numbers. Match the chart key and selected-year list. Use [ChartTooltip and SeriesMark](../src/ui/ChartTooltip.jsx) for Recharts. Check narrow screens, high contrast, keyboard focus and mixed bar and line charts.
+
+- **Annual comparisons.** Use distinct line patterns and selectable labels for overlapping amounts. Reserve stacked bars for amounts that add up. Explain the selected-year marker. Check a long projection at intermediate widths, a single year and periods with all zero values.
+
+- **Years and ages.** Every projected year should show the age reached that year. Show both ages for couples, primary first. Use `src/ui/yearLabels.js` with the matching projection or plan for labels, date ranges, markers, tooltips, tables, printed reports and selectors. Label each plan separately when ages differ. Keep real historical market dates, record timestamps and statutory reference years distinct from the projection calendar.
+- **Hover and touch.** Include the year with age, meaningful series names and formatted amounts. Keep units and the dollar basis clear. Reduce the number of ticks before shortening a label. Check the first and last years, zero values, a couple with different ages, narrow widths and large type.
+
+- **Menu groups.** Keep each group on a warm paper surface with its own heading and thin dividers. Use the forest header for the active group, a sage background with a copper edge for the page and an indented, underlined link for the selected section. The page name opens the page. The adjacent arrow independently shows or hides its sections. Keep both available on phones. Register new destinations in `src/ui/pageLinks.js` or the settings and cost section lists. Use the report section catalog for both search and navigation.
+- **Report updates.** Show one active section at a time with the years, units and included section count close by. Selecting a new section should reveal it in the same space and announce the change. Keep keyboard focus usable and offer Undo for edits. Check the full document, CSV and print against the entire selection.
+- **Exploring a year.** Pair clickable chart points with a year picker or keyboard controls. Give exact figures and the dollar basis in text. Keep selected dates when following a link and coming back. Distinguish statement dates from projected year-end balances, and previews from the open plan.
 
 - **Setup.** Keep the starting step visible for a new user. Show progress in words, such as “2 of 7 reviewed”. Keep “Start with Basics” or the next review step prominent. Preserve access to sample and import.
 - **Navigation.** Keep “Back to [page]” near the top center on linked pages and restore context and scroll position. Avoid putting essential controls only at the upper left or bottom. Search should find every relevant use of a term such as Roth.

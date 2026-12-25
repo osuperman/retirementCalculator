@@ -1,20 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { OptionChart } from './OptionChart.jsx';
+import { homeSaleFor } from './homeSale.js';
+import { SaleAmount } from './HomeSale.jsx';
 import { baselineChanges } from './baselineChanges.js';
 import { comparisonStory } from './planStories.js';
 import { comparisonChoices, groupReport, measures, projectChoice } from './savedComparison.js';
 import './ComparePlans.css';
+import { ageLabel, yearLabel, yearSpan, yearTick } from './yearLabels.js';
 
 const dollars = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD', maximumFractionDigits:0});
-const compact = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD', notation:'compact', maximumFractionDigits:1});
 const money = n => Number.isFinite(n) ? dollars.format(n) : '—';
 const percent = n => (n*100).toFixed(1)+'%';
 const rate = s => s.unresolved ? percent(s.lower)+'–'+percent(s.upper) : percent(s.lower);
 const sign = n => n > 0 ? '+' : n < 0 ? '−' : '';
 const number = n => String(n);
 const letters = 'ABCD';
-const colors = ['var(--chart-comparison)','#04766a','#b45309','#a31b64'];
-const strokes = [undefined,'7 4','2 4','9 3 2 3'];
+const settingLabel=(path,value,source)=>/year$/i.test(path) && /^\d{4}$/.test(value)
+  ? yearLabel(Number(value),source) : value;
 const classFor = i => 'cp-' + letters[i].toLowerCase();
 function difference(a, b, format = money) {
   if (![a,b].every(Number.isFinite)) return '—';
@@ -99,39 +101,46 @@ function MarketTest({plans, names, target, samePeriod}) {
   </section>;
 }
 
-function AnnualComparison({report, names, real, target}) {
+function AnnualComparison({report, plans, names, real, target}) {
   const [metric,setMetric] = useState('total');
+  const sales=plans.flatMap((plan,i)=>{
+    const sale=homeSaleFor(plan.inputs,plan.results,real);
+    return sale ? [{...sale,plan:'Plan '+letters[i]}] : [];
+  });
   const rows = report.years.map(({year,records}) => ({
     year,...Object.fromEntries(records.map((row,i)=>[letters[i],row?.[metric] ?? null])),
   }));
-  const onePoint = key => rows.filter(row => row[key] != null).length === 1;
-  return <section>
+  const active=year=>plans.flatMap((p,i)=>year>=p.start && year<=p.end ? [i] : []);
+  const yearCaption=year=>{
+    const ages=active(year).map(i=>[letters[i],ageLabel(year,plans[i].results)]);
+    return new Set(ages.map(([,age])=>age)).size>1
+      ? year+' · '+ages.map(([name,age])=>name+' '+age).join(' · ')
+      : yearLabel(year,plans[active(year)[0]]?.results);
+  };
+  const differentAges=rows.some(({year})=>new Set(active(year).map(i=>ageLabel(year,plans[i].results))).size>1);
+  function tick(year) {
+    const i=active(year)[0];
+    return (differentAges && i!=null ? letters[i]+' · ' : '')+yearTick(year,plans[i]?.results);
+  }
+  return <section className="cp-annual">
     <div className="cp-flex">
       <h3>Year by year</h3>
       <label>Show <select value={metric} onChange={e => setMetric(e.target.value)}>
         {Object.entries(measures).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
       </select></label>
     </div>
-    <div className="cp-legend">{names.map((name,i) => <span className={classFor(i)} key={i}>{letters[i]} · {name}</span>)}</div>
-    <div className="cp-chart" role="group" aria-label={measures[metric]+' by calendar year, values in table below'}>
-      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        <LineChart data={rows} margin={{top:10, right:20, left:0, bottom:0}}>
-          <CartesianGrid vertical={false} stroke="#dce0eb" strokeDasharray="3 4"/>
-          <XAxis dataKey="year" minTickGap={24} tickLine={false} axisLine={false} tick={{fontSize:12}}/>
-          <YAxis width={68} tickFormatter={v => compact.format(v)} tickLine={false} axisLine={false} tick={{fontSize:12}}/>
-          <Tooltip formatter={money} isAnimationActive={false} contentStyle={{borderRadius:6}}/>
-          {names.map((_,i)=><Line key={i} dataKey={letters[i]} name={'Plan '+letters[i]} dot={onePoint(letters[i])}
-            stroke={colors[i]} strokeDasharray={strokes[i]} strokeWidth={3} isAnimationActive={false}/>)}
-        </LineChart>
-      </ResponsiveContainer>
-    </div>
+    {differentAges && <p>These plans use different ages. The letter on each date identifies the plan used for the age on the chart. Choose a year to see every plan’s ages.</p>}
+    <OptionChart title={measures[metric]} rows={rows} real={real} labelYear={yearCaption} tickYear={tick}
+      sales={metric==='total' || metric==='homeSale' ? sales : []}
+      series={names.map((name,i)=>[letters[i],letters[i]+' · '+name])}
+      details={row=> <p>{letters[target]} compared with A · {real && !report.sameStart?'Different starting years':difference(row.A,row[letters[target]])}</p>}/>
     <p>{real ? 'Today’s dollars' : 'Future dollars'} · Projected using each plan’s own assumptions.</p>
     {metric === 'income' && <p>Includes pay allocated to this plan after payroll deductions, part-time pay, Social Security and pensions, before income taxes. Inheritance and withdrawals are shown separately.</p>}
     {metric === 'spending' && <p>Includes healthcare and scheduled costs. Unassigned wages spent outside the plan are excluded.</p>}
     <details><summary>Annual figures · {measures[metric]}</summary>
       <div className="cp-scroll" tabIndex={0} role="region" aria-label="Annual comparison">
         <table><Head title="Year" names={names} target={target}/>
-          <tbody>{rows.map(row => <Row key={row.year} title={row.year} values={names.map((_,i)=>row[letters[i]])} target={target}
+          <tbody>{rows.map(row => <Row key={row.year} title={<>{yearCaption(row.year)}{metric==='total' && sales.filter(s=>s.year===row.year).map(s=><SaleAmount key={s.plan} sale={s}/>)}</>} values={names.map((_,i)=>row[letters[i]])} target={target}
             comparable={!real || report.sameStart}/>)}</tbody>
         </table>
       </div>
@@ -143,7 +152,7 @@ function Explanation({bridge, target, real}) {
   const {net, factors} = bridge;
   const max = Math.abs(factors[0]?.value ?? 1);
   return <section className="cp-reasons">
-    <h3>Why ending savings differ</h3>
+    <h3>Why ending portfolio values differ</h3>
     <p>Plan {letters[target]} ends with <strong>{net ? money(Math.abs(net)) + (net > 0 ? ' more' : ' less') : 'the same balance'}</strong> {net ? 'than' : 'as'} Plan A, in {real ? 'today’s' : 'future'} dollars.</p>
     {factors.length ? <>
       <p>Positive amounts add to the difference. Negative amounts reduce it. Lower expenses appear as a positive amount.</p>
@@ -157,10 +166,10 @@ function Explanation({bridge, target, real}) {
         </div>)}
         <div className="cp-net"><dt>Net difference</dt><dd>{sign(net)}{money(Math.abs(net))}</dd></div>
       </dl>
-      <p>Withdrawals fund the expenses shown and are counted only once. Unpaid bills can leave savings higher even when the plan falls short.</p>
+      <p>Withdrawals fund the expenses shown and are counted only once. You can still have money in your accounts if some costs couldn’t be covered.</p>
       <details><summary>How the amounts fit together</summary>
-        <p>These are differences in projected cash flows. Income excludes payroll deductions and unassigned pay. Contributions include employer matches and extra savings. Spending excludes the healthcare line shown separately.</p>
-        <p>Growth and other effects is the remainder needed to match the ending balances. It includes investment returns, timing, fees, changes in debt, transfers, interactions between assumptions, {real ? 'inflation adjustments, ' : ''}and rounding. The figures describe what changed without assigning a separate causal effect to each setting.</p>
+        <p>These are differences in projected cash flows. Income excludes payroll deductions and unassigned pay. Contributions include employer matches and additional contributions. Spending excludes the healthcare line shown separately.</p>
+        <p>Growth and other effects is the remainder needed to match the ending portfolio values. It includes investment returns, timing, fees, changes in debt, transfers, interactions between assumptions, {real ? 'inflation adjustments, ' : ''}and rounding. The figures describe what changed without assigning a separate causal effect to each setting.</p>
       </details>
     </> : <p>No differences in the modeled totals after rounding.</p>}
   </section>;
@@ -182,17 +191,26 @@ function Results({plans,names,real,target}) {
     {valid && <>
       <section className="comparison-story" aria-label="What you gain and give up">
         <h3>What would change if you chose Plan {letters[target]}?</h3>
+        <div className="cp-summary" aria-live="polite">
+          <div>Plan A<strong>{names[0]}</strong><span>{yearSpan(a.start,a.end,a.results)}</span></div>
+          <div>Plan {letters[target]}<strong>{names[target]}</strong><span>{yearSpan(b.start,b.end,b.results)}</span></div>
+          {report.samePeriod && <>
+            <div>Ending portfolio value<strong>{difference(report.totals[0],report.totals[target])}</strong><span>{real?'Today’s dollars':'Future dollars'}</span></div>
+            <div>Income tax and penalties<strong>{difference(report.taxes[0],report.taxes[target])}</strong><span>{real?'Today’s dollars':'Future dollars'}</span></div>
+          </>}
+        </div>
         <p>{story.join(' ')}</p>
         {changes.length > 1 && <small>These estimates include all the differences between the plans. Open “Different settings” below to see each one.</small>}
       </section>
       {report.unequalPeriods && <p className="cp-warning">These plans cover different years. Each result uses its own dates. Differences in totals and success rates are hidden for mismatched periods.{real && ' Each plan uses its own start year for today’s dollars.'}</p>}
-      <div className="cp-grid"><table aria-label="Plan outcomes"><Head title="Projected outcomes" names={names} target={target}/>
+      <div className="cp-grid" tabIndex={0} role="region" aria-label="Plan outcomes"><table aria-label="Plan outcomes"><Head title="Projected outcomes" names={names} target={target}/>
         <tbody>
-          <Row target={target} title="Plan years" values={plans.map(p => p.start+'–'+p.end)} format={number} comparable={false}/>
+          <Row target={target} title="Plan years" values={plans.map(p => yearSpan(p.start,p.end,p.results))} format={number} comparable={false}/>
           <Row target={target} title={couples ? 'Primary retirement age' : 'Retirement age'} values={plans.map(p => p.retirementAge)} format={number}/>
           {couples && <Row target={target} title="Spouse retirement age" values={plans.map(p => p.spouseAge)} format={number}/>}
           <Row target={target} title={plans.some(p=>p.display.lifestyleBudget?.enabled) ? "Lifestyle before age limits and phases¹" : "Annual lifestyle budget¹"} values={plans.map(p => p.display.baseExpenses)} comparable={report.sameStart}/>
-          <Row target={target} title="First unpaid bill" values={plans.map(p => p.gap == null ? 'None' : p.gap+' (age '+(p.display.currentAge+p.gap-p.start)+')')} format={number} comparable={false}/>
+          <Row target={target} title="First year with a shortfall" values={plans.map(p => p.gap == null ? 'None' : yearLabel(p.gap,p.results))} format={number} comparable={false}/>
+          <Row target={target} title="Total still needed" values={report.gaps} comparable={report.samePeriod}/>
           <Row target={target} title="Taxes over plan²" values={report.taxes} comparable={report.samePeriod}/>
           <Row target={target} title="Healthcare in retirement" values={report.medical} comparable={report.samePeriod}/>
           <Row target={target} title="Total withdrawals" values={report.withdrawals} comparable={report.samePeriod}/>
@@ -200,7 +218,7 @@ function Results({plans,names,real,target}) {
         </tbody>
       </table></div>
       <p>¹ Today’s dollars, excluding healthcare. ² Includes income tax on wages and modeled penalties, excluding payroll tax. Projected totals use {real ? 'today’s' : 'future'} dollars. Healthcare includes modeled retirement medical expenses. Separate long-term care costs are part of other spending.</p>
-      {couples && <p>For couples, the age at the first unpaid bill is the primary person’s age.</p>}
+      {couples && <p>For couples, we show the primary person’s age first, then the spouse’s.</p>}
       {notices.length > 0 && <details><summary>Assumptions to review ({notices.length})</summary>
         <ul>{notices.map((n,i) => <li key={i}>{n}</li>)}</ul></details>}
     </>}
@@ -209,14 +227,15 @@ function Results({plans,names,real,target}) {
         <table><thead><tr><th scope="col">Setting</th>
           {[0,target].map(i=><th scope="col" key={i} className={classFor(i)}>{letters[i]} · {names[i]}</th>)}
         </tr></thead>
-          <tbody>{changes.map(c => <tr key={c.path}><th scope="row">{c.label}</th><td>{c.before}</td><td>{c.after}</td></tr>)}</tbody>
+          <tbody>{changes.map(c => <tr key={c.path}><th scope="row">{c.label}</th>
+            <td>{settingLabel(c.path,c.before,a.inputs)}</td><td>{settingLabel(c.path,c.after,b.inputs)}</td></tr>)}</tbody>
         </table>
       </div> : <p>The settings match.</p>}
     </details>
     {valid && <>
+      <AnnualComparison report={report} plans={plans} names={names} real={real} target={target}/>
       {report.bridge && <Explanation bridge={report.bridge} target={target} real={real}/>}
       <MarketTest plans={plans} names={names} target={target} samePeriod={report.samePeriod}/>
-      <AnnualComparison report={report} names={names} real={real} target={target}/>
     </>}
   </>;
 }

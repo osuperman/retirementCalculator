@@ -1,4 +1,5 @@
 import { fmtMoneyFull, getDisplayInputs, computeShortfallInfo } from '../finance/engine.js';
+import { yearLabel, yearSpan, yearInText } from './yearLabels.js';
 
 const years = n => n === 1 ? '1 year' : n + ' years';
 const dollars = real => real ? 'today’s dollars' : 'future dollars';
@@ -32,7 +33,7 @@ export function retirementBrief({ inputs, rows, shortfall, results, real }) {
     return { text:'Let’s check the missing details before relying on this estimate.', page:'history', action:'See what needs attention' };
   }
   if (!hasRetirementSpending(inputs, results)) {
-    return { text:'How much do you expect to spend in retirement? Add a budget to see how long your savings could last.', page:'lifestyle', action:'Review my budget' };
+    return { text:'How much do you expect to spend in retirement? Add a budget to see how long your portfolio could last.', page:'lifestyle', action:'Review my budget' };
   }
   const intro = retirementTiming(inputs);
   const gap = rows.find(row => row.year === shortfall.firstShortfallYear);
@@ -42,14 +43,14 @@ export function retirementBrief({ inputs, rows, shortfall, results, real }) {
       ? ' The projected gap that year is ' + fmtMoneyFull(gap.unmetCashFlow) + ' in ' + basis + '.' : '';
     const why = shortfall.protectedReserveCash > 0
       ? ' Part of your cash is set aside as a reserve. Check the withdrawal rules for that year.'
-      : gap.total > 0 ? ' The plan still shows savings at year end. Look at which accounts can pay those bills.' : '';
-    return { text:intro + ' The first year your plan can’t cover all your expenses is ' + gap.year + '.' + missing + why,
+      : gap.total > 0 ? ' The plan still shows a positive portfolio value at year end. Look at which accounts can pay those bills.' : '';
+    return { text:intro + ' The first year your plan can’t cover all your expenses is ' + yearInText(gap.year,gap) + '.' + missing + why,
       year:gap.year, page:'decisions', action:'Explore ways to close the gap' };
   }
   if (shortfall.status === 'danger' || !Number.isFinite(last.total)) {
     return { text:intro + ' Take a closer look at the yearly figures before deciding how much you can spend.', page:'years', action:'Review the yearly figures' };
   }
-  const outcome = ' Under these assumptions, you could cover your expenses through ' + last.year +
+  const outcome = ' Under these assumptions, you could cover your expenses through ' + yearInText(last.year,last) +
     ' and finish with about ' + fmtMoneyFull(last.total) + ' in ' + basis + '.';
   if (shortfall.status === 'warning') {
     return { text:intro + outcome + ' There’s little room for surprises. Try a stretch of lower returns to see how much that could matter.',
@@ -58,13 +59,13 @@ export function retirementBrief({ inputs, rows, shortfall, results, real }) {
   const first = rows.find(row => row.phase !== 'accumulation');
   const ss = rows.find(row => row.ss > 0);
   if (first && ss && ss.year > first.year) {
-    const note = ' You’d start drawing Social Security in ' + ss.year +
-      '. How would you cover expenses between ' + first.year + ' and then?';
+    const note = ' You’d start drawing Social Security in ' + yearInText(ss.year,ss) +
+      '. How would you cover expenses between ' + yearInText(first.year,first) + ' and then?';
     return { text:intro + outcome + note, year:first.year, page:'strategies', kind:'social', action:'Compare Social Security start dates' };
   }
   if (first && first.grossWithdrawal > 0 && Number.isFinite(first.grossWithdrawal)) {
-    return { text:intro + outcome + ' In ' + first.year + ', you’d withdraw about ' + fmtMoneyFull(first.grossWithdrawal) +
-      ' from savings in ' + basis + '.', year:first.year, page:'stress', stress:'expense', action:'Try an unexpected expense' };
+    return { text:intro + outcome + ' In ' + yearInText(first.year,first) + ', you’d withdraw about ' + fmtMoneyFull(first.grossWithdrawal) +
+      ' from your accounts in ' + basis + '.', year:first.year, page:'stress', stress:'expense', action:'Try an unexpected expense' };
   }
   return { text:intro + outcome, year:last.year, page:'risk', action:'See how different markets could affect me' };
 }
@@ -102,8 +103,8 @@ export function comparisonStory(plans, report, target, real) {
     return [...lines, 'Add retirement spending to ' + missing.join(' and ') + ' before judging how long the money could last.'];
   }
   if (!period) {
-    return [...lines, 'Plan A covers ' + a.start + '–' + a.end + ', while ' + label + ' covers ' + b.start + '–' +
-      b.end + '. Compare the same years before deciding which plan leaves you more.'];
+    return [...lines, 'Plan A covers ' + yearSpan(a.start,a.end,a.results) + ', while ' + label + ' covers ' +
+      yearSpan(b.start,b.end,b.results) + '. Compare the same years before deciding which plan leaves you more.'];
   }
   const budget = Math.round(b.display.baseExpenses) - Math.round(a.display.baseExpenses);
   if (budget && !a.display.lifestyleBudget?.enabled && !b.display.lifestyleBudget?.enabled) {
@@ -112,22 +113,24 @@ export function comparisonStory(plans, report, target, real) {
   }
   const risk = [a,b].map(plan => computeShortfallInfo(plan.results));
   if (risk.some(info => info.status === 'danger')) {
-    const bill = (name,plan,info) => info.status !== 'danger' ? name + ' covers the bills through ' + plan.end :
-      plan.gap ? name + ' first falls short in ' + plan.gap : name + ' leaves some bills unpaid';
+    const bill = (name,plan,info) => info.status !== 'danger' ? name + ' covers the bills through ' + yearLabel(plan.end,plan.results) :
+      plan.gap ? name + ' first falls short in ' + yearLabel(plan.gap,plan.results) : name + ' can’t cover every expense';
     lines.push(bill('Plan A',a,risk[0]) + '. ' + bill(label,b,risk[1]) + '.');
   } else {
-    lines.push('Both plans are projected to cover your expenses through ' + a.end + '.');
+    const aEnd=yearLabel(a.end,a.results), bEnd=yearLabel(b.end,b.results);
+    lines.push(aEnd===bEnd ? 'Both plans are projected to cover your expenses through ' + aEnd + '.'
+      : 'Plan A could cover expenses through '+aEnd+'. '+label+' could cover them through '+bEnd+'.');
   }
   const net = report.bridge?.net;
   if (net) {
     lines.push(label + ' would leave ' + fmtMoneyFull(Math.abs(net)) + (net > 0 ? ' more' : ' less') +
-      ' in savings than Plan A in ' + dollars(real) + '.');
+      ' in your portfolio than Plan A in ' + dollars(real) + '.');
   } else if (net === 0) {
-    lines.push('Both end with about the same amount in savings.');
+    lines.push('Both end with about the same amount in your portfolio.');
   }
   const tax = Math.round(report.taxes[target]) - Math.round(report.taxes[0]);
   if (tax) lines.push('Over those years, ' + label + ' also shows ' + fmtMoneyFull(Math.abs(tax)) +
     (tax > 0 ? ' more' : ' less') + ' in income taxes and penalties in ' + dollars(real) + '.');
-  if (risk.some(info => info.status === 'danger')) lines.push('Check the unpaid bills before weighing the ending balances.');
+  if (risk.some(info => info.status === 'danger')) lines.push('Check how much more you’d need in those years before comparing ending portfolio values.');
   return lines;
 }

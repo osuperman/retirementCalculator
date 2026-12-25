@@ -1,0 +1,138 @@
+import { useId, useLayoutEffect, useRef } from 'react';
+import { Area, ComposedChart, CartesianGrid, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { ChartTooltip } from './ChartTooltip.jsx';
+import { SaleNotice } from './HomeSale.jsx';
+import { saleMarker } from './saleMarker.jsx';
+import { saleColumn } from './homeSale.js';
+import { fmtMoney, fmtMoneyFull } from '../finance/engine.js';
+import { periodView, portfolioItems, yearFigures } from './projectionView.js';
+import { accountColor } from './accountPalette.js';
+import { yearLabel,yearTick } from './yearLabels.js';
+import './ProjectionExplorer.css';
+
+const money=value=>Number.isFinite(value)?fmtMoneyFull(value):'—';
+
+function PortfolioBreakdown({row,basis}) {
+  return <details className="pv-breakdown">
+    <summary>What’s included in my portfolio?</summary>
+    <p>Balances by account type at the end of {yearLabel(row.year,row)} in {basis}.{row.spouseAge!=null?' Both partners’ accounts are included.':''}</p>
+    <dl>
+      {portfolioItems(row).map(([key,label,value])=><div key={key}>
+        <dt><i aria-hidden="true" style={{background:accountColor(key) || 'var(--ink-tertiary)'}}/>{label}</dt>
+        <dd>{key==='debtBalance' && value>0?'−':''}{money(value)}</dd>
+      </div>)}
+      <div className="pv-total"><dt>Year-end portfolio value</dt><dd>{money(row.total)}</dd></div>
+    </dl>
+    <p>Cash includes checking and savings accounts. Roth balances include workplace Roth plans.{row.seppBalance>0?' Traditional IRAs include the account set aside for scheduled early withdrawals.':''}</p>
+    <p>Home equity and other property, mortgages and installment loans are tracked separately. Future taxes on withdrawals haven’t been deducted. Rounding can cause small differences.</p>
+  </details>;
+}
+
+export function YearControls({rows,index,onSelect,label='Selected year',formatYear}) {
+  return <div className="pv-years">
+    <button aria-label={'Previous year for '+label} disabled={index<=0} onClick={()=>onSelect(rows[index-1].year)}>‹</button>
+    <select aria-label={label} value={rows[index]?.year} onChange={event=>onSelect(+event.target.value)}>
+      {rows.map(r=><option key={r.year} value={r.year}>{formatYear?formatYear(r.year):yearLabel(r.year,r)}</option>)}
+    </select>
+    <button aria-label={'Next year for '+label} disabled={index>=rows.length-1} onClick={()=>onSelect(rows[index+1].year)}>›</button>
+  </div>;
+}
+
+export function ProjectionExplorer({rows,raw,selectedYear,onSelect,onYear,onGo,range,onRange,real,inflation,firstGap,retirementAge,compare,view,onView}) {
+  const {table=false,expanded=false}=view;
+  const setTable=table=>onView({...view,table});
+  const expand=expanded=>onView({...view,expanded});
+  const id=useId().replaceAll(':','');
+  const {rows:data,from,to,selected,index}=periodView(rows,range,selectedYear);
+  const tableBox=useRef(null);
+  useLayoutEffect(()=>{
+    const box=tableBox.current;
+    const target=box?.querySelector('.pv-chosen');
+    if (target) box.scrollTop=target.offsetTop-(box.clientHeight-target.offsetHeight)/2;
+  },[table,selected?.year,from,to]);
+  if (!selected) return null;
+  const year=selected.year;
+  const sale=data.find(r=>r.homeSale)?.homeSale;
+  const item=raw.find(r=>r.year===year);
+  const values=yearFigures(item,raw[0].year,inflation,real);
+  const benefit=rows.find(r=>r.ss>0);
+  const markers=[
+    [rows.find(r=>r.age===retirementAge && r.phase!=='accumulation')?.year,'Retirement'],
+    [benefit?.year>rows[0].year?benefit.year:null,'First Social Security payment'],
+    [firstGap,'First shortfall'],
+  ].filter(([y])=>y>=from && y<=to);
+  function changeWindow(a,b) {
+    onRange({from:a,to:b});
+    if(year<a || year>b) onSelect(Math.min(b,Math.max(a,year)));
+  }
+  const options=rows.map(r=><option key={r.year} value={r.year}>{yearLabel(r.year,r)}</option>);
+  const basis=real?'today’s dollars':'future dollars';
+  return <section className="projection-view print:hidden" aria-label="Explore your portfolio">
+    <div className="pv-toolbar">
+      <h3>How could my portfolio change over time?</h3>
+      <div className="pv-selector" role="group" aria-label="Portfolio view">
+        <button aria-pressed={!table} onClick={()=>setTable(false)}>Chart</button>
+        <button aria-pressed={table} onClick={()=>setTable(true)}>Table</button>
+        <button aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?'Standard size':'Expand'}</button>
+      </div>
+    </div>
+    <p className="pv-intro">See how much you could have in cash and investments across all your accounts, after subtracting any remaining credit card debt.</p>
+    <div className="pv-toolbar">
+      <div className="pv-period">
+        <label>From <select aria-label="Portfolio from year" value={from} onChange={e=>changeWindow(+e.target.value,Math.max(to,+e.target.value))}>{options}</select></label>
+        <label>Through <select aria-label="Portfolio through year" value={to} onChange={e=>changeWindow(Math.min(from,+e.target.value),+e.target.value)}>{options}</select></label>
+        <button onClick={()=>{onRange(null);onSelect(rows.find(r=>r.phase!=='accumulation')?.year ?? rows[0].year);}}>Reset to full plan</button>
+      </div>
+      <button onClick={()=>onGo({tab:'reports',reportRange:{from,to,year,section:'spending'}})}>Open these years in Reports →</button>
+    </div>
+    <div className={'pv-content'+(expanded?' pv-large':'')}>
+      <div>
+        <p className="pv-key"><span>Year-end portfolio value in {basis}</span>{compare && <span>Starting point</span>}</p>
+        {table?<div ref={tableBox} className="pv-table" role="region" tabIndex={0} aria-label="Projected portfolio values">
+          <table><thead><tr><th>Year</th><th>Age{selected.spouseAge!=null?'s':''}</th>{sale && <th>{saleColumn}</th>}<th>Year-end portfolio value</th>{compare && <th>Starting point</th>}</tr></thead>
+            <tbody>{data.map(r=><tr key={r.year} className={r===selected?'pv-chosen':''}>
+              <th><button aria-pressed={r===selected} onClick={()=>onSelect(r.year)}>{r.year}</button></th>
+              <td>{r.age}{r.spouseAge!=null?' / '+r.spouseAge:''}</td>
+              {sale && <td>{r.homeSale?<strong>{money(sale.amount)}</strong>:'—'}</td>}
+              <td>{money(r.total)}</td>{compare && <td>{money(r.Baseline)}</td>}
+            </tr>)}</tbody></table></div>
+        : <div className="pv-graph" role="group" aria-label="Portfolio projection. Select a point or use the year picker for details.">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+            <ComposedChart data={data} margin={{top:sale?28:18,left:0,right:14,bottom:4}} accessibilityLayer
+              onMouseDown={(_,event)=>event.preventDefault()}
+              onClick={point=>{if(point?.activeLabel!=null && data.some(r=>r.year===+point.activeLabel)) onSelect(+point.activeLabel);}}>
+              <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--chart-savings)" stopOpacity={0.26}/><stop offset="100%" stopColor="var(--chart-savings)" stopOpacity={0.03}/></linearGradient></defs>
+              <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="4 4"/>
+              <XAxis dataKey="year" tickFormatter={year=>yearTick(year,data)} axisLine={false} tickLine={false} minTickGap={22} interval="preserveStartEnd" tick={{fontSize:13,fill:'var(--ink-tertiary)'}}/>
+              <YAxis width={70} tickFormatter={fmtMoney} domain={['auto','auto']} tick={{fill:'var(--ink-tertiary)',fontSize:13}} axisLine={false} tickLine={false}/>
+              <Tooltip content={<ChartTooltip lines sales={[sale]}/>} isAnimationActive={false} formatter={money} labelFormatter={value=>(value===year?'Selected':'Preview')+' · '+yearLabel(value,data)+' · '+basis}/>
+              <Area dataKey="total" name="Year-end portfolio value" fill={'url(#'+id+')'} type="linear" stroke="var(--chart-savings)" strokeWidth={3} isAnimationActive={false}/>
+              {compare && <Line type="linear" dataKey="Baseline" name="Starting point" stroke="var(--chart-comparison)" strokeDasharray="6 4" dot={false} strokeWidth={2} isAnimationActive={false}/>}
+              {markers.map(([y,name])=><ReferenceLine key={name} x={y} stroke={y===firstGap?'var(--negative)':'var(--chart-milestone)'} strokeDasharray="4 5"/>)}
+              <ReferenceLine x={year} stroke="var(--chart-milestone)" strokeWidth={2}/>
+              {saleMarker(sale,sale?.year,true)}
+              <ReferenceDot x={year} y={selected.total} r={6} stroke="var(--paper)" strokeWidth={2} fill="var(--chart-milestone)"/>
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>}
+        <SaleNotice sale={sale} onSelect={onSelect}/>
+        <div className="pv-marks">{markers.map(([y,name])=><button key={name} aria-pressed={y===year} onClick={()=>onSelect(y)}>{name} · {yearLabel(y,data)}</button>)}</div>
+      </div>
+      <div className="pv-panel">
+        <YearControls rows={data} index={index} onSelect={onSelect} label="Portfolio detail year"/>
+        <div aria-live="polite" aria-atomic="true">
+          <span>Year-end portfolio value · {yearLabel(year,selected)}</span>
+          <strong className="pv-value">{money(selected.total)}</strong>
+        </div>
+        {selected.homeSale && <p role="status">Your plan adds <b>{money(sale.amount)}</b> from the home sale to cash in January. Spending, transfers and returns can change the balance by year end.</p>}
+        <PortfolioBreakdown row={selected} basis={basis}/>
+        <div aria-live="polite" aria-atomic="true">
+          <h4>Money in and out · {yearLabel(year,selected)}</h4>
+          <dl>{values.map(([label,value],i)=><div key={label} className={i===4 && value>0?'pv-gap':''}><dt>{label}</dt><dd>{money(value)}</dd></div>)}</dl>
+        </div>
+        <p>Annual figures in {basis}. Income reflects payroll deductions. Taxes here exclude payroll tax.</p>
+        <button onClick={()=>onYear(year)}>Review {yearLabel(year,selected)} →</button>
+      </div>
+    </div>
+  </section>;
+}

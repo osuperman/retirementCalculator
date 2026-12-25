@@ -1,68 +1,102 @@
 import { useState } from 'react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { ChartTooltip } from './ChartTooltip.jsx';
 import { getDisplayInputs } from '../finance/engine.js';
 import { marketplaceStatus } from '../finance/marketplaceStatus.js';
 import { COST_SECTIONS } from './navigation.js';
-import { costRows, costSummary, periodRows } from './costModel.js';
+import { costRows, costSeries, costSummary, periodRows } from './costModel.js';
+import { MoneyYearPanel } from './MoneyYearPanel.jsx';
+import { yearLabel, yearSpan, yearTick } from './yearLabels.js';
 import './CostDashboards.css';
 
 const dollar = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
 const compact = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:1});
 const money = value => Number.isFinite(value) ? dollar.format(value) : '—';
-const palette = ['#604bce','#00816b','#ce7735','#3169af','#b03e5a'];
+const palette = ['var(--chart-savings)','var(--chart-range)','var(--chart-milestone)','var(--chart-comparison)','var(--negative)'];
+const strokes = [undefined,'8 4','3 3','12 3 2 3','5 3 2 3'];
 const periods = {all:'Whole plan',working:'Before retirement',retirement:'In retirement',decade:'First 10 retirement years'};
 const taxViews = [
   {label:'Total taxes',series:[['tax','Income tax and penalties'],['payroll','Employee payroll tax']], total:['combinedTax','Total taxes'],
     note:'Before retirement, this total includes tax on your salary. For those years, Year by year shows only the extra income tax above what you’d owe on salary alone.'},
   {label:'Retirement tax breakdown',retired:true,series:[['ordinary','Federal ordinary'],['gains','Federal gains'],['investment','Net investment income tax'],['state','State'],['penalties','Penalties and recapture']],total:['tax','Income tax and penalties'],
     note:'You can see the full breakdown for retirement years. Rounding can make the numbers add up to slightly more or less than the total. Payroll tax is separate.'},
-  {label:'Income and transfers',series:[['magi','Modified adjusted gross income'],['taxableBenefits','Taxable Social Security'],['conversion','Roth conversions'],['rmd','Required withdrawals'],['inheritedRmd','Required from inherited accounts']],
-    note:'Look at when each amount changes. Some amounts overlap, so adding them together could count the same income twice.'},
+  {label:'Income and transfers',lines:true,series:[['magi','Modified adjusted gross income'],['taxableBenefits','Taxable Social Security'],['conversion','Roth conversions'],['rmd','Required withdrawals'],['inheritedRmd','Required from inherited accounts']],
+    note:'These amounts can affect your taxes. Some are already part of your modified adjusted gross income, so don’t add them together.'},
 ];
 const healthViews = [
   {label:'Health and care costs',series:[['medical','Net medical costs'],['care','Long-term care']],total:['combinedCare','Health and care'],
-    note:'Your retirement medical costs include estimated Medicare surcharges and Marketplace savings. We show long-term care separately.'},
+    note:'Your retirement medical costs include estimated Medicare surcharges and Marketplace premium assistance. We show long-term care separately.'},
   {label:'Before and after Medicare',series:[['pre','Before Medicare'],['post','After Medicare enrollment']],
     note:'These costs are before credits and surcharges. If Medicare starts midyear, you’ll see costs in both groups. For couples, we use each person’s coverage dates.'},
-  {label:'Credits and surcharges',series:[['subsidy','Marketplace savings'],['surcharge','Medicare surcharge'],['qualified','Qualified HSA withdrawals']],
-    note:'Marketplace savings reduce medical costs. Medicare surcharges raise them. Health savings account withdrawals pay part of the bill and do not reduce the expense itself.'},
+  {label:'Credits and surcharges',lines:true,series:[['subsidy','Marketplace premium assistance'],['surcharge','Medicare surcharge'],['qualified','Qualified HSA withdrawals']],
+    note:'Marketplace premium assistance reduces medical costs. Medicare surcharges raise them. Health savings account withdrawals pay part of the bill and do not reduce the expense itself.'},
 ];
 
-function History({rows,view,onYear,real}) {
+function History({rows,view,onYear,real,selectedYear,onSelectYear}) {
   const fields = view.total ? [...view.series,view.total] : view.series;
   const {totals} = costSummary(rows,fields[0][0]);
-  const stacked = view.total || view.series[0][0] === 'pre';
+  // Grouped bars can shrink to fractions of a pixel over long periods.
+  // Stack only additive components. Separate lines keep overlapping measures independent.
+  const Chart=view.lines?LineChart:BarChart;
+  const [solo,setFocus]=useState(null);
+  const {series,visible,empty}=costSeries(rows,view.series,solo);
+  const mark=rows.length>1?'line':'point';
+  const showAll=rows.length>1?'All lines':'All points';
   const first = rows[0].year;
   const last = rows.at(-1).year;
+  const [local,pickLocal]=useState(selectedYear);
+  const selected=rows.find(row=>row.year===(onSelectYear?selectedYear:local)) || rows[0];
+  const pick=onSelectYear || pickLocal;
+  const legend=<>
+    <p>Totals for {yearSpan(first,last,rows)} · {real ? 'Today’s dollars' : 'Future dollars'}</p>
+    {view.lines?<div className="cost-series" role="group" aria-label="Choose an amount to view on its own">
+      <button type="button" aria-pressed={!solo} onClick={()=>setFocus(null)}>{showAll}</button>
+      {series.map(({key,label,index})=><button type="button" key={key} aria-pressed={solo===key} onClick={()=>setFocus(solo===key?null:key)}>
+        <svg width="32" height="12" aria-hidden="true">{rows.length>1?<line x1="0" x2="32" y1="6" y2="6" stroke={palette[index]} strokeWidth="3" strokeDasharray={strokes[index]}/>:<circle cx="12" cy="6" r="5" fill={palette[index]}/>}</svg>
+        <span>{label}</span> <b>{money(totals[key])}</b>
+      </button>)}
+    </div>:<div className="cost-key">{series.map(({key,label,index})=>
+      <div key={key}><i aria-hidden="true" style={{background:palette[index]}}/>{label}<b>{money(totals[key])}</b></div>)}</div>}
+    {view.lines && <p>{view.note} Select a label to see its {mark} on its own.</p>}
+    {!empty && rows.length>1 && <p className="cost-marker"><i aria-hidden="true"/>Selected year · <strong>{yearLabel(selected.year,selected)}</strong>. Choose another year on the chart or with the arrows.</p>}
+  </>;
   return <>
-    <div className="cost-key">{view.series.map(([key,label],i)=>
-      <div key={key}><i aria-hidden="true" style={{background:palette[i]}}/>{label}<b>{money(totals[key])}</b></div>)}</div>
-    <div className="cost-chart" role="group" aria-label={view.label+' by year. Annual values follow the chart.'}>
+    <MoneyYearPanel title={view.label} rows={rows} year={selected.year} pick={pick} legend={legend}
+      fields={fields.map(([key,label])=>[label,money(selected[key])])} real={real} onYear={onYear}>
+    {empty?<p className="cost-empty" role="status">{solo?visible[0].label:view.label} · $0 in {rows.length===1?yearLabel(first,rows):'every year in this period'}. {solo?'Choose '+showAll+' to see the other amounts.':'Try a different period to see other years.'}</p>:
+    <div className="cost-chart" role="group" aria-label={(solo?visible[0].label:view.label)+' by year. Pick a year for its breakdown.'}>
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        <BarChart data={rows} accessibilityLayer maxBarSize={42} margin={{top:8,right:12,left:0,bottom:0}}
-          onClick={point=>{ if (point?.activeLabel != null) onYear(Number(point.activeLabel)); }}>
-          <CartesianGrid vertical={false} strokeDasharray="3 4" stroke="#dce0eb"/>
-          <XAxis dataKey="year" minTickGap={25} tickLine={false} axisLine={false} tick={{fontSize:12}}/>
+        {/* Mouse focus would reset the tooltip to the first keyboard tick on click. */}
+        <Chart data={rows} accessibilityLayer maxBarSize={42} margin={{top:10,right:26,left:0,bottom:0}}
+          onMouseDown={(_,event)=>event.preventDefault()}
+          onClick={point=>{ if (point?.activeLabel != null) pick(Number(point.activeLabel)); }}>
+          <CartesianGrid vertical={false} strokeDasharray="3 4" stroke="var(--line)"/>
+          <XAxis dataKey="year" tickFormatter={year=>yearTick(year,rows)} minTickGap={22} interval="preserveStartEnd" tickLine={false} axisLine={false} tick={{fontSize:12}}/>
           <YAxis width={62} tickFormatter={n=>compact.format(n)} tickLine={false} axisLine={false} tick={{fontSize:12}}/>
-          <Tooltip isAnimationActive={false} formatter={money} cursor={{fill:'var(--brand-tint)'}}/>
-          {view.series.map(([key,label],i)=><Bar key={key} name={label} dataKey={key} fill={palette[i]} stackId={stacked?'total':undefined} isAnimationActive={false}/>)}
-        </BarChart>
+          <Tooltip content={<ChartTooltip lines={view.lines}/>} labelFormatter={year=>(year===selected.year?'Selected':'Preview')+' · '+yearLabel(year,rows)+' · '+(real?'Today’s dollars':'Future dollars')} isAnimationActive={false} formatter={money} cursor={view.lines?{stroke:'var(--ink-secondary)'}:{fill:'var(--brand-tint)'}}/>
+          {visible.map(({key,label,index,hasAmount})=>view.lines?
+            <Line key={key} name={label} dataKey={key} type="linear" stroke={palette[index]} strokeDasharray={strokes[index]} strokeWidth={3}
+              strokeOpacity={hasAmount?1:0} activeDot={hasAmount?{r:5}:false} dot={false} isAnimationActive={false}/>:
+            <Bar key={key} name={label} dataKey={key} fill={palette[index]} stackId="total" isAnimationActive={false}/>)}
+          {rows.length>1 && <ReferenceLine x={selected.year} stroke="var(--ink)" strokeDasharray="4 3" strokeWidth={2} isFront/>}
+          {view.lines && visible.map(({key,index,hasAmount})=>hasAmount && <ReferenceDot key={key} x={selected.year}
+            y={selected[key]} r={5} stroke="var(--surface)" strokeWidth={2} fill={palette[index]} isFront/>)}
+        </Chart>
       </ResponsiveContainer>
-    </div>
-    <p>{first}{last !== first && '–'+last} · {real ? 'Today’s dollars' : 'Future dollars'} · Choose a year to see where the numbers come from.</p>
-    <p>{view.note}</p>
+    </div>}
+    </MoneyYearPanel>
+    {!view.lines && <p>{view.note}</p>}
     <details className="cost-ledger">
       <summary>Annual breakdown ({rows.length} {rows.length === 1 ? 'year' : 'years'})</summary>
       <div role="region" aria-label="Annual amounts" tabIndex={0}>
         <table aria-label={view.label}>
-          <thead><tr><th scope="col">Year</th><th scope="col">{rows[0].spouseAge != null ? 'Ages' : 'Age'}</th>
+          <thead><tr><th scope="col">Year and {rows[0].spouseAge != null ? 'ages' : 'age'}</th>
             {fields.map(([key,label])=><th scope="col" key={key}>{label}</th>)}</tr></thead>
-          <tbody>{rows.map(row=><tr key={row.year}>
-            <th scope="row"><button type="button" onClick={()=>onYear(row.year)}>{row.year} →</button></th>
-            <td>{row.age}{row.spouseAge != null && ' / '+row.spouseAge}</td>
+          <tbody>{rows.map(row=><tr key={row.year} aria-current={selected.year===row.year?'true':undefined}>
+            <th scope="row"><button type="button" onClick={()=>onYear(row.year)}>{yearLabel(row.year,row)} →</button></th>
             {fields.map(([key])=><td key={key}>{money(row[key])}</td>)}
           </tr>)}</tbody>
-          <tfoot><tr><th scope="row" colSpan={2}>Total</th>
+          <tfoot><tr><th scope="row">Total</th>
             {fields.map(([key])=><td key={key}>{money(totals[key])}</td>)}</tr></tfoot>
         </table>
       </div>
@@ -77,15 +111,15 @@ function ReviewCosts({health,plan,couple,rows,totals,onYear,onSetting,onPage,onC
   return <section className="cost-review">
     {health ? <>
       <h3>How you’d pay for care</h3>
-      <p>{marketplaceStatus(plan)} Estimated Marketplace savings in this period are <strong>{money(totals.subsidy)}</strong>.</p>
+      <p>{marketplaceStatus(plan)} Estimated Marketplace premium assistance for this period is <strong>{money(totals.subsidy)}</strong>.</p>
       <p>Qualified HSA withdrawals cover <strong>{money(totals.qualified)}</strong> of your estimated medical costs. This leaves out taxable HSA withdrawals.</p>
     </> : <>
       <h3>Income that can affect taxes</h3>
       <p>Roth conversions total <strong>{money(totals.conversion)}</strong>. The taxable portion depends on your plan’s account details.</p>
-      <p>{required ? <>Projected required withdrawals total <strong>{money(totals.rmd + totals.inheritedRmd)}</strong>, including {money(totals.inheritedRmd)} from inherited accounts. <button onClick={()=>onYear(required.year)}>Review {required.year} →</button></> : 'No required withdrawals appear in this period.'}</p>
+      <p>{required ? <>Projected required withdrawals total <strong>{money(totals.rmd + totals.inheritedRmd)}</strong>, including {money(totals.inheritedRmd)} from inherited accounts. <button onClick={()=>onYear(required.year)}>Review {yearLabel(required.year,rows)} →</button></> : 'No required withdrawals appear in this period.'}</p>
     </>}
     <p>Extra Medicare charges (IRMAA) total <strong>{money(totals.surcharge)}</strong> across {surcharges.length} {surcharges.length===1?'year':'years'}.
-      {surcharges.length>0 && <> The plan normally uses income from two years earlier. Approved amounts or missing history can change the income used. <button onClick={()=>onYear(surcharges[0].year,'taxes')}>See {surcharges[0].year} →</button></>}
+        {surcharges.length>0 && <> The plan normally uses income from two years earlier. Approved amounts or missing history can change the income used. <button onClick={()=>onYear(surcharges[0].year,'taxes')}>See {yearLabel(surcharges[0].year,rows)} →</button></>}
     </p>
     <div className="cost-links">
       <button onClick={()=>onPage(health?'spending':'taxes')}>{health?'Edit health spending':'Review tax settings'} →</button>
@@ -96,7 +130,7 @@ function ReviewCosts({health,plan,couple,rows,totals,onYear,onSetting,onPage,onC
   </section>;
 }
 
-function CostDashboard({health=false,inputs,results,real,onPage,onYear,onSetting,onCost,initialView=0}) {
+function CostDashboard({health=false,inputs,results,real,onPage,onYear,onSetting,onCost,initialView=0,selectedYear,onSelectYear}) {
   const [period,setPeriod] = useState(!health && taxViews[initialView].retired ? 'retirement' : 'all');
   const [viewIndex,setViewIndex] = useState(initialView);
   const plan = getDisplayInputs(inputs);
@@ -130,16 +164,16 @@ function CostDashboard({health=false,inputs,results,real,onPage,onYear,onSetting
       </div>
       <dl className="cost-metrics">
         {metrics.map(([key,label])=><div key={key}><dt>{label}</dt><dd>{money(totals[key])}</dd></div>)}
-        <div><dt>Highest year</dt><dd>{peak ? <button onClick={()=>inspect(peak.year)}>{money(peak[totalKey])} <span>in {peak.year} →</span></button> : 'None'}</dd></div>
+        <div><dt>Highest year</dt><dd>{peak ? <button onClick={()=>inspect(peak.year)}>{money(peak[totalKey])} <span>in {yearLabel(peak.year,rows)} →</span></button> : 'None'}</dd></div>
       </dl>
-      <div role="group" className="cost-switch" aria-label="Breakdown">
+      <div role="group" data-page-view={views.indexOf(view)} className="cost-switch" aria-label="Breakdown">
         {views.map((v,i)=><button type="button" key={v.label} disabled={v.retired && !rows.some(row=>row.retired)}
           aria-pressed={view===v} onClick={()=>{
             if (v.retired && !retirementOnly) setPeriod('retirement');
             setViewIndex(i);
           }}>{v.label}</button>)}
       </div>
-      <History rows={rows} view={view} real={real} onYear={inspect}/>
+      <History key={view.label} rows={rows} view={view} real={real} onYear={inspect} selectedYear={selectedYear} onSelectYear={onSelectYear}/>
       {notices.length>0 && <details className="cost-notices">
         <summary>{notices.length} financial {notices.length===1?'note':'notes'} behind this projection</summary>
         <ul>{notices.map(note=><li key={note}>{note}</li>)}</ul>

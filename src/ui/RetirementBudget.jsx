@@ -3,6 +3,7 @@ import { getDisplayInputs, fmtMoneyFull as money } from '../finance/engine.js';
 import { annualTotal, budgetAtAge, budgetError, budgetScale, setBudget } from '../finance/lifestyle.js';
 import { rateLabel } from './useSpendingSearch.js';
 import { COST_SECTIONS } from './navigation.js';
+import { yearSpan } from './yearLabels.js';
 import './RetirementBudget.css';
 
 const cents = n => Math.round(n*100)/100;
@@ -33,8 +34,8 @@ function Coverage({inputs,budget}) {
     worker.postMessage({source:0, inputs:['essential','desired'].map(level=>setBudget(inputs,{...budget,level}))});
     return ()=>worker.terminate();
   },[running,inputs,budget]);
-  return <section>
-    <div className="rb-line"><h3>How often would savings cover every bill?</h3>
+  return <section className="rb-coverage">
+    <div className="rb-line"><h3>How often would my plan cover every bill?</h3>
       <button onClick={()=>{setResult(null);start(!running);}}>{running?'Cancel comparison':'Compare 500 markets'}</button></div>
     <p>Both budgets use the same 500 simulated markets and include your other expenses. Automatic spending cuts are off. These estimates depend on your assumptions.</p>
     <div role="status">{running ? 'Testing '+(result?.done || 0)+' of 500 markets…' : result?.error}
@@ -46,7 +47,8 @@ function Coverage({inputs,budget}) {
   </section>;
 }
 
-function Schedule({plan,budget}) {
+function Schedule({plan,budget,inputs}) {
+  const year=age=>plan.projectionStartYear+age-plan.currentAge;
   const preview = {lifestyleBudget:budget,baseExpenses:annualTotal(budget,budget.level)};
   const bands = [];
   for (let age=Math.max(plan.currentAge,plan.retirementAge); age<=plan.planThroughAge; age++) {
@@ -56,16 +58,37 @@ function Schedule({plan,budget}) {
     else bands.push({...row,from:age,to:age});
   }
   const peak = Math.max(1,...bands.map(b=>b.desired));
-  return <section>
+  return <section data-jump="age-budget">
     <div className="rb-line"><h3>Annual spending by age</h3><div className="rb-legend"><i/>Essentials<i/>Extras</div></div>
     <p>Full years in today’s dollars. The plan adjusts for inflation and partial retirement years.
       {plan.survivorBaseExpenses != null && plan.mode==='couple' && ' Your separate survivor budget replaces these amounts after a death and is protected from automatic cuts.'}</p>
     {bands.map(b=><div className="rb-band" key={b.from}>
-      <div><b>{b.from}{b.from!==b.to && '–'+b.to}</b> · {b.phase?.label || 'Base'} ({b.phase?.percent ?? 100}%)</div>
+      <div><b>{yearSpan(year(b.from),year(b.to),inputs)}</b> · {b.phase?.label || 'Base'} ({b.phase?.percent ?? 100}%)</div>
       <div className="rb-track" aria-hidden="true"><i style={{width:b.essential/peak*100+'%'}}/><i style={{width:(b.desired-b.essential)/peak*100+'%'}}/></div>
       <div>{money(b.essential)} essential · <b>{money(b.desired)} total</b></div>
     </div>)}
   </section>;
+}
+
+function BudgetPreview({budget,plan,issue,total}) {
+  const essential=annualTotal(budget,'essential')/12;
+  const desired=annualTotal(budget,'desired')/12;
+  const change=cents((total-plan.baseExpenses)/12);
+  const monthly=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2});
+  return <div className="rb-preview" role="status">
+    {issue ? <p>{issue}</p> : <>
+      <div className="rb-overview">
+        <div>Current plan<strong>{monthly(plan.baseExpenses/12)}/mo</strong>{money(plan.baseExpenses)} a year</div>
+        <div>Draft · {budget.level==='essential'?'Essentials only':'Desired total'}<strong>{monthly(total/12)}/mo</strong>{money(total)} a year</div>
+        <div>Monthly difference<strong>{change?monthly(Math.abs(change))+(change>0?' more':' less'):'No change'}</strong>Before age limits and phases</div>
+      </div>
+      <div className="rb-track" aria-hidden="true"><i style={{width:essential/desired*100+'%'}}/><i style={{width:(desired-essential)/desired*100+'%'}}/></div>
+      <div className="rb-line">
+        <div className="rb-legend"><i/>{monthly(essential)} essential<i/>{monthly(desired-essential)} extras</div>
+        <span>Full desired budget · {monthly(desired)} a month</span>
+      </div>
+    </>}
+  </div>;
 }
 
 function Editor({plan,inputs,onApply,onSave,onPage,onCost,message,notify}) {
@@ -100,6 +123,16 @@ function Editor({plan,inputs,onApply,onSave,onPage,onCost,message,notify}) {
   };
   return <div className="rb-editor">
     <section>
+      <div className="rb-line"><h3>How much would I spend each month?</h3>
+        <label>Preview <select aria-label="Preview spending level" value={budget.level} onChange={e=>edit({level:e.target.value})}>
+          <option value="desired">Full desired budget</option><option value="essential">Essentials only</option>
+        </select></label>
+      </div>
+      <BudgetPreview budget={budget} plan={plan} issue={issue} total={total}/>
+      <p>Today’s dollars · Your draft stays separate until you apply it or save a new plan. Leave out healthcare, taxes, loan payments and care costs already in your plan.</p>
+      {message && <p role="status">{message}</p>}
+    </section>
+    <section data-jump="categories">
       <div className="rb-line"><h3>Monthly categories</h3>
         <span className="rb-badge">In use · {active ? (plan.lifestyleBudget.level==='essential'?'Essentials':'Desired budget') : 'Simple annual amount'} · {money(plan.baseExpenses)}/yr</span></div>
       <p>Use today’s prices. “Desired” is the total you’d like to spend, including essentials. Leave both ages blank if a cost lasts throughout retirement. If you enter an end age, we include that year.{plan.mode==='couple' && ' Use the primary person’s age for household spending.'}</p>
@@ -116,7 +149,7 @@ function Editor({plan,inputs,onApply,onSave,onPage,onCost,message,notify}) {
       </div>
       <p>Totals include all categories before age limits. Leave out costs already in the plan, including taxes, debt payments, <button onClick={()=>onPage('spending')}>healthcare</button>, <button onClick={()=>onCost(COST_SECTIONS[0])}>home costs</button>, <button onClick={()=>onCost(COST_SECTIONS[1])}>care and one-time bills</button>.</p>
     </section>
-    <section>
+    <section data-jump="phases">
       <div className="rb-line"><h3>Spending phases</h3><button disabled={budget.phases.length>=30} onClick={addPhase}>+ Add phase</button></div>
       <p>Want to spend 10% less after a certain age? Enter 90% for that phase. Each percentage applies to both amounts in the categories you’re using until the next phase begins. Before the first phase, we use 100%.</p>
       {budget.phases.map((phase,i)=><div className="rb-row rb-phase" key={i}>
@@ -125,10 +158,10 @@ function Editor({plan,inputs,onApply,onSave,onPage,onCost,message,notify}) {
       </div>)}
     </section>
     {error ? <p role="alert">{error}</p> : <>
-      <Schedule plan={plan} budget={budget}/>
+      <Schedule plan={plan} budget={budget} inputs={inputs}/>
       <Coverage key={JSON.stringify([inputs,budget])} inputs={inputs} budget={budget}/>
     </>}
-    <section>
+    <section data-jump="apply-budget">
       <h3>Choose a spending level</h3>
       <div className="rb-line rb-actions">
         <select aria-label="Spending level" value={budget.level} onChange={e=>edit({level:e.target.value})}>
@@ -140,7 +173,7 @@ function Editor({plan,inputs,onApply,onSave,onPage,onCost,message,notify}) {
       <p>{issue || money(total)+' per year before age limits and phases. Automatic cuts can reduce extras only.'} To keep your changes, apply them or save a copy before you leave.</p>
       {active && <button onClick={()=>{onApply(setBudget(inputs,{...plan.lifestyleBudget,enabled:false}));notify('Annual spending restored.');}}>Restore simple annual amount ({money(plan.lifestyleBudget.simpleAnnual)})</button>}
     </section>
-    <div role="status">{message}</div>
+    {message && <p>{message}</p>}
   </div>;
 }
 

@@ -1,0 +1,21 @@
+.chart-tooltip {
+  padding:10px 12px;
+  background:var(--surface);
+  color:var(--ink);
+  border:1px solid var(--line-strong);
+  border-radius:8px;
+  box-shadow:0 4px 12px var(--shadow-panel);
+  font:14px/1.35 'Segoe UI',system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+  max-width:min(285px,72vw);
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.chart-tooltip-row { display:grid; grid-template-columns:24px minmax(0,1fr) auto; gap:6px; align-items:center; margin-top:4px; }
+.chart-tooltip-row strong { padding-left:4px; text-align:right; }
+.series-mark { display:inline-block; vertical-align:middle; flex:none; }
+/* On a phone a long list of series can cover the entire plot. */
+@media(max-width:520px) {
+  .chart-tooltip {padding:7px;font-size:13px}
+  .recharts-tooltip-wrapper:has(.chart-tooltip) {transform:none!important;left:0!important;top:auto!important;bottom:100%}
+}

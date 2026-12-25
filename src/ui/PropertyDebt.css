@@ -27,6 +27,15 @@
 .pd-dialog input,.pd-panel select {display:block;max-width:100%;width:100%;padding:9px 10px;font-size:15px;font-weight:400;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:7px;margin-top:4px}
 .pd-panel select {width:min(100%,420px)}
 .pd-table {overflow:auto;max-height:400px;margin-top:12px}
+.pd-table tr[aria-current] > * {background:var(--brand-tint)}
+.pd-events {margin:8px 0 14px}
+.pd-events div {display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;max-height:160px;overflow:auto;padding:4px}
+.pd-events button {padding:7px 12px;border:1px solid var(--brand-border);border-radius:6px}
+.pd-events button[aria-pressed=true] {background:var(--brand-tint);box-shadow:inset 0 -3px var(--chart-milestone)}
+.pd-panel .option-years select {width:auto;margin-top:0;flex:1}
+.pd-panel .option-years button:not(.primary-action) {font-size:22px;min-width:40px;min-height:40px;text-align:center}
+.pd-panel p,.pd-panel dt,.pd-panel small,.pd-dialog p,.pd-panel label,.pd-dialog label {font-size:14px}
+.pd-panel dd {font-family:var(--display-font);color:var(--brand-header)}
 .pd-panel table {width:100%;white-space:nowrap;text-align:right;font-size:13px}
 .pd-panel th,.pd-panel td {padding:8px 10px;border-bottom:1px solid var(--line)}
 .pd-panel th {font-weight:600;background:var(--surface);position:sticky;left:0}
@@ -38,8 +47,14 @@
 .pd-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;align-items:end}
 .pd-dialog .pd-actions {margin-top:18px}
 @container(max-width:570px) {
+  .pd-table tbody th,.pd-table th button {white-space:normal;min-width:92px;max-width:110px;text-wrap:balance}
   .pd-panel dl {grid-template-columns:1fr}
   .pd-fields {grid-template-columns:1fr}
   .pd-dialog input,.pd-panel select {font-size:16px}
   .pd-panel button {min-height:42px}
+}
+@media print {
+  .pd-table,.pd-events div {overflow:visible;max-height:none}
+  .pd-table table {white-space:normal;table-layout:fixed}
+  .pd-table th,.pd-table td,.pd-table th button:not(.primary-action) {font-size:8px;min-height:0;position:static;padding:3px 1px}
 }

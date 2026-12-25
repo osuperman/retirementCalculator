@@ -37,6 +37,9 @@
 .sg-view .sg-cut {background:var(--brand-tint);color:var(--brand-emphasis)}
 .sg-view details ul {padding:8px 18px;list-style:disc}
 .sg-view details summary,.sg-view .sg-note {color:var(--warning-ink)}
+.sg-view .sg-cuts {background:var(--warning-bg);color:var(--warning-ink);padding:10px 14px;border-left:3px solid var(--chart-milestone)}
+.sg-view .option-years button:not(.primary-action) {text-align:center}
+.sg-view .sg-numbers strong {font-family:var(--display-font);color:var(--brand-header)}
 @container(max-width:800px) {
   .sg-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
