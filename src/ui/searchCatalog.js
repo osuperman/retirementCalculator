@@ -172,7 +172,7 @@ export function searchCatalog({sections=[],couple=false,inputs}={}) {
   entries.push(
     {id:'portfolio-breakdown',tab:'plan',anchor:'.pv-breakdown',area:PAGE_TITLES.plan,title:'Portfolio breakdown',
       description:'See your projected year-end portfolio value by account type, less remaining credit card debt.',
-      keywords:'savings balance cash investments summary portfolio value withdrawals home sale net proceeds deposit'},
+      keywords:'savings balance cash investments summary portfolio value withdrawals home sale net proceeds deposit pre-tax workplace plans 401k 401(k) 403b 403(b) Roth accounts traditional IRAs'},
     {id:'optimizer',tab:'decisions',mode:'optimize',area:PAGE_TITLES.decisions,title:'Find the smallest changes',
       description:'Test retirement dates, Social Security and spending against a portfolio goal.',keywords:'minimum change plan optimization optimizer delay work longer shortfall fix unpaid bills cuts'},
     {id:'ideas',tab:'decisions',mode:'ideas',area:PAGE_TITLES.decisions,title:'Scenario ideas',

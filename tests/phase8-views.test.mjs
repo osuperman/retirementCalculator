@@ -10,6 +10,15 @@ import { searchCatalog } from '../src/ui/searchCatalog.js';
 import { zero, couple } from './fixtures.mjs';
 import { ageLabel, yearLabel, yearInText, yearTick, yearSpan } from '../src/ui/yearLabels.js';
 
+test('Summary separates pre-tax 401(k) money from traditional IRAs and groups Roth balances once',()=>{
+  const {yearlyData:[row]}=simulatePlan({...zero,balance401k:45000,balanceTradIra:10000,balanceRoth:1200,balanceRoth401k:3400});
+  const byLabel=new Map(portfolioItems(row).map(([,label,value])=>[label,value]));
+  assert.equal(byLabel.get('Pre-tax 401(k) and similar plans'),45000);
+  assert.equal(byLabel.get('Traditional IRAs'),10000);
+  assert.equal(byLabel.get('Roth accounts'),4600);
+  assert.equal(row.total,59600);
+});
+
 test('Portfolio groups match projected totals without counting transfers or subaccounts twice',()=>{
   const person={...zero,balance401k:34000,balanceTradIra:20000,balanceRoth:14000,balanceHsa:7000,planThroughAge:63};
   for(const inputs of [

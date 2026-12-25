@@ -1,3 +1,5 @@
+import {fieldLabel} from '../finance/fieldLabels.js';
+
 // The same title can mean different things on different pages. Keep the
 // question independent of the link's accessible name and navigation target.
 const hints = {
@@ -48,13 +50,13 @@ const hints = {
     Balances:'How much am I starting with?',
     'Cash and bank accounts':'How much cash is available?',
     'Taxable brokerage':'What investments do I hold outside retirement accounts?',
-    'Pre-tax workplace plan':'How much is in my pre-tax work plan?',
-    'Roth workplace plan':'How much is in my Roth plan at work?',
+    [fieldLabel('balance401k')]:'How much is in my pre-tax workplace plans?',
+    [fieldLabel('balanceRoth401k')]:'How much is in my Roth plan at work?',
     'Traditional IRA':'What’s in my traditional IRAs?',
     'Roth IRA':'How much do I have in Roth IRAs?',
     'Health savings account':'What’s set aside for medical costs?',
-    'Spouse · Pre-tax workplace plan':'How much is in my spouse’s pre-tax work plan?',
-    'Spouse · Roth workplace plan':'How much is in my spouse’s Roth plan at work?',
+    ['Spouse · '+fieldLabel('balance401k')]:'How much is in my spouse’s pre-tax workplace plans?',
+    ['Spouse · '+fieldLabel('balanceRoth401k')]:'How much is in my spouse’s Roth plan at work?',
     'Spouse · Traditional IRA':'What’s in my spouse’s traditional IRAs?',
     'Spouse · Roth IRA':'How much does my spouse have in Roth IRAs?',
     'Spouse · Health savings account':'What has my spouse set aside for care?',

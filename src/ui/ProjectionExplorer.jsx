@@ -24,7 +24,8 @@ function PortfolioBreakdown({row,basis}) {
       </div>)}
       <div className="pv-total"><dt>Year-end portfolio value</dt><dd>{money(row.total)}</dd></div>
     </dl>
-    <p>Cash includes checking and savings accounts. Roth balances include workplace Roth plans.{row.seppBalance>0?' Traditional IRAs include the account set aside for scheduled early withdrawals.':''}</p>
+    <p>We show pre-tax 401(k) and 403(b) balances separately from traditional IRAs. Roth accounts include Roth IRAs and the Roth portion of workplace plans.{row.seppBalance>0?' Traditional IRAs include the account set aside for scheduled early withdrawals.':''}</p>
+    <p>Cash includes checking and savings accounts.</p>
     <p>Home equity and other property, mortgages and installment loans are tracked separately. Future taxes on withdrawals haven’t been deducted. Rounding can cause small differences.</p>
   </details>;
 }

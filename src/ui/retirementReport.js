@@ -1,5 +1,6 @@
 import { getDisplayInputs, isShortfallYear } from '../finance/engine.js';
 import { estateReport } from '../finance/estate.js';
+import { fieldLabel } from '../finance/fieldLabels.js';
 import { costRows } from './costModel.js';
 import { timelineEvents } from './timelineModel.js';
 import { reportTasks } from './trackingModel.js';
@@ -82,7 +83,7 @@ export function retirementReport(props,options,storage) {
     rows.map(r=>[label(r),flow(r,r.wagesAvailable+r.partTime+r.pension+r.ss),flow(r,r.grossWithdrawal),
       flow(r,r.spending),flow(r,r.fullYearTax??r.tax),flow(r,r.unmetCashFlow),closing(r,r.total),...deposit(r),...(withRent?[flow(r,r.schedule.rentPaid||0)]:[])]),
     'Income includes allocated pay after payroll deductions, part-time pay, pensions and Social Security. Taxes exclude payroll tax. Transfers, other inflows and growth affect ending balances.');
-  if (sections.includes('assets')) add('assets',['Year','Cash','Brokerage','Pre-tax workplace plans','Traditional IRAs','Roth','HSA','Inherited','Year-end portfolio value'],
+  if (sections.includes('assets')) add('assets',['Year','Cash','Brokerage',fieldLabel('balance401k'),'Traditional IRAs','Roth','HSA','Inherited','Year-end portfolio value'],
     rows.map(r=>[label(r),...['cash','taxable','k401','tradIra','roth','hsa','inherited','total'].map(key=>closing(r,r[key]))]),
     'Roth includes workplace Roth balances. Year-end portfolio value subtracts remaining credit card debt. Property and other loans are separate.');
   if (sections.includes('taxes')) add('taxes',['Year','Income tax','Payroll tax','Roth conversions','RMDs','Taxable benefits','MAGI'],

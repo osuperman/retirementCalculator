@@ -1,5 +1,6 @@
 import { yearInText, yearLabel } from './yearLabels.js';
 import { accountColor } from './accountPalette.js';
+import { fieldLabel } from '../finance/fieldLabels.js';
 import { layouts, reportSections } from './retirementReport.js';
 import { saleColor, saleColumn } from './homeSale.js';
 
@@ -74,7 +75,7 @@ const charts={
   outlook:[{field:'Year-end portfolio value',type:'area',color:green}],
   spending:[bar('Income',green),bar('Withdrawals',blue),line('Spending',copper,true)],
   assets:['cash','taxable','k401','tradIra','roth','hsa','inherited'].map((key,i)=>({
-    field:['Cash','Brokerage','Pre-tax workplace plans','Traditional IRAs','Roth','HSA','Inherited'][i],
+    field:['Cash','Brokerage',fieldLabel('balance401k'),'Traditional IRAs','Roth','HSA','Inherited'][i],
     type:'area',color:accountColor(key),
   })),
   taxes:[bar('Income tax',green),bar('Payroll tax',blue),line('Roth conversions',copper,true)],
