@@ -89,3 +89,22 @@
   .page-help button {min-height:44px}
 }
 @media print {.page-help {display:none!important}}
+.page-help .help-row[hidden] {display:none}
+.help-short {display:flex;gap:12px;align-items:center;justify-content:space-around;flex-wrap:wrap;border-block:1px solid var(--line)}
+.help-short button {display:inline-flex;align-items:center;gap:6px;font-size:14px}
+@media(max-width:760px) {
+  .page-help {margin-bottom:6px}
+  .page-help .help-actions button:first-child {background:transparent}
+  .page-help .help-actions {display:flex;flex-wrap:wrap;justify-content:center}
+  .planner-app .workspace-heading .overview-heading,.planner-app .dashboard-overview .overview-heading {margin-bottom:6px;gap:6px;flex-direction:row;flex-wrap:wrap;align-items:center}
+  .planner-app .workspace-heading .workspace-status {font-size:13px;gap:2px 14px;line-height:1.35}
+  .workspace-heading .workspace-status button {padding-block:5px}
+  .planner-app .planner-header .search-launch {width:42px;order:0;justify-content:center;padding:6px;flex:none}
+  .planner-app .planner-header .search-launch span {display:none}
+  .planner-app .planner-header {padding-inline:12px;gap:6px}
+  .planner-app .planner-header h1 {font-size:18px}
+  .planner-app .workspace-heading {padding-bottom:8px}
+}
+@media(max-width:370px){
+  .planner-app .planner-header h1 {font-size:16px;white-space:normal}
+}

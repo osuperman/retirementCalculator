@@ -4,7 +4,7 @@ import { afterTaxWealth } from '../src/finance/accountRules.js';
 import { personConversionTarget, simulatePlan } from '../src/finance/engine.js';
 import { compareRoth } from '../src/finance/rothOptimizer.js';
 import { pairedMarkets } from '../src/finance/pairedMarkets.js';
-import { exploreRoth, leadYear, rankRoth, scheduleYears, withSchedules } from '../src/ui/rothAnalysis.js';
+import { expenseGap, exploreRoth, leadYear, rankRoth, scheduleYears, withSchedules } from '../src/ui/rothAnalysis.js';
 import { couple, zero } from './fixtures.mjs';
 
 const person = {planThroughAge:69, ssAge:67, balance401k:200000, conversionMid:5000};
@@ -27,6 +27,7 @@ test('individual previews preserve original optimizer output and reproduce appli
     assert.equal(choice.wealth,afterTaxWealth(rows.at(-1),24,.03,2026));
     assert.equal(choice.tax,rows.reduce((s,r)=>s+(r.fullYearTax??r.tax)/1.03**(r.year-2026),0));
     assert.equal(choice.series.length,10);
+    assert.deepEqual(choice.series.map(row=>row.age),rows.map(row=>row.age));
   }
   const custom = choices.at(-1);
   assert.ok(Math.abs(custom.conversion-10000)<1);
@@ -53,6 +54,7 @@ test('household previews preserve owner amounts after claims, skip missing ages 
     const actual = simulatePlan(choice.plan);
     assert.equal(actual.summary.calculationValid,true);
     assert.deepEqual(choice.series.map(r=>r.conversion),actual.yearlyData.map(r=>r.conversion));
+    assert.deepEqual(choice.series.map(r=>[r.year,r.age,r.spouseAge]),actual.yearlyData.map(r=>[r.year,r.age,r.spouseAge]));
     assert.equal(choice.tax,actual.yearlyData.reduce((s,r)=>s+(r.fullYearTax??r.tax),0));
     assert.equal(choice.wealth,afterTaxWealth(actual.yearlyData.at(-1),22,0,2026));
   }
@@ -86,7 +88,7 @@ test('ranking honors checks, direction, partial limits and tie breakers',()=>{
   assert.equal(rankRoth([proposal,{...base,tax:50}],'tax').name,'A');
   assert.equal(rankRoth([blocked],'tax'),undefined);
   assert.equal(rankRoth(choices,'spending',{A:{amount:500},B:{amount:1500,unresolved:1},C:{amount:4000}}),base);
-  assert.equal(rankRoth([{...base,issues:['Unpaid bills']}],'spending',{A:{amount:500}}).name,'A');
+  assert.equal(rankRoth([{...base,issues:[expenseGap]}],'spending',{A:{amount:500}}).name,'A');
 });
 
 test('lasting lead resets on a later loss or tie',()=>{

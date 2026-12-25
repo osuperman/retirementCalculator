@@ -1,0 +1,16 @@
+.cost-sections .cost-dates {display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
+.cost-sections .cost-dates button {flex:1 1 175px;min-height:46px;text-align:left;padding:10px 14px;border-radius:6px;border:1px solid var(--line);border-top:3px solid var(--chart-milestone);background:var(--surface-muted);color:var(--interactive);font-weight:650;overflow-wrap:anywhere}
+.cost-dates strong {display:block;font:700 22px var(--display-font);color:var(--brand-header)}
+.cost-dates small {display:block;font-size:14px;font-weight:400;color:var(--ink-secondary)}
+.cost-sections .cost-links button {color:var(--interactive);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.cost-sections .cost-dates button:hover {border-color:var(--interactive)}
+.year-figures {display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
+.year-figures > div {flex:1 1 100px;border-left:2px solid var(--line-strong);padding:4px 9px;overflow-wrap:anywhere}
+.year-figures dt {font-size:14px;color:var(--ink-secondary)}
+.year-figures dd {font-weight:650;font-variant-numeric:tabular-nums}
+.full-year-view tr[aria-current=true] > :first-child {box-shadow:inset 4px 0 var(--interactive);color:var(--interactive);font-weight:700}
+.year-figures .is-shortfall {color:var(--negative);border-color:var(--negative)}
+@media screen and (min-width:1000px) and (min-height:690px) {
+  .year-detail .year-inspector-heading {position:sticky;z-index:2;top:calc(var(--workspace-header-height,0px) + var(--workspace-save-height,0px));background:var(--surface);padding-block:10px;border-bottom:1px solid var(--line)}
+  .year-detail :is(button,input,summary,select){scroll-margin-top:calc(var(--workspace-header-height,0px) + var(--workspace-save-height,0px) + 130px)}
+}

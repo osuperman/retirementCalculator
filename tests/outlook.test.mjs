@@ -9,7 +9,7 @@ test('outlook locates age 90 on the same annual series as the balance curve', ()
   assert.equal(result.shortfallRow, rows[30]);
   assert.equal(result.age, 90);
   assert.equal(result.depleted, true);
-  assert.equal(result.headline, 'Your savings could run out at age');
+  assert.equal(result.headline, 'Your portfolio could run out at age');
   assert.equal(result.detail, 'You’ve planned through age 95, so that leaves 5 more years of expenses to cover.');
   assert.equal((result.shortfallRow.age - result.first.age) / (result.last.age - result.first.age), 30 / 35);
 });
@@ -23,7 +23,7 @@ test('cash-flow shortfall with remaining assets does not claim depletion', () =>
   const result = buildOutlook(fundedAssets, shortfall);
   assert.equal(result.depleted, false);
   assert.equal(result.headline, 'You could have a shortfall at age');
-  assert.match(result.detail, /still have some savings/);
+  assert.match(result.detail, /still have money in your accounts/);
 });
 test('unresolved calculations never receive an on-track headline', () => {
   const result = buildOutlook(rows, { status: 'ok' }, false);
@@ -34,7 +34,7 @@ test('unresolved calculations never receive an on-track headline', () => {
 });
 test('funded, thin margin, empty and single-year projections are supported', () => {
   assert.equal(buildOutlook(rows, { status: 'ok' }).age, 95);
-  assert.equal(buildOutlook(rows, { status: 'ok' }).headline, 'Your savings could last through age');
+  assert.equal(buildOutlook(rows, { status: 'ok' }).headline, 'Your plan could cover expenses through age');
   assert.equal(buildOutlook(rows, { status: 'warning' }).label, 'Little room for surprises');
   assert.match(buildOutlook(rows, { status: 'ok' }).detail, /through age 95/);
   assert.deepEqual(buildOutlook([], { status: 'ok' }).ticks, []);

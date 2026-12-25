@@ -62,7 +62,7 @@ export default function FinancialDetails({values,onChange,household=false,person
         {number('roth401kBasis','Of that, how much you put in yourself ($)')}
         {number('roth401kFirstYear','Year you first put Roth money in your work plan',true)}
         {number('priorEmployerWages','What this employer paid you last year ($)',true)}
-        {check('rothCatchupAvailable','My work plan lets me make extra Roth savings after age 50')}
+        {check('rothCatchupAvailable','My work plan lets me make additional Roth contributions after age 50')}
         {check('currentEmployerPlan','My 401k (or similar) is with my current employer')}
         {check('fivePercentOwner','I own more than 5% of the company I work for')}
         </fieldset><fieldset className="financial-group"><legend>HSA and health costs</legend>
@@ -71,7 +71,7 @@ export default function FinancialDetails({values,onChange,household=false,person
         {number('medicareStartYear','Year you join Medicare',true)}
         {number('medicareStartMonth','Month you join Medicare (1–12)')}
         <p className="help-note">Leave the year blank if you will join at 65. If Medicare covers you for earlier months, use the first covered month. You can’t add to an HSA once you join Medicare, and the plan stops adding when you retire.</p>
-        {check('hsaPayroll','My HSA savings come out of my paycheck before tax')}
+        {check('hsaPayroll','My HSA contributions come out of my paycheck before tax')}
         {number('hsaQualifiedExpenses','Yearly medical bills your HSA can pay, not counting insurance ($)')}
         {number('hsaQualifiedPremiums','Yearly insurance costs your HSA can pay ($)')}
         {select('hsaPremiumType','What kind of insurance is that?',[['none','Regular insurance or Medigap (an HSA can’t pay for this)'],['cobra','COBRA from a past job'],['unemployment','Insurance while getting unemployment pay'],['medicare','Medicare (you are 65 or older)']])}

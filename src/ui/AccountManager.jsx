@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {accountGroups, accountListError, accountSum, applyAccountList} from '../finance/accountList.js';
 import {accountColor} from './accountPalette.js';
+import {yearLabel} from './yearLabels.js';
 import './AccountManager.css';
 
 const dollars = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2});
@@ -73,50 +74,83 @@ function AccountEditor({group,onApply,onClose}) {
   </dialog>;
 }
 
-export function AccountManager({inputs,results,onApply,onYear,onPage}) {
+export function AccountManager({inputs,results,onApply,onYear,onPage,onGo}) {
   const [editing,setEditing] = useState(null);
+  const [expanded,setExpanded] = useState([]);
+  const [notice,notify] = useState('');
   const sections = accountGroups(inputs);
   const total = sections.reduce((value,s)=>value+s.total,0);
   const groups = sections.flatMap(section=>section.groups);
+  const conflicts = groups.filter(g=>g.stale);
+  const id = g=>g.owner+'-'+g.field;
+  const allOpen=groups.every(g=>expanded.includes(id(g)));
   const debt = (inputs.mode==='couple' ? inputs.couple.shared : inputs).creditCardDebt || 0;
   const first = results.yearlyData.find(row=>row.phase!=='accumulation');
   const close = ()=>setEditing(null);
   return <section className="accounts-view print:hidden" aria-label="Account balances">
     <div className="accounts-line">
-      <h3>Opening balances</h3>
-      <button type="button" onClick={()=>onPage('savings')}>Savings settings →</button>
+      <h3>What am I starting with?</h3>
+      <button type="button" onClick={()=>onPage('savings')}>Balances and contributions →</button>
     </div>
+    <p>Opening balances · {results.yearlyData.length ? yearLabel(results.yearlyData[0].year,results) : 'Start of the plan'}</p>
     <div className="accounts-change">
-      <div>All accounts<strong>{money(total)}</strong></div>
-      <div>Credit card debt<strong>{money(debt)}</strong></div>
-      <div>Starting portfolio<strong>{money(total-debt)}</strong></div>
+      <div>Account balances<strong>{money(total)}</strong></div>
+      <div>Less credit card debt<strong>{money(debt)}</strong></div>
+      <div>Starting portfolio value<strong>{money(total-debt)}</strong></div>
     </div>
     {total>0 && <div className="accounts-bar" aria-hidden="true">{groups.filter(g=>g.amount>0).map(g=>
       <span key={g.owner+g.field} style={{width:g.amount/total*100+'%',background:accountColor(g.series)}} />)}</div>}
-    <p>Use your statements to list accounts by institution. We add the balances in each group and use the same growth, withdrawal and tax assumptions for that group.</p>
-    {inputs.mode==='couple' && <p>Cash and brokerage balances are shared. Each person has separate retirement and health savings. Inherited balances are available in the individual plan only.</p>}
-    {groups.some(g=>g.stale) && <p className="accounts-alert" role="status">You changed a balance elsewhere in the plan. Your estimate uses the total shown below. Choose “Reconcile” to bring the highlighted account list up to date.</p>}
+    <p>Home equity, mortgages and other loans are separate. <button type="button" onClick={()=>onGo({tab:'property'})}>Review property and debt →</button></p>
+    <div className="accounts-line">
+      <p>Open a group to see the accounts you’ve listed and their share of your total account balances.</p>
+      <button type="button" onClick={()=>setExpanded(allOpen?[]:groups.map(id))}>{allOpen?'Collapse all':'Expand all'}</button>
+    </div>
+    {notice && <p role="status" className="accounts-saved">{notice}</p>}
+    {inputs.mode==='couple' && <p>Cash and brokerage balances are shared. Each person has separate retirement accounts and HSAs. Inherited balances are available in the individual plan only.</p>}
+    {conflicts.map(g=>{
+      const listed=accountSum(g.rows);
+      const difference=listed-g.amount;
+      return <div className="accounts-alert" key={id(g)} role="status">
+        <div className="accounts-line">
+          <b>Check {g.title} · {g.label}</b>
+          <button type="button" aria-haspopup="dialog" onClick={()=>setEditing(g)}>Review difference →</button>
+        </div>
+        The accounts you listed total {money(listed)}. That’s {money(Math.abs(difference))} {difference>0?'more':'less'} than the {money(g.amount)} used in your plan.
+      </div>;
+    })}
     {sections.map(({title,owner,groups,total})=><section className="accounts-owner" key={owner}>
       <div className="accounts-line"><h4>{title}</h4><strong>{money(total)}</strong></div>
-      {groups.map(g=><div className={'accounts-group'+(g.stale?' accounts-alert':'')} key={g.field}>
-        <div>
-          <strong><i aria-hidden="true" style={{background:accountColor(g.series)}}/>{g.label}</strong>
-          {g.stale && <p>Old breakdown · {money(accountSum(g.rows))}</p>}
-          {g.rows.length>0 && <ul>{g.rows.map((row,i)=><li key={i}>{row.name}{row.institution && ' · '+row.institution} · {money(row.amount)}</li>)}</ul>}
-        </div>
+      {groups.map(g=>{
+        const open=expanded.includes(id(g));
+        return <div className={'accounts-group'+(g.stale?' accounts-alert':'')} key={g.field} data-account-group={id(g)}>
+        <button type="button" className="accounts-toggle" aria-expanded={open} aria-controls={id(g)}
+          onClick={()=>setExpanded(open?expanded.filter(key=>key!==id(g)):[...expanded,id(g)])}>
+          <span aria-hidden="true">{open?'⌄':'›'}</span><i aria-hidden="true" style={{background:accountColor(g.series)}}/>
+          {g.label}{g.stale && ' · Check total'}
+        </button>
         <strong>{money(g.amount)}</strong>
         <button type="button" aria-haspopup="dialog" onClick={()=>setEditing(g)}>
           {g.stale ? 'Reconcile' : g.rows.length ? 'Edit accounts' : g.amount ? 'Organize' : 'Add account'}
           <span className="sr-only"> · {title} · {g.label}</span>
         </button>
-      </div>)}
+        <div id={id(g)} hidden={!open} className="accounts-listed">
+          {total>0 && <p>{(g.amount/total*100).toLocaleString('en-US',{maximumFractionDigits:1})}% of {title.toLowerCase()} before debt</p>}
+          {g.rows.length>0 ? <ul>{g.rows.map((row,i)=><li key={i}><span>{row.name}{row.institution && ' · '+row.institution}</span><b>{money(row.amount)}</b></li>)}</ul> :
+            <p>{g.amount?'Choose Organize to list the accounts that make up this total.':'There are no accounts in this group yet.'}</p>}
+          {g.stale && <p><b>Listed total {money(accountSum(g.rows))}</b> · Choose Reconcile to review both amounts.</p>}
+          {g.hint && <p>{g.hint}</p>}
+        </div>
+      </div>;})}
     </section>)}
     <div className="accounts-actions">
       <button type="button" onClick={()=>onPage('taxes')}>Tax and account details →</button>
-      {first && <button type="button" onClick={()=>onYear(first.year,'accounts')}>See projected accounts in {first.year} →</button>}
+      {first && <button type="button" onClick={()=>onYear(first.year,'accounts')}>See projected accounts in {yearLabel(first.year,results)} →</button>}
     </div>
+    <p>We use the same growth, withdrawal and tax assumptions for all accounts in each group.</p>
     {editing && <AccountEditor group={editing} onClose={close} onApply={rows=>{
       onApply(applyAccountList(inputs,editing.owner,editing.field,rows));
+      notify(editing.label+' updated in your current plan. Save the plan to keep your changes.');
+      setExpanded([...new Set([...expanded,id(editing)])]);
       close();
     }}/>}
   </section>;

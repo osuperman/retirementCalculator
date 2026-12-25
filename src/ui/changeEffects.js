@@ -1,3 +1,4 @@
+import { yearInText } from './yearLabels.js';
 import { computeShortfallInfo, fmtMoneyFull, simulatePlan, updatePerson } from '../finance/engine.js';
 import { fieldLabel } from '../finance/fieldLabels.js';
 import { inputError } from '../finance/inputValidation.js';
@@ -69,23 +70,23 @@ export function effectDescription(before, after) {
   const start = before.yearlyData[0].year;
   const end = before.yearlyData.at(-1).year;
   if (after.yearlyData[0].year !== start || after.yearlyData.at(-1).year !== end) {
-    return 'The projection would cover ' + after.yearlyData[0].year + ' through ' + after.yearlyData.at(-1).year +
-      '. The dates differ, so the ending balances aren’t directly comparable.' +
-      (b.firstShortfallYear ? ' You’d first fall short in ' + b.firstShortfallYear + '.' : '');
+    return 'The projection would cover ' + yearInText(after.yearlyData[0].year,after) + ' through ' + yearInText(after.yearlyData.at(-1).year,after) +
+      '. The dates differ, so the ending portfolio values aren’t directly comparable.' +
+      (b.firstShortfallYear ? ' You’d first fall short in ' + yearInText(b.firstShortfallYear,after) + '.' : '');
   }
   const first = a.firstShortfallYear;
   const next = b.firstShortfallYear;
   const lines = [];
   if (first && next && first !== next) {
-    lines.push('The first unpaid bill would move from ' + first + ' to ' + next + '.');
+    lines.push('The first year you’d need extra money would move from ' + yearInText(first,before) + ' to ' + yearInText(next,after) + '.');
   } else if (next) {
-    lines.push('You’d ' + (first ? 'still ' : '') + 'first fall short in ' + next + '.');
-  } else if (b.status === 'danger') lines.push('Some bills would go unpaid.');
-  else lines.push('You’d ' + (a.status !== 'danger' ? 'still ' : '') + 'cover all your bills through ' + end + '.');
+    lines.push('You’d ' + (first ? 'still ' : '') + 'first fall short in ' + yearInText(next,after) + '.');
+  } else if (b.status === 'danger') lines.push('Your available funds wouldn’t cover all your expenses.');
+  else lines.push('You’d ' + (a.status !== 'danger' ? 'still ' : '') + 'cover all your bills through ' + yearInText(end,after) + '.');
   const delta = Math.round(b.endBalance) - Math.round(a.endBalance);
   if (Number.isFinite(delta)) lines.push(delta ?
     'You’d finish with ' + fmtMoneyFull(Math.abs(delta)) + (delta > 0 ? ' more' : ' less') + ' in future dollars.' :
-    'Your ending balance would stay about the same.');
+    'Your ending portfolio value would stay about the same.');
   return lines.join(' ');
 }
 
@@ -104,7 +105,7 @@ export function testSetting(baseline, inputs, group) {
     let effect;
     if (issue) effect = 'This change also needs another setting. ' + issue;
     else if (!hasRetirementSpending(isolated,test) || !hasRetirementSpending(baseline.inputs,previous)) {
-      effect = 'Enter retirement expenses in both versions to compare how far your savings could go.';
+      effect = 'Enter retirement expenses in both versions to compare how far your portfolio could go.';
     } else effect = effectDescription(previous,test);
     const undoError = inputError(undo);
     if (undoError) return { effect, issue:'To undo this, check the related entries first. ' + undoError };

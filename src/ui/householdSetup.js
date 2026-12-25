@@ -35,6 +35,6 @@ export function previewMode(inputs, mode) {
   const spouse={...defaults.spouse,healthcarePre65:0,healthcarePost65:0};
   return {
     next:{...inputs,mode,coupleInitialized:true,couple:{primary,shared,spouse}},
-    message:'Switch to a plan for two? We copy your own accounts and income to the first person (Primary). Your cash, brokerage account and spending go to the shared household. Your individual plan is kept. Next, enter the second person’s age, savings, income and healthcare costs, and check your health insurance and the number of people on your tax return.'+omitted,
+    message:'Switch to a plan for two? We copy your own accounts and income to the first person (Primary). Your cash, brokerage account and spending go to the shared household. Your individual plan is kept. Next, enter the second person’s age, account balances, income and healthcare costs, and check your health insurance and the number of people on your tax return.'+omitted,
   };
 }

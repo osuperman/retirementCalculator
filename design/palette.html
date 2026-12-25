@@ -70,7 +70,7 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
 <div class="masthead">Retirement Planner</div>
 <div class="bar"><span>Plan setup</span><span class="cta">Start with Basics</span></div>
 <div class="result">On track<h3>Your money lasts to age 95</h3></div>
-<div class="figures"><div class="marker">Retirement · Age 65</div><b class="amount">$1.25M</b> Projected savings</div>
+<div class="figures"><div class="marker">Retirement · Age 65</div><b class="amount">$1.25M</b> Projected portfolio value</div>
 <div class="short">Alternate example · Shortfall at age 84</div>
 </section>
 <section class="panel"><h2>Contrast check</h2>
@@ -85,13 +85,13 @@ const preview = document.querySelector('.preview')
 const roles = {
   'canvas':'Tan background', 'paper':'Workspace', 'brand-header':'Header', 'ink':'Headline',
   'brand-tint':'Setup panel', 'primary':'Main button', 'interactive':'Action text',
-  'chart-savings':'Savings line', 'chart-milestone':'Retirement', 'positive':'On track',
+  'chart-savings':'Portfolio line', 'chart-milestone':'Retirement', 'positive':'On track',
   'positive-bg':'Funded panel', 'negative':'Shortfall', 'negative-bg':'Shortfall panel'
 }
 const pairs = [
   ['Header','#ffffff','brand-header'],['Main button','#ffffff','primary'],['Setup link','interactive','brand-tint'],
   ['Headline','ink','positive-bg'],['On track','positive','positive-bg'],['Shortfall','negative','negative-bg'],
-  ['Savings line','chart-savings','paper',3],['Retirement line','chart-milestone','paper',3]
+  ['Portfolio line','chart-savings','paper',3],['Retirement line','chart-milestone','paper',3]
 ]
 const base = getComputedStyle(document.documentElement)
 const defaults = {}

@@ -1,3 +1,4 @@
+import { yearLabel } from './yearLabels.js';
 import { computeShortfallInfo, fmtMoneyFull as money, getDisplayInputs, simulatePlan } from '../finance/engine.js';
 import { inputError } from '../finance/inputValidation.js';
 import { decisionLimits, decisionMetrics } from '../finance/decisionSearch.js';
@@ -28,12 +29,12 @@ export function decisionNotes(inputs,results) {
   const add=(title,detail,link,target)=>notes.push({title,detail,link,target});
   const real=(amount,row)=>amount / (1+plan.inflation)**(row.year-rows[0].year);
   if (info.status==='danger') {
-    add('When might your bills exceed the money available?', money(base.unpaid)+' in bills could go unpaid over the course of your plan.'+
+    add('When might your bills exceed the money available?', 'You may need an extra '+money(base.unpaid)+' across all the years your income and portfolio fall short.'+
       (info.protectedReserveCash?' The cash reserve also limits withdrawals. Review that rule before changing spending.':' Compare smaller adjustments to spending or timing.'),
       'Find the smallest changes',{mode:'optimize'});
   } else {
-    add('How much room do you have for surprises?', 'With your current assumptions, you could cover your bills and finish with '+money(base.ending)+'. Try raising your savings goal to see how much extra you could set aside.',
-      'Test a savings goal',{mode:'optimize'});
+    add('How much room do you have for surprises?', 'With your current assumptions, you could cover your bills and finish with '+money(base.ending)+'. Try raising your portfolio goal to see how much extra you could set aside.',
+      'Test a portfolio goal',{mode:'optimize'});
   }
   const working=decisionOwners(inputs).filter(owner=>{
     const p=person(inputs,owner);
@@ -47,18 +48,18 @@ export function decisionNotes(inputs,results) {
     'Review debt',{page:'savings'});
   const first=rows.find(r=>r.phase!=='accumulation' && r.grossWithdrawal>0);
   if (first) add('What if markets fall when you first take money out?',
-    'Your first retirement withdrawal could be '+money(real(first.grossWithdrawal,first))+' in '+first.year+'. Try the same returns in a different order to see how early losses affect later bills.',
+    'Your first retirement withdrawal could be '+money(real(first.grossWithdrawal,first))+' in '+yearLabel(first.year,results)+'. Try the same returns in a different order to see how early losses affect later bills.',
     'Test return sequences',{tab:'stress',mode:'sequence'});
   const extra=rows.filter(r=>r.irmaaSurcharge>0);
   if (extra.length) add('What could raise your Medicare premiums?',
-    'Your first projected surcharge is in '+extra[0].year+'. Extra charges total '+money(extra.reduce((sum,r)=>sum+real(r.irmaaSurcharge,r),0))+' over '+extra.length+(extra.length===1?' year.':' years.')+' Check the income history behind them.',
+    'Your first projected surcharge is in '+yearLabel(extra[0].year,results)+'. Extra charges total '+money(extra.reduce((sum,r)=>sum+real(r.irmaaSurcharge,r),0))+' over '+extra.length+(extra.length===1?' year.':' years.')+' Check the income history behind them.',
     'See credits and surcharges',{tab:'healthReport',view:2});
   const required=rows.find(r=>r.rmdAmount>0);
   if (required) add('Look ahead to required withdrawals',
-    'Your first required withdrawal from your own accounts could be '+money(real(required.rmdAmount,required))+' in '+required.year+'. Compare how conversions affect taxes and later withdrawals.',
+    'Your first required withdrawal from your own accounts could be '+money(real(required.rmdAmount,required))+' in '+yearLabel(required.year,results)+'. Compare how conversions affect taxes and later withdrawals.',
     'Compare Roth schedules',{tab:'roth'});
   if (decisionOwners(inputs).some(owner=>decisionLimits(inputs,owner).claim>0))
-    add('Check Social Security timing','There’s still time to compare start dates. If you wait for a larger benefit, how much more would you need to take from savings in the meantime?',
+    add('Check Social Security timing','There’s still time to compare start dates. If you wait for a larger benefit, how much more would you need to take from your accounts in the meantime?',
       'Compare claiming ages',{tab:'strategies',kind:'social'});
   add('Set a limit on spending cuts',plan.lifestyleBudget?.enabled
     ? 'Your detailed budget protects essentials. See how much flexible spending actually changes in a downturn.'
@@ -95,7 +96,7 @@ export function scenarioIdeas(inputs,results) {
     }
     if (limits.claim>0) {
       const ssAge=p.ssAge+1;
-      offer(edit(inputs,owner,{ssAge}),who+'Claim at '+ssAge,'Delay Social Security by one year. Check whether savings cover the longer wait.');
+      offer(edit(inputs,owner,{ssAge}),who+'Claim at '+ssAge,'Delay Social Security by one year. Check whether your accounts can cover the longer wait.');
     }
   }
   const budget=shared.lifestyleBudget;

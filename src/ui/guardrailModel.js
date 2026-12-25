@@ -1,6 +1,7 @@
 import { computeShortfallInfo, getDisplayInputs, runMonteCarlo, simulatePlan } from '../finance/engine.js';
 import { POLICY_DEFAULTS } from '../finance/policy.js';
 import { inputError } from '../finance/inputValidation.js';
+import { budgetAtAge } from '../finance/lifestyle.js';
 
 const owner = inputs => inputs.mode==='couple' ? inputs.couple.shared : inputs;
 const update = (inputs,patch) => inputs.mode==='couple'
@@ -50,17 +51,22 @@ export function guardrailPreview(inputs,rule,real) {
   const tested=simulatePlan(scenario,{useFlexibleSpending:true});
   const off=figures(fixed,growth);
   const on=figures(tested,growth);
+  const shared=owner(plan);
   const rows=tested.yearlyData.flatMap((row,i)=>{
     if (row.phase==='accumulation') return [];
     const open=growth**i;
     const close=open*growth;
     const before=i<2 ? tested.summary.currentTotal : tested.yearlyData[i-2].total;
     const after=tested.yearlyData[i-1]?.total;
+    const budget=budgetAtAge(shared,row.age);
     return [{
       year:row.year,age:row.age,spouseAge:row.spouseAge,
       priorChange:i>0 && before>0 ? (after-before)/before : null,
       cut:(row.flexCut || 0)/open,
       spending:row.spending/open,
+      fixedSpending:fixed.yearlyData[i].spending/open,
+      // A reference for the full-year category budget, before partial-year and survivor adjustments.
+      essentialBudget:budget ? budget.essential : null,
       unpaid:(row.unmetCashFlow || 0)/open,
       ending:row.total/close,
       fixedEnding:fixed.yearlyData[i].total/close,

@@ -33,6 +33,7 @@
 .rx-view .rx-caution { background:var(--warning-bg); color:var(--warning-ink); padding:10px; border-radius:6px; }
 .rx-scroll { max-width:100%; overflow:auto; border:1px solid var(--line); border-radius:8px; }
 .rx-years { max-height:275px; margin-bottom:12px; }
+.rx-years tbody th { min-width:106px; text-wrap:balance; }
 .rx-scroll table { width:100%; font-size:13px; text-align:right; font-variant-numeric:tabular-nums; border-collapse:separate; border-spacing:0; }
 .rx-scroll :is(th,td) { border-bottom:1px solid var(--line); padding:8px 10px; white-space:nowrap; }
 .rx-scroll th { font-weight:600; }
@@ -43,18 +44,14 @@
 .rx-scroll .rx-selected th { box-shadow:inset 3px 0 var(--interactive),1px 0 var(--line); }
 .rx-scroll button { display:block; color:var(--interactive); min-height:32px; width:170px; text-align:left; }
 .rx-scroll button:hover, .rx-scroll button[aria-pressed=true] { text-decoration:underline; }
-.rx-deltas { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr)); gap:10px; margin:14px 0; }
-.rx-deltas dt { color:var(--ink-tertiary); }
-.rx-deltas dd { font-size:17px; font-weight:600; }
 .rx-open { color:var(--positive-ink); font-weight:600; }
 .rx-proposal { color:var(--brand-emphasis); }
 .rx-chart { height:240px; width:100%; }
 .rx-view progress { margin-top:10px; accent-color:var(--interactive); }
 @media (max-width:640px) {
   .rx-controls select { display:block; margin-top:4px; font-size:16px; }
-  .rx-custom input { font-size:16px; }
+  .rx-custom input { display:block; width:112px; font-size:16px; }
+  .rx-years tbody th { min-width:86px; }
   .rx-scroll button { width:105px; min-height:40px; }
   .rx-scroll :is(th,td) { padding:6px; }
-  .rx-deltas { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .rx-deltas dd { overflow-wrap:anywhere; }
 }

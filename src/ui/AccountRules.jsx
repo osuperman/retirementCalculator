@@ -1,8 +1,9 @@
+import { yearLabel, ageLabel } from './yearLabels.js';
 import { defaultRmdStartAge } from '../finance/engine.js';
 
-function AccountFields({person, set, couple, year}) {
+function AccountFields({person, set, couple, year,inputs}) {
   const number = (field,label,factor=1) =>
-    <label data-review-field={field} className="block">{label}
+    <label data-review-field={field} className="block">{label} {field.endsWith("Year") && person[field]>=1900 && ageLabel(person[field],inputs)}
       <input type="number" min="0" max={factor===100 ? 100 : undefined} step="any"
         className="mt-1 block w-full rounded-lg border border-slate-300 p-2"
         value={person[field]==null?'':Number((person[field]*factor).toFixed(5))}
@@ -13,18 +14,18 @@ function AccountFields({person, set, couple, year}) {
   return <div className="space-y-3">
     <div className="grid gap-3 sm:grid-cols-2">
       {number('tradIraBasis','After-tax money in your traditional IRA ($)')}
-      <label>How your yearly savings grow
+      <label>How your yearly contributions grow
         <select className="mt-1 block w-full rounded-lg border border-slate-300 p-2" value={person.contributionGrowth || 'flat'} onChange={e=>set({contributionGrowth:e.target.value})}>
           <option value="flat">Same amount every year</option><option value="inflation">Go up with inflation</option><option value="salary">Go up with your salary</option>
         </select>
       </label>
-      {number('contribTradIra','Yearly after-tax savings to a traditional IRA while working ($)')}
-      {number('contribRothIra','Yearly savings to a Roth IRA while working ($)')}
-      {number('contribTaxable','Yearly savings to a brokerage account while working ($)')}
+      {number('contribTradIra','Yearly after-tax contributions to a traditional IRA while working ($)')}
+      {number('contribRothIra','Yearly contributions to a Roth IRA while working ($)')}
+      {number('contribTaxable','Yearly contributions to a brokerage account while working ($)')}
     </div>
     {person.contribRothIra>0 && check('iraRothEligible','I checked that my income lets me add this much to a Roth IRA.')}
     {person.pensionIncome>0 && check('pensionNyExempt','New York does not tax my pension. Clear this box for a private pension with a partial exemption.')}
-    <p className="help-note">Your choice affects workplace contributions, your employer’s match and extra savings. We assume your salary rises with inflation. To include Roth IRA savings, confirm that your income allows the contribution. Both IRAs share one annual limit. Your plan counts traditional IRA contributions first.</p>
+    <p className="help-note">Your choice affects workplace contributions, your employer’s match and additional contributions. We assume your salary rises with inflation. To include Roth IRA contributions, confirm that your income allows the contribution. Both IRAs share one annual limit. Your plan counts traditional IRA contributions first.</p>
     {couple && <>{check('spouseSoleIra','My spouse is the only person who inherits my traditional IRA.')}
       {check('spouseSole401k','My spouse is the only person who inherits my work plan.')}
       <p className="help-note">Select only the accounts your spouse would inherit in full. If your spouse is more than 10 years younger, this could lower your required withdrawals.</p></>}
@@ -33,7 +34,7 @@ function AccountFields({person, set, couple, year}) {
       check('inheritedEligibleBeneficiary','I checked that I can take yearly lifetime payments from this inherited account.'))}
     {person.useSepp && <>{number('seppRateCeiling','Federal rate limit you confirmed (120% of the mid-term rate) (%)',100)}
       <p className="help-note">This is for early retirement account payments (SEPP). You can use up to 5%, or this limit if it is higher. Use the rate from one of the two months before payments start.</p></>}
-    {person.balanceRoth>0 && !person.rothFirstContributionYear && <p className="help-note">We don’t know when you first put money in a Roth IRA, so we assume {year}. Enter the real year under “Tax and account details” if you know it.</p>}
+    {person.balanceRoth>0 && !person.rothFirstContributionYear && <p className="help-note">We don’t know when you first put money in a Roth IRA, so we assume {yearLabel(year,inputs)}. Enter the real year under “Tax and account details” if you know it.</p>}
     {(person.rmdOverride || person.rmdStartAge!==defaultRmdStartAge(person.currentAge,year)) &&
       <button type="button" className="underline text-indigo-700" onClick={()=>set({rmdOverride:false,rmdStartAge:defaultRmdStartAge(person.currentAge,year)})}>Use the age set by law for required withdrawals ({defaultRmdStartAge(person.currentAge,year)})</button>}
   </div>;
@@ -45,23 +46,23 @@ export default function AccountRules({inputs,onChange,rows=[]}) {
   const update = (key,changes) => onChange(couple ? {...inputs,couple:{...inputs.couple,[key]:{...inputs.couple[key],...changes}}} : {...inputs,...changes});
   const year=shared.projectionStartYear ?? new Date().getFullYear();
   const deposits = rows.filter(r=>r.additionalSavingsRequested>0);
-  return <details data-settings-title="Extra savings and account rules" className="col-span-full my-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
-    <summary className="cursor-pointer font-semibold">Extra savings and account rules</summary>
+  return <details data-settings-title="Additional contributions and account rules" className="col-span-full my-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
+    <summary className="cursor-pointer font-semibold">Additional contributions and account rules</summary>
     <div className="mt-4 space-y-4">
       {(couple ? ['primary','spouse'] : ['individual']).map(key=><fieldset key={key} data-review-owner={key} className="space-y-2">
         {couple && <legend className="font-semibold">{inputs.couple[key].name || (key==='primary'?'Primary':'Spouse')}</legend>}
-        <AccountFields person={couple ? inputs.couple[key] : inputs} set={changes=>update(key,changes)} year={year} couple={couple}/>
+        <AccountFields inputs={inputs} person={couple ? inputs.couple[key] : inputs} set={changes=>update(key,changes)} year={year} couple={couple}/>
       </fieldset>)}
       {couple && <label className="block">Share of the brokerage account whose gains become tax-free when one spouse dies (%)
         <input className="ml-2 rounded border p-1" type="number" min="0" max="100" value={Number(((shared.stepUpShare||0)*100).toFixed(3))} onChange={e=>update('shared',{stepUpShare:Math.max(0,Math.min(100,Number(e.target.value)))/100})}/>
       </label>}
       <label className="block"><input type="checkbox" checked={!!shared.reinvestSurplus} onChange={e=>update('shared',{reinvestSurplus:e.target.checked})}/> Invest any extra money in retirement in the brokerage account. Leave this box clear to keep it in cash.</label>
-      {deposits.length>0 && <details><summary>Extra savings by year (future dollars)</summary>
+      {deposits.length>0 && <details><summary>Additional contributions by year (future dollars)</summary>
         <table className="w-full text-right"><thead><tr><th>Year</th><th>You asked for</th><th>Counted</th></tr></thead><tbody>
-          {deposits.map(r=><tr key={r.year}><td>{r.year}</td><td>{Math.round(r.additionalSavingsRequested)}</td><td>{Math.round(r.additionalSavings)}</td></tr>)}
+          {deposits.map(r=><tr key={r.year}><td>{yearLabel(r.year,r)}</td><td>{Math.round(r.additionalSavingsRequested)}</td><td>{Math.round(r.additionalSavings)}</td></tr>)}
         </tbody></table>
       </details>}
-      <p className="help-note">The planner uses rules through 2027 for taxes, savings, Social Security, health insurance and Medicare. Later years are estimates. Your plan uses the standard deduction and New York tax rules unless you’ve included a move to another state.</p>
+      <p className="help-note">The planner uses rules through 2027 for taxes, contribution limits, Social Security, health insurance and Medicare. Later years are estimates. Your plan uses the standard deduction and New York tax rules unless you’ve included a move to another state.</p>
       <p className="help-note">“Brokerage growth lost to taxes each year” is an extra cost. Lower it if you also entered interest and dividends, so the same tax isn’t counted twice. We don’t use investment losses to lower your taxes.</p>
     </div>
   </details>;

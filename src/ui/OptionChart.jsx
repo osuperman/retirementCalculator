@@ -1,0 +1,96 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { ChartTooltip } from './ChartTooltip.jsx';
+import { SaleNotice, SaleAmount } from './HomeSale.jsx';
+import { saleMarkers } from './saleMarker.jsx';
+import './OptionChart.css';
+import { yearLabel, yearTick } from './yearLabels.js';
+
+const compact=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:1});
+const currency=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+const format=value=>Number.isFinite(value)?currency.format(value):'—';
+const colors=['var(--chart-comparison)','var(--chart-savings)','var(--chart-milestone)','var(--negative)'];
+const strokes=[undefined,'7 4','2 4','9 3 2 3'];
+
+// Use the exact rows shown in each comparison table. Missing years stay blank.
+export function OptionChart({title,real,rows,series,initialYear,details,onYear,markers=[],points=[],selectedYear,onSelectYear,source=rows,labelYear,tickYear,sales=[]}) {
+  const [localYear,setLocalYear]=useState(null);
+  const year=selectedYear ?? localYear;
+  const setYear=value=>{
+    setLocalYear(value);
+    onSelectYear?.(value ?? initialYear ?? rows.at(-1).year);
+  };
+  const [expanded,expand]=useState(false);
+  const dialog=useRef(null);
+  useLayoutEffect(()=>{
+    if (expanded) dialog.current.showModal();
+  },[expanded]);
+  const selected=rows.find(r=>r.year===year) ?? rows.find(r=>r.year===initialYear) ?? rows.at(-1);
+  const label=labelYear ?? (value=>yearLabel(value,source));
+  const tick=tickYear ?? (value=>yearTick(value,source));
+  const i=rows.indexOf(selected);
+  const choose=event=>{
+    if (event?.activeLabel!=null) setYear(Number(event.activeLabel));
+  };
+  const content=inDialog=><>
+    <div className="option-chart-head">
+      <div><strong>{title}</strong> · {real?'Today’s dollars':'Future dollars'}</div>
+      <button type="button" className="print:hidden" onClick={()=>{
+        if (inDialog) dialog.current.close();
+        else expand(true);
+      }}>{inDialog?'Close chart':'Expand chart'}</button>
+    </div>
+    {sales.map(s=><SaleNotice key={s.plan || s.year} sale={s} onSelect={setYear}/>)}
+    <div className="option-chart-grid">
+      <div className="option-chart-plot" role="group" aria-label={title+'. Select a year beside the chart to read exact amounts.'}>
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+          <LineChart data={rows} margin={{left:0,right:16,bottom:0,top:12}} accessibilityLayer onClick={choose}>
+            <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 4"/>
+            <XAxis dataKey="year" minTickGap={28} tickFormatter={tick} tickMargin={10} height={40}
+              tickLine={false} axisLine={false} tick={{fontSize:13,fill:'var(--ink-tertiary)'}}/>
+            <YAxis width={74} tickFormatter={value=>compact.format(value)} tickLine={false} axisLine={false} tick={{fontSize:13,fill:'var(--ink-tertiary)'}}/>
+            <Tooltip content={<ChartTooltip lines sales={sales}/>} formatter={format} labelFormatter={year=>label(year)+' · '+(real?'Today’s dollars':'Future dollars')} isAnimationActive={false}/>
+            <ReferenceLine x={selected.year} stroke="var(--chart-milestone)" strokeWidth={2}/>
+            {saleMarkers(sales)}
+            {series.map(([key,label],index)=><Line key={key} dataKey={key} name={label} type="linear"
+              stroke={colors[index]} strokeDasharray={strokes[index]} strokeWidth={index?3:2.5}
+              isAnimationActive={false} dot={rows.filter(r=>r[key]!=null).length===1}/>)}
+            {points.map(([x,y])=><ReferenceDot key={x} x={x} y={y} r={5} isFront
+              stroke="var(--surface)" strokeWidth={1.5} fill="var(--chart-milestone)"/>)}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="option-inspect">
+        <div className="option-years print:hidden">
+          <button type="button" aria-label="Previous year" disabled={!i} onClick={()=>setYear(rows[i-1].year)}>‹</button>
+          <select aria-label={title+' year'} value={selected.year} onChange={e=>setYear(Number(e.target.value))}>
+            {rows.map(r=><option key={r.year} value={r.year}>{label(r.year)}</option>)}
+          </select>
+          <button type="button" aria-label="Next year" disabled={i===rows.length-1} onClick={()=>setYear(rows[i+1].year)}>›</button>
+        </div>
+        <div aria-live="polite">
+          <div className={labelYear?'option-inspect-year':'option-inspect-year option-year-simple'}>{label(selected.year)}</div>
+          {series.map(([key,label],index)=><div key={key} className="option-value">
+            <div><svg width="24" height="9" aria-hidden="true"><path d="M0 5H24" stroke={colors[index]} strokeDasharray={strokes[index]} strokeWidth={3}/></svg>{label}</div>
+            <b>{format(selected[key])}</b>
+          </div>)}
+          {sales.filter(s=>s.year===selected.year).map(s=><SaleAmount key={s.plan || s.year} sale={s}/>)}
+          {details?.(selected)}
+        </div>
+        {onYear && selected.open!=null && <button className="print:hidden" type="button" onClick={()=>{
+          if (expanded) dialog.current.close();
+          onYear(selected.year);
+        }}>See {label(selected.year)} in my current plan →</button>}
+      </div>
+    </div>
+    <div className="option-jumps print:hidden">
+      <small>Select a year on the chart or use the arrows.</small>
+      {markers.map(([yr,name])=><button type="button" key={name} onClick={()=>setYear(yr)}>{name} · {label(yr)}</button>)}
+      {year!=null && <button type="button" onClick={()=>setYear(null)}>Reset year</button>}
+    </div>
+  </>;
+  return <div className="option-chart">
+    {content(false)}
+    <dialog ref={dialog} aria-label={title} onClose={()=>expand(false)}>{expanded && content(true)}</dialog>
+  </div>;
+}

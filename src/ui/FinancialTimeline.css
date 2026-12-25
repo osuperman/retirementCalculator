@@ -2,6 +2,16 @@
 .tl-view button { color:var(--interactive); font-weight:600; text-align:left; padding:7px 0; }
 .tl-view button:hover { text-decoration:underline; text-underline-offset:3px; }
 .tl-view h3 {font:700 23px/1.25 var(--display-font);color:var(--brand-header);margin-bottom:6px}
+.tl-strip {background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px;overflow-wrap:anywhere}
+.tl-dates {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));margin:14px 0;gap:14px 0}
+.tl-dates button {position:relative;border-top:2px solid var(--line-strong);padding:12px 10px;font-size:14px;line-height:1.4;align-content:start}
+.tl-dates button::before {content:'';position:absolute;top:-7px;left:12px;width:12px;height:12px;border:2px solid var(--surface);border-radius:50%;background:var(--chart-milestone)}
+.tl-dates strong {display:block;font:700 21px var(--display-font);margin-bottom:4px}
+.tl-dates [aria-pressed=true] {background:var(--brand-header);color:var(--ink-inverse);border-color:var(--brand-header);border-radius:0 0 7px 7px}
+.tl-selected,.tl-shortcuts {display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px}
+.tl-selected {background:var(--surface-muted);padding:6px 12px;border-left:3px solid var(--chart-milestone)}
+.tl-selected button {margin-left:auto}
+.tl-shortcuts {font-size:15px;margin-top:5px}
 .retirement-roadmap {padding:16px 18px;margin-bottom:24px;background:var(--surface);border-block:1px solid var(--chart-milestone);font-size:15px}
 .roadmap-heading,.roadmap-heading > div {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:6px}
 .roadmap-heading {justify-content:space-between}

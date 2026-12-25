@@ -1,3 +1,4 @@
+import { yearLabel, ageLabel } from './yearLabels.js';
 import { useEffect, useId, useRef, useState } from 'react';
 import { fmtMoneyFull } from '../finance/engine.js';
 import { PAGE_TITLES } from './navigation.js';
@@ -52,14 +53,14 @@ function QuickTest({id,inputs,results,real,blocked,onGo}) {
       <label>Cash gift in whole dollars
         <input required type="number" min="1" step="1" value={amount} onChange={e=>{setAmount(e.target.value);setTrial(null);setError('');}}/>
       </label>
-      <p>We’ll count this as a one-time expense in {date}, in that year’s dollars. This tests cash flow only. It doesn’t calculate gift taxes.</p>
+      <p>We’ll count this as a one-time expense in {date} ({ageLabel(year,results)}), in that year’s dollars. This tests cash flow only. It doesn’t calculate gift taxes.</p>
     </> : <p>We’ll extend {couple?'each person’s plan':'your plan'} to at least age 100. {stop && 'Any year of death you entered still applies, so check those dates first.'}</p>}
     <button className="primary-action">{gift?'Try this gift':'Compare through age 100'}</button>
     {error && <p role="alert">{error}</p>}
     {trial && <div role="status">
-      <p><strong>Current plan</strong> · {trialOutcome(results)} Projected savings at the end of {trial.original.end} are {fmtMoneyFull(trial.original.total)}.</p>
-      <p><strong>{gift?'With this gift':'With a longer retirement'}</strong> · {trialOutcome(trial.results)} Projected savings at the end of {trial.alternative.end} are {fmtMoneyFull(trial.alternative.total)}.</p>
-      {(trial.original.unpaid>0 || trial.alternative.unpaid>0) && <p>Across all the years shown, unpaid bills total {fmtMoneyFull(trial.original.unpaid)} in your current plan and {fmtMoneyFull(trial.alternative.unpaid)} {gift?'with the gift.':'with the longer retirement.'}</p>}
+      <p><strong>Current plan</strong> · {trialOutcome(results)} Projected portfolio value at the end of {yearLabel(trial.original.end,results)} are {fmtMoneyFull(trial.original.total)}.</p>
+      <p><strong>{gift?'With this gift':'With a longer retirement'}</strong> · {trialOutcome(trial.results)} Projected portfolio value at the end of {yearLabel(trial.alternative.end,trial.results)} are {fmtMoneyFull(trial.alternative.total)}.</p>
+      {(trial.original.unpaid>0 || trial.alternative.unpaid>0) && <p>To cover all expenses over the years shown, you’d need an extra {fmtMoneyFull(trial.original.unpaid)} in your current plan and {fmtMoneyFull(trial.alternative.unpaid)} {gift?'with the gift.':'with the longer retirement.'}</p>}
       <small>Amounts use {real?'today’s':'future'} dollars. {trial.alternative.end!==trial.original.end && 'The balances are for different years. '}Your plan hasn’t changed.</small>
     </div>}
   </form>;

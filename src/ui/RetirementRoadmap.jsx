@@ -1,3 +1,4 @@
+import { yearLabel } from './yearLabels.js';
 import { useEffect, useState } from 'react';
 import { readTracking } from './trackingStore.js';
 import { roadmap } from './roadmap.js';
@@ -27,7 +28,7 @@ export function RetirementRoadmap({inputs,results,real,onGo,scenarioId,draftKey}
     </div>
     <p>Here are your upcoming milestones, reminders and a few things to check. Open a year for the full list. Some events have only a year, so check the month before making arrangements.</p>
     {journal.error && <p role="alert">{journal.error}</p>}
-    {!items.length && <p>Your plan doesn’t cover these dates. It starts in {first} and ends in {results.yearlyData.at(-1)?.year}. <button onClick={()=>onGo({tab:'settings',page:'basics'})}>Check my dates →</button></p>}
+    {!items.length && <p>Your plan doesn’t cover these dates. It starts in {yearLabel(first,results)} and ends in {yearLabel(results.yearlyData.at(-1)?.year,results)}. <button onClick={()=>onGo({tab:'settings',page:'basics'})}>Check my dates →</button></p>}
     {items.map(group=><div className="roadmap-year" key={group.year}>
       <div><strong>{group.year}</strong> {group.period}<p>{group.spouseAge==null?'Age '+group.age:'Ages '+group.age+' and '+group.spouseAge}</p></div>
       <div>
@@ -35,7 +36,7 @@ export function RetirementRoadmap({inputs,results,real,onGo,scenarioId,draftKey}
         {group.nextTask && <p><b>{group.nextTask.title}</b> · {group.nextTask.detail}</p>}
         {group.reminders.map(task=><p key={task.id}><b>{task.detail || 'Reminder'}</b> · {task.title}</p>)}
         {!journal.error && <button onClick={()=>onGo({tab:'annual',actionYear:group.year})}>
-          Open my {group.year} checklist →</button>}
+          Open checklist · {yearLabel(group.year,group)} →</button>}
         {!journal.error && group.remaining>0 && <span> · {group.remaining} {group.remaining===1?'item':'items'} left</span>}
         {!journal.error && !group.remaining && <span> All caught up for this period.</span>}
       </div>

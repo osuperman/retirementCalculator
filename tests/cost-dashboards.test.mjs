@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_INPUTS, normalizeInputs, simulatePlan } from '../src/finance/engine.js';
-import { costRows, costSummary, periodRows } from '../src/ui/costModel.js';
+import { costRows, costSeries, costSummary, periodRows } from '../src/ui/costModel.js';
 import { zero } from './fixtures.mjs';
 
 const health = {...zero,currentAge:62,retirementAge:62,planThroughAge:68,
@@ -71,6 +71,22 @@ test('Medicare surcharges are already included and taxable HSA withdrawals are e
   assert.ok(Math.abs(last.post+last.surcharge-last.medical)<2);
   const [mixed] = costRows([{year:2026,hsaWithdrawal:12000,taxableHsaWithdrawal:5000}],.03,true);
   assert.equal(mixed.qualified,7000);
+});
+
+test('isolating a tax line keeps its legend style and distinguishes a zero year from a zero period',()=>{
+  const rows = costRows(Array.from({length:39},(_,i)=>({
+    year:2028+i, age:52+i, magi:153289, taxableSs:20481, conversion:i===38?30000:0
+  })),0,false);
+  const fields=[['magi','Income'],['taxableBenefits','Taxable benefits'],['conversion','Conversions'],['rmd','Required withdrawals']];
+  const all=costSeries(rows,fields,null);
+  assert.deepEqual(all.visible.map(s=>s.hasAmount),[true,true,true,false]);
+  const solo=costSeries(rows,fields,'conversion');
+  assert.deepEqual(solo.visible,[all.series[2]]);
+  assert.equal(solo.empty,false);
+  assert.equal(costSeries(rows,fields,'rmd').empty,true);
+  assert.equal(costSeries([rows[11]],fields,'conversion').empty,true);
+  assert.equal(costSeries([rows.at(-1)],fields,'conversion').empty,false);
+  assert.equal(rows[11].magi,153289);
 });
 
 test('empty and zero-cost plans do not invent a peak',()=>{

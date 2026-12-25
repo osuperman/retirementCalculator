@@ -1,5 +1,8 @@
+import { ageLabel, yearLabel } from './yearLabels.js';
 import {useEffect, useRef, useState} from 'react';
-import {CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis} from 'recharts';
+import { OptionChart } from './OptionChart.jsx';
+import { homeSaleFor } from './homeSale.js';
+import { SaleAmount } from './HomeSale.jsx';
 import {computeShortfallInfo} from '../finance/engine.js';
 import {rateLabel} from './useSpendingSearch.js';
 import {stressFigures, stressTrial} from './stressModel.js';
@@ -7,7 +10,6 @@ import {sequenceTrials, sequenceWindow, stressTimeline, sweepOptions} from './st
 
 const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
 const money=value=>Number.isFinite(value) ? dollars.format(value) : '—';
-const compact=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:1});
 
 function useStressWorker() {
   const worker=useRef(null);
@@ -62,39 +64,33 @@ function MatchedMarkets({inputs,trial}) {
 
 export function Impact({open,trial,real,onYear,matched=true}) {
   const rows=stressTimeline(open,trial,real);
+  const sale=homeSaleFor(trial.plan,trial.results,real);
   const last=rows.findLast(row=>row.open!=null);
   const worst=rows.reduce((min,row)=>row.difference!=null && row.difference<min.difference?row:min,rows[0]);
-  const unpaid=computeShortfallInfo(trial.results).shortfallYearCount;
+  const {shortfallYearCount:unpaid,firstShortfallYear}=computeShortfallInfo(trial.results);
   const gapChange=rows.reduce((sum,row)=>row.openUnpaid==null ? sum : sum+row.unpaid-row.openUnpaid,0);
   return <div className="stress-impact">
     <div className="stress-numbers">
-      <div>Savings change in {last.year}<strong>{money(last.difference)}</strong>Last shared year</div>
-      <div>Lowest difference<strong>{money(worst.difference)}</strong>At the end of {worst.year}</div>
-      <div>Change in unpaid bills<strong>{money(gapChange)}</strong>Through {last.year}</div>
-      <div>Years with unpaid bills<strong>{unpaid}</strong>Under {trial.name}</div>
+      <div>Portfolio change in {yearLabel(last.year,trial.results)}<strong>{money(last.difference)}</strong>Last shared year</div>
+      <div>Lowest difference<strong>{money(worst.difference)}</strong>At the end of {yearLabel(worst.year,trial.results)}</div>
+      <div>Change in total shortfall<strong>{money(gapChange)}</strong>Through {yearLabel(last.year,trial.results)}</div>
+      <div>Years with a shortfall<strong>{unpaid}</strong>Under {trial.name}</div>
     </div>
-    <p>Year-end savings in {real?'today’s dollars':'future dollars'}. {last.year!==rows.at(-1).year && 'Your current plan ends earlier. We compare the years both plans cover.'}</p>
-    <div className="stress-legend"><span>Open plan</span><span>{trial.name}</span></div>
-    <div className="stress-chart" role="group" aria-label="Year-end savings for both projections. Annual table follows.">
-      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        <LineChart data={rows} accessibilityLayer margin={{top:5,right:18,bottom:0,left:0}}>
-          <CartesianGrid vertical={false} stroke="#dce0eb" strokeDasharray="3 4"/>
-          <XAxis dataKey="year" tick={{fontSize:12}} minTickGap={20}/>
-          <YAxis width={64} tick={{fontSize:12}} tickFormatter={n=>compact.format(n)}/>
-          <Tooltip isAnimationActive={false} formatter={money}/>
-          <Line dataKey="open" name="Open plan" stroke="#526079" strokeDasharray="5 3" dot={rows.length===1} strokeWidth={2} isAnimationActive={false}/>
-          <Line dataKey="total" name={trial.name} stroke="var(--chart-comparison)" dot={rows.length===1} strokeWidth={2.5} isAnimationActive={false}/>
-        </LineChart>
-      </ResponsiveContainer>
-    </div>
+    <p>Year-end portfolio value in {real?'today’s dollars':'future dollars'}. {last.year!==rows.at(-1).year && 'Your current plan ends earlier. We compare the years both plans cover.'}</p>
+    <OptionChart title="Year-end portfolio value" real={real} rows={rows} source={trial.results} onYear={onYear}
+      sales={sale?[sale]:[]}
+      initialYear={yearLabel(worst.year,trial.results)} series={[['open','Current plan'],['total',trial.name]]}
+      markers={[[worst.year,'Lowest difference'],...(firstShortfallYear ? [[firstShortfallYear,'First shortfall in this test']] : [])]}
+      details={row=><p>{row.open==null?'Beyond your current plan.':'Difference · '+money(row.difference)}
+        <br/>Amount still needed in this test · {money(row.unpaid)}</p>}/>
     <details>
-      <summary>Annual balances and unpaid bills</summary>
+      <summary>Annual balances and shortfalls</summary>
       <p>Choose a year to open its details in the original plan. Leaving this page clears unsaved tests.</p>
       <div className="stress-scroll stress-years" tabIndex={0} role="region" aria-label="Yearly stress comparison">
         <table>
-          <thead><tr>{['Year','Open savings','Test savings','Change','Open unpaid','Test unpaid'].map(k=><th key={k} scope="col">{k}</th>)}</tr></thead>
+          <thead><tr>{['Year','Current portfolio value','Test portfolio value','Change','Current shortfall','Test shortfall'].map(k=><th key={k} scope="col">{k}</th>)}</tr></thead>
           <tbody>{rows.map(row=><tr key={row.year}>
-            <th scope="row">{row.open==null ? row.year : <button type="button" onClick={()=>onYear(row.year)}>{row.year} →</button>}</th>
+            <th scope="row">{row.open==null ? yearLabel(row.year,trial.results) : <button type="button" onClick={()=>onYear(row.year)}>{yearLabel(row.year,trial.results)} →</button>}{sale?.year===row.year && <SaleAmount sale={sale}/>}</th>
             {['open','total','difference','openUnpaid','unpaid'].map(key=><td key={key}>{money(row[key])}</td>)}
           </tr>)}</tbody>
         </table>
@@ -102,6 +98,13 @@ export function Impact({open,trial,real,onYear,matched=true}) {
     </details>
     {matched && <MatchedMarkets inputs={open.plan} trial={trial}/>}
   </div>;
+}
+
+function focusResult(node) {
+  if (node) {
+    node.focus({preventScroll:true});
+    node.scrollIntoView({block:'center'});
+  }
 }
 
 function SweepForm({choice,inputs,results,real,onYear,onSave}) {
@@ -120,6 +123,7 @@ function SweepForm({choice,inputs,results,real,onYear,onSave}) {
     return <label key={key}>{label}
       <input type="number" step={rule.percent?'any':1} min={rule.min} max={rule.max} required
         value={value} onChange={e=>{task.cancel();select(null);change({...values,[key]:e.target.value});}}/>
+      {key.endsWith('Year') && <small>{ageLabel(value,results)}</small>}
     </label>;
   }
   function run(event) {
@@ -150,19 +154,19 @@ function SweepForm({choice,inputs,results,real,onYear,onSave}) {
       <h3 role="status">{worstFunded ? 'Largest setback your plan covered in this test · '+caption(worstFunded.value) : 'None of these tests showed that you could cover every bill'}</h3>
       <p>Your plan covered every bill in {funded.length} of {task.report.length} tests. Amounts between the ones we tried could give different results. Check each row for warnings or incomplete results. Totals use {real?'today’s dollars':'future dollars'}.</p>
       <div className="stress-scroll" tabIndex={0} role="region" aria-label="Range results">
-        <table><thead><tr>{['Value','First unpaid bill','Total unpaid','End year','Ending savings','Details'].map(s=><th key={s} scope="col">{s}</th>)}</tr></thead>
+        <table><thead><tr>{['Value','First year with a shortfall','Total still needed','End year','Ending portfolio value','Details'].map(s=><th key={s} scope="col">{s}</th>)}</tr></thead>
           <tbody>{task.report.map(row=><tr key={row.value} aria-selected={pick?.name===label(row.value)}>
             <th scope="row">{caption(row.value)}</th>
             {row.error ? <td colSpan={5}>Couldn’t finish · {row.error}</td> : <>
-              <td className={row[price].firstGap?'stress-gap':''}>{row[price].firstGap ?? 'None'}</td>
-              <td>{money(row[price].unpaid)}</td><td>{row[price].end}</td><td>{money(row[price].total)}</td>
+              <td className={row[price].firstGap?'stress-gap':''}>{row[price].firstGap ? yearLabel(row[price].firstGap,inputs) : 'None'}</td>
+              <td>{money(row[price].unpaid)}</td><td>{yearLabel(row[price].end,inputs)}</td><td>{money(row[price].total)}</td>
               <td><button type="button" aria-label={'See details for '+caption(row.value)} onClick={()=>inspect(row)}>{pick?.name===label(row.value)?'Selected':'See details'}</button></td>
             </>}
           </tr>)}</tbody>
         </table>
       </div>
-      {pick && <div key={pick.name}>
-        <h4 role="status">{pick.name}</h4>
+      {pick && <div className="stress-inspected" key={pick.name}>
+        <h4 role="status" tabIndex={-1} ref={focusResult}>{pick.name}</h4>
         <button type="button" onClick={()=>onSave(pick.plan,pick.name)}>Save selected test as a new plan</button>
         <Impact open={{plan:inputs,results}} trial={pick} real={real} onYear={onYear}/>
       </div>}
@@ -202,9 +206,9 @@ export function ReturnOrder({inputs,results,real,onYear}) {
     <p>What if your worst years come first? We try the same returns in reverse order. The investments have the same compounded return either way, but withdrawing money along the way can change how much you have left.</p>
     <form className="stress-extra" onSubmit={run}>
       <h3>First retirement years</h3>
-      <p>Enter annual returns before fees, starting in {first}. Both tests replace any return you set for the first year. After these years, they use your plan’s {(ordinaryReturn*100).toLocaleString('en-US')}% annual return for remaining years. Cash follows your cash rate.</p>
+      <p>Enter annual returns before fees, starting in {yearLabel(first,results)}. Both tests replace any return you set for the first year. After these years, they use your plan’s {(ordinaryReturn*100).toLocaleString('en-US')}% annual return for remaining years. Cash follows your cash rate.</p>
       <div className="stress-fields">
-        {values.map((v,i)=><label key={i}>{first+i} return (%)
+        {values.map((v,i)=><label key={i}>{yearLabel(first+i,results)} · Return (%)
           <input type="number" step="any" min={-100} max={100} required value={v} onChange={e=>edit(values.map((n,j)=>i===j?e.target.value:n))}/>
         </label>)}
       </div>
@@ -219,13 +223,13 @@ export function ReturnOrder({inputs,results,real,onYear}) {
       <h3 role="status">How did timing affect your plan?</h3>
       <p>Preview only. Your saved plan uses a single long-term return. Automatic spending cuts are off for both sequences.</p>
       <div className="stress-scroll" role="region" aria-label="Return order comparison" tabIndex={0}>
-        <table><thead><tr>{['Sequence','Early annual returns','First unpaid bill','Total unpaid','Ending savings'].map(t=><th key={t} scope="col">{t}</th>)}</tr></thead>
+        <table><thead><tr>{['Sequence','Early annual returns','First year with a shortfall','Total still needed','Ending portfolio value'].map(t=><th key={t} scope="col">{t}</th>)}</tr></thead>
           <tbody>{trials.map((trial,i)=>{
             const figures=stressFigures(trial.results,trial.plan,real);
             return <tr key={trial.name} aria-selected={pick===i}>
               <th scope="row"><button type="button" aria-pressed={pick===i} onClick={()=>select(i)}>{trial.name}</button></th>
               <td>{trial.returns.map(rate=>(rate*100).toLocaleString('en-US')+'%').join(' → ')}</td>
-              <td>{figures.firstGap ?? 'None'}</td><td>{money(figures.unpaid)}</td><td>{money(figures.total)}</td>
+              <td>{figures.firstGap ? yearLabel(figures.firstGap,trial.results) : 'None'}</td><td>{money(figures.unpaid)}</td><td>{money(figures.total)}</td>
             </tr>;
           })}</tbody>
         </table>

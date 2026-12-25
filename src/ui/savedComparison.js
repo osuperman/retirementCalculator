@@ -41,7 +41,7 @@ export function projectChoice(raw) {
 export const measures = {
   total:'Year-end portfolio', income:'Income for the plan', spending:'Spending',
   tax:'Taxes', medical:'Healthcare', withdrawal:'Withdrawals', contributions:'Contributions',
-  gap:'Unpaid bills', inheritance:'Inheritance',
+  gap:'Amount still needed', inheritance:'Inheritance', homeSale:'Home sale deposit',
 };
 
 // Employer Roth contributions already appear in the workplace total.
@@ -64,6 +64,8 @@ function annualRows(plan, real) {
       contributions:contributions(row) / factor,
       medical:(row.medicalCost ?? 0) / factor,
       proceeds:((row.schedule?.proceeds ?? 0)+(row.schedule?.additional?.inflows ?? 0)) / factor,
+      homeSale:(row.schedule?.proceeds ?? 0)/factor,
+      otherProperty:(row.schedule?.additional?.inflows ?? 0)/factor,
       withdrawal:row.grossWithdrawal / factor, gap:(row.unmetCashFlow ?? 0) / factor,
       inheritance:(row.inheritanceReceived ?? 0) / factor,
     };
@@ -92,6 +94,7 @@ export function groupReport(plans, real, target = 1) {
     unequalPeriods:plans.some(p => p.start !== plans[0].start || p.end !== plans[0].end),
     totals:series.map(rows => rows.at(-1).total),
     taxes:series.map(rows => sum(rows,'tax')),
+    gaps:series.map(rows => sum(rows,'gap')),
     medical:series.map(rows => sum(rows,'medical')),
     withdrawals:series.map(rows => sum(rows,'withdrawal')),
     bridge:samePeriod ? explain(plans, series, target) : null,
@@ -107,11 +110,12 @@ function explain(plans, series, target) {
       'Opening portfolio':plans[i].results.summary.currentTotal,
       'Contributions and matches':sum(rows,'contributions'),
       'Income after payroll deductions':sum(rows,'income'),
-      [plans.some(plan=>plan.display.propertyDebt) ? 'Inheritance and property inflows' : 'Inheritance and home proceeds']:sum(rows,'inheritance') + sum(rows,'proceeds'),
+      'Home sale deposit':sum(rows,'homeSale'),
+      'Inheritance and other property inflows':sum(rows,'inheritance') + sum(rows,'otherProperty'),
       'Other spending':sum(rows,'medical') - sum(rows,'spending'),
       'Healthcare':-sum(rows,'medical'),
       'Taxes and penalties':-sum(rows,'tax'),
-      'Bills left unpaid':sum(rows,'gap'),
+      'Expenses left to cover':sum(rows,'gap'),
     };
   }
   const a = ledger(0);

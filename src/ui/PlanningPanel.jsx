@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { getDisplayInputs, isCoupleMode, PROJECTION_START_YEAR } from '../finance/engine.js'
 import { bestChoice, studies } from './planning.js'
 import './PlanningPanel.css'
+import { ageLabel, yearLabel } from './yearLabels.js'
 
 const descriptions = {
   retirement: 'We compare retirement ages up to 75. We show the fewest years of work that could still cover your bills first. For a couple, we count both people’s years of work together. Pension dates stay the same.',
   social: 'We try starting Social Security at each age from 62 to 70. The choice that leaves you the most money comes first. If you already started, your start age stays the same.',
-  roth: 'A Roth conversion moves money from a 401(k) or traditional IRA to a Roth account. You generally pay tax on the untaxed amount now. We compare yearly conversions from retirement until Social Security starts and show the option with the most after-tax savings first.',
-  cash: 'We try using your savings in a different order. The choice that leaves you the most money comes first. “Keep some cash untouched” uses the cash amount you set under Your information.',
+  roth: 'A Roth conversion moves money from a 401(k) or traditional IRA to a Roth account. You generally pay tax on the untaxed amount now. We compare yearly conversions from retirement until Social Security starts and show the option with the highest estimated after-tax portfolio value first.',
+  cash: 'We try using your portfolio in a different order. The choice that leaves you the most money comes first. “Keep some cash untouched” uses the cash amount you set under Your information.',
   spending: 'See what happens if you spend less. The “Big loss” rows show your investments dropping 30% in the first year of retirement.',
   pension: 'Compare getting your pension every year with taking one payment today and putting it all in a traditional IRA. Your employer can tell you the payment amount.',
   harvest: 'If you sell an investment for less than you paid, the loss can lower your taxes. Enter only losses on investments you owned for more than a year, outside retirement accounts.',
@@ -16,7 +17,49 @@ const descriptions = {
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
 
-function LossSchedule({ rows }) {
+function ChoicePreview({rows,kind,age}) {
+  const [index,select]=useState(1)
+  const now=rows[0], choice=rows[index]
+  if (!choice) return null
+  const forecast = row => !row.valid ? 'We couldn’t finish this estimate'
+    : !row.funded ? 'Expenses exceed available funds' : row.meetsGoal ? 'Expenses and goal covered' : 'Expenses covered, below your goal'
+  return <div className="planning-preview">
+    <label>Compare your plan with
+      <select value={index} onChange={e=>select(Number(e.target.value))}>
+        {rows.slice(1).map((row,i)=><option key={i} value={i+1}>{row.label}</option>)}
+      </select>
+    </label>
+    <div aria-live="polite" aria-atomic="true">
+      <p><strong>{now.label}</strong> · {forecast(now)}<br/><strong>{choice.label}</strong> · {forecast(choice)}</p>
+      <div className="planning-deltas">
+        {[
+          ['end',(kind==='roth'?'Estimated after-tax portfolio value':'Portfolio value')+' at age '+age,'Today’s dollars'],
+          ['tax','Total taxes','Future dollars'],
+          ['gap','Amount still needed','Future dollars'],
+        ].map(([key,title,unit])=>{
+          const delta=choice.valid && now.valid ? Math.round(choice[key]-now[key]) : null
+          return <div key={key}>
+            <div>{title}</div>
+            <strong>{choice.valid?money.format(choice[key]):'—'}</strong>
+            <div>{delta==null?'No comparison available':delta===0?'Same as your plan':money.format(Math.abs(delta))+(delta>0?' more':' less')}</div>
+            <small>{unit} · Now {now.valid?money.format(now[key]):'—'}</small>
+          </div>
+        })}
+      </div>
+    </div>
+  </div>
+}
+
+function YearField({inputs,min,max,defaultValue,children}) {
+  const [year,setYear]=useState(defaultValue)
+  return <label>{children}
+    <input required type="number" name="year" min={min} max={max} defaultValue={defaultValue}
+      onChange={event=>setYear(event.target.value)}/>
+    <small aria-live="polite">{year>=min && year<=max ? ageLabel(year,inputs) : ''}</small>
+  </label>
+}
+
+function LossSchedule({ rows, inputs }) {
   const savings = rows.reduce((sum, row) => sum + row.savings, 0)
   return <>
     <p role="status">{savings < 1 ? <b>This loss would not save you any federal tax. Your plan already shows no federal tax that it could lower.</b>
@@ -26,11 +69,11 @@ function LossSchedule({ rows }) {
       <p>If you buy the same or a very similar investment within 30 days before or after the sale, you usually can’t use the loss now. This is called a wash sale. <a href="https://www.irs.gov/publications/p550">IRS wash sale rules</a> · <a href="https://www.irs.gov/taxtopics/tc409">IRS loss rules</a></p>
       <p>This estimate keeps your income, sales and the taxed part of Social Security the same. It leaves out state tax, changes to benefits, and the extra tax you may owe later if you buy a replacement investment and it grows.</p>
     </details>
-    <div className="planning-scroll">
+    <div className="planning-scroll" role="region" tabIndex={0} aria-label="Estimated tax reduction by year">
       <table>
-        <thead><tr>{['Year', 'Profit from sales', 'Profit canceled out', 'Taken off other income', 'Losses left for later', 'Tax without this loss', 'Tax with this loss', 'Tax saved'].map(title => <th key={title}>{title}</th>)}</tr></thead>
+        <thead><tr>{['Year', 'Profit from sales', 'Profit canceled out', 'Taken off other income', 'Losses left for later', 'Tax without this loss', 'Tax with this loss', 'Estimated tax reduction'].map(title => <th key={title}>{title}</th>)}</tr></thead>
         <tbody>{rows.map(row => <tr key={row.year}>
-          <th scope="row">{row.year}</th>
+          <th scope="row">{yearLabel(row.year,inputs)}</th>
           {['gains', 'offset', 'deduction', 'remaining', 'beforeTax', 'tax', 'savings'].map(key => <td key={key}>{money.format(row[key])}</td>)}
         </tr>)}</tbody>
       </table>
@@ -76,7 +119,7 @@ export default function PlanningPanel({ inputs, initialKind='retirement' }) {
     const names = couple ? [inputs.couple.primary.name, inputs.couple.spouse.name] : []
   const best = active && output?.rows ? bestChoice(kind, output.rows, display.planThroughAge) : null
   return (
-    <section className="planning-study" aria-label="Ways to improve your plan">
+    <section className="planning-study" data-page-view={kind} aria-label="Ways to improve your plan">
       <h2>Pick one thing to compare</h2>
       <form onSubmit={run} onChange={() => setJob(null)}>
         <label>What do you want to compare?
@@ -86,7 +129,7 @@ export default function PlanningPanel({ inputs, initialKind='retirement' }) {
           </select>
         </label>
         {kind === 'harvest' ? <>
-          <label>Year you sell<input required type="number" name="year" min={start} max={end} defaultValue={start} /></label>
+          <YearField inputs={inputs} min={start} max={end} defaultValue={start}>Year you sell</YearField>
           <label>Unused losses from past tax returns ($)<input required type="number" name="carry" min={0} defaultValue={0} /></label>
           <label>Loss from this sale ($)<input required type="number" name="loss" min={1} /></label>
         </> : <label>How much would you like to leave behind? ($)
@@ -96,7 +139,7 @@ export default function PlanningPanel({ inputs, initialKind='retirement' }) {
           <label>If one of you dies<select name="deathOwner"><option value="">Keep my plan as it is</option>
             <option value="primary">{names[0]} dies first</option><option value="spouse">{names[1]} dies first</option>
           </select></label>
-          <label>Year of death, if you pick someone<input type="number" name="year" min={start} max={end} defaultValue={Math.min(start+10,end)} required /></label>
+          <YearField inputs={inputs} min={start} max={end} defaultValue={Math.min(start+10,end)}>Year of death, if you pick someone</YearField>
         </>}
         {kind === 'roth' && <label>Most to move each year, per person ($)
           <input required type="number" min={10} defaultValue={100000} name="cap" />
@@ -112,7 +155,7 @@ export default function PlanningPanel({ inputs, initialKind='retirement' }) {
           ? <p>Essentials follow your retirement budget by age.</p>
           : <label>How much of your spending is essential (%)<input required type="number" min={0} max={100} defaultValue={75} name="essential" /></label>)}
         {kind === 'survivor' && <>
-          <label>Year of death<input required type="number" name="year" min={start} max={end - 1} defaultValue={Math.min(start + 20, end - 1)} /></label>
+          <YearField inputs={inputs} min={start} max={end-1} defaultValue={Math.min(start+20,end-1)}>Year of death</YearField>
           <label>How much of your budget would the surviving spouse need? (%)<input required type="number" name="survivor" min={0} max={100} defaultValue={75} /></label>
         </>}
         <button disabled={pending}>{pending ? 'Comparing…' : 'Compare'}</button>
@@ -121,15 +164,16 @@ export default function PlanningPanel({ inputs, initialKind='retirement' }) {
       <p className="help-note">{descriptions[kind]}</p>
       {best && <p role="status"><b>{best}</b></p>}
       {active && output?.error && <p role="alert">{output.error}</p>}
-      {active && output?.rows && kind === 'harvest' && <LossSchedule rows={output.rows} />}
+      {active && output?.rows && kind === 'harvest' && <LossSchedule rows={output.rows} inputs={inputs}/>}
       {active && output?.rows && kind !== 'harvest' && <>
+        <ChoicePreview rows={output.rows} kind={kind} age={display.planThroughAge}/>
         {notices.length > 0 && <details>
           <summary>{notices.length} {notices.length === 1 ? 'thing' : 'things'} to check that could change these numbers</summary>
           {notices.map(notice => <p key={notice}>{notice}</p>)}
         </details>}
-        <div className="planning-scroll">
+        <div className="planning-scroll" role="region" tabIndex={0} aria-label="All choices compared with your plan">
           <table>
-            <thead><tr>{['Choice', `Does the money last to age ${display.planThroughAge}?`, `Money left at age ${display.planThroughAge}`, 'Projected unpaid bills', 'Total taxes', 'Extra Medicare charges', 'Help paying for health insurance', 'Total spending'].map(title => <th key={title}>{title}</th>)}</tr></thead>
+            <thead><tr>{['Choice', `Does the money last to age ${display.planThroughAge}?`, `Money left at age ${display.planThroughAge}`, 'Amount still needed', 'Total taxes', 'Extra Medicare charges', 'Help paying for health insurance', 'Total spending'].map(title => <th key={title}>{title}</th>)}</tr></thead>
             <tbody>{output.rows.map(row => <tr key={row.label}>
               <th scope="row">{row.label}</th>
               {row.valid ? <>

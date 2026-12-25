@@ -5,8 +5,8 @@ import { financialCategories, financialTerms, searchFinancialTerms } from './fin
 import './FinancialGlossary.css';
 
 const byName=new Map(financialTerms.map(item=>[item.term,item]));
-function targetName({tab,page,section}) {
-  return section || SETTINGS_PAGES.find(([key])=>key===page)?.[1] || PAGE_TITLES[tab];
+function targetName({tab,page,section,title}) {
+  return title || section || SETTINGS_PAGES.find(([key])=>key===page)?.[1] || PAGE_TITLES[tab];
 }
 
 export function FinancialGlossary({initialTerm='',onClose,onGo}) {

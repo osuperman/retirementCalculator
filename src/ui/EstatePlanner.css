@@ -28,10 +28,15 @@
 .estate-metrics {grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;margin-top:10px}
 .estate-metrics dt {color:var(--ink-secondary);font-size:13px}
 .estate-metrics dd {font-size:clamp(16px,2.3cqw,22px);font-weight:700}
-.estate-ledger {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 28px}
-.estate-ledger div {display:flex;justify-content:space-between;gap:5px 10px;padding:7px 0;border-bottom:1px solid var(--line);align-items:baseline;flex-wrap:wrap;font-size:13px}
-.estate-ledger dd {font-weight:600}
-.estate-ledger div:last-child,.estate-ledger div:nth-child(8) {font-weight:700;color:var(--brand-emphasis)}
+.estate-steps {margin-top:12px}
+.estate-steps > div {display:grid;grid-template-columns:30% minmax(0,1fr);gap:12px;padding:8px 10px;border-bottom:1px solid var(--line-soft);align-items:center}
+.estate-steps dd {display:grid;grid-template-columns:minmax(0,1fr) minmax(112px,24%);gap:14px;text-align:right;font-weight:600;align-items:center}
+.estate-total {font-weight:700;color:var(--brand-emphasis);background:var(--brand-surface)}
+.estate-track {height:14px;position:relative;background:var(--surface-muted)}
+.estate-track i,.estate-track b {position:absolute;top:0;height:100%;border-radius:2px}
+.estate-track i {width:1px;background:var(--ink-muted)}
+.estate-view p,.estate-view label,.estate-metrics dt {font-size:14px}
+.estate-view .estate-metrics dd {font-family:var(--display-font);color:var(--brand-header)}
 .estate-actions,.estate-key {display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-top:12px}
 .estate-key {font-size:13px;color:var(--ink-tertiary)}
 .estate-key span::before {content:"";display:inline-block;vertical-align:middle;border-top:3px solid var(--chart-comparison);width:20px;margin-right:5px}
@@ -45,7 +50,8 @@
 .estate-scroll th:first-child {text-align:left}
 @container(max-width:730px) {
   .estate-metrics,.estate-fields,.estate-recipient {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .estate-ledger {grid-template-columns:minmax(0,1fr)}
+  .estate-steps > div {grid-template-columns:minmax(0,1fr);gap:4px}
+  .estate-steps dd {grid-template-columns:minmax(0,1fr) 44%}
   .estate-recipient {border-bottom:1px solid var(--line);gap:4px 10px}
 }
 @container(max-width:445px) {
@@ -54,4 +60,11 @@
   .estate-highlight {padding:12px}
   .estate-actions {gap:3px 16px}
   .estate-view input,.estate-view select {font-size:16px}
+}
+@media print {
+  .estate-scroll {overflow:visible;max-height:none}
+  .estate-scroll table {white-space:normal;font-size:10px}
+  .estate-scroll thead th {position:static}
+  .estate-scroll th button:not(.primary-action) {font-size:10px;min-height:0}
+  .estate-steps {break-inside:avoid}
 }

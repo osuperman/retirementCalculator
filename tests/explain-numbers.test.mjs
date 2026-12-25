@@ -40,16 +40,16 @@ test('Today’s dollars use opening prices for flows and closing prices for bala
   assert.equal(explainNumbers(props,'health',second.year).value,'$2,500');
   const cash=explainNumbers(props,'cash',second.year);
   assert.equal(cash.value,amount((second.spending+second.tax)/1.1));
-  assert.equal(value(cash,'Taken from savings'),'$22,500');
+  assert.equal(value(cash,'Account withdrawals'),'$22,500');
   const rate=explainNumbers(props,'rate',second.year);
   assert.equal(rate.value,'9.0%');
   assert.equal(rate.year,first.year);
   assert.equal(rate.steps[1][1],'$250,000');
 });
 
-test('Unpaid bills and zero opening assets are distinguished from unavailable data',()=>{
+test('Amount still needed and zero opening assets are distinguished from unavailable data',()=>{
   const props=project({...zero,baseExpenses:12000,balanceCash:3000});
-  assert.equal(value(explainNumbers(props,'cash'),'Unpaid bills'),'$9,000');
+  assert.equal(value(explainNumbers(props,'cash'),'Amount still needed'),'$9,000');
   assert.equal(explainNumbers(project(zero),'rate').value,'Unavailable');
   const blocked={inputs:props.inputs,results:{yearlyData:[],summary:{calculationValid:false}}};
   assert.equal(explainNumbers(blocked,'cash').action.route.tab,'history');
@@ -73,8 +73,8 @@ test('Social Security uses the actual benefits paid for each spouse, including p
   const row=props.results.yearlyData[0];
   const report=explainNumbers(props,'social',row.year);
   assert.equal(report.value,amount(row.ss));
-  assert.equal(value(report,'Primary · Paid in '+row.year),amount(row.ownerDetails.primary.ss));
-  assert.equal(value(report,'Spouse · Paid in '+row.year),amount(row.ownerDetails.spouse.ss));
+  assert.equal(value(report,'Primary · Paid in '+row.year+' (ages 67 / 67)'),amount(row.ownerDetails.primary.ss));
+  assert.equal(value(report,'Spouse · Paid in '+row.year+' (ages 67 / 67)'),amount(row.ownerDetails.spouse.ss));
   assert.equal(report.action.route.page,'income');
 });
 
@@ -84,8 +84,8 @@ test('A Roth transfer counts toward the Roth balance without funding spending',(
   const report=explainNumbers(props,'roth',2027);
   assert.equal(report.value,'$12,000');
   assert.match(report.detail,/\$60,000 in future dollars/);
-  assert.equal(value(report,'Closing Roth savings'),'$24,000');
-  assert.equal(value(explainNumbers(props,'cash',2027),'Taken from savings'),'$0');
+  assert.equal(value(report,'Closing Roth balance'),'$24,000');
+  assert.equal(value(explainNumbers(props,'cash',2027),'Account withdrawals'),'$0');
 });
 
 test('Market explanation preserves unfinished tests and uses the correct spending rule',()=>{

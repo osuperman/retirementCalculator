@@ -1,0 +1,35 @@
+.myp-shell,.myp-dialog {container-type:inline-size;min-width:0;overflow-wrap:anywhere;color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
+.myp-shell {margin-top:14px}
+.myp-heading,.myp-amount {display:flex;justify-content:space-between;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.myp-heading {margin:6px 0 14px}
+.myp-layout {display:grid;grid-template-columns:minmax(0,1.8fr) minmax(290px,1fr);gap:18px;align-items:center}
+.myp-plot {min-width:0}
+.myp-detail {background:var(--surface-muted);border-top:3px solid var(--chart-milestone);border-radius:6px;padding:12px 16px}
+.myp-amount {padding:8px 0;border-bottom:1px solid var(--line)}
+.myp-amount b {margin-left:auto}
+.myp-controls {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px;margin-bottom:6px}
+.myp-shell .myp-controls select {display:block;max-width:100%;width:100%;margin:0;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:5px;padding:6px 2px;font-weight:600;text-align:center;font-size:16px}
+.myp-shell .myp-controls button,.myp-shell .myp-heading button {border:1px solid var(--brand-border);padding:6px 12px;min-height:38px;background:var(--surface);border-radius:6px;color:var(--interactive);font-weight:600}
+.myp-shell .myp-controls button {min-width:36px;font-size:21px;line-height:1;text-align:center}
+.myp-shell button:disabled {opacity:.5;cursor:default}
+.myp-shell .myp-jump {display:block;color:var(--interactive);font-weight:600;padding:10px 0 4px;text-align:left;text-wrap:balance}
+.myp-shell button:not(:disabled):hover {text-decoration:underline}
+.myp-dialog {margin:auto;width:min(1450px,96vw);max-height:94dvh;padding:clamp(12px,2vw,24px);background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.myp-dialog::backdrop {background:var(--backdrop)}
+.myp-dialog .myp-plot > div {height:clamp(230px,52vh,610px)}
+.myp-dialog .myp-heading {position:sticky;top:0;z-index:3;background:var(--surface);padding:6px 0}
+.myp-plot .recharts-wrapper {cursor:pointer}
+@container(max-width:790px) {
+  .myp-layout {grid-template-columns:minmax(0,1fr);gap:12px}
+  .myp-detail {padding:10px}
+  .myp-shell .myp-controls button {padding:6px;min-height:42px}
+}
+@container(max-width:320px) {
+  .myp-controls {grid-template-columns:1fr 1fr}
+  .myp-controls select {grid-column:1/-1;grid-row:1}
+}
+@media print {
+  .myp-heading button,.myp-jump,.myp-controls {display:none!important}
+  .myp-layout {break-inside:avoid}
+  .myp-detail [aria-live] > span {font-weight:700}
+}

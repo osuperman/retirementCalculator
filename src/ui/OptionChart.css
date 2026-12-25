@@ -1,0 +1,30 @@
+.option-chart {container-type:inline-size; margin:20px 0; color:var(--ink); font-size:14px; font-variant-numeric:tabular-nums}
+.option-chart dialog {margin:auto; width:min(95vw,1420px); max-height:92dvh; overflow:auto; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:clamp(12px,3vw,28px); container-type:inline-size}
+.option-chart dialog::backdrop {background:var(--backdrop)}
+.option-chart-grid {display:grid; grid-template-columns:minmax(0,1.85fr) minmax(250px,1fr); gap:18px; align-items:center; margin-top:10px}
+.option-chart-plot {min-width:0; height:clamp(240px,31cqw,340px); cursor:pointer}
+.option-chart dialog .option-chart-plot {height:clamp(240px,55vh,580px)}
+.option-chart-head,.option-years,.option-value,.option-jumps {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.option-chart-head strong {font-size:17px}
+.option-inspect {container-type:inline-size; border-top:3px solid var(--chart-milestone); background:var(--surface-muted); padding:12px 14px; border-radius:7px; overflow-wrap:anywhere; min-width:0}
+.option-chart .option-value {padding:9px 0;border-bottom:1px solid var(--line);gap:6px}
+.option-value svg {display:inline; vertical-align:middle; margin-right:5px}
+.option-chart .option-value b {margin-left:auto; text-align:right}
+.option-chart .option-inspect p {color:var(--ink-secondary);font-size:14px}
+.option-chart button,.option-chart .option-jumps button {font-size:14px;font-weight:650;color:var(--interactive);min-height:40px}
+.option-chart button:hover:not(:disabled) {text-decoration:underline}
+.option-chart .option-years {gap:4px; flex-wrap:nowrap}
+.option-chart .option-years button {font-size:24px;min-width:34px;line-height:1;text-align:center}
+.option-chart .option-years select {padding:7px; background:var(--surface); border:1px solid var(--line-strong); border-radius:5px; font-size:16px; font-weight:650; min-width:0}
+.option-chart .option-jumps {justify-content:flex-start; margin-top:8px; gap:4px 12px}
+.option-jumps small {font-size:14px;color:var(--ink-tertiary)}
+.option-inspect-year {font-size:14px;font-weight:650;color:var(--ink-secondary);margin-top:8px}
+@container(min-width:322px){.option-year-simple{display:none}}
+@media print{.option-inspect-year{display:block}}
+@container(max-width:670px){
+  .option-chart-grid {grid-template-columns:minmax(0,1fr); gap:8px}
+  .option-chart dialog .option-chart-plot {height:clamp(180px,34vh,320px)}
+}
+@media print {
+  .option-chart {break-inside:avoid;container-type:normal}
+}

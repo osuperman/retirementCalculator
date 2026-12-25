@@ -1,3 +1,4 @@
+import { ageLabel, yearLabel } from './yearLabels.js';
 import { useState } from 'react';
 import { fmtMoneyFull, getDisplayInputs } from '../finance/engine.js';
 import { COST_SECTIONS } from './navigation.js';
@@ -8,7 +9,7 @@ import './FinancialTimeline.css';
 function DateEditor({event, inputs, start, end, onApply, close}) {
   const [error, setError] = useState('');
   const {birthYear, field} = event.edit;
-  const claim = field === 'ssAge';
+  const claim = field === 'ssAge'; const [date,chooseDate]=useState(event.year);
   const min = claim ? Math.max(start,birthYear + 62) : start;
   const max = claim ? Math.min(end,birthYear + 70) : end;
   return <form className="tl-editor" onSubmit={e => {
@@ -19,18 +20,18 @@ function DateEditor({event, inputs, start, end, onApply, close}) {
       close();
     } catch (err) {setError(err.message);}
   }}>
-    <label>New year <input name="year" type="number" min={min} max={max} step="1" defaultValue={event.year} required /></label>
+    <label>New year <input name="year" type="number" min={min} max={max} step="1" defaultValue={event.year} onChange={e=>chooseDate(+e.target.value)} required /> {date>=min && date<=max && ageLabel(date,inputs)}</label>
     <button type="submit" className="primary-action">Update plan</button>
     <button type="button" onClick={close}>Cancel</button>
     {error && <p role="alert">{error}</p>}
   </form>;
 }
 
-export function FinancialTimeline({inputs, results, real, onYear, onPage, onSection, onCost, onSetting, onStress, onApply, onBudget, onGo, scenarioId, draftKey}) {
+export function FinancialTimeline({inputs, results, real, onYear, onPage, onSection, onCost, onSetting, onStress, onApply, onBudget, onGo, scenarioId, draftKey, selectedYear,onSelectYear}) {
   const [editing, setEditing] = useState(null);
   const rows = results.yearlyData;
   const display = getDisplayInputs(inputs);
-  const events = timelineEvents(inputs, results);
+  const events = timelineEvents(inputs, results, real);
   const open = target => {
     if (target.lifestyle) return onBudget();
     if (target.setting) return onSetting(target.setting);
@@ -43,7 +44,25 @@ export function FinancialTimeline({inputs, results, real, onYear, onPage, onSect
   const start = rows[0].year;
   const end = rows.at(-1).year;
   const groups = rows.map(row => ({row, events:events.filter(event => event.year === row.year)})).filter(group => group.events.length);
+  const current=groups.find(g=>g.row.year===selectedYear) ?? groups[0];
+  const closing=row=>fmtMoneyFull(row.total / (real ? (1 + display.inflation) ** (row.year - start + 1) : 1));
   return <section className="tl-view" aria-label="Plan milestones">
+    {current && <section className="tl-strip" aria-label="Milestone years">
+      <h3>When does your plan change?</h3>
+      <p>Choose a year to see what happens together. Select an event below to review the details.</p>
+      <div className="tl-dates">{groups.map(group=><button key={group.row.year} aria-pressed={current===group}
+        onClick={()=>onSelectYear(group.row.year)}>
+        <strong>{group.row.year}</strong><span className="block">{ageLabel(group.row.year,group.row)}</span>{group.events.find(e=>e.edit?.field==='saleYear')?.label ?? group.events[0].label}{group.events.length>1 && ' +'+(group.events.length-1)}
+      </button>)}</div>
+      <div className="tl-selected" aria-live="polite">
+        <strong>{current.row.year} · {current.row.spouseAge!=null?'Ages '+current.row.age+' / '+current.row.spouseAge:'Age '+current.row.age}</strong>
+        {results.summary.calculationValid && <span>Year-end portfolio value · {closing(current.row)} in {real?'today’s':'future'} dollars</span>}
+        {current.events.filter(e=>e.edit?.field==='saleYear' && e.detail).map(e=><span key={e.label}>{e.label} · {e.detail}</span>)}
+        <button onClick={()=>onYear(current.row.year)}>Review {yearLabel(current.row.year,current.row)} →</button>
+      </div>
+      <div className="tl-shortcuts">{current.events.map((event,i)=><button key={i}
+        onClick={()=>event.target.year?onYear(current.row.year):open(event.target)}>{event.label} →</button>)}</div>
+    </section>}
     {results.summary.calculationValid && <RetirementRoadmap {...{inputs,results,real,onGo,scenarioId,draftKey}}/>}
     <h3>Milestones over your lifetime</h3>
     <p>Choose a year to see the numbers. To change an event, select its name or choose Change year.</p>
@@ -53,13 +72,13 @@ export function FinancialTimeline({inputs, results, real, onYear, onPage, onSect
       <button onClick={() => onCost(COST_SECTIONS[2])}>Move</button>
       <button onClick={() => onSection('Possible inheritance')}>Inheritance</button>
     </div>
-    <p className="tl-caption">Year-end savings in {real ? 'today’s dollars' : 'future dollars'}. {inputs.mode === 'couple' && 'Ages show the primary person first.'}</p>
+    <p className="tl-caption">Year-end portfolio value in {real ? 'today’s dollars' : 'future dollars'}. {inputs.mode === 'couple' && 'Ages show the primary person first.'}</p>
     {results.summary.calculationValid === false && <p role="alert">Some inputs or years need review. Balances are hidden until the projection is available.</p>}
     <ol>{groups.map(({row, events:items}) => <li key={row.year} className="tl-year">
       <button className="tl-year-link" onClick={() => onYear(row.year)}>
         <strong>{row.year} <span aria-hidden="true">→</span></strong>
         <span>{row.spouseAge != null ? 'Ages ' + row.age + ' / ' + row.spouseAge : 'Age ' + row.age}</span>
-        {results.summary.calculationValid && <span>{fmtMoneyFull(row.total / (real ? (1 + display.inflation) ** (row.year - start + 1) : 1))}</span>}
+        {results.summary.calculationValid && <span>{closing(row)}</span>}
       </button>
       <div>{items.map((event,index) => {
         const id = [event.year,event.label,index].join('-');

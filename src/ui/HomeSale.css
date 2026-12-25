@@ -1,0 +1,19 @@
+.sale-notice {
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:4px 14px;
+  margin-block:10px;
+  padding:10px 14px;
+  max-width:100%;
+  text-align:left;
+  font-variant-numeric:tabular-nums;
+  color:var(--ink);
+  background:var(--brand-tint);
+  border-inline-start:4px solid var(--chart-comparison);
+  border-radius:4px;
+  overflow-wrap:anywhere;
+}
+button.sale-notice strong {color:var(--interactive);text-decoration:underline;text-underline-offset:3px}
+.sale-amount {display:block;color:var(--chart-comparison);font-weight:600;white-space:normal}
+@media print {.sale-notice {break-inside:avoid;color:inherit;border-color:currentColor}}

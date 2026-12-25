@@ -15,12 +15,12 @@ const prompts = {
   'Last mortgage payment':'Review your budget after the final payment. Keep property taxes and insurance in mind.',
   'Home sale':'Check what you’d have left after the mortgage and selling costs.',
   'Move to another state':'Revisit your housing costs and the state tax settings for the move.',
-  'One-time expense':'Check which savings you’d use for this bill.',
+  'One-time expense':'Check which accounts you’d use for this bill.',
   'Long-term care starts':'Review how much care could cost and how long you expect to need it.',
   'Inheritance':'Try the plan without this money to see how much depends on it.',
   'Social Security cut':'Check what a smaller benefit would mean for your budget.',
   'Market decline':'Compare the projected loss with the cash available for bills.',
-  'First unpaid bill':'See which bills your income and savings can’t cover this year.',
+  'First year with a shortfall':'See which bills your income and portfolio can’t cover this year.',
   'Plan ends':'Check whether you’d like to plan for a longer retirement.',
 };
 
@@ -40,7 +40,7 @@ export function roadmap({inputs,results,real,actions={},horizon=1,now=new Date()
   const month=now.getMonth()+1;
   const next=year+horizon;
   const first=results.yearlyData[0]?.year;
-  const events=timelineEvents(inputs,results).map(event=>datedEvent(event,inputs));
+  const events=timelineEvents(inputs,results,real).map(event=>datedEvent(event,inputs));
   const items=[];
   const suggested=new Set();
   for(const row of results.yearlyData) {
@@ -51,6 +51,7 @@ export function roadmap({inputs,results,real,actions={},horizon=1,now=new Date()
     const dates=events.filter(e=>e.year===row.year && e.label!=='Plan begins' && inWindow(e))
       .sort((a,b)=>(a.month||0)-(b.month||0)).map(event=>{
       const label=event.label.split(' · ').at(-1);
+      if(event.edit?.field==='saleYear' && event.detail) return {label,detail:event.detail+'. '+prompts[label]};
       return {label:event.month?months[event.month-1]+' · '+event.label:event.label,detail:prompts[label] || 'Check how this change fits your spending plans.'};
     });
     const pending=tasks.filter(t=>!t.done && inWindow(t) && (t.id!=='dates' || dates.length));

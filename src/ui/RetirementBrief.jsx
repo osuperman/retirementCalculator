@@ -1,3 +1,4 @@
+import { yearLabel } from './yearLabels.js';
 import { retirementBrief } from './planStories.js';
 import './RetirementBrief.css';
 
@@ -8,7 +9,7 @@ export function RetirementBrief({ inputs, results, rows, shortfall, real, change
     <h3>Your retirement at a glance</h3>
     <p>{story.text}</p>
     <div className="print:hidden">
-      {story.year != null && <button type="button" onClick={() => onYear(story.year)}>See how you’d pay for {story.year}</button>}
+      {story.year != null && <button type="button" onClick={() => onYear(story.year)}>See how you’d pay for {yearLabel(story.year,rows)}</button>}
       <button type="button" onClick={open}>{story.action}</button>
       {changed && <button type="button" onClick={onChanges}>What changed and why?</button>}
     </div>

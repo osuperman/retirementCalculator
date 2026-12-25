@@ -39,6 +39,17 @@ export function periodRows(rows, period) {
   }
 }
 
+// Keep zero series in the legend and breakdown, without drawing several
+// indistinguishable lines along the axis. A zero total can hide offsetting values.
+export function costSeries(rows, fields, focus) {
+  const series = fields.map(([key,label],index)=>({
+    key, label, index, hasAmount:rows.some(row=>row[key]!==0)
+  }));
+  const single = series.find(item=>item.key===focus);
+  const visible = single ? [single] : series;
+  return {series, visible, empty:visible.every(item=>!item.hasAmount)};
+}
+
 export function costSummary(rows, totalKey) {
   const totals = {};
   let peak = null;

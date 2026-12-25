@@ -1,6 +1,7 @@
 import { COST_SECTIONS, NAV_GROUPS, PAGE_TITLES, SETTINGS_PAGES } from './navigation.js';
 import { studies } from './planning.js';
 import { stressOptions } from './stressModel.js';
+import { reportSections } from './retirementReport.js';
 
 // Search covers actions and reports as well as the places to change inputs.
 // The parent area explains why a term can lead to several different results.
@@ -23,11 +24,11 @@ const pages = {
     'daily living expenses annual lifestyle category discretionary needs wants phases flexible cuts matched markets success probability'],
   accounts: ['Organize account balances by name, institution and owner.',
     'bank opening assets portfolio cash savings taxable brokerage employer workplace 401k 403b traditional IRA Roth IRA Roth 401k HSA credit card debt reconcile'],
-  roth: ['Compare Roth conversion schedules, tax costs and after-tax savings.',
+  roth: ['Compare Roth conversion schedules, tax costs and estimated after-tax portfolio values.',
     'Roth explorer traditional IRA 401k move transfer optimizer strategy schedule conversion ladder annual target tax bracket IRMAA Medicare surcharge ACA Marketplace subsidy RMD required withdrawals break even cash reserve spending limit matched markets'],
   decisions: ['Review retirement choices and compare their effects on your plan.',
     'retirement decision center personalized coaching guidance review priorities recommendations tradeoffs age retire early Social Security claiming spending savings budget goals'],
-  guardrails: ['Explore when to adjust spending as your savings change.',
+  guardrails: ['Explore when to adjust spending as your portfolio changes.',
     'spending guardrails flexible spending cuts portfolio withdrawal rates market decline budget essential discretionary triggers trigger threshold protection rules'],
   center: ['Open, copy, rename or archive saved plans and choose a protected base.',
     'scenario library duplicate edit restore notes manage working plan save as new baseline compare versions'],
@@ -37,7 +38,7 @@ const pages = {
     'economic assumptions conservative optimistic expected custom growth before after retirement rates cash interest healthcare costs COLA home appreciation property value'],
   stress: ['Test a market drop, high inflation, longer retirement or unexpected bills.',
     'stress testing laboratory scenario combined shocks crash decline weak returns medical healthcare inflation Social Security benefit cut long term care unexpected one time cost emergency longevity life expectancy'],
-  compare: ['See how changing your retirement age or spending affects your savings.',
+  compare: ['See how changing your retirement age or spending affects your portfolio.',
     'what if retire early earlier later compare budget annual expenses years working how much afford retirement'],
   risk: ['Test how often your money lasts in simulated and past markets.',
     'Monte Carlo probability success historical returns stock bond volatility asset allocation inflation cash correlation seed market risk sequence decline crash longevity legacy goals flexible spending essential cuts shortfall detailed tests medical costs care Social Security'],
@@ -52,25 +53,25 @@ const costs = [
     'relocation New York destination income tax qualified charitable distributions QCD gifts charity RMD required withdrawals'],
   ['Set fees and the stock allocation for each account, including Roth accounts.',
     'investment expense ratio stock bond mix portfolio allocation brokerage workplace employer 401k traditional IRA Roth IRA HSA'],
-  ['Check which workplace contributions, employer matches and HSA savings count.',
+  ['Check which workplace contributions, employer matches and HSA contributions count.',
     'annual savings limits 401k 403b contributions applied'],
-  ['Follow income, bills, taxes and the amount needed from savings each month.',
+  ['Follow income, bills, taxes and withdrawals needed each month.',
     'monthly cash flow salary paycheck take home pay mortgage home sale credit card debt interest giving QCD inheritance'],
 ];
 
 const strategyTopics = {
   retirement: ['Compare retirement ages and years of work.', 'what if retire early earliest soon afford retirement date age legacy goals'],
-  social: ['Compare claiming ages and the effect on your ending savings.', 'social security claim start age benefit timing'],
+  social: ['Compare claiming ages and the effect on your ending portfolio value.', 'social security claim start age benefit timing'],
   roth: ['Test yearly Roth conversion amounts before Social Security starts.', 'Roth IRA 401k traditional transfers income tax strategy after tax savings'],
   cash: ['Compare withdrawal orders and keeping cash in reserve.', 'cash first last brokerage spending sequence proportional reserve strategy'],
   spending: ['Test essential spending and cuts after a market loss.', 'flexible spending guardrails discretionary budget decline crash stress test'],
   pension: ['Compare yearly pension payments with a lump sum.', 'employer retirement income annuity rollover traditional IRA'],
-  harvest: ['Estimate tax savings from selling an investment at a loss.', 'tax loss harvesting capital gains deduction carryover carryforward wash sale brokerage'],
+  harvest: ['Estimate the tax reduction from selling an investment at a loss.', 'tax loss harvesting capital gains deduction carryover carryforward wash sale brokerage'],
   survivor: ['Test household spending after one spouse dies.', 'surviving spouse death widow widower survivor benefits retirement accounts'],
 };
 
 const yearDetails = {
-  summary: ['Summary', 'See money in, bills due and savings left in a selected year.',
+  summary: ['Summary', 'See money in, bills due and the closing portfolio value in a selected year.',
     'annual cash flow income spending taxes shortfall gap unpaid bills balance portfolio composition'],
   accounts: ['Accounts', 'Trace withdrawals, Roth conversions and ending balances for a year.',
     'funding order account transfers cash brokerage employer workplace 401k 403b traditional IRA Roth 401k HSA SEPP QCD charity credit card debt surplus investment spending cut'],
@@ -104,16 +105,16 @@ const health = 'healthcare medical expenses before after 65 Medicare insurance a
 // separate so names containing punctuation still resolve to the right topic.
 const personal = {
   ages: ['basics', 'Set a name, current age, retirement age and planning horizon.', 'life expectancy longevity end age retirement date'],
-  'accounts and yearly savings': ['savings', 'Enter retirement account balances, Roth contributions and workplace savings.', retirementAccounts+' '+workplace],
+  'accounts and yearly contributions': ['savings', 'Enter retirement account balances, Roth contributions and workplace contributions.', retirementAccounts+' '+workplace],
   income: ['income', 'Set pay, retirement month, Social Security and pension details.', pay+' '+pension],
   'healthcare costs': ['spending', 'Set yearly healthcare costs before and after age 65.', health],
-  'required withdrawals and Roth moves': ['taxes', 'Set the RMD start age and annual Roth conversions.', 'required minimum distributions IRA 401k move money manual schedule transfer'],
+  'required withdrawals and Roth conversions': ['taxes', 'Set the RMD start age and annual Roth conversions.', 'required minimum distributions IRA 401k move money manual schedule transfer'],
 };
 
 const individual = {
   'Your ages': ['basics', 'Set your current age, retirement age and how long to plan for.', 'life expectancy longevity end age horizon retirement date'],
   'What you have now': ['savings', 'Enter balances, Roth IRA contributions, brokerage basis and debt.', debt+' '+retirementAccounts],
-  'Savings while you work': ['savings', 'Set workplace savings, employer match and HSA contributions.', workplace],
+  'Contributions while you work': ['savings', 'Set workplace contributions, employer match and HSA contributions.', workplace],
   Income: ['income', 'Enter salary, retirement month, part-time pay and Social Security.', pay],
   'Pension (if you have one)': ['income', 'Set the amount, starting age and yearly increase.', pension],
   'Moving money to a Roth IRA': ['taxes', 'Set yearly Roth conversion amounts or compare strategies.', '401k traditional IRA transfer manual schedule automatic optimizer tax bracket retirement'],
@@ -136,7 +137,7 @@ function settingsTopics(couple) {
     'Year your plan starts': ['basics', 'Set the first calendar year of the projection.', 'start date base year'],
     'Growth and inflation': ['basics', 'Set investment returns, cash interest and inflation.', 'assumptions growth rate before after retirement rising prices'],
     'When to spend your cash': ['savings', 'Choose a withdrawal order and minimum cash reserve.', 'cash strategy first last proportional floor emergency savings'],
-    'Extra savings and account rules': ['savings', 'Set annual Roth IRA, traditional IRA and brokerage contributions.', 'IRA eligibility after tax basis contribution growth limits reinvest surplus SEPP interest rate RMD pension tax exemption'+(couple?' step up beneficiary spouse inheritance':' inherited beneficiary')],
+    'Additional contributions and account rules': ['savings', 'Set annual Roth IRA, traditional IRA and brokerage contributions.', 'IRA eligibility after tax basis contribution growth limits reinvest surplus SEPP interest rate RMD pension tax exemption'+(couple?' step up beneficiary spouse inheritance':' inherited beneficiary')],
     'Working budget': ['spending', 'Enter expenses before retirement and how pay covers bills.', 'working years salary leftover pay living costs savings'],
     'Spending in retirement': ['spending', couple ? 'Set the annual household lifestyle budget.' : 'Set your annual lifestyle budget and healthcare costs.', 'retirement expenses base spending'+(couple?'':' '+health)],
     'Market ups and downs': ['special', 'Set volatility, brokerage tax drag and flexible spending.', 'investment swings risk market loss cut spending after bad year portfolio'],
@@ -156,14 +157,17 @@ function settingsTopics(couple) {
 export function searchCatalog({sections=[],couple=false,inputs}={}) {
   const entries=[];
   entries.push(
+    {id:'portfolio-breakdown',tab:'plan',anchor:'.pv-breakdown',area:PAGE_TITLES.plan,title:'Portfolio breakdown',
+      description:'See your projected year-end portfolio value by account type, less remaining credit card debt.',
+      keywords:'savings balance cash investments summary portfolio value withdrawals home sale net proceeds deposit'},
     {id:'optimizer',tab:'decisions',mode:'optimize',area:PAGE_TITLES.decisions,title:'Find the smallest changes',
-      description:'Test retirement dates, Social Security and spending against a savings goal.',keywords:'minimum change plan optimization optimizer delay work longer shortfall fix unpaid bills cuts'},
+      description:'Test retirement dates, Social Security and spending against a portfolio goal.',keywords:'minimum change plan optimization optimizer delay work longer shortfall fix unpaid bills cuts'},
     {id:'ideas',tab:'decisions',mode:'ideas',area:PAGE_TITLES.decisions,title:'Scenario ideas',
       description:'Compare changes to your open plan before saving a copy.',keywords:'suggestions alternatives proposals what if scenarios'},
     {id:'sequence',tab:'stress',mode:'sequence',area:PAGE_TITLES.stress,title:'Order of returns',
       description:'Compare different sequences of returns in early retirement.',keywords:'custom sequence risk market crash first years returns laboratory'},
     {id:'limits',tab:'stress',mode:'limits',area:PAGE_TITLES.stress,title:'Sensitivity tests',
-      description:'Test a range of setbacks to see when bills go unpaid.',keywords:'stress limit threshold severity sensitivity range laboratory'},
+      description:'Test a range of setbacks to see when your plan might first fall short.',keywords:'stress limit threshold severity sensitivity range laboratory'},
   );
   if (inputs) {
     for (const {id,name,note,fields,disabled} of stressOptions(inputs)) {
@@ -178,6 +182,11 @@ export function searchCatalog({sections=[],couple=false,inputs}={}) {
     if (!couple && tab==='accounts') terms+=' inherited retirement account';
     if (couple && tab==='timeline') terms+=' spouse';
     entries.push({id:tab,tab,title:tab==='roth'?'Roth Explorer':PAGE_TITLES[tab],area:areas[tab],description,keywords:terms});
+  }
+  for (const [reportSection,title] of Object.entries(reportSections)) {
+    const keywords={taxes:'Roth RMD withdrawals',health:'medical Medicare insurance HSA',assets:'portfolio value savings balances home sale',spending:'withdrawals expenses income shortfall home sale net proceeds deposit',estate:'inheritance giving home sale',property:'mortgage loan home sale net proceeds',timeline:'home sale',outlook:'home sale'};
+    entries.push({id:'report-'+reportSection,tab:'reports',reportSection,title,area:PAGE_TITLES.reports,
+      description:'Open this section and include it in your report.',keywords:'print export PDF CSV '+(keywords[reportSection] || '')});
   }
   for (const [tab,views] of Object.entries(reports)) {
     views.forEach(([title,description,keywords],view)=>{
@@ -208,7 +217,7 @@ export function searchCatalog({sections=[],couple=false,inputs}={}) {
   for (const [page,area,detail] of SETTINGS_PAGES) {
     const onPage=live.filter(item=>item.page===page);
     if (!onPage.some(item=>item.title===area)) {
-      entries.push({id:'settings-'+page,tab:'settings',page,title:area,area:PAGE_TITLES.settings,description:detail,keywords:'plan setup'});
+      entries.push({id:'settings-'+page,tab:'settings',page,title:area,area:PAGE_TITLES.settings,description:detail,keywords:page==='savings'?'plan setup savings accounts portfolio':'plan setup'});
     }
     onPage.forEach(({title},index)=>{
       const suffix=title.slice(title.lastIndexOf(': ')+2);

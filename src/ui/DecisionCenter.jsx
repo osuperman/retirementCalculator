@@ -1,5 +1,8 @@
+import { yearLabel } from './yearLabels.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { OptionChart } from './OptionChart.jsx';
+import { homeSaleFor } from './homeSale.js';
+import { SaleAmount } from './HomeSale.jsx';
 import { fmtMoneyFull, getDisplayInputs, simulatePlan } from '../finance/engine.js';
 import { decisionLimits, decisionMetrics } from '../finance/decisionSearch.js';
 import { decisionNotes, decisionOwners, ownerName, scenarioIdeas } from './decisionModel.js';
@@ -7,7 +10,6 @@ import './DecisionCenter.css';
 
 const modes={review:'Your priorities',optimize:'Find the smallest changes',ideas:'Scenario ideas'};
 const money=value=>value<0?'−'+fmtMoneyFull(-value):fmtMoneyFull(value);
-const compact=new Intl.NumberFormat('en-US',{notation:'compact',style:'currency',currency:'USD',maximumFractionDigits:1});
 const who=(plan,owner)=>owner==='individual'?plan:plan.couple[owner];
 function changeTitle(row,owner) {
   if (row.title) return row.title;
@@ -16,31 +18,23 @@ function changeTitle(row,owner) {
     row.cut && money(row.cut)+' less per month'].filter(Boolean).join(' · ');
 }
 
-function Path({inputs,results,choice,real}) {
+function Path({inputs,results,choice,real,onYear}) {
   const trial=useMemo(()=>simulatePlan(choice.plan),[choice]);
   const rows=results.yearlyData;
+  const sale=homeSaleFor(inputs,results,real);
   const factor=real?1+getDisplayInputs(inputs).inflation:1;
-  const chart=rows.map((r,i)=>({year:r.year,open:r.total/factor**(i+1),trial:trial.yearlyData[i].total/factor**(i+1)}));
+  const chart=rows.map((r,i)=>({year:r.year,age:r.age,open:r.total/factor**(i+1),trial:trial.yearlyData[i].total/factor**(i+1)}));
   return <div className="dc-path">
-    <div className="dc-line"><b>Year-end savings</b><span>{real?'Today’s dollars':'Future dollars'}</span></div>
-    <p><span className="dc-base">– – Open plan</span> · <strong className="dc-choice">━━ Selected change</strong></p>
-    <div className="dc-plot">
-      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        <LineChart data={chart} margin={{left:0,right:14,bottom:0,top:10}}>
-          <CartesianGrid vertical={false} stroke="#dce0eb" strokeDasharray="4 4"/>
-          <XAxis dataKey="year" tickLine={false} tick={{fontSize:12}} minTickGap={22}/>
-          <YAxis tickFormatter={v=>compact.format(v)} width={66} tickLine={false} axisLine={false} tick={{fontSize:12}}/>
-          <Tooltip formatter={money} isAnimationActive={false}/>
-          <Line type="linear" dataKey="open" name="Open plan" stroke="#536687" strokeWidth={2} strokeDasharray="5 4" isAnimationActive={false} dot={chart.length===1}/>
-          <Line type="linear" dataKey="trial" name="Selected change" stroke="var(--chart-comparison)" strokeWidth={2.5} isAnimationActive={false} dot={chart.length===1}/>
-        </LineChart>
-      </ResponsiveContainer>
-    </div>
+    <OptionChart title="Year-end portfolio value" real={real} rows={chart} source={trial} onYear={onYear}
+      sales={sale?[sale]:[]}
+      initialYear={choice.firstGap} series={[['open','Current plan'],['trial','Selected change']]}
+      markers={choice.firstGap ? [[choice.firstGap,'First shortfall with this change']] : []}
+      details={row=><p>{difference(row.trial-row.open,'portfolio value')}</p>}/>
     <details><summary>Annual balances and projection notes</summary>
       {trial.summary.modelNotices.map(note=><p key={note}>{note}</p>)}
       <div className="dc-scroll" tabIndex={0} role="region" aria-label="Annual balances">
         <table><thead><tr><th>Year</th><th>Open plan</th><th>Selected change</th></tr></thead>
-          <tbody>{chart.map(r=><tr key={r.year}><th>{r.year}</th><td>{money(r.open)}</td><td>{money(r.trial)}</td></tr>)}</tbody>
+          <tbody>{chart.map(r=><tr key={r.year}><th>{yearLabel(r.year,trial)}{sale?.year===r.year && <SaleAmount sale={sale}/>}</th><td>{money(r.open)}</td><td>{money(r.trial)}</td></tr>)}</tbody>
         </table>
       </div>
     </details>
@@ -52,30 +46,31 @@ function Comparison({report,options,onApply,onSave,...props}) {
   const [selected,select]=useState(0);
   const choice=choices[selected];
   const title=row=>changeTitle(row,options?.owner);
-  const status=row=>row.meets ? 'Covered' : row.funded ? 'Below goal' : 'Unpaid bills';
+  const status=row=>row.meets ? 'Covered' : row.funded ? 'Below goal' : 'You may come up short';
   return <section className="dc-results">
     {options && <div role="status">
       <h3>{baseline.meets?'Your current plan already meets your goal':choices[0]?.meets?'Here’s one way you could meet your goal':'None of the changes we tried met your goal'}</h3>
       <p>{tested.toLocaleString()} combinations, including your current plan · Goal of {money(options.goal)} after covering bills.
         {options.owner!=='individual' && ' Dates apply to '+ownerName(baseline.plan,options.owner)+'.'}
-        {baseline.meets ? ' Changes below are optional.' : choices[0]?.meets ? ' The first alternative ranks highest for your priority.' : ' Try wider limits or a smaller savings goal.'}</p>
+        {baseline.meets ? ' Changes below are optional.' : choices[0]?.meets ? ' The first alternative ranks highest for your priority.' : ' Try wider limits or a smaller portfolio goal.'}</p>
     </div>}
     {!!invalid && <p role="alert">We couldn’t finish {invalid} {invalid===1?'projection':'projections'}, so we left {invalid===1?'it':'them'} out.</p>}
     <div className="dc-scroll" tabIndex={0} role="region" aria-label="Compare outcomes">
-      <table><thead><tr><th>Plan</th><th>Result</th><th>First gap</th><th>Bills unpaid</th><th>Income taxes</th><th>Ending savings</th></tr></thead>
+      <table><thead><tr><th>Plan</th><th>Result</th><th>First shortfall</th><th>Amount still needed</th><th>Income taxes</th><th>Ending portfolio value</th></tr></thead>
         <tbody>{[baseline,...choices].map((row,i)=><tr key={i} className={row===choice?'dc-active':''}>
           <th scope="row">{i===0?'Open plan':<button aria-pressed={row===choice} onClick={()=>select(i-1)}>{title(row)}</button>}</th>
-          <td>{status(row)}</td><td>{row.firstGap ?? 'None'}</td><td>{money(row.unpaid)}</td>
+          <td>{status(row)}</td><td>{row.firstGap ? yearLabel(row.firstGap,row.plan) : 'None'}</td><td>{money(row.unpaid)}</td>
           <td>{money(row.tax)}</td><td>{money(row.ending)}</td>
         </tr>)}</tbody>
       </table>
     </div>
-    <p>All amounts are in today’s dollars. Income taxes include penalties. Payroll taxes are separate. We show what’s left before taxes on future withdrawals. {choices.length>0 && 'Choose an option to see how your savings change over time.'}</p>
+    <p>All amounts are in today’s dollars. Income taxes include penalties. Payroll taxes are separate. We show what’s left before taxes on future withdrawals. {choices.length>0 && 'Choose an option to see how your portfolio changes over time.'}</p>
     {!choice ? <p>Try allowing a larger change in one of the settings to see more options.</p> : <>
       <div className="dc-highlight">
         <h3>{title(choice)}</h3>
+        <p role="status">Preview only · {difference(choice.unpaid-baseline.unpaid,'your total shortfall')} {choice.firstGap && 'First shortfall in '+yearLabel(choice.firstGap,choice.plan)+'.'}</p>
         {choice.reason && <p>{choice.reason}</p>}
-        <p>{choice.funded?'This option could cover your bills.':'You could still have unpaid bills with this option.'} {difference(choice.ending-baseline.ending,'ending savings')} {difference(choice.tax-baseline.tax,'income taxes')}</p>
+        <p>{choice.funded?'This option could cover your bills.':'Your income and available funds would still fall short.'} {difference(choice.ending-baseline.ending,'ending portfolio value')} {difference(choice.tax-baseline.tax,'income taxes')}</p>
         <div className="dc-line">
           <button className="primary-action" onClick={()=>onSave(choice.plan,title(choice))}>Save as new plan</button>
           <button className="dc-link" onClick={()=>{
@@ -129,7 +124,7 @@ function SearchForm({owner,...props}) {
   return <>
     <form onSubmit={run} onChange={reset}>
       <div className="dc-fields">
-        <label>Ending savings goal ($)<input type="number" name="goal" min="0" max="1000000000000" step="1" defaultValue="0" required/></label>
+        <label>Target ending portfolio value ($)<input type="number" name="goal" min="0" max="1000000000000" step="1" defaultValue="0" required/></label>
         <label>Priority<select name="priority"><option value="fewest">Change the fewest settings</option><option value="spending">Protect spending first</option><option value="retirement">Protect retirement date first</option></select></label>
       </div>
       <div className="dc-fields dc-limits">
@@ -144,7 +139,7 @@ function SearchForm({owner,...props}) {
       {!!limits.delay && !p.salaryIncome && <p>You haven’t entered a salary for the extra years of work. Check your pay and contributions before relying on this result.</p>}
       <details><summary>How changes are ranked</summary>
         <p>To meet your goal, a change needs to cover your bills and leave the amount you want in today’s dollars. We try every combination within your limits, one year or $50 at a time. Enter zero to keep a setting as it is. Past dates stay the same.</p>
-        <p>If you want to protect your spending or retirement date, we look for the smallest change to that first. Next, we favor options that change fewer settings. We then add up how much of each limit you’d use and favor the lowest total. More savings at the end breaks a tie. Some options in the table improve your outlook but still leave bills unpaid.</p>
+        <p>If you want to protect your spending or retirement date, we look for the smallest change to that first. Next, we favor options that change fewer settings. We then add up how much of each limit you’d use and favor the lowest total. A higher ending portfolio value breaks a tie. Some options in the table improve your outlook but still fall short of covering all expenses.</p>
         <p>Extra years of work use your current pay and contribution assumptions. Your pension dates stay the same. We use the returns in your plan and leave out market swings and automatic spending cuts.</p>
       </details>
       <div className="dc-line">
@@ -191,24 +186,29 @@ function Center({initialMode='review',onGo,onYear,...props}) {
   return <div className="dc-panel">
     <div className="dc-head">
       <div><span>Current projection · today’s dollars</span>
-        <h3>{facts.funded?'Your plan could cover your bills through '+end:facts.firstGap?'Your first shortfall could come in '+facts.firstGap:'You may have trouble covering all your bills'}</h3>
-        <p>{money(facts.unpaid)} unpaid over the plan · {money(facts.ending)} left at the end</p>
+        <h3>{facts.funded?'Your plan could cover your bills through '+yearLabel(end,results):facts.firstGap?'Your first shortfall could come in '+yearLabel(facts.firstGap,results):'You may have trouble covering all your bills'}</h3>
+        <p>{facts.unpaid>0 && <>You’d need {money(facts.unpaid)} more to cover expenses across the plan. </>}You could have {money(facts.ending)} left at the end.</p>
       </div>
-      <button onClick={()=>onYear(facts.firstGap ?? end)}>See what happens in {facts.firstGap ?? end} →</button>
+      <button onClick={()=>onYear(facts.firstGap ?? end)}>See what happens in {yearLabel(facts.firstGap ?? end,results)} →</button>
     </div>
-    <div className="dc-switch" role="group" aria-label="Decision tools">{Object.entries(modes).map(([id,label])=>
+    <div className="dc-switch" data-page-view={mode} role="group" aria-label="Decision tools">{Object.entries(modes).map(([id,label])=>
       <button key={id} onClick={()=>setMode(id)} aria-pressed={id===mode}>{label}</button>)}</div>
     {mode==='review' && <section>
-      <h3>Decisions to review</h3>
+      <h3>Where should I start?</h3>
       <p>These suggestions use your dates, income and expenses, along with the forecast you chose and any first-year market change you set. Your actual returns may differ.</p>
-      <ol>{notes.map(({title,detail,link,target},i)=><li key={title}>
+      {notes[0] && <div className="dc-priority">
+        <strong>{notes[0].title}</strong><p>{notes[0].detail}</p>
+        <button className="primary-action" onClick={()=>setMode(notes[0].target.mode)}>{notes[0].link} →</button>
+      </div>}
+      <h3>Other decisions to review</h3>
+      <ol>{notes.slice(1).map(({title,detail,link,target},i)=><li key={title}>
         <span>{i+1}</span>
         <div><b>{title}</b><p>{detail}</p></div>
         <button className="dc-link" onClick={()=>target.tab||target.page?onGo({...target,tab:target.tab || 'settings'}):setMode(target.mode)}>{link} →</button>
       </li>)}</ol>
     </section>}
-    {mode==='optimize' && <Optimizer {...props}/>}
-    {mode==='ideas' && <Ideas {...props}/>}
+    {mode==='optimize' && <Optimizer {...props} onYear={onYear}/>}
+    {mode==='ideas' && <Ideas {...props} onYear={onYear}/>}
     {!!notices.length && <button className="dc-link dc-notices" onClick={()=>onGo({tab:'history'})}>Review {notices.length} financial {notices.length===1?'note':'notes'} behind these results →</button>}
   </div>;
 }

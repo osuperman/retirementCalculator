@@ -52,6 +52,13 @@ label.forecast-row:hover { background:var(--brand-surface); }
 .forecast-fields label span { display:flex; align-items:center; gap:6px; margin-top:4px; }
 .forecast-fields input { width:100%; min-width:0; border:1px solid var(--line-strong); border-radius:6px; padding:8px; color:var(--ink); font-size:16px; font-weight:400; }
 .forecast-actions { justify-content:flex-start; margin-top:14px; }
+.forecast-impact {padding:16px;background:var(--paper);border-left:3px solid var(--chart-milestone);overflow-wrap:anywhere}
+.forecast-impact > strong {font:700 19px/1.35 var(--display-font);color:var(--brand-header)}
+.forecast-impact-data {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:14px;margin-top:14px;color:var(--ink-tertiary)}
+.forecast-impact-data b {display:block;font-size:16px;color:var(--ink)}
+.forecast-differences {display:flex;flex-wrap:wrap;gap:8px 20px;border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.forecast-differences b {font-weight:600;color:var(--brand-emphasis)}
+.forecast-chosen {box-shadow:inset 3px 0 var(--interactive)}
 @container (max-width:680px) {
   .forecast-row { grid-template-columns:1fr 1fr; padding:12px 6px; column-gap:8px; font-size:13px; }
   .forecast-row span:nth-child(3) { text-align:left; }

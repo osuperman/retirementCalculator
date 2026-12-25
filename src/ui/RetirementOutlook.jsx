@@ -1,5 +1,9 @@
+import { yearLabel } from './yearLabels.js';
 import { useId } from 'react';
 import { Area, AreaChart, CartesianGrid, ReferenceArea, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { ChartTooltip } from './ChartTooltip.jsx';
+import { SaleNotice } from './HomeSale.jsx';
+import { saleMarker } from './saleMarker.jsx';
 import { fmtMoney, fmtMoneyFull } from '../finance/engine.js';
 import { buildOutlook } from './outlookModel.js';
 import './RetirementOutlook.css';
@@ -14,13 +18,14 @@ export function CompactOutlook({ hasShock, rows, shortfall, summary, scenario, i
   </div>;
 }
 
-export function RetirementOutlook({ hasShock, rows, shortfall, summary, retirementAge, isCouple, real, onYears, onReview, onCompare, children }) {
+export function RetirementOutlook({ hasShock, rows, shortfall, summary, retirementAge, isCouple, real, onYears, onReview, onCompare, children, explore }) {
   const gradientId = useId().replaceAll(':', '');
   const outlook = buildOutlook(rows, shortfall, summary.calculationValid);
   const { first, last, shortfallRow, depleted, tone } = outlook;
   const notices = summary.modelNotices ?? [];
   if (!first || !last) return null;
   const retirement = rows.find(row => row.age === retirementAge);
+  const saleRow=rows.find(row=>row.homeSale);
   // Keep milestone captions above the curve. Move the first to a footnote if they overlap.
   const midpoint = (first.age + last.age) / 2;
   const marker = (age, label, color) => ({ viewBox }) => (
@@ -28,22 +33,23 @@ export function RetirementOutlook({ hasShock, rows, shortfall, summary, retireme
       fill={color} fontSize={14}>{label}</text>
   );
   const crowded = retirement && shortfallRow && Math.abs(retirement.age - shortfallRow.age) < (last.age - first.age) * .4;
-  return <section className="retirement-outlook" aria-label="Retirement outlook summary">
+  return <section className={'retirement-outlook'+(explore?' has-explorer':'')} aria-label="Retirement outlook summary">
     <div className="outlook-main">
       <div className={`outlook-story ${tone}`}>
         <p className={`outlook-status ${tone}`}><span aria-hidden="true" />{hasShock ? 'Market shock' : 'Steady returns'} · {outlook.label}</p>
         <h3>{outlook.headline}{outlook.age != null && <> <span className={shortfallRow ? 'outlook-shortfall-age' : ''}>{outlook.age}</span></>}</h3>
         <p className="outlook-description">{outlook.detail}</p>
+        {shortfallRow?.unmetCashFlow>0 && summary.calculationValid && <p className="outlook-gap">You’d need about {fmtMoneyFull(shortfallRow.unmetCashFlow)} more to cover expenses in {yearLabel(shortfallRow.year,shortfallRow)} ({real?'today’s':'future'} dollars).</p>}
         {isCouple && <p className="outlook-basis">Ages refer to the first person in your plan.</p>}
         {summary.calculationValid === false && shortfallRow && <p className="outlook-basis">This estimate could change. Review the financial notes before relying on it.</p>}
         <div className="outlook-actions">
-          <button className="outlook-detail-action" onClick={onYears}>{shortfallRow ? `See what happens in ${shortfallRow.year}` : 'Year-by-year detail'} <span aria-hidden="true">→</span></button>
+          <button className="outlook-detail-action" onClick={onYears}>{shortfallRow ? `Review ${yearLabel(shortfallRow.year,shortfallRow)}` : 'Year-by-year detail'} <span aria-hidden="true">→</span></button>
           {summary.calculationValid !== false && <button className="metric-jump" onClick={onCompare}>Compare age &amp; spending <span aria-hidden="true">→</span></button>}
         </div>
       </div>
-      <div className="outlook-chart-panel">
-        <div className="outlook-chart-caption"><span>Your savings each year</span><span>{real ? "Today's dollars" : 'Future dollars'}</span></div>
-        <div className="outlook-chart" role="img" aria-label={`Projected savings from age ${first.age} to age ${last.age}.${shortfallRow ? ` ${outlook.headline} ${shortfallRow.age}.` : ''}`}>
+      {!explore && <div className="outlook-chart-panel">
+        <div className="outlook-chart-caption"><span>Year-end portfolio value</span><span>{real ? "Today's dollars" : 'Future dollars'}</span></div>
+        <div className="outlook-chart" role="img" aria-label={`Projected portfolio value from age ${first.age} to age ${last.age}.${shortfallRow ? ` ${outlook.headline} ${shortfallRow.age}.` : ''}`}>
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={rows} margin={{ top: 34, right: 20, bottom: 0, left: 4 }} accessibilityLayer>
               <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--chart-savings)" stopOpacity={0.22} /><stop offset="100%" stopColor="var(--chart-savings)" stopOpacity={0.015} /></linearGradient></defs>
@@ -51,7 +57,8 @@ export function RetirementOutlook({ hasShock, rows, shortfall, summary, retireme
                 tick={({ x, y, payload }) => <text x={x} y={y + 15} textAnchor={payload.value === first.age ? 'start' : payload.value === last.age ? 'end' : 'middle'} fill="var(--ink-muted)" fontSize={14}>Age {payload.value}</text>} />
               <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 4" />
               <YAxis width={70} tickCount={4} tickFormatter={value => value ? fmtMoney(value) : '$0'} tick={{fontSize:13,fill:'var(--ink-muted)'}} tickLine={false} axisLine={false} domain={[0, 'auto']} />
-              <Tooltip formatter={value => [fmtMoneyFull(value), 'Savings']} labelFormatter={age => `Age ${age}${isCouple ? ' (primary)' : ''}`} contentStyle={{ borderRadius: 8, borderColor: 'var(--line)', fontSize: 12 }} />
+              {saleRow && saleMarker(saleRow.homeSale,saleRow.age)}
+              <Tooltip content={<ChartTooltip lines sales={[saleRow?.homeSale]}/>} formatter={value => [fmtMoneyFull(value), 'Year-end portfolio value']} labelFormatter={age => yearLabel(rows.find(r=>r.age===age)?.year,rows)+' · '+(real?'Today’s dollars':'Future dollars')} />
               {shortfallRow && <ReferenceArea x1={shortfallRow.age} x2={last.age} fill="var(--negative)" fillOpacity={0.045} />}
               {retirement && retirement.age !== shortfallRow?.age && <ReferenceLine className="outlook-retirement-marker" x={retirement.age} stroke="var(--chart-milestone)" strokeDasharray="3 4"
                 label={crowded ? undefined : marker(retirement.age, `Retirement · ${retirement.age}`, 'var(--chart-milestone)')} />}
@@ -69,11 +76,13 @@ export function RetirementOutlook({ hasShock, rows, shortfall, summary, retireme
             </AreaChart>
           </ResponsiveContainer>
         </div>
+        <SaleNotice sale={saleRow?.homeSale}/>
         {retirement && <p className={crowded ? 'outlook-basis' : 'outlook-milestone'}>Retirement starts at age {retirement.age} in this plan.</p>}
-        <p className="outlook-chart-footnote">Estimated savings at age {last.age} · {fmtMoney(last.total)}</p>
-      </div>
+        <p className="outlook-chart-footnote">Estimated portfolio value at age {last.age} · {fmtMoney(last.total)}</p>
+      </div>}
     </div>
     <div className="outlook-metrics">{children}</div>
+    {explore}
     {notices.length > 0 && <div className="outlook-notices">
       <details><summary>{notices.length} financial {notices.length === 1 ? 'note' : 'notes'} may affect this estimate</summary>
         <ul>{notices.map(notice => <li key={notice}>{notice}</li>)}</ul>

@@ -30,11 +30,11 @@ See the [usability review and verification notes](docs/PHASE_6_USABILITY.md) for
 
 ## Manage retirement
 
-Open **Manage retirement** in the planner menu or use Search.
+Open **Manage retirement** in the planner menu or use Search. Choose the arrow beside any page to see its sections without leaving your current page. The [Phase 8 guide](docs/PHASE_8.md) walks through the new views.
 
 - **Annual action plan** builds a checklist from the selected year’s projection. Check off tasks, add reminders by month and save private notes. A checkmark records a review and has no effect on projections.
 - **Plan history** records dated actual balances and captures snapshots of the open plan. Compare snapshots and save an earlier version as a separate scenario. Recording an actual balance does not change opening balances.
-- **Retirement reports** lets you select a title, years, dollar basis and sections. Choose a preset, check the preview, then download CSV or print to PDF. The action checklist covers the first selected year. Personal task titles can appear in exports. Private journal notes and beneficiary names are omitted.
+- **Retirement reports** opens one section at a time. Choose a preset and years, then use **Edit sections** to change the title and contents. Adding a section opens it immediately. Opening a sub-report through the menu or search includes it in your report. **Preview full report**, CSV and print/PDF cover every included section. The action checklist covers the first selected year. Personal task titles can appear in exports. Private journal notes and beneficiary names are omitted.
 - **Estate and legacy** estimates what beneficiaries could receive after debts, a deferred-tax allowance, settlement costs and giving. Adjust the legacy target, beneficiary shares and downside assumption. These estimates do not affect withdrawals or create legal documents.
 - **Property and debt** adds other properties, mortgages and installment loans to cash flows. Keep the primary residence and credit cards in their existing sections. Enter net after-tax rent and allow for selling costs and taxes. Sales occur at the start of the selected year and retire the mortgage. Scheduled payments are assumed made even when the projection flags a shortfall. The model does not simulate defaults or calculate rental income tax or depreciation.
 

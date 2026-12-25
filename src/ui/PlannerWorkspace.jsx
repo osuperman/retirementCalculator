@@ -1,3 +1,4 @@
+import { yearLabel } from './yearLabels.js';
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { fmtMoneyFull } from '../finance/engine.js';
 import { buildReviewItems } from './reviewModel.js';
@@ -5,7 +6,9 @@ import { NAV_GROUPS, PAGE_TITLES, SETTINGS_PAGES, COST_SECTIONS, SettingsPageCon
 import { ReviewContext } from './ReviewContext.js';
 import { coreMenu, extraMenu, isExtra } from './learningMode.js';
 import { YearList } from './YearList.jsx';
+import { findPageAnchor, pageLinks } from './pageLinks.js';
 import { yearAnswer } from './yearAnswer.js';
+import { yearFigures } from './projectionView.js';
 import { findSection, revealSection, scrollToWorkspaceElement } from './revealSection.js';
 import './PlannerNavigation.css';
 
@@ -33,7 +36,7 @@ export function NumericField({ value, onValue, nullable = false, wholeRange, ...
     }}
     onBlur={event => {
       if (wholeRange) setRejected(draft === '' || !event.target.validity.valid);
-      if (draft === '' && nullable) onValue(null);
+      if (draft === '' && nullable && value!=null) onValue(null);
       else setDraft(value ?? '');
     }} />
     {rejected && <span className="block text-xs text-amber-800 mt-1" role="status">
@@ -58,7 +61,7 @@ function NavPage({ label, current, sections, section, onOpen, onSection, classNa
     </div>
     {children && <div id={id} className="workspace-subnav" hidden={!open}>{children}</div>}
     {sections.length > 0 && <ul id={id} className="workspace-nav-sections" hidden={!open}>{sections.map(title => <li key={title}>
-      <button aria-current={current && section === title ? 'location' : undefined} onClick={() => onSection(title)}>{title}</button></li>)}</ul>}
+      <button aria-label={label+' · '+title} aria-current={current && section === title ? 'location' : undefined} onClick={() => onSection(title)}>{title}</button></li>)}</ul>}
   </>;
 }
 
@@ -89,8 +92,32 @@ const icons = {
   risk: 'M3 6l7 7 4-4 7 8 M15 17h6v-6',
 };
 
-export function WorkspaceNav({ beginner, active, onNavigate, reviewCount = 0, page, sections = [], section, onSection, onPage, onAssistant, assistantOpen, onChanges, changesOpen }) {
+export function WorkspaceNav({ beginner, active, onNavigate, onLink, location, couple, reviewCount = 0, page, sections = [], section, onSection, onPage, onAssistant, assistantOpen, onChanges, changesOpen }) {
   const [expanded, setExpanded] = useState(false);
+  const [available,setAvailable]=useState([]);
+  const [view,setView]=useState('');
+  useEffect(()=>{
+    const root=document.querySelector('.workspace-content');
+    if (!root) return;
+    const conditional=(pageLinks[active] || []).filter(link=>link.conditional);
+    const sync=()=>{
+      const next=conditional.filter(link=>findPageAnchor(link.anchor)).map(link=>link.anchor);
+      setAvailable(old=>old.join()===next.join()?old:next);
+      setView(root.querySelector('.planner-page:not([hidden]) [data-page-view]')?.dataset.pageView || '');
+    };
+    sync();
+    if(!conditional.length && !pageLinks[active]?.some(link=>link.mode || link.kind || link.view!=null)) return;
+    const observer=new MutationObserver(sync);
+    observer.observe(root,{subtree:true,childList:true,attributeFilter:['data-page-view']});
+    return ()=>observer.disconnect();
+  },[active]);
+  const linksFor=key=>(pageLinks[key] || []).filter(link=>(link.kind!=='survivor'||couple)
+    && (link.couple==null || link.couple===couple)
+    && (!link.conditional || (active===key && available.includes(link.anchor))));
+  const currentLink=key=>linksFor(key).find(link=>location.anchor?link.anchor===location.anchor:
+    link.reportSection?link.reportSection===location.reportSection:
+    link.table?link.table===location.table:link.yearTab?(!location.table && link.yearTab===location.yearTab):
+    String(link.view ?? link.mode ?? link.kind)===view)?.label;
   const menu = useId();
   const toggle = useRef(null);
   const choose = callback => (...args) => { setExpanded(false); callback(...args); };
@@ -98,7 +125,9 @@ export function WorkspaceNav({ beginner, active, onNavigate, reviewCount = 0, pa
       <p className="workspace-nav-title">{title}</p>
       {items.map(([key, label]) => <div className="workspace-nav-item" key={key}>
         <NavPage label={label} icon={icons[key]} current={active === key} className={active === key ? 'selected' : ''} onOpen={choose(() => onNavigate(key))}
-          sections={key === 'budget' ? COST_SECTIONS : []} section={section} onSection={choose(title => onSection(key, title))}>
+          sections={key === 'budget' ? COST_SECTIONS : linksFor(key).map(item=>item.label)}
+          section={key==='budget'?section:currentLink(key)}
+          onSection={choose(title => key==='budget'?onSection(key,title):onLink(key,linksFor(key).find(item=>item.label===title)))}>
           {key === 'settings' && SETTINGS_PAGES.map(([id, name]) =>
             <NavPage key={id} label={name} current={active === 'settings' && page === id} onOpen={choose(() => onPage(id))}
               sections={sections.filter(item => item.page === id).map(item => item.title)} section={section} onSection={choose(title => onSection(key, title))} />)}
@@ -250,8 +279,8 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
 const YEAR_GROUPS = [
   ['Income and spending', [['wages','Salary'],['partTimeGross','Part-time gross pay'],['partTime','Part-time spendable income'],['ss','Social Security'],['pension','Pension'],['spending','Spending'],['tax','Income taxes and penalties'],['ficaTax','Employee payroll tax'],['unmetCashFlow','Unfunded need']]],
   ['Withdrawals and transfers', [['fromCash','Cash'],['fromTaxable','Taxable brokerage'],['from401k','Employer plan'],['fromIra','Traditional IRA (including SEPP)'],['fromRoth','Roth accounts'],['fromRoth401k','Included employer Roth'],['fromInherited','Inherited account'],['hsaWithdrawal','HSA'],['seppIncome','Included SEPP income'],['qcd','Direct charitable IRA gifts'],['debtPayment','Credit card payments'],['debtInterest','Credit card interest'],['conversion','Roth conversion (transfer)'],['surplusToCash','Surplus saved to cash'],['surplusToTaxable','Surplus invested'],['flexCut','Lifestyle reduction']]],
-  ['Tax detail', [['magi','Modified adjusted gross income'],['federalOrdinary','Federal ordinary income tax'],['federalGains','Federal capital gains tax'],['investmentTax','Net investment income tax'],['stateTax','State income tax'],['recaptureTax','SEPP recapture and interest'],['taxableSs','Taxable Social Security'],['realizedGain','Realized capital gains'],['rmdAmount','Required distributions'],['inheritedRmdAmount','Inherited required distribution'],['taxableHsaWithdrawal','Taxable HSA withdrawal'],['irmaaSurcharge','IRMAA surcharge'],['acaSubsidy','ACA subsidy'],['earlyPenalty','Early withdrawal penalty']]],
-  ['End-of-year accounts', [['cash','Cash'],['taxable','Taxable brokerage'],['k401','Employer plan'],['tradIra','Traditional IRA (including SEPP)'],['roth','Roth accounts'],['roth401k','Included employer Roth'],['hsa','HSA'],['inherited','Inherited account'],['seppBalance','Included SEPP account'],['debtBalance','Remaining credit card debt'],['total','Total portfolio']]],
+  ['Tax detail', [['magi','Modified adjusted gross income'],['federalOrdinary','Federal ordinary income tax'],['federalGains','Federal capital gains tax'],['investmentTax','Net investment income tax'],['stateTax','State income tax'],['recaptureTax','SEPP recapture and interest'],['taxableSs','Taxable Social Security'],['realizedGain','Realized capital gains'],['rmdAmount','Required distributions'],['inheritedRmdAmount','Inherited required distribution'],['taxableHsaWithdrawal','Taxable HSA withdrawal'],['irmaaSurcharge','IRMAA surcharge'],['acaSubsidy','Marketplace premium assistance'],['earlyPenalty','Early withdrawal penalty']]],
+  ['End-of-year accounts', [['cash','Cash'],['taxable','Taxable brokerage'],['k401','Pre-tax workplace plans'],['tradIra','Traditional IRA (including SEPP)'],['roth','Roth accounts'],['roth401k','Included employer Roth'],['hsa','HSA'],['inherited','Inherited account'],['seppBalance','Included SEPP account'],['debtBalance','Remaining credit card debt'],['total','Year-end portfolio value']]],
 ];
 
 const YEAR_TABS = [['summary','Summary'],['accounts','Accounts'],['taxes','Income and taxes']];
@@ -264,7 +293,7 @@ function FlowBar({ title, amount, items, scale, money }) {
   </div>;
 }
 
-export function YearInspector({ tab, setTab, row, rows, years, active, hidden, onSelect, onShowAll, real, inflation, firstYear, couple, composition, children, fundingExplanation }) {
+export function YearInspector({ tab, setTab, row, rows, years, active, hidden, onSelect, onShowAll, onReport, real, inflation, firstYear, couple, composition, children, fundingExplanation }) {
   const [showZeros, setShowZeros] = useState(false);
   const id = useId();
   if (!row) return null;
@@ -272,7 +301,8 @@ export function YearInspector({ tab, setTab, row, rows, years, active, hidden, o
   const closingFactor = real ? factor*(1+inflation) : 1;
   const index = rows.findIndex(item => item.year === row.year);
   const money = value => fmtMoneyFull(value/factor);
-  const answer = yearAnswer(row, { money, closingMoney: value => fmtMoneyFull(value/closingFactor), couple, short: years.find(item => item.year === row.year)?.short });
+  const choice=years.find(item=>item.year===row.year);
+  const answer = yearAnswer(row, { money, homeSale:choice?.homeSale, closingMoney: value => fmtMoneyFull(value/closingFactor), couple, short: choice?.short });
   const sum = items => items.reduce((total, item) => total+item.amount, 0);
   const { income, withdrawals, gap, out } = answer.flow;
   const moneyIn = [...income,...withdrawals];
@@ -319,13 +349,16 @@ export function YearInspector({ tab, setTab, row, rows, years, active, hidden, o
       <div className="year-inspector-heading"><div><h2 tabIndex={-1}>Age {row.age}{row.spouseAge != null ? ` / ${row.spouseAge}` : ''} in {row.year}</h2><p>{real ? "Today's dollars" : 'Future dollars'}</p></div>
         <div className="year-tools">
           <div className="year-picker"><button type="button" aria-label="Previous year" title="Previous year" disabled={index <= 0} onClick={() => onSelect(rows[index-1].year)}>‹</button>
-            <label><span className="sr-only">Year</span><select value={row.year} onChange={event => onSelect(Number(event.target.value))}>{years.map(item => <option key={item.year} value={item.year}>{item.year} · Age {item.age}{item.short ? ' · Unpaid bills' : ''}</option>)}</select></label>
+            <label><span className="sr-only">Year</span><select value={row.year} onChange={event => onSelect(Number(event.target.value))}>{years.map(item => <option key={item.year} value={item.year}>{item.year} · Age {item.age}{item.homeSale?' · Home sale':''}{item.short ? ' · Expenses exceed available funds' : ''}</option>)}</select></label>
             <button type="button" aria-label="Next year" title="Next year" disabled={index < 0 || index === rows.length-1} onClick={() => onSelect(rows[index+1].year)}>›</button></div>
           <button type="button" className="year-show-all" onClick={onShowAll}>See all years</button>
         </div></div>
       <div className="year-answer" aria-live="polite"><p>{answer.text}</p>
         {answer.notes.map(note => <p key={note} className={note.includes('not covered') ? 'is-shortfall' : ''}>{note}</p>)}</div>
       {row.calculationNotice && <p role="status">{row.calculationNotice}</p>}
+      <dl className="year-figures">{yearFigures(row,firstYear,inflation,real).map(([label,value],i)=>
+        (i!==4 || value>0) && <div key={label} className={i===4?'is-shortfall':''}><dt>{label}</dt><dd>{Number.isFinite(value)?fmtMoneyFull(value):'—'}</dd></div>)}</dl>
+      <button type="button" className="text-action print:hidden" onClick={()=>onReport(row.year)}>Review {yearLabel(row.year,row)} in Reports →</button>
       <div className="year-tabs" role="tablist" aria-label="Year details" onKeyDown={moveTab}>{YEAR_TABS.map(([key, label]) =>
         <button type="button" role="tab" key={key} id={`${id}-${key}`} aria-controls={`${id}-${key}-panel`} aria-selected={tab === key} tabIndex={tab === key ? 0 : -1} onClick={() => setTab(key)}>{label}</button>)}</div>
       {panel('summary', <>
@@ -333,7 +366,7 @@ export function YearInspector({ tab, setTab, row, rows, years, active, hidden, o
           <FlowBar title="Money in" amount={sum(moneyIn)} items={[...moneyIn,...gap]} scale={scale} money={money} />
           <FlowBar title={gap.length ? 'Bills and taxes due' : 'Money out'} amount={sum(out)} items={out} scale={scale} money={money} />
         </>}
-        <div className="year-flow"><h3>Left in savings at year end <strong>{fmtMoneyFull(row.total/closingFactor)}</strong></h3>{composition}</div>
+        <div className="year-flow"><h3>Year-end portfolio value <strong>{fmtMoneyFull(row.total/closingFactor)}</strong></h3>{composition}</div>
       </>)}
       {panel('accounts', <>
         {zeroToggle}

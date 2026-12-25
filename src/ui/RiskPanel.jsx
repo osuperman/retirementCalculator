@@ -1,6 +1,8 @@
 import {rateLabel} from './useSpendingSearch.js';
 import {RiskBlocked} from './AuditSummary.jsx';
 import React, { useEffect, useRef, useState } from 'react';
+import './RiskPanel.css';
+import {yearLabel} from './yearLabels.js';
 
 // Percent fields are recognised by the "(%)" in their label.
 const main = [
@@ -9,7 +11,7 @@ const main = [
   ['extraYears', 'Extra years you might live past your plan', 0, 0, 15],
 ];
 const market = [
-  ['stockWeight', 'Share of savings in stocks (%)', 60, 0, 100],
+  ['stockWeight', 'Share of investments in stocks (%)', 60, 0, 100],
   ['stockMean', 'Average stock growth per year (%)', 8, -100, 100],
   ['stockVol', 'How much stock growth swings (%)', 18, 0, 100],
   ['bondMean', 'Average bond growth per year (%)', 4, -100, 100],
@@ -28,13 +30,29 @@ const dollars = value => value.toLocaleString('en-US', {style:'currency', curren
 const lasted = (row, bounds) => row.numSims !== 1 ? rateLabel(bounds)
   : !bounds || bounds.lower !== bounds.upper ? 'Couldn’t tell' : bounds.lower === 1 ? 'Yes' : 'No';
 
-function Comparison({rows}) {
-  return <div style={{overflowX:'auto'}}>
+function SpendingResults({rows}) {
+  return <section className="risk-spending-summary" aria-label="Spending tests" role="status">
+    <h4>How often did your money last?</h4>
+    <p>We tried all three budgets in the same markets. The bars show how often your income and portfolio covered every expense.</p>
+    {rows.slice(0,3).map(row=><div key={row.label}>
+      <div><strong>{row.label}</strong> <b>{lasted(row,row.bounds)}</b></div>
+      <div aria-hidden="true" className="risk-spending-bar">
+        <i style={{width:row.bounds.lower*100+'%'}}/>
+        <i style={{width:(row.bounds.upper-row.bounds.lower)*100+'%'}}/>
+      </div>
+      <div>{Math.round(row.bounds.lower*row.numSims)} of {row.numSims.toLocaleString('en-US')} tests covered every expense.
+        {row.invalidRunCount>0 && ' We couldn’t finish '+row.invalidRunCount+' tests (striped area).'}</div>
+    </div>)}
+  </section>
+}
+
+function Comparison({rows,label,inputs}) {
+  return <div style={{overflowX:'auto'}} role="region" aria-label={label} tabIndex={0}>
     <table className="w-full text-right text-sm">
-      <thead><tr>{['Test', 'Money lasted', 'Lasted and met your leave-behind goal', 'Typical amount left (today’s dollars)', 'Average unpaid bills when it ran short (future dollars)', 'Typical age it first ran short', 'Average years it was short', 'Tests we couldn’t finish'].map(title =>
+      <thead><tr>{['Test', 'Money lasted', 'Lasted and met your leave-behind goal', 'Typical amount left (today’s dollars)', 'Average amount still needed when funds fell short (future dollars)', 'Typical age it first ran short', 'Average years it was short', 'Tests we couldn’t finish'].map(title =>
         <th key={title} className="p-2">{title}</th>)}</tr></thead>
       <tbody>{rows.map(row => <tr key={row.label} className="border-t">
-        <th className="p-2 text-left">{row.label}</th>
+        <th className="p-2 text-left">{inputs ? row.label.replace(/from (\d{4})$/,(_,year)=>'from '+yearLabel(Number(year),inputs)) : row.label}</th>
         {[lasted(row,row.bounds),lasted(row,row.legacyBounds),row.realMedianEnd==null?'—':dollars(row.realMedianEnd),
           row.invalidRunCount?'—':dollars(row.avgFailureGap),row.medianFirstGap??'—',
           row.invalidRunCount?'—':row.avgFailureYears.toFixed(1),row.invalidRunCount]
@@ -118,21 +136,22 @@ export default function RiskPanel({inputs, age, onSetting, onReview}) {
       {busy ? <button type="button" onClick={() => {worker.current.terminate(); setBusy(false);}}>Cancel</button>
         : <button className="rounded bg-slate-800 px-4 py-2 text-white" type="submit">Run the detailed tests</button>}
     </form>
-    {busy && <p role="status">Running the tests…</p>}
+    {busy && <p role="status">Running the tests… <progress aria-label="Running the tests"/></p>}
     {result?.error && <p role="alert">{result.error}</p>}
     {empty && <RiskBlocked blockers={result.rows[0].blockers} onSetting={onSetting} onReview={onReview}/>}
     {result?.rows && !empty && <>
-      <Comparison rows={result.rows}/>
-      <p className="help-note">“Money lasted” means every bill was paid to age {age}, or to the later age if you entered extra years. A higher number is better. If it shows a range, some tests could not be finished. “Typical” means half the tests were higher and half were lower. We calculate the size and timing of shortfalls only for tests where bills went unpaid.</p>
+      <SpendingResults rows={result.rows}/>
+      <Comparison rows={result.rows} inputs={inputs} label="All market tests"/>
+      <p className="help-note">“Money lasted” means every bill was paid to age {age}, or to the later age if you entered extra years. A higher number is better. If it shows a range, some tests could not be finished. “Typical” means half the tests were higher and half were lower. We calculate the size and timing of shortfalls only for tests where income and portfolio fell short.</p>
       <h4 className="font-semibold">What if you retired just as markets fell?</h4>
       <p>Each row uses up to three years of real returns from that time, starting when you retire. Then your plan’s own growth numbers take over. {result.constantInflation ? 'Inflation stays at your plan’s number.' : 'Those years also use the real inflation from that time.'} Sources: <a className="underline" href="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html">NYU Stern returns</a> · <a className="underline" href="https://fred.stlouisfed.org/series/CPIAUCNS">BLS inflation</a></p>
-      <Comparison rows={result.stress}/>
+      <Comparison rows={result.stress} label="Retiring during a downturn"/>
       <details>
         <summary className="cursor-pointer font-semibold">Every {result.duration}-year stretch of past markets</summary>
         <p>We replay your whole retirement in every full stretch between 1928 and 2025, with your spending never cut and {result.constantInflation?'your plan’s inflation':'the real inflation from that time'}. Future markets could behave differently.</p>
         {result.rolling.length ? <>
           <p><strong>Your money lasted your whole retirement in {result.rolling.filter(row => row.successRate === 1).length} of {result.rolling.length} stretches.</strong>{unfinished > 0 && ` We couldn’t finish ${unfinished}.`}</p>
-          <Comparison rows={result.rolling}/>
+          <Comparison rows={result.rolling} label="Past markets by starting year"/>
         </> : <p>Your retirement is longer than the market records we have.</p>}
       </details>
         </>}

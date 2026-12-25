@@ -22,11 +22,31 @@
 .cost-switch { gap:4px; padding:3px; background:var(--surface-muted); border-radius:8px; width:fit-content; }
 .cost-switch button { color:var(--ink-tertiary); padding:8px 12px; border-radius:6px; font-size:13px; }
 .cost-switch button[aria-pressed=true] { color:var(--brand-emphasis); background:var(--surface); box-shadow:0 1px 3px var(--shadow-control); }
-.cost-key { margin:20px 0 12px; }
+.cost-key { margin:6px 0 14px; }
+.cost-key,.cost-report p,.cost-switch button,.cost-metrics dt {font-size:14px}
+.cost-ledger tr[aria-current] > * {background:var(--brand-tint)}
+.cost-metrics dd {font-family:var(--display-font);color:var(--brand-header)}
+.cost-metrics > div {border-left:2px solid var(--line);padding-left:12px}
+.cost-switch button[aria-pressed=true] {box-shadow:inset 0 -3px 0 var(--chart-milestone)}
+.cost-report .cost-chart {height:270px}
 .cost-key div { gap:6px; }
 .cost-key i { width:10px; height:10px; border-radius:2px; }
+.cost-series { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+.cost-series button {
+  display:flex; align-items:center; flex-wrap:wrap; gap:7px; min-height:40px;
+  max-width:100%; padding:7px 10px; font-size:14px; line-height:1.35; font-weight:500;
+  border:1px solid var(--line-strong); border-radius:7px; background:var(--surface); color:var(--ink-secondary);
+}
+.cost-series button svg { flex:none; }
+.cost-series button b { color:var(--ink); font-weight:650; }
+.cost-series button[aria-pressed=true] {
+  background:var(--surface-muted); color:var(--brand-header); font-weight:650;
+  border-color:var(--brand-header); box-shadow:inset 0 -3px var(--chart-milestone);
+}
+.cost-report .cost-marker { margin-bottom:12px; color:var(--ink-secondary); }
+.cost-marker i { display:inline-block; height:16px; border-left:2px dashed var(--ink); margin:0 8px 0 3px; vertical-align:middle; }
+.cost-report .cost-empty { padding:24px; background:var(--surface-muted); text-align:center; color:var(--ink); border-radius:8px; }
 .cost-chart { height:240px; cursor:pointer; }
-.cost-chart .recharts-default-tooltip { border-radius:8px; font-size:12px; max-width:min(68vw,270px); white-space:normal!important; }
 .cost-ledger { border-top:1px solid var(--line); padding:10px 0; margin-top:16px; }
 .cost-report summary { padding:6px 0; }
 .cost-ledger > div { overflow:auto; max-height:420px; }
@@ -50,9 +70,16 @@
   .cost-switch button { min-height:42px; }
   .cost-key { display:grid; }
   .cost-key b { margin-left:auto; }
-  .cost-chart { height:210px; }
+  .cost-report .cost-chart { height:210px; }
+}
+@container (max-width:520px) {
+  .cost-series button { width:100%; }
+  .cost-series button:not(:first-child) { display:grid; grid-template-columns:24px minmax(0,1fr) auto; }
+  .cost-series button svg { width:24px; }
 }
 @container (max-width:400px) {
+  .cost-ledger th,.cost-ledger td {padding:7px 4px}
+  .cost-ledger tbody th,.cost-ledger th button {white-space:normal;min-width:76px;max-width:110px;text-wrap:balance}
   .cost-switch { width:100%; }
   .cost-switch button { width:100%; }
   .cost-metrics { gap:10px; }

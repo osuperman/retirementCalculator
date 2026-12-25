@@ -1,4 +1,10 @@
-import { useState } from 'react';
+import { yearLabel, ageLabel } from './yearLabels.js';
+import { useRef } from 'react';
+import { homeSaleFor } from './homeSale.js';
+import { SaleNotice } from './HomeSale.jsx';
+import { costDates } from './projectionView.js';
+import { revealSection } from './revealSection.js';
+import './PlanDetails.css';
 import { NumericField } from './PlannerWorkspace.jsx';
 import { mortgageYear, monthlyBudget } from '../finance/schedule.js';
 import { HOME_COSTS } from '../finance/policy.js';
@@ -56,24 +62,35 @@ function BudgetActivity({ row }) {
   </>;
 }
 
-export default function CashFlowPanel({ inputs, results, update }) {
+export default function CashFlowPanel({ inputs, results, update, selectedYear:year, onSelectYear:setYear, onGo, onYear }) {
   const couple = inputs.mode === 'couple';
   const plan = couple ? inputs.couple.shared : inputs;
-  const [year, setYear] = useState(null);
+  const root=useRef(null);
   const rows = results.yearlyData;
   const row = rows.find(item => item.year === year) ?? rows[0];
   const first = results.yearlyData[0];
+  const sale=homeSaleFor(inputs,results);
+  const alreadySold=first && plan.saleYear>0 && plan.saleYear<=first.year;
   const homeBills = HOME_COSTS.reduce((sum, key) => sum + (plan[key] || 0), 0);
   const mortgage = mortgageYear(plan.mortgageBalance, plan.mortgageApr || 0, plan.mortgageMonths, 0).payment;
   const people = couple ? [inputs.couple.primary, inputs.couple.spouse] : [inputs];
-  // Without a salary, the projection pays working-year bills from savings.
+  // Without a salary, the projection pays working-year bills from your accounts.
   const salaryMissing = people.some(p => p.currentAge < p.retirementAge) && !people.some(p => p.salaryIncome > 0);
   const owners = couple ? ['primary', 'spouse'] : ['individual'];
   const contributions = key => owners.reduce((sum, owner) =>
     sum + ((couple ? row?.ownerDetails?.[owner] : row)?.[key] || 0), 0);
-  return <div className="planning-study cost-sections bg-white rounded-lg border border-slate-200">
+  const dates=costDates(plan,first?.year);
+  const edit=field=>revealSection(root.current.querySelector('[data-cost-field="'+field+'"]'),true);
+  return <div ref={root} className="planning-study cost-sections bg-white rounded-lg border border-slate-200">
     <h2>Big costs to plan for</h2>
-    <p>Which expenses do you expect? Open just the sections you need.</p>
+    <p>{dates.length?'Choose an event to check its date or change the amount.':'Start with a cost or move you expect. You can add more later.'}</p>
+    <div className="cost-dates">
+      {dates.length?dates.map(({label,year,field,amount,basis})=><button key={field} onClick={()=>edit(field)}>
+        <strong>{yearLabel(year,inputs)}</strong>{label} →{amount!=null && <small>{fmtMoneyFull(amount)} {basis}</small>}
+      </button>):[['Home sale','saleYear'],['Long-term care','careYear'],['One-time cost','expenseYear'],['Move','moveYear']].map(([label,field])=>
+        <button key={field} onClick={()=>edit(field)}>{label} →</button>)}
+    </div>
+    <p className="cost-links">Keep everyday expenses in <button onClick={()=>onGo({tab:'lifestyle'})}>Retirement budget</button> and other loans in <button onClick={()=>onGo({tab:'property'})}>Property and debt</button>. <button onClick={()=>onGo({tab:'timeline'})}>See your timeline →</button></p>
     {sections.map(([title, description, fields]) => <details key={title} data-settings-title={title} open={title === 'Your home' || undefined} className="my-3 rounded-lg border border-slate-200">
       <summary className="cursor-pointer font-semibold">{title}</summary>
       <p>{description}</p>
@@ -83,18 +100,24 @@ export default function CashFlowPanel({ inputs, results, update }) {
         if (!couple && key === 'spouseQcd') return null;
         const scale = max === 100 ? 100 : 1;
         const min = key === 'expenseMonth' ? 1 : 0;
-        return <label key={key}>{label}
+        return <label key={key} data-cost-field={key}>{label} {key.endsWith("Year") && plan[key]>=1900 && <small>{ageLabel(plan[key],inputs)}</small>}
           <NumericField nullable value={plan[key] == null ? null : Number((plan[key]*scale).toFixed(6))}
             min={min} max={max} step={scale === 100 ? 0.01 : 1}
             onValue={value => update(key)(value == null ? null :
               Math.min(max ?? 1e12, Math.max(min, scale === 100 ? value : Math.round(value))) / scale)} />
                 </label>;
       })}</div>
-            {title === 'Your home' && salaryMissing && homeBills + mortgage > 0 && <p role="alert" className="rounded border border-amber-300 bg-amber-50 p-3 text-amber-950">
-        <strong>Enter your salary first.</strong> You have not retired yet, and no salary is entered. Until you add it under Your information → Income, the plan pays these bills from your savings, so your results look worse than they should.
+      {title==='Your home' && <>
+        <SaleNotice sale={sale} onSelect={onYear}/>
+        {sale && <p>We add the money you keep to cash once. The balance at year end also reflects withdrawals, transfers and returns.</p>}
+        {first && plan.saleYear>=1900 && (plan.saleYear<first.year || plan.saleYear>rows.at(-1).year) && <p role="status">The sale falls outside your projection. These years include no deposit from the sale.</p>}
+        {!plan.saleYear && plan.netProceeds>0 && <p role="status">Choose a sale year to include this money in your portfolio.</p>}
+      </>}
+      {title === 'Your home' && !alreadySold && salaryMissing && homeBills + mortgage > 0 && <p role="alert" className="rounded border border-amber-300 bg-amber-50 p-3 text-amber-950">
+        <strong>Enter your salary first.</strong> You have not retired yet, and no salary is entered. Until you add it under Your information → Income, the plan pays these bills from your accounts, so your results look worse than they should.
       </p>}
       {title === 'Your home' && <div className="help-note" role="status">
-        {homeBills + mortgage > 0 && <p><strong>Your home costs {fmtMoneyFull(homeBills + mortgage)} in the first year:</strong> {fmtMoneyFull(homeBills)} in bills and {fmtMoneyFull(mortgage)} in mortgage payments.</p>}
+        {!alreadySold && homeBills + mortgage > 0 && <p><strong>Your home costs {fmtMoneyFull(homeBills + mortgage)} in the first year:</strong> {fmtMoneyFull(homeBills)} in bills and {fmtMoneyFull(mortgage)} in mortgage payments.</p>}
         <p><strong>Don’t count these twice.</strong> If your yearly spending under Your information → Spending already includes home bills, take them out there.</p>
         <p>The yearly bills rise with inflation and continue after the mortgage is paid off. Mortgage payments stay the same. Both stop at the start of the year you sell. For the sale, enter what you keep after taxes, paying off the loan and buying your next home. If you will rent after you sell, the plan does not add rent. We don’t lower your income tax for property taxes or mortgage interest.</p>
         <p>If your mortgage payment includes taxes and insurance (escrow), enter them only in the yearly bills above.</p>
@@ -102,7 +125,7 @@ export default function CashFlowPanel({ inputs, results, update }) {
     </details>)}
     {first && <details data-settings-title={COST_SECTIONS[4]} className="my-3 rounded-lg border border-slate-200">
       <summary className="cursor-pointer font-semibold">{COST_SECTIONS[4]}</summary>
-      <p>Some accounts have contribution limits. Compare what you entered with the amounts the planner counted for {first.year}.</p>
+      <p>Some accounts have contribution limits. Compare what you entered with the amounts the planner counted for {yearLabel(first.year,first)}.</p>
       <div className="planning-scroll"><table>
         <thead><tr><th>Account</th><th>You entered</th><th>We count</th></tr></thead>
         <tbody>{owners.map(owner => {
@@ -115,7 +138,7 @@ export default function CashFlowPanel({ inputs, results, update }) {
                 <td>{fmtMoneyFull(request || 0)}</td><td>{fmtMoneyFull(applied || 0)}</td></tr>);
         })}
         {(first.additionalSavingsRequested > 0 || first.additionalSavings > 0) &&
-          <tr><td>Extra IRA and brokerage savings</td><td>{fmtMoneyFull(first.additionalSavingsRequested)}</td><td>{fmtMoneyFull(first.additionalSavings)}</td></tr>}
+          <tr><td>Additional IRA and brokerage contributions</td><td>{fmtMoneyFull(first.additionalSavingsRequested)}</td><td>{fmtMoneyFull(first.additionalSavings)}</td></tr>}
         </tbody>
       </table></div>
     </details>}
@@ -124,18 +147,18 @@ export default function CashFlowPanel({ inputs, results, update }) {
       <div className="flex items-center gap-4 mt-3">
         <strong>Year</strong>
         <select aria-label="Budget year" value={row.year} onChange={event => setYear(Number(event.target.value))}>
-          {rows.map(item => <option key={item.year}>{item.year}</option>)}
+          {rows.map(item => <option key={item.year} value={item.year}>{yearLabel(item.year,item)}</option>)}
         </select>
       </div>
-      <p>“Needed from savings” shows how much you’d need to withdraw after using that month’s income. A negative amount means you have money left over. Figures are in future dollars. We split most yearly amounts evenly across the months and set aside taxes in four payments.</p>
+      <p>“Withdrawal needed” shows how much you’d need to withdraw after using that month’s income. A negative amount means you have money left over. Figures are in future dollars. We split most yearly amounts evenly across the months and set aside taxes in four payments.</p>
       {row.grossSalary>0 && <details className="my-3">
         <summary className="cursor-pointer font-semibold">Your pay for the year</summary>
-        <p>Take-home pay is what’s left after taxes and any savings deducted from your paycheck.</p>
+        <p>Take-home pay is what’s left after taxes and any contributions deducted from your paycheck.</p>
         <dl className="grid grid-cols-2 gap-1">{Object.entries({
           'Salary before tax':row.grossSalary, 'Social Security and Medicare tax':row.ficaTax,
-          'Income tax on your salary':row.salaryIncomeTax, '401(k) savings':contributions('contribution401kApplied'),
-          'HSA savings':contributions('contributionHsaApplied'), 'Extra IRA and brokerage savings':row.payrollSavings,
-          'Employer match added to savings':contributions('contributionMatchApplied'),
+          'Income tax on your salary':row.salaryIncomeTax, '401(k) contributions':contributions('contribution401kApplied'),
+          'HSA contributions':contributions('contributionHsaApplied'), 'Additional IRA and brokerage contributions':row.payrollSavings,
+          'Employer contributions':contributions('contributionMatchApplied'),
           'Take-home pay':row.netSalary, 'Pay we assume you spend':row.unassignedPay,
           'Pay used for bills':row.wageContribution, 'Living costs while working':row.workingCosts,
           'Home bills':row.schedule.home, 'Mortgage payments':row.schedule.payment, 'Care':row.schedule.care, 'One-time costs':row.schedule.oneTime,
@@ -152,9 +175,11 @@ export default function CashFlowPanel({ inputs, results, update }) {
       {row.surplusToCash > 0 && <p>Your plan adds {fmtMoneyFull(row.surplusToCash)} of leftover income to cash.</p>}
       {row.surplusToTaxable > 0 && <p>Your plan adds {fmtMoneyFull(row.surplusToTaxable)} of leftover money to your brokerage account.</p>}
       <div className="planning-scroll"><table>
-        <thead><tr>{['Month', 'Income', 'Bills', 'Set aside for tax', 'Needed from savings', 'Total so far'].map(label => <th key={label}>{label}</th>)}</tr></thead>
+        <thead><tr>{['Month', 'Income', 'Bills', 'Set aside for tax', 'Withdrawal needed', 'Total so far'].map(label => <th key={label}>{label}</th>)}</tr></thead>
         <tbody>{monthlyBudget(row, plan, inputs).map(month => <tr key={month.month}>
-          <td>{new Date(2000, month.month - 1, 1).toLocaleString('en-US', {month:'long'})}</td>
+          <td>{new Date(2000, month.month - 1, 1).toLocaleString('en-US', {month:'long'})}
+            {sale?.year===row.year && month.month===1 && <strong className="sale-amount">Home sale · {fmtMoneyFull(sale.amount)} added to cash</strong>}
+          </td>
           {[month.income, month.expenses, month.tax, month.need, month.running].map((amount, index) => <td key={index}>{fmtMoneyFull(amount)}</td>)}
         </tr>)}</tbody>
       </table></div>

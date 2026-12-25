@@ -1,3 +1,4 @@
+import { yearInText } from './yearLabels.js';
 import { computeShortfallInfo, simulatePlan } from '../finance/engine.js';
 import { inputError } from '../finance/inputValidation.js';
 import { stressedPlan } from './stressModel.js';
@@ -6,14 +7,14 @@ const choices = [
   ['earlier','Can I afford to retire earlier?', 'Compare possible retirement dates and see how much you’d have left.', 'retire early next year sooner age', {tab:'strategies',kind:'retirement'}],
   ['monthly','How much can I spend each month?', 'Try a monthly budget and compare essentials with the things you’d like to do.', 'safe spending allowance income expenses', {tab:'lifestyle'}],
   ['crash','What if the stock market crashes?', 'Try a drop in the market and see which years would be hardest.', 'market crash losses', {tab:'stress',stress:'crash'}],
-  ['social','When should I start Social Security?', 'Compare starting ages and see how each one affects your savings.', 'claim benefits wait delay social security', {tab:'strategies',kind:'social'}],
+  ['social','When should I start Social Security?', 'Compare starting ages and see how each one affects your portfolio.', 'claim benefits wait delay social security', {tab:'strategies',kind:'social'}],
   ['roth','Would a Roth conversion help me?', 'Compare paying some tax now with leaving the money where it is.', 'convert IRA taxes', {tab:'roth'}],
   ['home','Can I afford another home?', 'Add a property, its mortgage and any rental income to see how your costs change.', 'real estate buy house', {tab:'property'}],
   ['survivor','What if my spouse dies first?', 'See how different levels of spending affect the person who lives longer.', 'widow widower survivor spouse death', {tab:'strategies',kind:'survivor'}],
   ['health','Will I have enough for healthcare?', 'Review your costs before and after Medicare and see what might come out of pocket.', 'medical insurance bills', {tab:'healthReport'}],
   ['legacy','How much could I leave my family?', 'See what could go to your beneficiaries after debts, costs and estimated taxes.', 'children inheritance estate', {tab:'estate'}],
   ['life','What if I live to 100?', 'Try a longer retirement without changing your plan.', 'longevity life expectancy longer retirement age', {tab:'stress',stress:'life'}],
-  ['gift','Can I give money to my family now?', 'Try a one-time cash gift and see how it affects your savings.', 'gift grandchildren help child afford', {tab:'budget'}],
+  ['gift','Can I give money to my family now?', 'Try a one-time cash gift and see how it affects your portfolio.', 'gift grandchildren help child afford', {tab:'budget'}],
   ['adjust','What could I change to cover a shortfall?', 'Look for small changes to spending or retirement dates that could help cover your bills.', 'run out money savings last', {tab:'decisions',mode:'optimize'}],
   ['dates','What should I do in the next few years?', 'See upcoming milestones and open your checklist for each year.', 'roadmap reminders tasks retirement timeline', {tab:'timeline'}],
   ['order','Which accounts should I use first?', 'Compare withdrawal orders and the cash you keep in reserve.', 'savings cash withdrawals', {tab:'strategies',kind:'cash'}],
@@ -76,7 +77,7 @@ export function questionTrial(id,inputs,amount,year,month=1) {
 export function trialOutcome(results) {
   const last=results.yearlyData.at(-1);
   const first=computeShortfallInfo(results).firstShortfallYear;
-  return first ? 'The first year with an unpaid bill is '+first+'.' : 'The plan covers bills through '+last.year+'.';
+  return first ? 'Your plan first falls short in '+yearInText(first,results)+'.' : 'The plan covers bills through '+yearInText(last.year,last)+'.';
 }
 
 const next = {

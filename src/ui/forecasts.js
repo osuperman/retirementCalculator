@@ -1,3 +1,4 @@
+import { yearLabel } from './yearLabels.js';
 import { computeShortfallInfo, getDisplayInputs, simulatePlan } from '../finance/engine.js';
 import { inputError } from '../finance/inputValidation.js';
 
@@ -77,9 +78,10 @@ export function forecastOutcome(inputs) {
     return {issue:summary.blockers?.[0]?.message || summary.modelNotices?.[0] || 'Check your plan details.'};
   }
   const last = yearlyData.at(-1);
+  const {firstShortfallAge,firstShortfallYear} = computeShortfallInfo(result);
   const factor = (1 + getDisplayInputs(inputs).inflation) ** (last.year - yearlyData[0].year + 1);
   return {
-    gap:computeShortfallInfo(result).firstShortfallAge,
+    gap:firstShortfallAge, through:yearLabel(firstShortfallYear ?? last.year,yearlyData),
     age:last.age, ending:last.total, realEnding:last.total / factor,
     provisional:!!summary.modelNotices?.length,
   };

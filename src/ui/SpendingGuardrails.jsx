@@ -1,7 +1,9 @@
+import { yearLabel, yearSpan } from './yearLabels.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fmtMoneyFull } from '../finance/engine.js';
 import { rateLabel } from './useSpendingSearch.js';
 import { guardrailDefaults, guardrailPlan, guardrailPreview } from './guardrailModel.js';
+import { OptionChart } from './OptionChart.jsx';
 import './SpendingGuardrails.css';
 
 const money=n=>Number.isFinite(n)?fmtMoneyFull(n):'—';
@@ -47,7 +49,7 @@ function MatchedMarkets({plan}) {
         </div>
         {unresolved ? <p>We couldn’t finish {report.off.invalidRunCount} tests without cuts and {report.on.invalidRunCount} with the rule. The ranges allow for those missing results.</p>
           : <p>{report.on.cutCount>0 && 'When cuts occurred, they lasted an average of '+report.on.avgCutYears.toFixed(1)+' years in total per simulation. '}
-            Median ending savings at today’s prices were {money(report.off.realMedianEnd)} without cuts and {money(report.on.realMedianEnd)} with the rule.</p>}
+            The median ending portfolio value in today’s dollars was {money(report.off.realMedianEnd)} without cuts and {money(report.on.realMedianEnd)} with the rule.</p>}
         <p>These estimates depend on the returns and spending in the tests. Your experience could be different.</p>
       </>}
     </div>
@@ -57,17 +59,17 @@ function MatchedMarkets({plan}) {
 function AnnualCuts({report,onYear}) {
   const [onlyCuts,setOnlyCuts]=useState(report.yearsCut>0);
   const rows=onlyCuts ? report.rows.filter(r=>r.cut>0) : report.rows;
-  return <section>
+  return <section className="sg-years">
     <div className="sg-line"><h3>Retirement years</h3>
       {report.yearsCut>0 && <label><input type="checkbox" checked={onlyCuts} onChange={e=>setOnlyCuts(e.target.checked)}/> Only years with cuts</label>}
     </div>
-    <p>“Prior change” shows how much your savings rose or fell last year before adjusting for inflation. You won’t see a cut in your first year of retirement. Choose a year to see your current plan without the preview.</p>
+    <p>“Prior change” shows how much your portfolio value rose or fell last year before adjusting for inflation. You won’t see a cut in your first year of retirement. Choose a year to see your current plan without the preview.</p>
     <div className="sg-scroll" tabIndex={0} role="region" aria-label="Annual guardrail preview">
       <table>
-        <thead><tr>{['Year','Age','Prior change','Cut','Spending after cut','Unpaid bills','End without rule','End with rule'].map(title=><th scope="col" key={title}>{title}</th>)}</tr></thead>
+        <thead><tr>{['Year and age','Prior change','Cut','Spending after cut','Amount still needed','End without rule','End with rule'].map(title=><th scope="col" key={title}>{title}</th>)}</tr></thead>
         <tbody>{rows.map(r=><tr key={r.year}>
-          <th scope="row"><button onClick={()=>onYear(r.year)}>{r.year} →</button></th>
-          <td>{r.age}{r.spouseAge!=null && ' / '+r.spouseAge}</td>
+          <th scope="row"><button onClick={()=>onYear(r.year)}>{yearLabel(r.year,report.rows)} →</button></th>
+
           <td>{r.priorChange==null?'—':(r.priorChange*100).toFixed(1)+'%'}</td>
           <td className={r.cut>0?'sg-cut':''}>{money(r.cut)}</td>
           <td>{money(r.spending)}</td><td>{money(r.unpaid)}</td>
@@ -75,15 +77,15 @@ function AnnualCuts({report,onYear}) {
         </tr>)}</tbody>
       </table>
     </div>
-    <p>Spending and unpaid bills reflect the proposed rule. Balances are for the end of each year. We round percentages for display and use the full amounts to decide when a cut applies.</p>
+    <p>Spending and any amount still needed reflect the proposed rule. Balances are for the end of each year. We round percentages for display and use the full amounts to decide when a cut applies.</p>
   </section>;
 }
 
-function finding({off,on,yearsCut}) {
+function finding({off,on,yearsCut,plan}) {
   if (!yearsCut) return 'No spending cuts in this test';
   if (off.firstGap && !on.firstGap) return 'The cuts cover the shortfall in this test';
-  if (off.firstGap && on.firstGap && off.firstGap!==on.firstGap) return 'The first unpaid bill moves from '+off.firstGap+' to '+on.firstGap;
-  if (on.firstGap) return 'Some bills still go unpaid in '+on.firstGap;
+  if (off.firstGap && on.firstGap && off.firstGap!==on.firstGap) return 'The first shortfall moves from '+yearLabel(off.firstGap,plan)+' to '+yearLabel(on.firstGap,plan);
+  if (on.firstGap) return 'You could still fall short in '+yearLabel(on.firstGap,plan);
   return 'Both approaches cover the bills in this test';
 }
 
@@ -110,10 +112,10 @@ function GuardrailEditor({inputs,real,onApply,onSave,onYear,onPage}) {
         <h3>When to reduce spending</h3>
         <span className="sg-status">Open plan · {enabled?'Cut '+original.cut+'% after a drop over '+original.trigger+'%':'Automatic cuts off'}</span>
       </div>
-      <p>If your total savings fall by more than the percentage you choose, you’ll spend less the following year. Your usual budget returns the year after that unless savings fall enough to trigger another cut. Withdrawals and deposits count, along with investment returns.</p>
+      <p>If your portfolio value falls by more than the percentage you choose, you’ll spend less the following year. Your usual budget returns the year after that unless it falls enough to trigger another cut. Withdrawals and deposits count, along with investment returns.</p>
       <form onSubmit={event=>{event.preventDefault();setRule(draft);}}>
         <div className="sg-grid">
-          {field('trigger','Savings drop over (%)')}
+          {field('trigger','Portfolio drops by more than (%)')}
           {field('cut','Lifestyle cut (%)')}
           <label>Market test<select value={draft.market} onChange={e=>change('market',e.target.value)}>
             <option value="loss">First retirement loss</option>
@@ -137,25 +139,36 @@ function GuardrailEditor({inputs,real,onApply,onSave,onYear,onPage}) {
     {stale ? <p role="status" className="sg-note">Preview the edited rule to see results and save changes.</p>
       : preview.error ? <p role="alert" className="sg-note">{preview.error}</p> : <>
       <section>
-        <div className="sg-line"><h3>{finding(preview)}</h3>
-          <span>{real?'Today’s dollars':'Future dollars'} · {current.projectionStartYear ?? rows[0].year}–{rows.at(-1).year}</span></div>
+        <div className="sg-line"><h3 role="status">{finding(preview)}</h3>
+          <span>{real?'Today’s dollars':'Future dollars'} · {yearSpan(current.projectionStartYear ?? rows[0].year,rows.at(-1).year,plan)}</span></div>
         <div className="sg-numbers">
           <div>Retirement years with cuts<strong>{yearsCut} of {rows.length}</strong></div>
           <div>Total spending cut<strong>{money(totalCut)}</strong></div>
-          <div>Change in ending savings<strong>{sign(on.ending-off.ending)}</strong></div>
+          <div>Change in ending portfolio value<strong>{sign(on.ending-off.ending)}</strong></div>
         </div>
-        {largest && <p>Largest cut · <b>{money(largest.cut)}</b> in {largest.year}, equivalent to {money(largest.cut/12)} per month over that year.</p>}
+        {largest && <p>Largest cut · <b>{money(largest.cut)}</b> in {yearLabel(largest.year,rows)}, equivalent to {money(largest.cut/12)} per month over that year.</p>}
+        <OptionChart title="Annual spending" series={[['fixedSpending','Without cuts'],['spending','With the rule']]}
+          rows={rows} real={real} initialYear={largest?.year ?? rows[0].year}
+          points={rows.filter(r=>r.cut>0).map(r=>[r.year,r.spending])}
+          markers={largest ? [[largest.year,'Largest cut']] : []}
+          details={row=><>
+            <p>{row.cut>0?<strong>You’d cut {money(row.cut)} in {yearLabel(row.year,rows)}.</strong>:'No cut in '+yearLabel(row.year,rows)+'.'}</p>
+            {row.essentialBudget!=null && <p>Full-year essentials in your budget · {money(row.essentialBudget)} at today’s prices, before partial-year and survivor adjustments.</p>}
+            {row.unpaid>0 && <p>You’d still need {money(row.unpaid)} to cover expenses with the rule.</p>}
+          </>}/>
+        {yearsCut>0 && <p className="sg-cuts">Dots mark years with a spending cut · {rows.filter(r=>r.cut>0).map(r=>yearLabel(r.year,rows)).join(', ')}</p>}
+        <p>We show total expenses under each approach. The rule cuts everyday spending only. Other costs, including healthcare, may also change as withdrawals change.</p>
         <div className="sg-scroll" tabIndex={0} role="region" aria-label="Rule comparison">
-          <table><thead><tr><th scope="col">Policy</th><th scope="col">First unpaid bill</th><th scope="col">Total unpaid</th><th scope="col">Ending savings</th></tr></thead>
+          <table><thead><tr><th scope="col">Policy</th><th scope="col">First year with a shortfall</th><th scope="col">Total still needed</th><th scope="col">Ending portfolio value</th></tr></thead>
             <tbody>{[off,on].map((r,i)=><tr key={i}><th scope="row">{i?'Proposed rule':'No cuts'}</th>
-              <td>{r.firstGap ?? 'None'}</td><td>{money(r.unpaid)}</td><td>{money(r.ending)}</td></tr>)}</tbody>
+              <td>{r.firstGap ? yearLabel(r.firstGap,plan) : 'None'}</td><td>{money(r.unpaid)}</td><td>{money(r.ending)}</td></tr>)}</tbody>
           </table>
         </div>
         {notices.length>0 && <details><summary>{notices.length} financial notes for this test</summary>
           <ul>{notices.map(note=><li key={note}>{note}</li>)}</ul></details>}
       </section>
       <MatchedMarkets key={JSON.stringify(plan)} plan={plan}/>
-      <section>
+      <section className="sg-use">
         <h3>Use this rule in market simulations</h3>
         <p>Save or apply a {Number(rule.cut)}% cut after a drop over {Number(rule.trigger)}%. {rule.market==='loss' && 'The sample loss stays in this preview. '}The steady-return estimate in Summary still uses your original spending amounts.</p>
         <div className="sg-actions">

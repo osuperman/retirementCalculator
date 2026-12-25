@@ -3,6 +3,8 @@ import { estateReport } from '../finance/estate.js';
 import { costRows } from './costModel.js';
 import { timelineEvents } from './timelineModel.js';
 import { reportTasks } from './trackingModel.js';
+import { ageLabel,yearSpan,yearLabel } from './yearLabels.js';
+import { homeSaleFor, saleColumn, saleDetail } from './homeSale.js';
 
 export const reportSections = {
   outlook:'Period summary', assumptions:'Plan assumptions', actions:'Action checklist', timeline:'Milestones',
@@ -32,6 +34,10 @@ export function retirementReport(props,options,storage) {
   if (rows[0]?.year!==from || rows.at(-1)?.year!==to) throw Error('Choose a start and end year within your plan.');
   if (!sections.some(key=>Object.hasOwn(reportSections,key))) throw Error('Choose at least one report section.');
   const plan=getDisplayInputs(inputs);
+  const plannedSale=homeSaleFor(inputs,results,real);
+  const sale=plannedSale && plannedSale.year>=from && plannedSale.year<=to ? plannedSale : null;
+  const saleFields=sale?[saleColumn]:[];
+  const deposit=r=>sale ? [r.year===sale.year ? round(sale.amount) : null] : [];
   const inflation=real?1+plan.inflation:1;
   const factor=r=>inflation**(r.year-all[0].year);
   const flow=(r,n)=>round((n??0)/factor(r));
@@ -42,13 +48,15 @@ export function retirementReport(props,options,storage) {
   const blocks=[];
   const add=(key,columns,data,note='')=>blocks.push({key,heading:reportSections[key],columns,data,note});
   if (sections.includes('outlook')) {
-    const unpaid=rows.reduce((s,r)=>s+(r.unmetCashFlow||0)/factor(r),0);
+    const gap=rows.reduce((s,r)=>s+(r.unmetCashFlow||0)/factor(r),0);
     add('outlook',['Measure','Projection'],[
-      ['First unpaid bill in period',firstGap?label(firstGap):unpaid>1?'Review annual gaps':'None'],
-      ['Total unpaid',round(unpaid)],['Total income and payroll taxes',round(sum(costs,'combinedTax'))],
+      ['First year you may need more to cover expenses',firstGap?label(firstGap):gap>1?'Review annual gaps':'None'],
+      ['Extra money needed over this period',round(gap)],['Total income and payroll taxes',round(sum(costs,'combinedTax'))],
       ['Net medical and care costs',round(sum(costs,'combinedCare'))],
-      ['Savings at end of '+to,closing(last,last.total)]],
-      'Totals cover only the years you selected. Year-end savings leave out property equity and any future tax on withdrawals.');
+      ['Portfolio value at end of '+to,closing(last,last.total)]],
+      'Totals cover only the years you selected. Year-end portfolio value excludes property equity and any future tax on withdrawals.');
+    // Use the same closing amounts as the account table, even when the table is omitted.
+    blocks.at(-1).trend=rows.map(r=>[label(r),closing(r,r.total)]);
   }
   if (sections.includes('assumptions')) {
     const people=inputs.mode==='couple'?[inputs.couple.primary,inputs.couple.spouse]:[inputs];
@@ -66,28 +74,31 @@ export function retirementReport(props,options,storage) {
     add('actions',['Status','Action for '+from,'Details'],tasks.map(task=>[task.done?'Done':'Open',task.title,task.detail]),
       'The checklist covers the first year you selected. It includes personal tasks and leaves out private notes.');
   }
-  if (sections.includes('timeline')) add('timeline',['Year','Milestone'],timelineEvents(inputs,results)
-    .filter(e=>e.year>=from && e.year<=to).map(e=>[String(e.year),e.label]));
-  if (sections.includes('spending')) add('spending',['Year','Income','Withdrawals','Spending','Taxes','Unpaid','End balance'],
+  if (sections.includes('timeline')) add('timeline',['Year','Milestone'],timelineEvents(inputs,results,real)
+    .filter(e=>e.year>=from && e.year<=to).map(e=>[String(e.year),e.edit?.field==='saleYear' && e.detail?e.label+' · '+e.detail:e.label]));
+  if (sections.includes('spending')) add('spending',['Year','Income','Withdrawals','Spending','Taxes','Amount still needed','Year-end portfolio value',...saleFields],
     rows.map(r=>[label(r),flow(r,r.wagesAvailable+r.partTime+r.pension+r.ss),flow(r,r.grossWithdrawal),
-      flow(r,r.spending),flow(r,r.fullYearTax??r.tax),flow(r,r.unmetCashFlow),closing(r,r.total)]),
+      flow(r,r.spending),flow(r,r.fullYearTax??r.tax),flow(r,r.unmetCashFlow),closing(r,r.total),...deposit(r)]),
     'Income includes allocated pay after payroll deductions, part-time pay, pensions and Social Security. Taxes exclude payroll tax. Transfers, other inflows and growth affect ending balances.');
-  if (sections.includes('assets')) add('assets',['Year','Cash','Brokerage','Work plan','IRA','Roth','HSA','Inherited','Total'],
+  if (sections.includes('assets')) add('assets',['Year','Cash','Brokerage','Pre-tax workplace plans','Traditional IRAs','Roth','HSA','Inherited','Year-end portfolio value'],
     rows.map(r=>[label(r),...['cash','taxable','k401','tradIra','roth','hsa','inherited','total'].map(key=>closing(r,r[key]))]),
-    'Roth includes Roth workplace balances. Total reflects outstanding credit card debt. Other properties and loans are separate.');
-  if (sections.includes('taxes')) add('taxes',['Year','Income tax','Payroll tax','Roth moves','RMDs','Taxable benefits','MAGI'],
+    'Roth includes workplace Roth balances. Year-end portfolio value subtracts remaining credit card debt. Property and other loans are separate.');
+  if (sections.includes('taxes')) add('taxes',['Year','Income tax','Payroll tax','Roth conversions','RMDs','Taxable benefits','MAGI'],
     costs.map(r=>[label(r),...[r.tax,r.payroll,r.conversion,r.rmd,r.taxableBenefits,r.magi].map(round)]),
     'Income taxes include penalties. RMDs are required withdrawals from your own retirement accounts. MAGI is modified adjusted gross income.');
-  if (sections.includes('health')) add('health',['Year','Net medical','Long-term care','Medicare extra','Marketplace help','HSA payments'],
+  if (sections.includes('health')) add('health',['Year','Net medical','Long-term care','Medicare extra','Marketplace premium assistance','HSA payments'],
     costs.map(r=>[label(r),...[r.medical,r.care,r.surcharge,r.subsidy,r.qualified].map(round)]),
     'Medical costs already include assistance and surcharges. Paying from a health savings account (HSA) changes how you pay the bill, while the cost stays the same.');
   if (sections.includes('property')) {
     const withDetails=rows.filter(r=>r.schedule?.additional);
-    add('property',['Year','Property value','Mortgages','Other loans','Net equity','Costs','Inflows'],
+    if (sale && !withDetails.length) {
+      add('property',['Year',saleColumn],[[String(sale.year),round(sale.amount)]],
+        'Your plan stops the main home’s mortgage payments and ownership costs at the start of the sale year.');
+    } else add('property',['Year','Property value','Mortgages','Other loans','Net equity','Costs','Inflows',...saleFields],
       withDetails.map(r=>{
         const d=r.schedule.additional;
-        return [label(r),...[d.propertyValue,d.mortgageBalance,d.debtBalance,d.net].map(n=>closing(r,n)),flow(r,d.expenses),flow(r,d.inflows)];
-      }),'Additional properties and installment debts only. Net equity deducts these mortgages and loans. Inflows include net rent and sale proceeds.');
+        return [label(r),...[d.propertyValue,d.mortgageBalance,d.debtBalance,d.net].map(n=>closing(r,n)),flow(r,d.expenses),flow(r,d.inflows),...deposit(r)];
+      }),'Property values, equity, costs and loans cover additional properties and installment debts. Inflows include rent and sales of those properties only.');
   }
   if (sections.includes('estate')) {
     const estate=estateReport(inputs,results,real);
@@ -98,11 +109,17 @@ export function retirementReport(props,options,storage) {
       ['Giving',round(e.charity)],['Available for beneficiaries',round(e.available)],['Target',round(e.target)],['After a downside shock',round(e.downside)]],
       estate?.configured?'Illustration using saved assumptions, excluding beneficiary names.':'Apply your estate assumptions in Estate and legacy to include this estimate.');
   }
+  if (sale) {
+    for (const block of blocks) {
+      if (['outlook','spending','assets','property','estate'].includes(block.key)) block.sale=sale;
+    }
+  }
   const notes=[...(results.summary.modelNotices || [])];
   if (!plan.baseExpenses && !all.some(r=>r.phase!=='accumulation' && r.spending>0)) {
-    notes.unshift('Your plan has no retirement expenses yet. Add your expected spending to see how long your savings could last.');
+    notes.unshift('Your plan has no retirement expenses yet. Add your expected spending to see how long your portfolio could last.');
   }
-  return {title:title?.trim() || 'Retirement report',from,to,real,blocks,notes};
+  return {title:title?.trim() || 'Retirement report',from,to,real,blocks,notes,
+    yearRows:rows.map(({year,age,spouseAge})=>({year,age,spouseAge}))};
 }
 
 function csvCell(value) {
@@ -113,8 +130,19 @@ function csvCell(value) {
   return '"'+clean.replaceAll('"','""')+'"';
 }
 export function reportCsv(report) {
-  const lines=[[report.title],[report.from+'–'+report.to,report.real?'Today’s dollars':'Future dollars']];
-  for (const block of report.blocks) lines.push([], [block.heading],block.columns,...block.data,...(block.note?[[block.note]]:[]));
+  const {yearRows}=report;
+  const lines=[[report.title],[yearSpan(report.from,report.to,yearRows),report.real?'Today’s dollars':'Future dollars']];
+  // Append the age column so existing year and dollar columns keep their positions.
+  const dated=text=>typeof text==='string'?text.replace(/\b\d{4}$/,year=>yearLabel(year,yearRows)):text;
+  for (const block of report.blocks) {
+    const annual=block.columns[0]==='Year' && yearRows?.length;
+    const headings=annual?[...block.columns,yearRows[0].spouseAge==null?'Age':'Ages (primary / spouse)']:block.columns.map(dated);
+    const data=annual?block.data.map(row=>[...row,ageLabel(row[0],yearRows)]):
+      block.key==='outlook'?block.data.map(row=>row.map(dated)):block.data;
+    lines.push([], [block.heading],headings,...data,
+      ...(block.sale && !block.columns.includes(saleColumn)?[['Home sale · '+block.sale.date,saleDetail(block.sale)]]:[]),
+      ...(block.note?[[block.note]]:[]));
+  }
   if (report.notes.length) lines.push([],['Financial notes'],...report.notes.map(note=>[note]));
   return lines.map(row=>row.map(csvCell).join(',')).join('\r\n');
 }

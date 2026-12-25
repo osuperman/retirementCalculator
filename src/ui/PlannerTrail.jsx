@@ -1,12 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { PAGE_TITLES, SETTINGS_PAGES } from './navigation.js';
+import { reportSections } from './retirementReport.js';
 import './PlannerTrail.css';
 
 function label(route) {
   if (route.reviewOpen) return 'Things to check';
   if (route.activeTab==='years' && route.showAllYears) return 'All years';
   if (route.activeTab==='settings') return SETTINGS_PAGES.find(([id])=>id===route.settingsPage)?.[1] || 'Your information';
-  if (route.activeTab==='years' && route.selectedYear) return 'Year '+route.selectedYear;
+  if (route.activeTab==='years' && route.selectedYear) return 'Year '+(route.selectedYearLabel || route.selectedYear);
   return PAGE_TITLES[route.activeTab];
 }
 
@@ -80,9 +81,11 @@ export function usePlannerTrail(enabled,route,restore,heading) {
   // pages. Limit retained screens so long sessions have a bounded footprint.
   const keep=new Set(entries.slice(Math.max(0,position-6),position+4).map(e=>e?.activeTab));
   const prev=entries[position-1],next=entries[position+1];
+  const destination=target=>target.activeTab==='reports' && route.activeTab==='reports' && target.reportSection
+    ? reportSections[target.reportSection] : label(target);
   const controls=(prev || next) && <nav className="return-path print:hidden" aria-label="Recent pages">
-    {prev && <button onClick={()=>go(-1)}>← Back to {label(prev)}</button>}
-    {next && <button onClick={()=>go(1)} aria-label={'Forward to '+label(next)} title={'Forward to '+label(next)}>Forward →</button>}
+    {prev && <button onClick={()=>go(-1)}>← Back to {destination(prev)}</button>}
+    {next && <button onClick={()=>go(1)} aria-label={'Forward to '+destination(next)} title={'Forward to '+destination(next)}>Forward →</button>}
   </nav>;
   return {remember,controls,keep};
 }
