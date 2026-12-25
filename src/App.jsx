@@ -1,6 +1,11 @@
 import RothOptimizer from './ui/RothOptimizer.jsx';
 import PlanningPanel from './ui/PlanningPanel.jsx';
 import { PlannerSearch } from './ui/PlannerSearch.jsx';
+import { BackupCenter, BackupReminder } from './ui/BackupCenter.jsx';
+import { RetirementBrief } from './ui/RetirementBrief.jsx';
+import { NextSteps, RetirementQuestions } from './ui/PlannerTools.jsx';
+import { ReadingPreferences } from './ui/ReadingPreferences.jsx';
+import { readPreferences, readingKey } from './ui/readingPreferences.js';
 import { PageHelp } from './ui/PageHelp.jsx';
 import { ExplainNumbers } from './ui/ExplainNumbers.jsx';
 import { FinancialGlossary } from './ui/FinancialGlossary.jsx';
@@ -465,16 +470,10 @@ function PlanStatusBanner({
               Your money runs short at {ageLabel}
             </p>
             <p className="text-sm mt-1 text-rose-100 print:text-rose-700">
-              Spending and taxes exceed available funds in{" "}
-              {shortfall.shortfallYearCount} plan year
-              {shortfall.shortfallYearCount === 1 ? "" : "s"}
-              {shortfall.totalUnmet > 0
-                ? ` — total unfunded need ${fmtMoney(shortfall.totalUnmet)}`
-                : ""}
-              . The shortfall year is marked on the chart and highlighted in
-              the year-by-year table below. Levers to test: lower spending,
-              retire later, adjust the Social Security claim age, or reduce
-              Roth conversions in tight years.
+              Your plan comes up short in {shortfall.shortfallYearCount} {shortfall.shortfallYearCount === 1 ? 'year' : 'years'}
+              {shortfall.totalUnmet > 0 ? `, leaving about ${fmtMoney(shortfall.totalUnmet)} in bills unpaid` : ''}.
+              Look at the highlighted years to see where the gap starts. You can try spending less,
+              retiring later, changing when Social Security starts or converting less to Roth in those years.
             </p>
             {maxSustainableSpending != null &&
               plannedSpending != null &&
@@ -1997,46 +1996,34 @@ function EarlyAccessStrategyPanel({
             </span>{" "}
           </span>
         )}
-        Based on your current finances, the recommended approach is to use
-        your available cash and taxable investments to fund the early years
-        of retirement while preserving tax-advantaged retirement assets until
-        they can be accessed without penalty.{" "}
+        Could cash and taxable investments pay for the first few years of
+        retirement? That could give you time to wait before drawing on accounts
+        with early withdrawal penalties.{" "}
         {bridgeCovered ? (
           <span>
             <span className="font-semibold">
-              Good news: this projection does exactly that.
+              You’d draw little or nothing from your own retirement accounts.
             </span>{" "}
-            Your penalty-free money (cash, taxable, HSA
-            {fromInherited > 0 ? ", inherited BCO" : ""}
-            {bridgeIncome > 0 ? ", plus part-time/pension income" : ""}) covers
-            all {bridgeYearCount} bridge year{bridgeYearCount === 1 ? "" : "s"}{" "}
-            without touching retirement accounts early.
+            The plan shows {fmtMoney(penaltyDraws)} in those withdrawals over {bridgeYearCount} early retirement year{bridgeYearCount===1?'':'s'}.
+            Check the year-by-year figures for any bills left unpaid.
           </span>
         ) : orderCausedPenalty ? (
           <span>
             <span className="font-semibold">
-              You have enough penalty-free money to reach 59½ — but your
-              selected withdrawal order doesn't use it that way.
+              Changing the order you use your savings could help you avoid an early withdrawal penalty.
             </span>{" "}
             The "{CASH_STRATEGY_OPTIONS.find((o) => o.value === activeStrategy)
-              ?.label || activeStrategy}" setting sends{" "}
-            {fmtMoney(penaltyDraws)} through retirement accounts before 59½,
-            costing about {fmtMoney(totalPenalties)} in{" "}
-            <em>avoidable</em> 10% penalties. Changing “When to spend your cash” (Your information → Savings) to "{strategyBestLabel}"
-            eliminates them entirely — these penalties are a consequence of
-            the chosen order, not of your finances.
+              ?.label || activeStrategy}" setting uses {fmtMoney(penaltyDraws)} from retirement accounts in those years.
+            The plan estimates {fmtMoney(totalPenalties)} in early withdrawal penalties. The test with “{strategyBestLabel}” shows none.
+            You can check that option in Your information → Savings.
           </span>
         ) : (
           <span>
             <span className="font-semibold">
-              Caution: penalty-free money alone is not enough in this plan —
-              no withdrawal order avoids the penalty.
+              Here’s how much you’d use from retirement accounts.
             </span>{" "}
-            The projection is forced to pull {fmtMoney(penaltyDraws)} from
-            retirement accounts before 59½, costing about{" "}
-            {fmtMoney(totalPenalties)} in extra 10% penalties (rows flagged
-            PENALTY in the table). The strategies at the bottom of this panel
-            can shrink that gap.
+            Your plan shows {fmtMoney(penaltyDraws)} in withdrawals in those early years and {fmtMoney(totalPenalties)} in early withdrawal penalties over the whole plan.
+            Check the yearly figures and compare the options below.
           </span>
         )}
       </div>
@@ -2183,98 +2170,43 @@ function EarlyAccessStrategyPanel({
         </div>
       )}
 
-      {/* Recommended order */}
+      {/* Funding sources depend on the selected withdrawal order. */}
       <div className="mb-4">
         <p className="text-xs font-semibold text-slate-700 mb-2">
-          Which money to use first, and why (the projection already follows
-          this order):
+          Which savings could pay the bills before age 59½?
         </p>
-        <ol className="list-decimal list-inside space-y-1.5 text-xs text-slate-700 leading-relaxed">
-          <li>
-            <span className="font-medium">Part-time or pension income</span> —
-            every earned dollar is one your portfolio doesn't have to produce
-            in its most vulnerable years.
-          </li>
-          <li>
-            <span className="font-medium">Cash / HYSA</span> — no tax, no
-            penalty, and spending it first lets investments keep compounding.
-          </li>
-          <li>
-            <span className="font-medium">Taxable brokerage</span> — no
-            penalty; you only pay capital-gains tax on the growth portion,
-            and in low-income bridge years much of that can land in the 0%
-            bracket.
-          </li>
-          <li>
-            <span className="font-medium">HSA for medical bills</span> —
-            tax-free at any age for healthcare, which is often a big bridge
-            expense.
-          </li>
+        <ul className="list-disc list-inside space-y-1.5 text-xs text-slate-700 leading-relaxed">
+          <li><strong>Pay and pensions.</strong> Check how much income you’ll have after you leave work and when those payments begin.</li>
+          <li><strong>Cash and savings accounts.</strong> How much cash would you still want on hand for an emergency?</li>
+          <li><strong>Brokerage accounts.</strong> Check the gains the plan expects when you sell investments and how they affect taxes.</li>
+          <li><strong>Health savings accounts.</strong> Check which medical bills you could pay with your HSA.</li>
           {(displayInputs.balanceInherited || 0) > 0 && (
-            <li>
-              <span className="font-medium">Inherited (BCO) account</span> —
-              no early-withdrawal penalty at any age (death exception), and
-              required payouts must come out on the beneficiary schedule
-              anyway — so it bridges the gap before your own 401k/IRA are
-              touched. Draws are ordinary income, so large ones can affect
-              ACA subsidies and tax brackets.
-            </li>
+            <li><strong>Inherited accounts.</strong> Check the withdrawal schedule, the income it adds and how it affects your health insurance costs.</li>
           )}
-          <li>
-            <span className="font-medium">Retirement accounts last</span>
-            {anyRuleOf55
-              ? " — if needed, a Rule-of-55 401k first (no penalty), then penalized accounts only as a last resort."
-              : " — only if everything else runs out; each early dollar costs 10% extra plus income tax."}{" "}
-            Roth stays untouched the longest so it can grow tax-free.
-          </li>
-        </ol>
+          <li><strong>Retirement accounts.</strong> {anyRuleOf55
+            ? 'Check which workplace accounts qualify for the Rule of 55 and whether the plan allows partial withdrawals.'
+            : 'Check for early withdrawal penalties before relying on this money.'} See Year by year to check when the plan uses Roth savings.</li>
+        </ul>
       </div>
 
       {/* Tax and long-term implications */}
       <div className="mb-4">
         <p className="text-xs font-semibold text-slate-700 mb-2">
-          Tax and long-term implications of this strategy:
+          How could this affect you later?
         </p>
         <ul className="list-disc list-inside space-y-1.5 text-xs text-slate-700 leading-relaxed">
-          <li>
-            Selling taxable investments realizes capital gains — but in years
-            with little other income, gains inside the 0% bracket are federal
-            tax-free (NY still taxes them). The projection's Tax column
-            already reflects this.
-          </li>
-          <li>
-            Every penalized retirement-account dollar costs 10% on top of
-            ordinary income tax
-            {totalPenalties > 0
-              ? ` — about ${fmtMoney(totalPenalties)} of penalties over this plan`
-              : ""}
-            . Penalties are pure loss: money that never comes back or
-            compounds.
-          </li>
-          <li>
-            Draining cash and taxable first means your tax-deferred accounts
-            keep growing — good for the bridge, but it builds up the balance
-            subject to RMDs at {results.summary.rmdStartAge}. Low-income
-            bridge years are also the cheapest time for{" "}
-            <span className="font-medium">Roth conversions</span> (Your information → Taxes and health) to lower that later tax bill.
-          </li>
-          <li>
-            Big withdrawals or conversions in bridge years raise MAGI, which
-            can shrink ACA health-insurance subsidies before 65. If you use
-            marketplace insurance, turn on "Estimate help paying for health insurance" to
-            see the trade-off.
-          </li>
-          <li>
-            Spending down your cash buffer early leaves you more exposed to a
-            market crash in your first retirement years (sequence risk) — see “What if markets fall?”.
-          </li>
+          <li>Check the taxes shown in the years you sell investments. The amount depends on gains and other income.</li>
+          <li>Early withdrawal penalties are separate from income taxes. Your plan estimates {fmtMoney(totalPenalties)} in penalties.</li>
+          <li>If you spend cash first, more money could stay in accounts with required withdrawals starting at age {results.summary.rmdStartAge}. Try Roth explorer to compare the tax bill now and later.</li>
+          <li>If you buy Marketplace insurance, check whether withdrawals or Roth conversions change the help you could get with premiums.</li>
+          <li>How long would your remaining cash last if investments dropped in value? Try “What if markets fall?”</li>
         </ul>
       </div>
 
       {/* Alternatives */}
       <div className="mb-2">
         <p className="text-xs font-semibold text-slate-700 mb-2">
-          Alternative strategies that can improve the odds:
+          What else could you try?
         </p>
         <ul className="list-disc list-inside space-y-1.5 text-xs text-slate-700 leading-relaxed">
           {strategyBest && strategyCurrent && strategyCurrent.penaltyTotal > 0 && (
@@ -2282,7 +2214,7 @@ function EarlyAccessStrategyPanel({
               <span className="font-medium">
                 Change the cash withdrawal order
               </span>{" "}
-              — verified against your projection: changing “When to spend your cash” (Your information → Savings) to "
+              In Your information → Savings, changing “When to spend your cash” to "
               {strategyBestLabel}"{" "}
               {strategyBest.penaltyTotal <= 0
                 ? "eliminates the projected early-withdrawal penalties entirely."
@@ -2294,14 +2226,10 @@ function EarlyAccessStrategyPanel({
           {anyIneligible && (
             <li>
               <span className="font-medium">
-                Work until the year you turn 55
+                Try working until the year you turn 55.
               </span>{" "}
-              — retiring at 55 instead of {earliestRetireAge} unlocks the Rule
-              of 55 for your current employer's plan
-              {totalPenalties > 0
-                ? ` and could avoid much of the ${fmtMoney(totalPenalties)} in projected penalties`
-                : ""}
-              . Test it with the Retirement Age lever.
+              Compare retiring at 55 with retiring at {earliestRetireAge}. Ask your employer whether the Rule of 55 could apply.
+              {totalPenalties > 0 && ` Your current plan shows ${fmtMoney(totalPenalties)} in early withdrawal penalties.`}
             </li>
           )}
           <li>
@@ -2310,44 +2238,30 @@ function EarlyAccessStrategyPanel({
                 SEPP / 72(t) payments
               </TermLabel>
             </span>{" "}
-            — a legal way to take penalty-free IRA withdrawals before 59½ by
-            locking into a fixed schedule for 5+ years. Rigid and easy to get
-            wrong (a modification can trigger penalties)
-            — worth discussing with a professional if your penalty-free money
-            falls short.
+            follow a strict schedule. Before starting, ask a professional how long you’d need to keep it up and what changing the payments could cost.
           </li>
           <li>
-            <span className="font-medium">Roth IRA contributions</span> — in
-            real life, the amounts you contributed directly (not earnings, not
-            recent conversions) can come out any time without tax or penalty.
-            This model doesn't track that layer, so treat any Roth flexibility
-            as a bonus cushion it isn't showing you.
+            <span className="font-medium">Roth IRA contributions.</span> Check your records for how much you contributed directly, how much you converted and what you earned. Ask which amounts you can use without a penalty.
           </li>
           <li>
-            <span className="font-medium">Part-time income</span> —{" "}
+            <span className="font-medium">Part-time income.</span>{" "}
             {displayInputs.partTimeIncome > 0
-              ? `your ${fmtMoney(displayInputs.partTimeIncome)}/yr already offsets bridge withdrawals; extending it even a year or two helps more than it looks.`
-              : "even $10–20K/yr in the bridge years replaces withdrawals exactly when your portfolio is most fragile. Try the Part-Time Income input."}
+              ? `Your plan includes ${fmtMoney(displayInputs.partTimeIncome)} a year. Try changing how long you work to see how much you’d need from savings.`
+              : "Try adding part-time pay under Income. See how much less you’d need to take from savings."}
           </li>
           {stillWorking && (
             <li>
               <span className="font-medium">
-                Redirect final working-year savings
+                Compare where to save before retirement.
               </span>{" "}
-              — after capturing the full employer match, extra savings routed
-              to your taxable brokerage (instead of extra 401k deferrals) land
-              in the penalty-free bucket you'll actually spend first.
+              Check how a change to your workplace contributions would affect your employer match and the savings you could use right away.
             </li>
           )}
           {maxSustainableSpending != null &&
             maxSustainableSpending < displayInputs.baseExpenses && (
               <li>
-                <span className="font-medium">Trim spending</span> — this plan
-                currently overshoots; lifestyle spending of about{" "}
-                {fmtMoney(maxSustainableSpending)}/yr (vs{" "}
-                {fmtMoney(displayInputs.baseExpenses)}) keeps it funded, and
-                lower spending also means smaller taxable withdrawals each
-                bridge year.
+                <span className="font-medium">Try a different budget.</span>{" "}
+                Compare the planner’s estimate of {fmtMoney(maxSustainableSpending)} a year with the {fmtMoney(displayInputs.baseExpenses)} you’ve allowed for everyday spending.
               </li>
             )}
         </ul>
@@ -3156,7 +3070,7 @@ function CoupleInputs({ couple, updateCouple, penaltyImpact = null }) {
         const gap = Math.abs(primaryYears - spouseYears);
         return (
           <SettingsPage id="income"><div className="mb-3 p-2 bg-amber-50 border border-amber-300 rounded text-xs text-amber-900">
-            <strong>⚠ Salary missing:</strong> {laterLabel} works for {gap} more year{gap === 1 ? "" : "s"} after the first retirement, but has no salary entered. The plan will pay all your bills from savings in those years. Enter {laterLabel}’s salary below.
+            <strong>Check {laterLabel}’s pay.</strong> {laterLabel} plans to work {gap} more year{gap === 1 ? "" : "s"} after the first retirement. The plan counts no salary for that time. If you expect pay, enter it below.
           </div></SettingsPage>
         );
       })()}
@@ -3257,6 +3171,27 @@ function CoupleInputs({ couple, updateCouple, penaltyImpact = null }) {
 const focusOnOpen = element => element?.focus({ preventScroll: true });
 
 export default function RetirementPlanner() {
+  const [reading,setReading]=useState(()=>readPreferences());
+  const [temporaryReading,setTemporaryReading]=useState(false);
+  const [coverageRequest,requestCoverage]=useState(0);
+  useEffect(()=>{
+    const root=document.documentElement;
+    if (reading.size==='standard') delete root.dataset.reading;
+    else root.dataset.reading=reading.size;
+    root.toggleAttribute('data-contrast',reading.contrast);
+    root.toggleAttribute('data-space',reading.space);
+    return ()=>{
+      delete root.dataset.reading;
+      root.removeAttribute('data-contrast');
+      root.removeAttribute('data-space');
+    };
+  },[reading]);
+  function changeReading(next) {
+    setReading(next);
+    if (next.simple && !reading.simple) setFullYearTable(false);
+    try { localStorage.setItem(readingKey,JSON.stringify(next)); setTemporaryReading(false); }
+    catch { setTemporaryReading(true); }
+  }
   const [working, setInputs] = useState(() => normalizeInputs(DEFAULT_INPUTS));
   const sampleInputs = useRef(working);
   const [forecast,setForecast] = useState('expected');
@@ -3474,7 +3409,7 @@ export default function RetirementPlanner() {
       if (session.damaged) {
         setEntry('workspace');
         setSaveError("Could not read saved plans. Saving is paused to protect your data." +
-          (session.recoverable ? " Use More → Restore backup to recover the previous copy." : ""));
+          (session.recoverable ? " Choose More → Recover previous save to get the last copy back." : ""));
         return;
       }
       const store = session.store;
@@ -3997,7 +3932,13 @@ export default function RetirementPlanner() {
   const pageHelp = <PageHelp tab={activeTab} page={settingsPage} beginner={beginner} temporary={temporaryView} guided={guided}
     expanded={guideChoices[guideKey]} onToggle={openGuide} onView={changeView}
     onExplain={()=>explain()} onGlossary={openGlossary} onGo={openSearchResult}/>;
-  function openSearchResult({tab,page,section,field,kind,yearTab,view,mode,stress,actionYear,tool,term}) {
+  function openSearchResult({tab,page,section,field,kind,yearTab,view,mode,stress,actionYear,tool,term,question}) {
+    if (['questions','reading','backup'].includes(tool)) return setHelp({kind:tool,question});
+    if (tool==='coverage') {
+      if (!['plan','settings','budget'].includes(activeTab)) navigate('plan');
+      requestCoverage(n=>n+1);
+      return;
+    }
     if (tool==='glossary') return openGlossary(term || '');
     if (tool==='numbers') return explain();
     if (tool==='guide') {
@@ -4034,7 +3975,7 @@ export default function RetirementPlanner() {
   const noExpenses = !validationIssue && !displayInputs.baseExpenses && results.yearlyData.length>0 &&
     !results.yearlyData.some(row=>row.phase!=='accumulation' && row.spending>0);
   const spendingPrompt = <div className="preview-note">
-    <span>No retirement expenses entered. Add your spending before assessing how long your savings will last.</span>
+    <span>How much do you expect to spend in retirement? Add an estimate so we can see how long your savings might last.</span>
     <button onClick={()=>openSettingsPage('spending')}>Enter spending →</button>
   </div>;
   const overviewMetrics = <>
@@ -4043,11 +3984,20 @@ export default function RetirementPlanner() {
     <CompactMetric action="Final year" onOpen={() => inspectYear(chartData.at(-1)?.year)} onExplain={()=>explain('savings',chartData.at(-1)?.year)}
       label={`Savings at age ${displayInputs.planThroughAge} (end)`} value={moneyMetric(endingValue, {depleted})} basis={dollarBasis} tone={depleted ? 'negative' : ''} detail={`This is what is left in all your accounts${Number.isFinite(endingValue) ? `: ${fmtMoneyFull(endingValue)}` : ''}. Money can be left here even if a bill went unpaid in an earlier year, so also check the message at the top.`} />
     <CompactMetric action="See withdrawals" onOpen={() => inspectYear(firstRetired?.year, 'accounts')} onExplain={()=>explain('rate')}
-      label="First-year withdrawal rate" value={fmtPct(s.year1WithdrawalRate)} tone="caution" detail={'This includes money taken out to pay taxes. A common guide for a '+shortfall.retirementYears+'-year retirement is about '+fmtPct(shortfall.guideline)+'. Lower is safer.'} />
+      label="First-year withdrawal rate" value={fmtPct(s.year1WithdrawalRate)} tone="caution" detail={'This is the share of savings you’d withdraw in your first retirement year, including money for taxes. For a '+shortfall.retirementYears+'-year retirement, the planner uses '+fmtPct(shortfall.guideline)+' as a rough guide. Your actual spending and returns will matter too.'} />
     <CompactMetric action="Roth settings" onOpen={inspectRoth} onExplain={()=>explain('roth')}
-      label="Total moved to Roth" value={moneyMetric(s.totalConverted, {none:true})} basis="Whole plan · future dollars" detail={'You would move '+fmtMoneyFull(s.totalConverted)+' in total by age '+displayInputs.planThroughAge+'. Taxes over the whole plan come to '+fmtMoney(s.totalTaxesPaid)+'. Both are in future dollars, so they look bigger than they would today.'} />
+      label="Total moved to Roth" value={moneyMetric(s.totalConverted, {none:true})} basis="Whole plan · future dollars" detail={'By age '+displayInputs.planThroughAge+', you’d move a total of '+fmtMoneyFull(s.totalConverted)+' to Roth accounts. The plan estimates '+fmtMoney(s.totalTaxesPaid)+' in taxes from all sources over that time. Both amounts are in future dollars.'} />
   </>;
 
+  const closeTool=()=>setHelp(null);
+  const showBackup=()=>setHelp({kind:'backup'});
+  const showReading=()=>setHelp({kind:'reading'});
+  const tools=<>
+    {help?.kind==='reading' && <ReadingPreferences value={reading} temporary={temporaryReading} change={changeReading} onClose={closeTool}/>}
+    {help?.kind==='backup' && <BackupCenter onClose={closeTool} dirty={isDirty || previewing || !!profiles} saving={saveStatus==='saving'}/>}
+    {help?.kind==='questions' && <RetirementQuestions initial={help.question} inputs={inputs} results={results} real={showRealDollars}
+      blocked={!!validationIssue || noExpenses} onClose={closeTool} onGo={route=>{closeTool();openSearchResult(route);}}/>}
+  </>;
   if (entry==='loading') return <p role="status">Opening Retirement Planner…</p>;
   if (entry!=='workspace') {
     const begin = next=>{
@@ -4066,7 +4016,8 @@ export default function RetirementPlanner() {
     };
     const blank=startPlan(DEFAULT_INPUTS);
     return <>
-      <PlanStart warning={saveError} onCreate={begin} onSample={()=>{handleResetToDefaults();setEntry('workspace');navigate('plan');}}
+      {tools}
+      <PlanStart warning={saveError} onBackup={showBackup} onReading={showReading} onCreate={begin} onSample={()=>{handleResetToDefaults();setEntry('workspace');navigate('plan');}}
         onImport={()=>setShowImport(true)} onBack={entry==='new' ? ()=>setEntry('workspace') : null}/>
       <SettingsImport open={showImport} inputs={blank}
         onApply={updates=>{
@@ -4142,7 +4093,9 @@ export default function RetirementPlanner() {
             <button onClick={handleSaveAsScenario} disabled={!canCreate}>Save as new…</button>
             <button onClick={handleRenameScenario} disabled={!activeScenario}>Rename plan</button>
             <button onClick={handleDeleteScenario} disabled={!activeScenario || activeScenario.isBase}>Delete plan</button>
-            {canRestore && <button onClick={restoreBackup}>Restore backup</button>}
+            <button onClick={showReading}>Reading preferences</button>
+            <button onClick={showBackup}>Back up or restore everything</button>
+            {canRestore && <button onClick={restoreBackup}>Recover previous save</button>}
             <button onClick={() => setShowImport(true)}>Import a plan</button>
             <button disabled={!!validationIssue} onClick={() => { navigate('plan'); requestAnimationFrame(() => {
               const section = document.getElementById('settings-export');
@@ -4158,6 +4111,8 @@ export default function RetirementPlanner() {
         </div>
       </header>
       {trail.controls}
+      {tools}
+      {hasSavedScenarios && <BackupReminder onOpen={showBackup}/>}
       {help?.kind==='glossary' && <FinancialGlossary initialTerm={help.term} onGo={openSearchResult} onClose={()=>setHelp(null)}/>}
       {help?.kind==='numbers' && <ExplainNumbers inputs={inputs} results={results} real={showRealDollars}
         activeTab={activeTab} initialTopic={help.topic} initialYear={help.year ?? (activeTab==='years' ? inspectedRow?.year : undefined)}
@@ -4197,13 +4152,14 @@ export default function RetirementPlanner() {
         <span><strong>{forecastNames[forecast]} preview</strong> · {activeTab === 'savedCompare' || activeTab === 'center'
           ? 'Saved plans use their own rates. The preview applies to the working plan only.'
           : 'Rate changes stay in this preview. Other edits affect the working plan.'}</span>
-        <button className="print:hidden" onClick={()=>setForecast('expected')}>Return to Expected</button>
+        <button className="print:hidden" onClick={()=>setForecast('expected')}>Return to my expected forecast</button>
       </div>}
       {hasShock && <div className="preview-note">
-        First retirement year return override {fmtPct(displayInputs.retirementShockRate)}. Simulated markets use their own returns.
+        You’re testing a {fmtPct(displayInputs.retirementShockRate)} return in your first year of retirement. Market simulations use their own returns.
         <button className="print:hidden" onClick={()=>navigate('stress')}>Manage stress test</button>
       </div>}
       <PlanSetup active={activeTab} page={settingsPage} onPage={openSettingsPage} guided={guided}
+        inputs={working} coverageRequest={coverageRequest} invalid={!!validationIssue || s.calculationValid===false}
         onNavigate={navigate} scenarioId={activeScenarioId} mode={inputs.mode} draftKey={setupDraftKey} saved={savedScenarios} />
       <div className={`dashboard-overview${activeTab !== 'plan' ? ' is-secondary' : ''}`}>
         <div className="overview-heading"><h2 ref={activeTab === 'plan' ? workspaceRef : undefined} tabIndex={-1}>{PAGE_TITLES.plan} <span className="summary-name">{scenarioLabel}</span></h2>
@@ -4215,6 +4171,9 @@ export default function RetirementPlanner() {
           onCompare={() => navigate('compare')}>
           {overviewMetrics}
         </RetirementOutlook>}
+        {activeTab==='plan' && !validationIssue && !noExpenses && results.yearlyData.length>0 &&
+          <RetirementBrief inputs={inputs} results={results} rows={chartData} shortfall={shortfall} real={showRealDollars}
+            onGo={openSearchResult} onYear={inspectYear} onChanges={toggleChanges} changed={comparison?.changed && !showChanges}/>}
         {activeTab==='plan' && <div className="dashboard-tests">
           <SpendingEstimate search={spendingResult} summary={s} age={displayInputs.planThroughAge} hasShock={hasShock}
             detailed={displayInputs.lifestyleBudget?.enabled}
@@ -4929,7 +4888,7 @@ export default function RetirementPlanner() {
                   />
                   {inputs.pensionStartAge > inputs.retirementAge && (
                     <div className="mb-3 p-2 bg-amber-50 border border-amber-300 rounded text-xs text-amber-900">
-                      <strong>⚠ Warning:</strong> You retire at {inputs.retirementAge}, but your pension starts at {inputs.pensionStartAge}. You will have no pension for {inputs.pensionStartAge - inputs.retirementAge} year{inputs.pensionStartAge - inputs.retirementAge === 1 ? "" : "s"}. If it starts when you retire, change this to {inputs.retirementAge}.
+                    <strong>Check your pension date.</strong> You plan to retire at {inputs.retirementAge} and start your pension at {inputs.pensionStartAge}. That leaves {inputs.pensionStartAge - inputs.retirementAge} {inputs.pensionStartAge - inputs.retirementAge === 1 ? 'year' : 'years'} to cover another way. If your pension starts when you retire, enter {inputs.retirementAge}.
                     </div>
                   )}
                   <PctInput
@@ -5154,11 +5113,11 @@ export default function RetirementPlanner() {
                 <h2 className="text-lg font-bold text-slate-900">
                   Portfolio over time
                 </h2><p className="metric-basis">{dollarBasis} · End-of-year balances</p>
-                <details className="chart-explainer"><summary>Account composition, withdrawals and your plan before changes</summary><p className="text-xs text-slate-500 mt-0.5">
-                  Watch how each account evolves through accumulation and
-                  drawdown. In married-couple mode, spouse-owned retirement
-                  accounts are combined here and split in the year-by-year detail.
-                  Required withdrawals above spending are saved in cash or invested in brokerage according to your surplus setting. The dotted line shows your plan before your latest changes. It follows the same calendar years; missing years are not extrapolated.
+                <details className="chart-explainer"><summary>Where does the money go?</summary><p className="text-xs text-slate-500 mt-0.5">
+                  Follow each account as you save and then start taking money out.
+                  {isCouple && ' This chart adds your accounts together. Year by year shows each person’s share.'}
+                  {' '}If a required withdrawal is more than you need, your settings decide whether the extra money goes to cash or your brokerage account.
+                  The dotted line shows your earlier plan for the years both versions cover.
                 </p></details>
               </div>
               <div className="flex flex-col gap-2 text-xs text-slate-600 xl:items-end" aria-label="Portfolio chart legend">
@@ -6000,36 +5959,19 @@ export default function RetirementPlanner() {
             {/* Explainer under the table */}
             </div>
             <div className="px-5 py-4 border-t border-slate-200 bg-slate-50 text-xs text-slate-700">
-              <p className="font-semibold mb-2">How to read a row:</p>
+              <p className="font-semibold mb-2">How to read a year</p>
               <div className="space-y-1 leading-relaxed">
-                <p>
-                  <span className="font-medium text-slate-900">Example at age 55:</span> You need to cover{" "}
-                  <span className="text-slate-900 font-medium">Spending</span> + <span className="text-rose-700 font-medium">Tax</span>. You earn{" "}
-                  <span className="text-emerald-700 font-medium">Part-Time</span> income. The shortfall comes from{" "}
-                  <span className="text-sky-700 font-medium">Cash withdrawals</span>. Separately, a{" "}
-                  <span className="text-indigo-700 font-medium">Roth conversion</span> moves eligible employer or IRA money into Roth. It creates taxable income, but it is not cash used for spending.
-                </p>
-                {isCouple && (
-                  <p>
-                    <span className="font-medium text-slate-900">Couple mode:</span>{" "}
-                    pension, Social Security, part-time income, and account withdrawals are spendable cash sources. Roth transfers are shown separately because they move assets between accounts and do not fund spending.
-                  </p>
-                )}
-                <p>
-                  <span className="font-medium text-slate-900">By age 67:</span> Spending is covered by{" "}
-                  <span className="text-emerald-700 font-medium">Social Security</span> +{" "}
-                  <span className="text-sky-700 font-medium">401k withdrawals</span>. Roth stays untouched to grow tax-free.
-                </p>
-                <p className="italic text-slate-500 mt-2">
-                  The "Total" column shows your total portfolio at year's end. The "Composition" bar shows the mix of accounts that make up that total — watch how it shifts from cash-heavy (gray) to 401k-heavy (purple) to Roth-heavy (green) across your lifetime.
-                </p>
+                <p>Start with spending and taxes. Then look at how much your income covers and which accounts you’d use for the rest. Select a year for a closer look.</p>
+                {isCouple && <p>You can see how each person’s income and withdrawals contribute to your household total.</p>}
+                <p>A Roth conversion moves money between accounts. It can affect your taxes, but it doesn’t pay your bills.</p>
+                <p>The ending balance shows what’s left after that year. In Full detail, the colored bar shows which accounts hold that money.</p>
               </div>
             </div>
           </div>
 
           </div> : activeTab==='years' && <p className="preview-note">
-            No years to display. Check the plan inputs to see your projection.
-            <button onClick={()=>navigate('history')}>Review inputs →</button>
+            We need a few more details to show your yearly figures.
+            <button onClick={()=>navigate('history')}>See what to check →</button>
           </p>}
           <div className="report-notes space-y-6">
           {/* Explaining the ending balance / inheritance — only when the
@@ -6038,10 +5980,10 @@ export default function RetirementPlanner() {
           {s.portfolioAtEnd > s.currentTotal && (
           <div className="bg-white rounded-lg border border-slate-200 p-5 shadow-sm print-avoid-break">
             <h2 className="text-lg font-bold text-slate-900 mb-1">
-              "Wait — I end up richer at {displayInputs.planThroughAge} than I am today?"
+              Why might I have more savings at age {displayInputs.planThroughAge} than I have today?
             </h2>
             <p className="text-xs text-slate-500 mb-4">
-              A common surprise, and a great question. Here's what's going on.
+              The dollar amount can grow even while you’re spending. Here’s how to read that number.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -6050,9 +5992,9 @@ export default function RetirementPlanner() {
                   1. Withdrawals and growth
                 </p>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  At a {fmtPct(s.year1WithdrawalRate)} year-one withdrawal
-                  rate against {fmtPct(displayInputs.postReturn)} assumed
-                  growth, future balances depend on taxes, timing and the actual sequence of returns.
+                  Your plan assumes investments grow by {fmtPct(displayInputs.postReturn)} a year after retirement.
+                  Your first year’s withdrawals come to {fmtPct(s.year1WithdrawalRate)} of your savings.
+                  Taxes and the timing of market gains and losses can change how much you keep.
                 </p>
               </div>
 
@@ -6083,82 +6025,39 @@ export default function RetirementPlanner() {
                     )}{" "}
                     in today's purchasing power
                   </span>
-                  . Toggle "Today's $" to see every number that way.
+                  . Choose Today’s dollars to compare amounts at the same prices.
                 </p>
               </div>
 
               <div className="bg-emerald-50 border border-emerald-200 rounded p-3">
                 <p className="text-xs font-semibold text-emerald-800 mb-2">
-                  3. Yes — it's your heirs' inheritance
+                  3. What you might leave behind
                 </p>
                 <p className="text-xs text-slate-700 leading-relaxed">
-                  If you pass at {displayInputs.planThroughAge} with that
-                  balance, your spouse or other heirs inherit it. The mix
-                  matters for taxes, though — see below.
+                  The final balance is a starting point. Debts, taxes and other costs can affect how much your family receives. See Estate and legacy for an estimate.
                 </p>
               </div>
             </div>
 
             <div className="mt-4 border-t border-slate-200 pt-4">
               <p className="text-xs font-semibold text-slate-700 mb-2">
-                What your heirs actually get (by account type):
+                Questions to check for each account
               </p>
               <ul className="text-xs text-slate-700 space-y-1.5 leading-relaxed">
-                <li>
-                  <span className="inline-block w-3 h-3 rounded bg-[#6ee7b7] mr-1.5 align-middle"></span>
-                  <span className="font-medium">Roth IRA:</span> 100%
-                  tax-free. The huge Roth balance at 90 (often the largest
-                  chunk, thanks to conversions) is the most valuable
-                  inheritance — no income tax, ever. Spouses get full
-                  stretch; other heirs must empty within 10 years (tax-free).
-                </li>
-                <li>
-                  <span className="inline-block w-3 h-3 rounded bg-[#c4b5fd] mr-1.5 align-middle"></span>
-                  <span className="font-medium">401k / Traditional IRA:</span>{" "}
-                  Subject to ordinary income tax when withdrawn. Spouses can
-                  roll over and treat as their own. Non-spouse heirs must
-                  empty within 10 years — potentially pushing them into high
-                  tax brackets.
-                </li>
-                <li>
-                  <span className="inline-block w-3 h-3 rounded bg-[#7dd3fc] mr-1.5 align-middle"></span>
-                  <span className="font-medium">Taxable Brokerage:</span>{" "}
-                  Heirs get a{" "}
-                  <span className="font-medium">
-                    step-up in cost basis
-                  </span>{" "}
-                  at your death — all accumulated capital gains disappear
-                  for tax purposes. Very efficient.
-                </li>
-                <li>
-                  <span className="inline-block w-3 h-3 rounded bg-[#94a3b8] mr-1.5 align-middle"></span>
-                  <span className="font-medium">Cash / HSA:</span> Cash
-                  passes freely. HSA becomes taxable to non-spouse heirs
-                  (which is why it's best to spend or use for medical
-                  expenses in life).
-                </li>
+                <li><strong>Roth IRA</strong> · Would the withdrawals qualify for tax-free treatment? Check when the account was opened and who would inherit it.</li>
+                <li><strong>401(k) or traditional IRA</strong> · Check how much of a withdrawal could be taxable and what deadlines apply to each beneficiary.</li>
+                <li><strong>Brokerage account</strong> · Ask which cost basis would apply if your family sold the investments.</li>
+                <li><strong>Cash and health savings accounts</strong> · Check who’s named on each account. Ask how the HSA would be treated if someone other than a spouse inherited it.</li>
               </ul>
             </div>
 
             <div className="mt-4 bg-indigo-50 border border-indigo-200 rounded p-3">
               <p className="text-xs text-indigo-900 leading-relaxed">
-                <span className="font-semibold">The key insight:</span>{" "}
-                {s.totalConverted > 0 ? (
-                  <>
-                    This plan converts {fmtMoney(s.totalConverted)} from
-                    tax-deferred accounts into Roth during low-tax years —
-                    paying some tax now so that growth compounds tax-free. By
-                    age {displayInputs.planThroughAge} that Roth balance
-                    passes to heirs with no income tax at all.
-                  </>
-                ) : (
-                  <>
-                    This plan currently makes no Roth conversions. Adding
-                    conversions in low-tax years (Your information → Taxes and health)
-                    shifts more of the ending balance into the tax-free Roth
-                    bucket — usually the most valuable account to inherit.
-                  </>
-                )}
+                <strong>How would a Roth conversion change the picture?</strong>{' '}
+                {s.totalConverted > 0
+                  ? `Your plan moves ${fmtMoney(s.totalConverted)} to Roth accounts over time, measured in future dollars.`
+                  : 'Your plan currently has no Roth conversions.'}
+                {' '}Use Roth explorer to compare the taxes you might pay along the way and the savings you could have left.
               </p>
             </div>
           </div>
@@ -6166,18 +6065,18 @@ export default function RetirementPlanner() {
 
           {/* Notes */}
           <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 text-xs text-amber-900 print-avoid-break">
-            <p className="font-semibold mb-2">Model Assumptions & Caveats</p>
+            <p className="font-semibold mb-2">How we estimate your results and what to double-check</p>
             <ul className="space-y-1 list-disc list-inside">
-              <li>Calendar-year model: opening balances, income and withdrawals, then investment growth. Federal thresholds beyond published years use the inflation assumption; NY thresholds follow the statutory schedule.</li>
-              <li>Employer-plan and IRA RMDs are satisfied separately for each owner. Confirm sole beneficiary status for a spouse more than ten years younger to use the joint-life table.</li>
-              <li>Cash interest and explicit taxable brokerage income enter income tax, Social Security taxation, NIIT, ACA, and IRMAA. Ordinary yield is included in total return and reinvested basis. Tax drag reduces returns separately. Exclude costs already reflected in yield taxes.</li>
-              <li>IRMAA uses entered historical MAGI or projected two-year history. Missing history is flagged. ACA uses confirmed eligibility and entered enrollment and benchmark premiums; inconsistent subsidy calculations fall back to an explicitly unsubsidized estimate.</li>
-              <li>Roth IRA qualification and conversion clocks are separate. Employer Roth assets stay separate. Mandatory catch-ups depend on prior employer wages and plan availability.</li>
-              <li>HSA tax-free withdrawals require classified eligible expenses. Nonmedical withdrawals after 65 are ordinary taxable income. Ordinary insurance and Medigap premiums are not automatically eligible.</li>
-              <li>Social Security includes the earnings test and benefit adjustment. Without monthly wages, first-year and FRA-year results use evenly allocated annual wages.</li>
-              <li>The couple plan assumes both of you live until it ends. If you enter a year of death, we prorate income, apply survivor elections, and change filing status. Spousal own-account transfers occur at the next year boundary; other inheritance elections require professional review.</li>
-              <li>SEPP is restricted to its separately allocated account. Existing payment history and any recapture tax or interest must be supplied. Return assumptions, future law, long-term care costs, and individual tax-return details require independent review.</li>
-              <li>This is a planning model, not a certification of sustainable income. Review material results with a qualified financial or tax professional.</li>
+              <li><strong>Each year</strong> starts with your balances. We count income and withdrawals before applying investment growth. We use your inflation estimate for future federal thresholds beyond published years and the state schedule for New York.</li>
+              <li><strong>Required withdrawals.</strong> We check workplace plans and IRAs separately for each person. If your spouse is more than ten years younger, check the sole beneficiary setting before using the joint life table.</li>
+              <li><strong>Investment income.</strong> Cash interest and taxable brokerage income can affect taxes on Social Security, net investment income tax, health insurance assistance and Medicare costs. We include ordinary investment income in total returns and adjust the cost basis for reinvestment. Only enter additional tax costs once.</li>
+              <li><strong>Healthcare.</strong> We use the income history you enter or look back two years in the projection for Medicare surcharges. Check any missing years. For Marketplace help we use your eligibility, enrollment and benchmark premium. If we can’t reconcile the estimate, we show the cost without assistance.</li>
+              <li><strong>Roth accounts.</strong> We track the waiting periods for Roth IRA withdrawals and conversions separately. We also keep workplace Roth accounts separate. Check your previous employer wages and plan options for catch-up contributions.</li>
+              <li><strong>Health savings accounts.</strong> We count eligible expenses you identify toward tax-free withdrawals. We don’t automatically include regular insurance or Medigap premiums. We count nonmedical withdrawals after age 65 as taxable income.</li>
+              <li><strong>Social Security.</strong> We check how earnings affect payments and adjust benefits. Without monthly pay details, we spread pay evenly across the first year of benefits and the year you reach full retirement age.</li>
+              <li><strong>Couples.</strong> We assume you both live through the plan unless you enter a year of death. We then adjust income for the part of the year lived and use your survivor and filing choices. Transfers into a surviving spouse’s own account take place at the start of the following year. Review other inheritance choices with a professional.</li>
+              <li><strong>Scheduled early withdrawals (SEPP).</strong> We use the account set aside for these payments. Enter previous payments and any tax or interest due for changing the schedule.</li>
+              <li>Actual returns, future laws and care costs can change how long your money lasts. Review important decisions and the details of your tax return with a qualified professional.</li>
             </ul>
           </div>
 
@@ -6213,6 +6112,7 @@ export default function RetirementPlanner() {
           <PlannerPage id="taxReport" {...pageProps}>{!validationIssue && <TaxDashboard key={searchTarget?.revision} initialView={searchTarget?.view} {...planningProps}/>}</PlannerPage>
           <PlannerPage id="healthReport" {...pageProps}>{!validationIssue && <HealthcareDashboard key={searchTarget?.revision} initialView={searchTarget?.view} {...planningProps}/>}</PlannerPage>
           <PlannerPage id="timeline" {...pageProps}>{!validationIssue && <FinancialTimeline key={JSON.stringify([activeScenarioId,setupDraftKey,inputs.mode])}
+            onGo={openSearchResult} scenarioId={activeScenarioId} draftKey={setupDraftKey}
             onBudget={()=>navigate('lifestyle')}
             inputs={inputs} results={results} real={showRealDollars} onYear={inspectYear} onApply={applyWorkingEdit}
             onPage={openSettingsPage} onSection={title=>openSection('settings',title)} onSetting={openSetting}
@@ -6248,12 +6148,18 @@ export default function RetirementPlanner() {
           <PlannerPage id="risk" {...pageProps}>{!validationIssue && <RiskPanel inputs={inputs} age={displayInputs.planThroughAge} onSetting={openSetting} onReview={() => navigate('history')} />}</PlannerPage>
 
                 </main>
+                <NextSteps tab={activeTab} onGo={openSearchResult} simple={reading.simple}/>
         </div>
         {showChanges && <aside className="changes-panel print:hidden" aria-label="Try changes" onKeyDown={event => { if (event.key === 'Escape') closeChanges(); }}>
           <div className="changes-heading"><h2 ref={focusOnOpen} tabIndex={-1}>Try changes</h2><button type="button" onClick={closeChanges}>Close</button></div>
           <p className="help-note">Your results change as you move these. Nothing is saved until you press Save.</p>
           <KeyLevers inputs={inputs} isCouple={isCouple} update={update} updateCouple={updateCouple} />
-          <BaselineControls comparison={comparison} simulationStatus={mcResults && mcStale ? 'Run the market test again to include these changes.' : undefined} onCapture={() => setBaselineInputs(captureBaseline(inputs))} onRestore={() => { resetForecast(); setInputs(captureBaseline(baselineInputs)); setMcResults(null); }} />
+          <BaselineControls comparison={comparison} baseline={baseline} inputs={inputs} results={results} previewing={previewing}
+            savedInputs={activeScenario && !activeScenario.isBase ? saveBaseline : null}
+            onEdit={next=>{applyWorkingEdit(next);setMcResults(null);setDiagnostics(null);}}
+            simulationStatus={mcResults && mcStale ? 'Run the market test again to include these changes.' : undefined}
+            onCapture={() => setBaselineInputs(captureBaseline(inputs))}
+            onRestore={() => { resetForecast(); setInputs(captureBaseline(baselineInputs)); setMcResults(null); }} />
         </aside>}
       </div>
       <PlannerChat

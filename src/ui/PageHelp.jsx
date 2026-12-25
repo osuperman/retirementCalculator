@@ -31,6 +31,7 @@ export function PageHelp({tab,page,beginner,expanded,onToggle,onView,onGlossary,
         </button>
         <button type="button" aria-haspopup="dialog" onClick={onExplain}><Icon name="numbers"/>Explain my numbers</button>
         <button type="button" aria-haspopup="dialog" onClick={()=>onGlossary('')}><Icon name="glossary"/>Glossary</button>
+        <button type="button" aria-haspopup="dialog" onClick={()=>onGo({tool:'questions'})}>Retirement questions</button>
       </div>
       <div className="help-mode" role="group" aria-label="Planner view" aria-describedby={id+'-view'}>
         <span>View</span>

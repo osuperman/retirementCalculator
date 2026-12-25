@@ -74,7 +74,8 @@
   .help-guide {padding-inline:12px}
 }
 @container(max-width:480px) {
-  .help-actions {width:100%;justify-content:space-between;flex-wrap:nowrap;gap:2px}
+  .help-actions {width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  .help-actions button {justify-content:center}
   .help-actions button {padding:4px;font-size:13px;line-height:1.3;gap:3px;text-align:center}
   .help-actions svg,.help-actions span {display:none}
   .help-actions button:first-child {background:var(--brand-tint)}

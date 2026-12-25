@@ -8,7 +8,7 @@ import './PlanningPanel.css';
 
 const sections = [
   // Text between the fields is a heading.
-  [COST_SECTIONS[0], 'Enter every cost of owning your home here. Skip this part if you rent.', [
+  [COST_SECTIONS[0], 'If you own your home, enter your costs here. If you rent, you can skip this section.', [
     'Bills you pay every year, at today’s prices',
     ['homeInsurance', 'Home insurance ($)'], ['homeSchoolTax', 'School taxes ($)'],
     ['homePropertyTax', 'City, town and county taxes ($)'], ['homeFees', 'HOA or condo fees ($)'],
@@ -49,8 +49,8 @@ function BudgetActivity({ row }) {
   ].filter(([, amount]) => amount > 0);
   const list = items => items.map(([name, amount]) => name + ' ' + fmtMoneyFull(amount)).join(' · ');
   return <>
-    {deposits.length > 0 && <p><strong>January deposits to cash.</strong> {list(deposits)}. These deposits are available for bills and stay out of monthly income.</p>}
-    {extra?.rent > 0 && <p><strong>Rental income.</strong> The table spreads {fmtMoneyFull(extra.rent)} in after-tax rent across the year. The annual projection adds it to cash upfront.</p>}
+    {deposits.length > 0 && <p><strong>January deposits to cash.</strong> {list(deposits)}. You can use these deposits to pay bills. We leave them out of monthly income to avoid counting them twice.</p>}
+    {extra?.rent > 0 && <p><strong>Rental income.</strong> The monthly view spreads {fmtMoneyFull(extra.rent)} in after-tax rent across the year. The yearly view adds it to cash at the start of the year.</p>}
     {costs.length > 0 && <p><strong>Other property and debt included in bills.</strong> {list(costs)}.</p>}
     {(extra?.mortgageBalance > 0 || extra?.debtBalance > 0) && <p>Other mortgages still owed {fmtMoneyFull(extra.mortgageBalance)} · Installment debt left {fmtMoneyFull(extra.debtBalance)}</p>}
   </>;
@@ -73,7 +73,7 @@ export default function CashFlowPanel({ inputs, results, update }) {
     sum + ((couple ? row?.ownerDetails?.[owner] : row)?.[key] || 0), 0);
   return <div className="planning-study cost-sections bg-white rounded-lg border border-slate-200">
     <h2>Big costs to plan for</h2>
-    <p>Open the parts that apply to you. Skip the rest.</p>
+    <p>Which expenses do you expect? Open just the sections you need.</p>
     {sections.map(([title, description, fields]) => <details key={title} data-settings-title={title} open={title === 'Your home' || undefined} className="my-3 rounded-lg border border-slate-200">
       <summary className="cursor-pointer font-semibold">{title}</summary>
       <p>{description}</p>
@@ -102,7 +102,7 @@ export default function CashFlowPanel({ inputs, results, update }) {
     </details>)}
     {first && <details data-settings-title={COST_SECTIONS[4]} className="my-3 rounded-lg border border-slate-200">
       <summary className="cursor-pointer font-semibold">{COST_SECTIONS[4]}</summary>
-      <p>The law limits how much you can put in some accounts. This is what you entered and what we count for {first.year}.</p>
+      <p>Some accounts have contribution limits. Compare what you entered with the amounts the planner counted for {first.year}.</p>
       <div className="planning-scroll"><table>
         <thead><tr><th>Account</th><th>You entered</th><th>We count</th></tr></thead>
         <tbody>{owners.map(owner => {
@@ -127,10 +127,10 @@ export default function CashFlowPanel({ inputs, results, update }) {
           {rows.map(item => <option key={item.year}>{item.year}</option>)}
         </select>
       </div>
-      <p>These are future dollars. “Needed from savings” is what your income does not cover that month. A minus sign means money left over. We spread most yearly amounts evenly, and set tax aside in four payments.</p>
+      <p>“Needed from savings” shows how much you’d need to withdraw after using that month’s income. A negative amount means you have money left over. Figures are in future dollars. We split most yearly amounts evenly across the months and set aside taxes in four payments.</p>
       {row.grossSalary>0 && <details className="my-3">
         <summary className="cursor-pointer font-semibold">Your pay for the year</summary>
-        <p>Take-home pay is what is left after taxes and the savings that come out of your paycheck.</p>
+        <p>Take-home pay is what’s left after taxes and any savings deducted from your paycheck.</p>
         <dl className="grid grid-cols-2 gap-1">{Object.entries({
           'Salary before tax':row.grossSalary, 'Social Security and Medicare tax':row.ficaTax,
           'Income tax on your salary':row.salaryIncomeTax, '401(k) savings':contributions('contribution401kApplied'),
@@ -149,8 +149,8 @@ export default function CashFlowPanel({ inputs, results, update }) {
         return b && (b.spousal>0 || b.survivor>0) ? <p key={key}>{detail.name || key} · Own Social Security {fmtMoneyFull(b.own)} · Added spousal benefit {fmtMoneyFull(b.spousal)} · Added survivor benefit {fmtMoneyFull(b.survivor)} · Held back because of work {fmtMoneyFull(b.withheld)}</p> : null;
       })}
       <BudgetActivity row={row} />
-      {row.surplusToCash > 0 && <p>Extra money saved to cash {fmtMoneyFull(row.surplusToCash)}.</p>}
-      {row.surplusToTaxable > 0 && <p>Extra money saved to your brokerage account {fmtMoneyFull(row.surplusToTaxable)}.</p>}
+      {row.surplusToCash > 0 && <p>Your plan adds {fmtMoneyFull(row.surplusToCash)} of leftover income to cash.</p>}
+      {row.surplusToTaxable > 0 && <p>Your plan adds {fmtMoneyFull(row.surplusToTaxable)} of leftover money to your brokerage account.</p>}
       <div className="planning-scroll"><table>
         <thead><tr>{['Month', 'Income', 'Bills', 'Set aside for tax', 'Needed from savings', 'Total so far'].map(label => <th key={label}>{label}</th>)}</tr></thead>
         <tbody>{monthlyBudget(row, plan, inputs).map(month => <tr key={month.month}>

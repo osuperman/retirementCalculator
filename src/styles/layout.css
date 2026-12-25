@@ -75,6 +75,7 @@
 .primary-action { background:var(--primary); border:1px solid var(--primary-border); border-radius:6px; color:var(--surface); font-weight:600; padding:9px 15px; }
 .primary-action:hover { background:var(--interactive); }
 .scenario-menu { position:relative; }
+.scenario-menu[open] > div { max-height: min(64dvh,540px); overflow-y:auto; overscroll-behavior:contain; }
 .scenario-menu summary { padding:8px; list-style:none; }
 .scenario-menu > div { position:absolute; right:0; top:100%; width:210px; z-index:60; padding:7px; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:8px; box-shadow:0 8px 24px var(--shadow-menu); }
 .scenario-menu button { display:block; width:100%; padding:9px 12px; text-align:left; border-radius:4px; }

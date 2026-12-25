@@ -10,16 +10,16 @@ export function buildOutlook(rows, shortfall, calculationValid = true) {
   const tone = provisional ? 'caution' : danger ? 'danger' : shortfall.status === 'warning' ? 'caution' : 'funded';
   return {
     first, last, shortfallRow, depleted, tone,
-    label: provisional ? 'Needs checking' : danger ? 'Not enough money' : shortfall.status === 'warning' ? 'Lasts, but close' : 'On track',
+    label: provisional ? 'Needs checking' : danger ? 'Possible shortfall' : shortfall.status === 'warning' ? 'Little room for surprises' : 'On track',
     headline: shortfallRow
-      ? depleted ? 'Your money runs out at age' : 'Your money runs short at age'
-      : provisional ? 'We can’t work this out yet' : danger ? 'Your plan runs short of money' : 'Your money lasts to age',
+      ? depleted ? 'Your savings could run out at age' : 'You could have a shortfall at age'
+      : provisional ? 'We need a few more details' : danger ? 'You may have trouble covering all your bills' : 'Your savings could last through age',
     age: shortfallRow?.age ?? (provisional || danger ? null : last?.age),
     detail: shortfallRow
-      ? `${yearsBefore === 0 ? 'That is the last year of your plan.' : `That is ${yearsBefore} ${yearsBefore === 1 ? 'year' : 'years'} before your plan ends at age ${last.age}.`}${depleted ? '' : ' You still have some savings then, but not enough you can use to pay every bill.'}`
-      : provisional ? 'Some details are missing or need checking first.'
-        : danger ? 'At least one bill can’t be paid.'
-        : shortfall.status === 'warning' ? `Your bills are paid to age ${last?.age}, but there is little room if things go wrong.` : `Your bills are paid every year to age ${last?.age}, when your plan ends.`,
+      ? `${yearsBefore === 0 ? 'That’s the final year you’ve planned for.' : `You’ve planned through age ${last.age}, so that leaves ${yearsBefore === 1 ? 'one more year' : `${yearsBefore} more years`} of expenses to cover.`}${depleted ? '' : ' You’d still have some savings, but you couldn’t use enough of them to cover that year’s bills.'}`
+      : provisional ? 'Review the financial notes to see what’s missing or needs a second look.'
+        : danger ? 'Open the year-by-year view to see where your expenses could exceed the money available to pay them.'
+        : shortfall.status === 'warning' ? `Your plan covers the bills through age ${last?.age}, but an unexpected expense could leave you short.` : `With these assumptions, your income and savings cover your bills each year through age ${last?.age}.`,
     ticks: first && last ? [...new Set([first.age, ...(last.age - first.age > 15 ? [Math.round((first.age + last.age) / 2)] : []), last.age])] : [],
   };
 }

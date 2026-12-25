@@ -32,9 +32,9 @@ export default function ScenarioComparison({ scenarios, inputs, real, onReal, ad
   ];
 
   return <section className="scenario-grid-panel">
-    <h2>{retired ? 'What if you spend more or less?' : 'What if you retire at a different age, or spend more or less?'}</h2>
+    <h2>{retired ? 'What if you spend more or less?' : 'How would a different retirement date or budget affect your savings?'}</h2>
     <p className="scenario-answer">
-      {couple ? `In your plan, ${who} retires at ${planAge} and you spend` : retired ? 'You are already retired. In your plan, you spend' : `In your plan, you retire at ${planAge} and spend`} {perYear(base)}, plus healthcare and any big costs you entered.{' '}
+      {couple ? `In your plan, ${who} retires at ${planAge} and you spend` : retired ? 'You’re already retired. Your current budget is' : `In your plan, you retire at ${planAge} and spend`} {perYear(base)}, plus healthcare and any big costs you entered.{' '}
       <strong>{!base.valid ? 'We can’t work this out yet. Check “Your information” for missing details.'
         : base.failed ? `Your money runs short${base.shortAge == null ? '' : ` at age ${base.shortAge}`}, before your plan ends at age ${until}.`
         : `Your money lasts to age ${until}, with ${fmtMoney(value(base))} left.`}</strong>
@@ -45,7 +45,7 @@ export default function ScenarioComparison({ scenarios, inputs, real, onReal, ad
     </li>)}</ul>
 
     <h3>All the combinations</h3>
-    <p>Each box shows the money left at age {until}, or the age your money runs short. {!retired && 'Go down to retire later. '}Go right to spend more. A longer bar means more money left.{couple && ` Age ${until} is ${who}’s age when the plan ends.`}</p>
+    <p>Each box shows what you could have left at age {until} or when you might first fall short. {!retired && 'Go down to retire later. '}Go right to spend more. A longer bar means more money left.{couple && ` Age ${until} is ${who}’s age when the plan ends.`}</p>
     <p className="help-note">{real
       ? 'Amounts are at today’s prices, so you can compare them with what things cost now.'
       : <>These are future dollars. They look large because prices rise over time. <button type="button" onClick={onReal}>Show today’s prices</button></>}</p>
@@ -75,6 +75,6 @@ export default function ScenarioComparison({ scenarios, inputs, real, onReal, ad
       <div><dt>! Lasts to age {until}, but close</dt><dd>Your bills are paid, but less than 5 years of spending is left at age {until}. A bad market could change that.</dd></div>
       <div><dt>✕ Not enough to reach age {until}</dt><dd>The age in the box is when a bill first can’t be paid.</dd></div>
     </dl>
-    <p className="muted">This assumes steady growth every year. Real markets go up and down, so open “What if markets fall?” to test your plan. To plan for a longer or shorter life, change “Plan until age” under Your information → Basics. Looking here does not change your plan. These are estimates, not financial advice.</p>
+    <p className="muted">This comparison assumes steady growth. To try years with gains and losses, open “What if markets fall?” To plan for a longer or shorter life, change “Plan until age” under Your information → Basics. Trying options here leaves your plan unchanged. These estimates are for planning only.</p>
   </section>;
 }

@@ -23,11 +23,11 @@ function AccountFields({person, set, couple, year}) {
       {number('contribTaxable','Yearly savings to a brokerage account while working ($)')}
     </div>
     {person.contribRothIra>0 && check('iraRothEligible','I checked that my income lets me add this much to a Roth IRA.')}
-    {person.pensionIncome>0 && check('pensionNyExempt','New York does not tax my pension. Untick this for a private pension, where only part is tax-free.')}
-    <p className="help-note">Your growth choice applies to work savings, employer match and these extra savings. We assume your salary rises with inflation. Roth IRA savings count only if you tick the box about your income. One yearly limit covers both IRAs, and we fill the traditional IRA first.</p>
+    {person.pensionIncome>0 && check('pensionNyExempt','New York does not tax my pension. Clear this box for a private pension with a partial exemption.')}
+    <p className="help-note">Your choice affects workplace contributions, your employer’s match and extra savings. We assume your salary rises with inflation. To include Roth IRA savings, confirm that your income allows the contribution. Both IRAs share one annual limit. Your plan counts traditional IRA contributions first.</p>
     {couple && <>{check('spouseSoleIra','My spouse is the only person who inherits my traditional IRA.')}
       {check('spouseSole401k','My spouse is the only person who inherits my work plan.')}
-      <p className="help-note">Tick these only if they are true. If your spouse is more than 10 years younger, they can lower the withdrawals the law requires.</p></>}
+      <p className="help-note">Select only the accounts your spouse would inherit in full. If your spouse is more than 10 years younger, this could lower your required withdrawals.</p></>}
     {person.balanceInherited>0 && (person.inheritedRelationship==='spouse' ?
       check('inheritedSpouseUniform','My inherited plan lets a surviving spouse use the longer payment schedule (Uniform Lifetime Table).') :
       check('inheritedEligibleBeneficiary','I checked that I can take yearly lifetime payments from this inherited account.'))}
@@ -55,13 +55,13 @@ export default function AccountRules({inputs,onChange,rows=[]}) {
       {couple && <label className="block">Share of the brokerage account whose gains become tax-free when one spouse dies (%)
         <input className="ml-2 rounded border p-1" type="number" min="0" max="100" value={Number(((shared.stepUpShare||0)*100).toFixed(3))} onChange={e=>update('shared',{stepUpShare:Math.max(0,Math.min(100,Number(e.target.value)))/100})}/>
       </label>}
-      <label className="block"><input type="checkbox" checked={!!shared.reinvestSurplus} onChange={e=>update('shared',{reinvestSurplus:e.target.checked})}/> Invest any extra money in retirement in the brokerage account. If unticked, it stays in cash.</label>
+      <label className="block"><input type="checkbox" checked={!!shared.reinvestSurplus} onChange={e=>update('shared',{reinvestSurplus:e.target.checked})}/> Invest any extra money in retirement in the brokerage account. Leave this box clear to keep it in cash.</label>
       {deposits.length>0 && <details><summary>Extra savings by year (future dollars)</summary>
         <table className="w-full text-right"><thead><tr><th>Year</th><th>You asked for</th><th>Counted</th></tr></thead><tbody>
           {deposits.map(r=><tr key={r.year}><td>{r.year}</td><td>{Math.round(r.additionalSavingsRequested)}</td><td>{Math.round(r.additionalSavings)}</td></tr>)}
         </tbody></table>
       </details>}
-      <p className="help-note">We use tax, savings, Social Security, health insurance and Medicare rules through 2027, and estimate later years. We use the standard deduction. We use New York state tax rules, unless your plan includes a move to another state.</p>
+      <p className="help-note">The planner uses rules through 2027 for taxes, savings, Social Security, health insurance and Medicare. Later years are estimates. Your plan uses the standard deduction and New York tax rules unless you’ve included a move to another state.</p>
       <p className="help-note">“Brokerage growth lost to taxes each year” is an extra cost. Lower it if you also entered interest and dividends, so the same tax isn’t counted twice. We don’t use investment losses to lower your taxes.</p>
     </div>
   </details>;

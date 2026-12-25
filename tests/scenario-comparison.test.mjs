@@ -14,9 +14,9 @@ test('status separates lasting, close, short and unknown plans', () => {
 test('change text never quotes a balance for a plan that runs short', () => {
   assert.match(say(plan(), plan({ end:1200000 })), /\$200000 more left at age 95/);
   assert.match(say(plan(), plan({ end:700000 })), /\$300000 less left/);
-  assert.equal(say(plan(), plan({ failed:true, shortAge:83 })), 'It no longer works: your money runs short at age 83.');
-  assert.match(say(plan({ failed:true }), plan()), /Your money lasts to age 95, with \$1000000 left/);
-  assert.match(say(plan({ failed:true }), plan({ failed:true, shortAge:88 })), /still doesn’t work/);
+  assert.equal(say(plan(), plan({ failed:true, shortAge:83 })), 'With this change, you could have a shortfall at age 83.');
+  assert.match(say(plan({ failed:true }), plan()), /Your plan could cover your bills through age 95, with \$1000000 left/);
+  assert.match(say(plan({ failed:true }), plan({ failed:true, shortAge:88 })), /still have a shortfall at age 88/);
 });
 
 test('retired people are not offered a later retirement age', () => {

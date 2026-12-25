@@ -37,8 +37,8 @@ function AccountEditor({group,onApply,onClose}) {
       <h3 id="accounts-title" tabIndex={-1}>{review ? 'Review changes · ' : ''}{label}</h3>
       {stale && !review && <p className="accounts-alert">Your plan uses {money(amount)}. The older breakdown adds up to {money(accountSum(rows))}. Edit the list or keep your plan total and remove the old names.</p>}
       {!review && <>
-        <p>Enter the full balance for this group. The list replaces the current total. If you split a balance, reduce the first entry too.</p>
-        <p>Use nicknames only. Names appear in saved plans and exports.</p>
+        <p>List all the accounts in this group. Their balances will replace the total in your plan. When you split one balance into two, remember to reduce the original amount.</p>
+        <p>Use a nickname like “Work 401(k)”. Anything you type here appears in saved plans and exports.</p>
         {items.map((item,i)=><fieldset key={i}>
           <legend>Account {i+1}</legend>
           <label>Name<input maxLength={80} required value={item.name} onChange={e=>edit(i,'name',e.target.value)} /></label>
@@ -63,7 +63,7 @@ function AccountEditor({group,onApply,onClose}) {
         <div>Change<strong>{Number.isFinite(total) ? money(total-amount) : '—'}</strong></div>
       </div>
       {hint && <p>{hint}</p>}
-      {review && <p>Only this group changes. Contribution amounts, tax basis and account rules stay as entered. Save the plan to keep your changes.</p>}
+      {review && <p>Only this group changes. We’ll keep your contributions, tax basis and account rules as you entered them. Save your plan to keep the new balances.</p>}
       <div className="accounts-actions">
         <button type="submit" className="primary-action" disabled={!review && !!error}>{review ? 'Apply to plan' : 'Review changes'}</button>
         {review && <button type="button" onClick={()=>{setClear(false);setReview(false);}}>Back to editing</button>}
@@ -93,9 +93,9 @@ export function AccountManager({inputs,results,onApply,onYear,onPage}) {
     </div>
     {total>0 && <div className="accounts-bar" aria-hidden="true">{groups.filter(g=>g.amount>0).map(g=>
       <span key={g.owner+g.field} style={{width:g.amount/total*100+'%',background:accountColor(g.series)}} />)}</div>}
-    <p>Organize balances by account and institution. Projections use one total per group. All accounts in a group share the same growth, withdrawal and tax assumptions.</p>
+    <p>Use your statements to list accounts by institution. We add the balances in each group and use the same growth, withdrawal and tax assumptions for that group.</p>
     {inputs.mode==='couple' && <p>Cash and brokerage balances are shared. Each person has separate retirement and health savings. Inherited balances are available in the individual plan only.</p>}
-    {groups.some(g=>g.stale) && <p className="accounts-alert" role="status">A balance changed outside the account list. Your projection uses the plan total shown below. Reconcile the highlighted group to update its breakdown.</p>}
+    {groups.some(g=>g.stale) && <p className="accounts-alert" role="status">You changed a balance elsewhere in the plan. Your estimate uses the total shown below. Choose “Reconcile” to bring the highlighted account list up to date.</p>}
     {sections.map(({title,owner,groups,total})=><section className="accounts-owner" key={owner}>
       <div className="accounts-line"><h4>{title}</h4><strong>{money(total)}</strong></div>
       {groups.map(g=><div className={'accounts-group'+(g.stale?' accounts-alert':'')} key={g.field}>

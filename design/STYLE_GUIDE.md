@@ -13,6 +13,8 @@ A first-time visitor should see where to enter plan details. A returning visitor
 
 ## Where to edit
 
+Use the [writing guide](WRITING_GUIDE.md) for the words people read, including labels, errors and printed results.
+
 | Change | Start here | Check alongside it |
 | --- | --- | --- |
 | Brand, backgrounds, text, account colors, states | [Shared colors](../src/styles/tokens.css) | [Base styles and focus](../src/styles/base.css) and [CSS import order](../src/index.css) |
@@ -21,6 +23,8 @@ A first-time visitor should see where to enter plan details. A returning visitor
 | Summary and metrics | [Dashboard](../src/styles/dashboard.css), [outlook styles](../src/ui/RetirementOutlook.css) | [Chart and labels](../src/ui/RetirementOutlook.jsx), shortfall, incomplete data |
 | Annual rows and reports | [Year table](../src/styles/year.css), [print styles](../src/styles/print.css) | Year selection, sticky headings, print and grayscale |
 | Findability and guidance | [Search catalog](../src/ui/searchCatalog.js), [page guides](../src/ui/pageGuides.js), [help styles](../src/ui/PageHelp.css) | Beginner and Advanced modes, glossary, search synonyms and return links |
+| Questions and next steps | [Retirement questions](../src/ui/retirementQuestions.js), [tool layouts](../src/ui/PlannerTools.css) | Keep questions, searches and destinations consistent |
+| Reading preferences | [Controls](../src/ui/ReadingPreferences.jsx), [reading styles](../src/styles/reading.css) | Keep Heritage as the default. Check larger type, strong contrast and roomier controls together at phone and desktop widths |
 
 ## Color by purpose
 

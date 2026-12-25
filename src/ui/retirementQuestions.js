@@ -1,0 +1,124 @@
+import { computeShortfallInfo, simulatePlan } from '../finance/engine.js';
+import { inputError } from '../finance/inputValidation.js';
+import { stressedPlan } from './stressModel.js';
+
+const choices = [
+  ['earlier','Can I afford to retire earlier?', 'Compare possible retirement dates and see how much you’d have left.', 'retire early next year sooner age', {tab:'strategies',kind:'retirement'}],
+  ['monthly','How much can I spend each month?', 'Try a monthly budget and compare essentials with the things you’d like to do.', 'safe spending allowance income expenses', {tab:'lifestyle'}],
+  ['crash','What if the stock market crashes?', 'Try a drop in the market and see which years would be hardest.', 'market crash losses', {tab:'stress',stress:'crash'}],
+  ['social','When should I start Social Security?', 'Compare starting ages and see how each one affects your savings.', 'claim benefits wait delay social security', {tab:'strategies',kind:'social'}],
+  ['roth','Would a Roth conversion help me?', 'Compare paying some tax now with leaving the money where it is.', 'convert IRA taxes', {tab:'roth'}],
+  ['home','Can I afford another home?', 'Add a property, its mortgage and any rental income to see how your costs change.', 'real estate buy house', {tab:'property'}],
+  ['survivor','What if my spouse dies first?', 'See how different levels of spending affect the person who lives longer.', 'widow widower survivor spouse death', {tab:'strategies',kind:'survivor'}],
+  ['health','Will I have enough for healthcare?', 'Review your costs before and after Medicare and see what might come out of pocket.', 'medical insurance bills', {tab:'healthReport'}],
+  ['legacy','How much could I leave my family?', 'See what could go to your beneficiaries after debts, costs and estimated taxes.', 'children inheritance estate', {tab:'estate'}],
+  ['life','What if I live to 100?', 'Try a longer retirement without changing your plan.', 'longevity life expectancy longer retirement age', {tab:'stress',stress:'life'}],
+  ['gift','Can I give money to my family now?', 'Try a one-time cash gift and see how it affects your savings.', 'gift grandchildren help child afford', {tab:'budget'}],
+  ['adjust','What could I change to cover a shortfall?', 'Look for small changes to spending or retirement dates that could help cover your bills.', 'run out money savings last', {tab:'decisions',mode:'optimize'}],
+  ['dates','What should I do in the next few years?', 'See upcoming milestones and open your checklist for each year.', 'roadmap reminders tasks retirement timeline', {tab:'timeline'}],
+  ['order','Which accounts should I use first?', 'Compare withdrawal orders and the cash you keep in reserve.', 'savings cash withdrawals', {tab:'strategies',kind:'cash'}],
+];
+
+export function questionList(couple) {
+  return choices.map(([id,title,description,keywords,route])=>{
+    if (id==='survivor' && !couple) {
+      route={tab:'settings',page:'basics'};
+      description='This question needs a two-person plan. Start by reviewing your household in Basics.';
+    }
+    return {id,title,description,keywords,route};
+  });
+}
+
+export function questionCatalog(couple) {
+  return [
+    ...questionList(couple).map(({id,title,description,keywords})=>({
+      id:'question-'+id,area:'Questions about my retirement',title,description,keywords,tool:'questions',question:id,
+    })),
+    ...[
+      ['questions','Questions about my retirement','Choose a question and find the right tool.','help common questions'],
+      ['reading','Reading preferences','Change text size, contrast, spacing or table detail.','accessibility large fonts high contrast simplify'],
+      ['backup','Back up or restore everything','Keep a copy of your saved plans, history and preferences on this device.','backup download recover restore files password'],
+      ['coverage','How complete is my plan?','Check for missing amounts and estimates.','plan setup completeness defaults review information'],
+    ].map(([tool,title,description,keywords])=>({id:'tool-'+tool,area:'Planner tools',title,description,keywords,tool})),
+  ];
+}
+
+// One-off illustrations use the same simulator as the active plan. No editor or save operation runs.
+export function questionTrial(id,inputs,amount,year,month=1) {
+  if (id==='life') {
+    const extend = person => ({...person,planThroughAge:Math.max(100,person.planThroughAge)});
+    const next = inputs.mode==='couple'
+      ? {...inputs,couple:{...inputs.couple,primary:extend(inputs.couple.primary),spouse:extend(inputs.couple.spouse)}}
+      : extend(inputs);
+    if (JSON.stringify(inputs)===JSON.stringify(next)) throw Error('Your plan already goes through age 100 or beyond. Check the last year in your timeline.');
+    const issue=inputError(next);
+    if (issue) throw Error(issue);
+    const results=simulatePlan(next);
+    if (!results.summary.calculationValid || !results.yearlyData.length) throw Error('Check your plan details before trying a longer retirement.');
+    return {plan:next,results};
+  }
+  if (id!=='gift') throw Error('Choose a question to explore.');
+  const shared=inputs.mode==='couple'?inputs.couple.shared:inputs;
+  if (shared.expenseAmount>0) throw Error('Your plan already includes a one-time expense. To keep it in the comparison, open Home, care and big costs and review the two amounts together.');
+  if (!Number.isSafeInteger(Number(amount)) || Number(amount)<=0) throw Error('Enter the gift in whole dollars, for example 5000.');
+  const plan=stressedPlan(inputs,['expense'],{expenseAmount:Number(amount),expenseYear:year});
+  const target=plan.mode==='couple'?plan.couple.shared:plan;
+  target.expenseMonth=month;
+  const issue=inputError(plan);
+  if (issue) throw Error(issue);
+  const results=simulatePlan(plan);
+  const row=results.yearlyData.find(r=>r.year===year);
+  if (!results.summary.calculationValid || row?.schedule?.oneTime!==Number(amount))
+    throw Error('The plan couldn’t include the gift on this date. Check the dates and any warnings in your plan.');
+  return {plan,results};
+}
+
+export function trialOutcome(results) {
+  const last=results.yearlyData.at(-1);
+  const first=computeShortfallInfo(results).firstShortfallYear;
+  return first ? 'The first year with an unpaid bill is '+first+'.' : 'The plan covers bills through '+last.year+'.';
+}
+
+const next = {
+  plan:['timeline','decisions','reports'],
+  decisions:['compare','stress','savedCompare'],
+  timeline:['annual','years','snapshots'],
+  years:['timeline','taxReport','reports'],
+  lifestyle:['healthReport','guardrails','compare'],
+  accounts:['years','taxReport','roth'],
+  taxReport:['roth','healthReport','years'],
+  healthReport:['spending','taxReport','stress'],
+  roth:['taxReport','healthReport','savedCompare'],
+  annual:['timeline','snapshots','reports'],
+  snapshots:['annual','savedCompare','reports'],
+  reports:['annual','snapshots','estate'],
+  estate:['property','accounts','reports'],
+  property:['budget','estate','years'],
+  center:['savedCompare','forecast','snapshots'],
+  savedCompare:['center','decisions','stress'],
+  forecast:['stress','risk','savedCompare'],
+  stress:['guardrails','risk','decisions'],
+  settings:['budget','timeline','accounts'],
+  budget:['lifestyle','property','healthReport'],
+  guardrails:['lifestyle','stress','risk'],
+  compare:['decisions','lifestyle','savedCompare'],
+  strategies:['roth','stress','savedCompare'],
+  risk:['stress','guardrails','decisions'],
+};
+const links = {
+  plan:'Return to my summary',timeline:'See when things change',decisions:'Explore my options',
+  reports:'Put my plan in a report',compare:'Try another retirement date or budget',
+  stress:'Try a setback',savedCompare:'Compare saved plans',annual:'Open my annual checklist',
+  years:'See the numbers year by year',snapshots:'Record my progress',taxReport:'See how much tax I could pay',
+  healthReport:'Review healthcare costs',guardrails:'See when I might need to spend less',
+  roth:'Compare Roth conversions',spending:'Check my spending estimates',estate:'See what I could leave my family',
+  property:'Review property and loans',accounts:'Check my account balances',budget:'Review housing and one-time costs',
+  forecast:'Try a different forecast',center:'Manage my saved plans',risk:'Try different market returns',
+  lifestyle:'Review my monthly budget',
+};
+export function nextSteps(tab) {
+  const targets=next[tab] || [];
+  return [...targets,...(tab==='plan'?[]:['plan'])].map(key=>({
+    label:links[key],route:key==='spending'?{tab:'settings',page:'spending'}:{tab:key},
+  }));
+}

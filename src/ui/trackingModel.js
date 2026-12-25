@@ -22,7 +22,7 @@ export function annualTasks(inputs,results,year,real=false) {
     return tasks;
   }
   if (isShortfallYear(row,results.summary))
-    add('shortfall','Review unpaid bills',value(row.unmetCashFlow)+' of projected bills are uncovered. Compare spending and timing changes.',
+    add('shortfall','Review unpaid bills','Your plan could fall short by '+value(row.unmetCashFlow)+'. See whether changing your budget or retirement date helps.',
       'Compare changes',{tab:'decisions',mode:'optimize'});
   const milestones=timelineEvents(inputs,results).filter(e=>e.year===year && !e.target.year && !['Plan begins','Plan ends'].includes(e.label));
   if (milestones.length)
@@ -31,9 +31,9 @@ export function annualTasks(inputs,results,year,real=false) {
     // Employer deposits already include contributions to the Roth portion.
     const deposits=r=>(r.contribution401kApplied || 0)+(r.contributionMatchApplied || 0);
     const applied=row.ownerDetails ? Object.values(row.ownerDetails).reduce((sum,r)=>sum+deposits(r),0) : deposits(row);
-    add('saving','Reconcile pay and workplace savings',applied>0
-      ? 'The plan counts '+value(applied)+' of workplace deposits including any match. Compare with your statements.'
-      : 'Check pay, employer contributions and your savings elections against current statements.',
+    add('saving','Check your paycheck and savings',applied>0
+      ? 'Your plan includes '+value(applied)+' in workplace savings, including any employer match. Does that match your statements?'
+      : 'Compare your pay and workplace contributions with a recent statement.',
       'Review savings',page('savings'));
   }
   if (row.rmdAmount>0 || row.inheritedRmdAmount>0) {
@@ -44,11 +44,11 @@ export function annualTasks(inputs,results,year,real=false) {
       'Inspect accounts',{yearTab:'accounts'});
   }
   if (row.conversion>0)
-    add('conversion','Revisit the planned Roth transfer','Compare the tax impact of moving '+value(row.conversion)+' before acting on the model.',
+    add('conversion','Check your Roth conversion','See how moving '+value(row.conversion)+' to a Roth account could affect your taxes.',
       'Compare conversions',{tab:'roth'});
   if (row.grossWithdrawal>0)
-    add('draw','Check the withdrawal plan',value(row.grossWithdrawal)+' in gross withdrawals is projected. Review where it comes from before scheduling transfers.',
-      'Inspect sources',{yearTab:'accounts'});
+    add('draw','Plan your withdrawals','You may need to withdraw '+value(row.grossWithdrawal)+' before taxes. Check which accounts you’d use.',
+      'See the accounts',{yearTab:'accounts'});
   if (row.medicalCost>0 || row.irmaaSurcharge>0 || row.acaSubsidy>0)
     add('health','Review healthcare coverage',value(row.medicalCost || 0)+' in net medical costs.'+
       (row.irmaaSurcharge>0?' Includes a '+value(row.irmaaSurcharge)+' Medicare surcharge.':'')+
@@ -59,8 +59,8 @@ export function annualTasks(inputs,results,year,real=false) {
     add('tax','Check withholding and tax payments','Compare payments with '+value(tax)+' in estimated income taxes and penalties, excluding payroll taxes.',
       'Inspect taxes',{yearTab:'taxes'});
   add('budget','Update spending estimates',row.spending>0
-    ? 'Compare recorded expenses with projected spending of '+value(row.spending)+'. Keep separately modeled costs out of the lifestyle budget.'
-    : 'Enter expected expenses and review any separate housing or care costs.',
+    ? 'Your plan allows for '+value(row.spending)+' in spending. Check whether any bills, like housing or care, appear twice.'
+    : 'Estimate your everyday expenses, then check any housing or care costs you pay separately.',
     'Review spending',page('spending'));
   add('snapshot','Record a balance and save a snapshot','Use statements to track your portfolio and preserve the assumptions behind this year’s forecast.',
     'Open history',{tab:'snapshots'});

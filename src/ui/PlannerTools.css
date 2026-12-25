@@ -1,0 +1,48 @@
+.planner-tool {
+  width:min(660px,calc(100% - 24px)); max-height:90dvh; margin:auto; overflow:auto;
+  background:var(--paper); color:var(--ink); border:1px solid var(--line-strong);
+  border-radius:12px; font-size:16px; line-height:1.5;
+}
+.planner-tool::backdrop { background:var(--backdrop) }
+.tool-heading,.reading-actions,.reading-options,.next-steps > div,.next-steps details > div {
+  display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px;
+}
+.tool-heading {
+  justify-content:space-between; position:sticky; top:0; padding:12px 20px;
+  background:var(--brand-header); color:white; z-index:1;
+}
+.tool-heading h2 { font:700 24px/1.2 var(--display-font); flex:1 }
+.tool-heading button { color:white; padding:6px 12px; border:1px solid currentColor; border-radius:6px }
+.tool-heading button:focus-visible { outline-color:var(--focus-inverse) }
+.tool-content { padding:20px }
+.tool-content button:not(.primary-action),.next-steps button,.next-steps summary {
+  color:var(--interactive); text-align:left; font-weight:600; min-height:38px;
+}
+.tool-content button:hover,.next-steps button:hover { text-decoration:underline }
+.tool-content label { display:block; font-weight:600 }
+.tool-content input:not([type=checkbox]) {
+  display:block; padding:10px 12px; font-weight:400; width:100%; margin:6px 0 12px;
+  background:var(--surface); border:1px solid var(--ink-muted); border-radius:6px;
+}
+.question-links button { display:block; width:100%; padding:10px 0; border-top:1px solid var(--line) }
+.question-answer h3,.next-steps h3 { font:700 22px/1.25 var(--display-font); color:var(--brand-header); margin-bottom:6px }
+.question-answer h3 { margin-top:12px }
+.question-open { margin-top:12px; text-decoration:underline; text-underline-offset:3px }
+.question-test { padding:16px; margin-top:12px; background:var(--surface); border:1px solid var(--line) }
+.question-test p,.question-test small { margin-block:10px; display:block }
+.question-test [role=alert] { color:var(--negative-ink) }
+.reading-options { padding-block:6px 16px; margin-top:18px }
+.reading-options legend { font-weight:650 }
+.reading-options button { padding:6px 12px; border:1px solid var(--line-strong); border-radius:6px }
+.reading-options button[aria-pressed=true] { background:var(--brand-tint); box-shadow:inset 0 0 0 2px var(--primary) }
+.tool-content .reading-option { display:flex; align-items:flex-start; gap:12px; padding:14px 0; border-top:1px solid var(--line); cursor:pointer }
+.reading-option input { width:21px; height:21px; margin-top:2px; accent-color:var(--primary); flex:none }
+.reading-option small { display:block; font-weight:400; color:var(--ink-secondary); font-size:15px }
+.reading-actions { justify-content:space-between; margin-top:18px }
+.next-steps { padding:22px 8px 8px; border-top:1px solid var(--chart-milestone); margin-top:26px; font-size:15px }
+.next-steps button { text-decoration:underline; text-underline-offset:4px }
+@media(max-width:540px) {
+  .tool-heading,.tool-content { padding:14px }
+  .next-steps button { display:block; width:100% }
+  .planner-tool button { min-height:44px }
+}

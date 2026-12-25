@@ -28,11 +28,11 @@ export function decisionNotes(inputs,results) {
   const add=(title,detail,link,target)=>notes.push({title,detail,link,target});
   const real=(amount,row)=>amount / (1+plan.inflation)**(row.year-rows[0].year);
   if (info.status==='danger') {
-    add('Check the first funding gap', money(base.unpaid)+' in bills go unpaid across the projection.'+
+    add('When might your bills exceed the money available?', money(base.unpaid)+' in bills could go unpaid over the course of your plan.'+
       (info.protectedReserveCash?' The cash reserve also limits withdrawals. Review that rule before changing spending.':' Compare smaller adjustments to spending or timing.'),
       'Find the smallest changes',{mode:'optimize'});
   } else {
-    add('Check the cushion at the end', 'All modeled bills are covered under the current assumptions. The projection ends with '+money(base.ending)+'. Try a higher ending savings goal to test how much margin you have.',
+    add('How much room do you have for surprises?', 'With your current assumptions, you could cover your bills and finish with '+money(base.ending)+'. Try raising your savings goal to see how much extra you could set aside.',
       'Test a savings goal',{mode:'optimize'});
   }
   const working=decisionOwners(inputs).filter(owner=>{
@@ -46,19 +46,19 @@ export function decisionNotes(inputs,results) {
     'Your opening credit card balance is '+money(plan.creditCardDebt)+'. Check the payment and interest rate before weighing cuts to retirement spending.',
     'Review debt',{page:'savings'});
   const first=rows.find(r=>r.phase!=='accumulation' && r.grossWithdrawal>0);
-  if (first) add('Test the start of withdrawals',
-    'The first retirement withdrawal is '+money(real(first.grossWithdrawal,first))+' in '+first.year+'. Try the same returns in a different order to see how early losses affect later bills.',
+  if (first) add('What if markets fall when you first take money out?',
+    'Your first retirement withdrawal could be '+money(real(first.grossWithdrawal,first))+' in '+first.year+'. Try the same returns in a different order to see how early losses affect later bills.',
     'Test return sequences',{tab:'stress',mode:'sequence'});
   const extra=rows.filter(r=>r.irmaaSurcharge>0);
-  if (extra.length) add('Trace Medicare surcharges',
-    'Your first projected surcharge is in '+extra[0].year+'. Extra charges total '+money(extra.reduce((sum,r)=>sum+real(r.irmaaSurcharge,r),0))+' across '+extra.length+' years. Check the income history behind them.',
+  if (extra.length) add('What could raise your Medicare premiums?',
+    'Your first projected surcharge is in '+extra[0].year+'. Extra charges total '+money(extra.reduce((sum,r)=>sum+real(r.irmaaSurcharge,r),0))+' over '+extra.length+(extra.length===1?' year.':' years.')+' Check the income history behind them.',
     'See credits and surcharges',{tab:'healthReport',view:2});
   const required=rows.find(r=>r.rmdAmount>0);
   if (required) add('Look ahead to required withdrawals',
-    'The first required withdrawal from your own accounts is '+money(real(required.rmdAmount,required))+' in '+required.year+'. Compare how conversions affect taxes and later withdrawals.',
+    'Your first required withdrawal from your own accounts could be '+money(real(required.rmdAmount,required))+' in '+required.year+'. Compare how conversions affect taxes and later withdrawals.',
     'Compare Roth schedules',{tab:'roth'});
   if (decisionOwners(inputs).some(owner=>decisionLimits(inputs,owner).claim>0))
-    add('Check Social Security timing','The plan still has a future claiming decision. Compare later benefits with the extra savings needed before they start.',
+    add('Check Social Security timing','There’s still time to compare start dates. If you wait for a larger benefit, how much more would you need to take from savings in the meantime?',
       'Compare claiming ages',{tab:'strategies',kind:'social'});
   add('Set a limit on spending cuts',plan.lifestyleBudget?.enabled
     ? 'Your detailed budget protects essentials. See how much flexible spending actually changes in a downturn.'
@@ -104,14 +104,14 @@ export function scenarioIdeas(inputs,results) {
   } else if (!budget?.enabled && shared.baseExpenses>0) {
     const baseExpenses=shared.baseExpenses*(baseline.meets?1.05:.95);
     offer(edit(inputs,household,{baseExpenses}),baseline.meets?'Spend 5% more':'Spend 5% less',
-      'Test a lifestyle budget of '+money(baseExpenses)+' a year. Separate health, home and care inputs stay fixed.');
+      'Test a lifestyle budget of '+money(baseExpenses)+' a year. Your other costs for health, housing and care stay the same.');
   }
   const strategy=shared.cashStrategy==='cashFirst'?'cashLast':'cashFirst';
   if (shared.balanceCash>0) offer(edit(inputs,household,{cashStrategy:strategy}),strategy==='cashFirst'?'Use cash first':'Use cash last',
-    'Change the order of withdrawals and keep the existing reserve settings. Compare income taxes as well as ending savings.');
+    'Try using your accounts in a different order while keeping your cash reserve settings. Compare both income taxes and the amount left at the end.');
   if (shared.includeInheritance!==false && shared.inheritanceAmount>0)
     offer(edit(inputs,household,{includeInheritance:false}),'Without an inheritance','Exclude the expected cash inheritance and leave all current account balances unchanged.');
   if (shared.retirementShockRate==null && shared.postReturn>-.2)
-    offer(edit(inputs,household,{retirementShockRate:-.2}),'A loss at retirement','Use a 20% investment loss before fees in the first retirement year, then return to the open plan’s rates.');
+    offer(edit(inputs,household,{retirementShockRate:-.2}),'A loss at retirement','Use a 20% investment loss before fees in the first retirement year, then return to your current rates.');
   return {baseline,choices,invalid};
 }

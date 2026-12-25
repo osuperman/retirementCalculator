@@ -65,11 +65,11 @@ export function ExplainNumbers(props) {
         {detail && <p>{detail}</p>}
         {available && <p className="explain-basis">
           Open plan · {topic==='market'?'Full projection':year+' · '+(real?'Today’s':'Future')+' dollars, rounded. Parts may differ slightly from totals.'}
-          {summary.modelNotices?.length>0?' Some inputs use estimates.':''}
+          {summary.modelNotices?.length>0?' Some of these figures depend on estimates.':''}
         </p>}
-        {noSpending && <p className="explain-flag">Enter retirement expenses before judging whether your savings will last.</p>}
+        {noSpending && <p className="explain-flag">How much do you expect to spend in retirement? Add that amount to see how long your savings could last.</p>}
         <div className="explain-links">
-          {yearTab && <button type="button" onClick={()=>{close();onYear(year,yearTab);}}>Inspect {year} →</button>}
+          {yearTab && <button type="button" onClick={()=>{close();onYear(year,yearTab);}}>See what happens in {year} →</button>}
           {(action.route.tab!==activeTab || action.route.page) &&
             <button type="button" onClick={()=>{close();onGo(action.route);}}>{action.label} →</button>}
         </div>

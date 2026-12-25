@@ -8,6 +8,9 @@ Start with the [unified audit verification](docs/UNIFIED_AUDIT_VERIFICATION.md) 
 
 ## Documentation
 
+- [Phase 7 guide](docs/PHASE_7.md) covers the retirement questions, plan review, reading preferences and roadmap. For saved plans and private history, see [complete backups](docs/COMPLETE_BACKUP.md).
+- Use the [writing guide](design/WRITING_GUIDE.md) for language across the app, help and reports.
+
 - For interface changes, start with the [Retirement Planner style guide](design/STYLE_GUIDE.md). Open [the palette preview](design/palette.html) locally to try colors and check contrast without changing the app.
 
 - The September 2026 [methodology](RULES_AND_METHODOLOGY.md), [implementation map](CALCULATION_MODEL.md) and [accuracy report](docs/FINANCIAL_ACCURACY_UPDATES.md) document the earlier model. The December updates above take precedence.
@@ -19,7 +22,7 @@ Start with the [unified audit verification](docs/UNIFIED_AUDIT_VERIFICATION.md) 
 New personal plans start in **Beginner** view unless you already chose a view. The sample and existing plans initially use **Advanced**. Switch views beside **Page guide**. The choice is saved in this browser and never changes your financial inputs.
 
 - **Beginner** puts eight frequent tasks in the menu. Expand **More planning tools** for the rest. Search continues to find every page. Most guides open automatically on larger screens. Phones show a short introduction, and Roth explorer has its own walkthrough.
-- **Advanced** shows all pages in the menu and starts with the guides closed. **Page guide** works in either view. It gives three steps, definitions and a related action. During setup use **Mark reviewed and continue** to record progress.
+- **Advanced** shows all pages in the menu and starts with the guides closed. **Page guide** works in either view. It gives three steps, definitions and a related action. During setup use **I’ve reviewed this. Continue** to record progress.
 - **Explain my numbers** shows how the open projection produced a result. Pick a result and a year. **Inspect** opens that year for more detail. The Summary metrics also have a **Show the numbers** link inside **How to read this**.
 - **Glossary** includes definitions, examples, related terms and links back into the planner. Try searching for “What is IRMAA?” to go straight to a definition. The explanations and glossary run locally.
 
@@ -54,7 +57,7 @@ http://127.0.0.1:5173/
 
 ## Start a plan and find settings
 
-With no saved plans, the planner opens **Plan setup**. Enter your household and ages to start a personal plan. Balances, income and expenses start at zero. Review the default growth, inflation and other assumptions. Choose **Mark reviewed and continue** to work through the seven sections, then **Save plan** to keep the plan and checklist in this browser. You can also import a plan or explore the separate sample. An active saved plan reopens automatically. **More → Set up a new plan** returns to the starting screen.
+With no saved plans, the planner opens **Plan setup**. Enter your household and ages to start a personal plan. Balances, income and expenses start at zero. Review the default growth, inflation and other assumptions. Choose **I’ve reviewed this. Continue** to work through the seven sections, then **Save plan** to keep the plan and checklist in this browser. You can also import a plan or explore the separate sample. An active saved plan reopens automatically. **More → Set up a new plan** returns to the starting screen.
 
 Choose **Search** in the header or press Ctrl+K, Command+K or / outside a text field. Try “Roth”, “401(k)”, “required minimum distributions” or “Social Security”. Each result identifies the surrounding area and explains what you can do there. Select a result or use the arrow keys and Enter. Escape closes search. Search uses local labels and a financial vocabulary. It never sends queries to a service.
 
@@ -208,7 +211,7 @@ defaults are not private:
   load.
 
 Save stores your plan in this browser. Anyone with access to this browser
-profile or an exported backup could read it. Ask AI sends selected plan data
+profile or an unprotected backup could read it. Password protection applies only to the downloaded backup file. Ask AI sends selected plan data
 when you consent and submit a question. See [Ask AI Chat](#ask-ai-chat).
 
 The files in `src/config/` are reference/example data only at the moment. They

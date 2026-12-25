@@ -26,7 +26,7 @@ const round=n=>Math.round(n)||0;
 export function retirementReport(props,options,storage) {
   const {inputs,results,real}=props;
   const all=results.yearlyData;
-  if (!results.summary.calculationValid || !all.length) throw Error('Resolve missing or invalid inputs before making a report.');
+  if (!results.summary.calculationValid || !all.length) throw Error('Check the missing or invalid details in your plan before creating a report.');
   const {from,to,sections,title}=options;
   const rows=all.filter(r=>r.year>=from && r.year<=to);
   if (rows[0]?.year!==from || rows.at(-1)?.year!==to) throw Error('Choose a start and end year within your plan.');
@@ -48,7 +48,7 @@ export function retirementReport(props,options,storage) {
       ['Total unpaid',round(unpaid)],['Total income and payroll taxes',round(sum(costs,'combinedTax'))],
       ['Net medical and care costs',round(sum(costs,'combinedCare'))],
       ['Savings at end of '+to,closing(last,last.total)]],
-      'Totals cover the selected years only. Year-end savings exclude property equity and future taxes on withdrawals.');
+      'Totals cover only the years you selected. Year-end savings leave out property equity and any future tax on withdrawals.');
   }
   if (sections.includes('assumptions')) {
     const people=inputs.mode==='couple'?[inputs.couple.primary,inputs.couple.spouse]:[inputs];
@@ -59,12 +59,12 @@ export function retirementReport(props,options,storage) {
       ['Investment return before retirement',pct(plan.preReturn)],['Investment return after retirement',pct(plan.postReturn)],
       ['Inflation',pct(plan.inflation)],['Cash return',pct(plan.cashReturn)],
       ...(plan.retirementShockRate==null?[]:[['First retirement year override',pct(plan.retirementShockRate)]])],
-      'The base budget is before age limits and spending phases. The projection uses current assumptions without automatic cuts.');
+      'Your starting budget comes before age limits and spending phases. This projection uses your current assumptions without automatic cuts.');
   }
   if (sections.includes('actions')) {
     const tasks=reportTasks({...props,year:from},storage);
     add('actions',['Status','Action for '+from,'Details'],tasks.map(task=>[task.done?'Done':'Open',task.title,task.detail]),
-      'Checklist for the first selected year, including personal tasks. Private notes are omitted.');
+      'The checklist covers the first year you selected. It includes personal tasks and leaves out private notes.');
   }
   if (sections.includes('timeline')) add('timeline',['Year','Milestone'],timelineEvents(inputs,results)
     .filter(e=>e.year>=from && e.year<=to).map(e=>[String(e.year),e.label]));
@@ -80,7 +80,7 @@ export function retirementReport(props,options,storage) {
     'Income taxes include penalties. RMDs are required withdrawals from your own retirement accounts. MAGI is modified adjusted gross income.');
   if (sections.includes('health')) add('health',['Year','Net medical','Long-term care','Medicare extra','Marketplace help','HSA payments'],
     costs.map(r=>[label(r),...[r.medical,r.care,r.surcharge,r.subsidy,r.qualified].map(round)]),
-    'Medical costs already reflect assistance and surcharges. HSA payments fund expenses and do not reduce medical costs.');
+    'Medical costs already include assistance and surcharges. Paying from a health savings account (HSA) changes how you pay the bill, while the cost stays the same.');
   if (sections.includes('property')) {
     const withDetails=rows.filter(r=>r.schedule?.additional);
     add('property',['Year','Property value','Mortgages','Other loans','Net equity','Costs','Inflows'],
@@ -100,7 +100,7 @@ export function retirementReport(props,options,storage) {
   }
   const notes=[...(results.summary.modelNotices || [])];
   if (!plan.baseExpenses && !all.some(r=>r.phase!=='accumulation' && r.spending>0)) {
-    notes.unshift('No retirement expenses were entered. Add spending before assessing whether your money will last.');
+    notes.unshift('Your plan has no retirement expenses yet. Add your expected spending to see how long your savings could last.');
   }
   return {title:title?.trim() || 'Retirement report',from,to,real,blocks,notes};
 }

@@ -32,4 +32,4 @@ Edge checks exercised mobile and desktop layouts, keyboard navigation, focus, di
 
 The glossary and guides use local reference text. Explanations use projected rows, existing benefit functions and available market-test results. No additional AI service or account connection is used. A matching regression baseline checks for unintended calculation changes. It cannot establish whether any particular household’s projection will be accurate.
 
-A regular plan export still excludes annual actions, balance history and snapshots. A complete backup and restore feature remains a separate proposal.
+A regular plan export still excludes annual actions, balance history and snapshots. To keep those too, use the [complete backup introduced in Phase 7](COMPLETE_BACKUP.md).

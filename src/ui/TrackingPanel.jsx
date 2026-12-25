@@ -29,8 +29,8 @@ function Journal({scope,label,children}) {
       notify(status);
       return true;
     } catch (err) {
-      setError(err.name==='QuotaExceededError'?'Browser storage is full. No changes were saved.':
-        err.name==='SecurityError'?'This browser blocked local storage. No changes were saved.':err.message);
+      setError(err.name==='QuotaExceededError'?'Your browser is out of space. We couldn’t save these changes.':
+        err.name==='SecurityError'?'We couldn’t save your changes. Check that this browser allows the planner to store data on this device.':err.message);
       notify('');
       return false;
     }
@@ -38,8 +38,8 @@ function Journal({scope,label,children}) {
   const draft=scope.scenarioId==null;
   return <section className="tracking-panel print:hidden">
     <p className="track-privacy"><strong>{label} · {scope.mode==='couple'?'Couple':'Individual'}</strong>
-      {draft ? ' · Temporary records. Save the open plan before leaving or reloading to keep these entries.'
-        : ' · This browser saves history and tasks separately from plan exports and copies.'}</p>
+      {draft ? ' · These entries are temporary. Save your plan before you leave or reload this page.'
+        : ' · This browser keeps your history and tasks separately. A regular plan export or copy leaves them out.'}</p>
     {(error || data.error) && <div role="alert">{error || data.error}{' '}
       <button onClick={()=>{setError('');notify('');setData(readTracking(scope));}}>Reload records</button></div>}
     <div role="status">{message}</div>

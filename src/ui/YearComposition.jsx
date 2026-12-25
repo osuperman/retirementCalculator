@@ -46,7 +46,7 @@ export function YearComposition({ row, maximum, real, couple }) {
     {position && createPortal(<div ref={tooltip} id={id} role="tooltip" className="composition-tooltip" style={{ left: position.left, width: position.width, ...(position.top > 360 ? { bottom: window.innerHeight - position.top } : { top: position.top + 32 }) }} onMouseLeave={() => setPosition(null)}>
       <div className="composition-tooltip-heading"><strong>{row.year} · {couple ? `Ages ${Math.round(row.primaryAge ?? row.age)} / ${Math.round(row.spouseAge)}` : `Age ${row.age}`}</strong><span>{real ? "Today's dollars" : 'Future dollars'}</span></div>
       <p>End-of-year balances</p>
-      {segments.length ? segments.map(([key, label, color]) => <div className="composition-tooltip-account" key={key}><span><i style={{ background: color }} />{labelFor(key, label, couple)}</span><strong>{money.format(row[key])}</strong><small>{(row[key] / row.total * 100).toFixed(1)}%</small></div>) : <p>No remaining account balances.</p>}
+      {segments.length ? segments.map(([key, label, color]) => <div className="composition-tooltip-account" key={key}><span><i style={{ background: color }} />{labelFor(key, label, couple)}</span><strong>{money.format(row[key])}</strong><small>{(row[key] / row.total * 100).toFixed(1)}%</small></div>) : <p>These accounts have no money left at year end.</p>}
       <div className="composition-tooltip-total"><span>Total portfolio</span><strong>{money.format(row.total || 0)}</strong></div>
     </div>, document.body)}
   </>;

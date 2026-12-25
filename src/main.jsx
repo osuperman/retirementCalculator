@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
 import './styles/print.css'
+import './styles/reading.css'
 import PlannerErrorBoundary from './ui/PlannerErrorBoundary.jsx'
 
 createRoot(document.getElementById('root')).render(

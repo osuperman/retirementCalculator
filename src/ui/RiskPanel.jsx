@@ -78,7 +78,7 @@ export default function RiskPanel({inputs, age, onSetting, onReview}) {
     };
     task.onerror = () => {
       setBusy(false);
-      setResult({error:'The test did not finish. Check your numbers and try again.'});
+      setResult({error:'We couldn’t finish this test. Check the amounts you entered and try again.'});
       task.terminate();
     };
     task.postMessage({inputs, settings});
@@ -90,7 +90,7 @@ export default function RiskPanel({inputs, age, onSetting, onReview}) {
   return <section className="risk-analysis space-y-3 rounded-lg border border-slate-200 bg-white p-5 text-sm shadow-sm">
     <details>
     <summary className="cursor-pointer text-base font-bold">More detailed tests (optional)</summary>
-    <p className="help-note">This tests stocks, bonds, cash and inflation separately, while you work and after you retire. It also shows how your plan would have done in past markets. It starts from the same growth numbers as the test above. The results will be close but not the same, because inflation and cash interest move here too.</p>
+    <p className="help-note">How would your plan have held up in past markets? These tests follow stocks, bonds, cash and inflation separately while you work and after you retire. They start with the growth rates above. Results can differ because cash interest and inflation can change each year, too.</p>
     <form onSubmit={run} onChange={() => setResult(null)}>
       <fieldset disabled={busy} className="space-y-3">
         {detailed && <p>Essentials follow the categories and phases in your retirement budget.</p>}
@@ -99,21 +99,21 @@ export default function RiskPanel({inputs, age, onSetting, onReview}) {
             {[500,1000,5000,10000].map(n => <option key={n}>{n}</option>)}
           </select></label>
         </div>
-        <label className="block"><input type="checkbox" name="stresses" /> Also test bad news, such as higher medical costs, long-term care or a Social Security cut</label>
+        <label className="block"><input type="checkbox" name="stresses" /> Also test setbacks like higher medical bills, long-term care or a Social Security cut</label>
         <details onInvalidCapture={event => { event.currentTarget.open = true; }}>
-          <summary className="cursor-pointer">Change the market numbers</summary>
-                    <label className="my-2 block"><input type="checkbox" checked={matchPlan} onChange={event => setMatchPlan(event.target.checked)} /> Use my plan’s growth and market ups and downs (recommended)</label>
-          <p className="help-note">{matchPlan ? 'The greyed-out boxes only set how stocks and bonds differ. We move them so your whole mix grows and swings as much as your plan says. Untick the box above to use your own numbers. ' : 'The test now uses the numbers below instead of your plan’s, so its results can be very different from the test above. '}You can leave these alone. A “swing” is how far one year can land from the average. A bigger swing means a bumpier ride.</p>
+          <summary className="cursor-pointer">Adjust market assumptions</summary>
+                    <label className="my-2 block"><input type="checkbox" checked={matchPlan} onChange={event => setMatchPlan(event.target.checked)} /> Use the growth and market swings in my plan</label>
+          <p className="help-note">{matchPlan ? 'The shaded fields describe how stocks and bonds differ. We adjust them so the overall growth and swings match your plan. Clear the box above to enter your own estimates. ' : 'The test now uses the numbers below instead of your plan’s, so its results can be very different from the test above. '}A larger “swing” means any one year’s return could be farther from the average.</p>
           <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-3">{fields(market)}</div>
-          <label className="mt-3 block"><input type="checkbox" name="tails" defaultChecked /> Include more very bad and very good years</label>
+          <label className="mt-3 block"><input type="checkbox" name="tails" defaultChecked /> Include more years with unusually large gains or losses</label>
           <label className="mt-2 block"><input type="checkbox" name="constantInflation" /> In past markets, use your plan’s inflation instead of what really happened</label>
         </details>
       </fieldset>
       <details className="my-3">
         <summary className="cursor-pointer">How these tests work</summary>
         <p>Every spending choice is tested in the same random markets, so the comparison is fair. Your mix of stocks and bonds is reset once a year. Cash interest and inflation move around the numbers in your plan, and tax brackets move with inflation.</p>
-        <p>If you enter extra years, each test adds a random number of years up to that limit. Investment fees from your plan are also taken out. The bad-news tests change one thing at a time. The care test replaces any care cost you entered.</p>
-        <p>For experts: average growth is the arithmetic mean. “More very bad and very good years” uses a Student t distribution with 5 degrees of freedom. Inflation has a −0.25 correlation with bonds and a 0.5 correlation with cash. The starting number is the random seed. The same number gives the same markets.</p>
+        <p>If you enter extra years, each test adds a random number of years up to that limit. Investment fees from your plan are also taken out. Each setback test changes one thing at a time. The care test replaces any care cost you entered.</p>
+        <p>Average growth is the arithmetic mean. The option for more unusually large gains or losses uses a Student t distribution with 5 degrees of freedom. Inflation has a −0.25 correlation with bonds and a 0.5 correlation with cash. The starting number is the random seed. The same number gives the same markets.</p>
       </details>
       {busy ? <button type="button" onClick={() => {worker.current.terminate(); setBusy(false);}}>Cancel</button>
         : <button className="rounded bg-slate-800 px-4 py-2 text-white" type="submit">Run the detailed tests</button>}
@@ -123,13 +123,13 @@ export default function RiskPanel({inputs, age, onSetting, onReview}) {
     {empty && <RiskBlocked blockers={result.rows[0].blockers} onSetting={onSetting} onReview={onReview}/>}
     {result?.rows && !empty && <>
       <Comparison rows={result.rows}/>
-      <p className="help-note">“Money lasted” means every bill was paid to age {age}, or to the later age if you entered extra years. A higher number is better. If it shows a range, some tests could not be finished. “Typical” means half the tests were higher and half were lower. The columns about running short only count the tests where that happened.</p>
-      <h4 className="font-semibold">What if you retired into a famous bad market?</h4>
+      <p className="help-note">“Money lasted” means every bill was paid to age {age}, or to the later age if you entered extra years. A higher number is better. If it shows a range, some tests could not be finished. “Typical” means half the tests were higher and half were lower. We calculate the size and timing of shortfalls only for tests where bills went unpaid.</p>
+      <h4 className="font-semibold">What if you retired just as markets fell?</h4>
       <p>Each row uses up to three years of real returns from that time, starting when you retire. Then your plan’s own growth numbers take over. {result.constantInflation ? 'Inflation stays at your plan’s number.' : 'Those years also use the real inflation from that time.'} Sources: <a className="underline" href="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html">NYU Stern returns</a> · <a className="underline" href="https://fred.stlouisfed.org/series/CPIAUCNS">BLS inflation</a></p>
       <Comparison rows={result.stress}/>
       <details>
         <summary className="cursor-pointer font-semibold">Every {result.duration}-year stretch of past markets</summary>
-        <p>We replay your whole retirement in every full stretch between 1928 and 2025, with your spending never cut and {result.constantInflation?'your plan’s inflation':'the real inflation from that time'}. The past does not promise the future.</p>
+        <p>We replay your whole retirement in every full stretch between 1928 and 2025, with your spending never cut and {result.constantInflation?'your plan’s inflation':'the real inflation from that time'}. Future markets could behave differently.</p>
         {result.rolling.length ? <>
           <p><strong>Your money lasted your whole retirement in {result.rolling.filter(row => row.successRate === 1).length} of {result.rolling.length} stretches.</strong>{unfinished > 0 && ` We couldn’t finish ${unfinished}.`}</p>
           <Comparison rows={result.rolling}/>

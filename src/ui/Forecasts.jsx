@@ -105,7 +105,7 @@ function RateEditor({inputs, row, custom, onCustom, onSave}) {
   }
   return <form className="forecast-editor" onSubmit={submit}>
     <h3>{forecastNames[key]} assumptions</h3>
-    <p>Enter annual percentages. Clear healthcare inflation or COLA to follow general inflation. COLA cannot fall below zero.</p>
+    <p>Enter each rate as an annual percentage. Leave healthcare inflation or the cost-of-living adjustment (COLA) blank to follow general inflation. The COLA can’t fall below zero.</p>
     <div className="forecast-fields">
       {rates.map(args => input(...args))}
       {input('homeValue', 'Home value today', 0)}
@@ -114,14 +114,14 @@ function RateEditor({inputs, row, custom, onCustom, onSave}) {
       For the {sale.year} sale, enter a home value only if your net proceeds exclude future appreciation.
       We add the change in home value to the proceeds you entered, keeping sale costs fixed.
       {' '}Current estimate <strong>{money(sale.proceeds)}</strong> from {money(sale.original)} before appreciation.
-      {sale.original + sale.change < 0 && ' Negative proceeds are limited to $0.'}
+      {sale.original + sale.change < 0 && ' If the sale would leave you with less than $0, the plan uses $0 in proceeds.'}
     </> : 'Home appreciation only affects proceeds when you enter a home value and schedule a sale after the first year within this plan.'}</p>
     <div className="forecast-actions">
       <button className="primary-action" disabled={!dirty}>Apply rates</button>
       <button className="metric-jump" type="button" disabled={!dirty && !Object.keys(overrides).length} onClick={reset}>Reset {forecastNames[key].toLowerCase()} rates</button>
       <button type="button" className="metric-jump" disabled={dirty || !!row.result.issue}
         onClick={() => onSave(row.plan, forecastNames[key] + ' forecast')}>Save forecast as a new plan →</button>
-      {dirty && <span role="status">Apply edits before switching forecasts or saving.</span>}
+      {dirty && <span role="status">Apply your changes before you switch forecasts or save a copy.</span>}
     </div>
   </form>;
 }
@@ -136,7 +136,7 @@ export function Forecasts({inputs, real, value, onChange, custom, onCustom, onSa
   const issues = [...new Set(rows.map(row => row.result.issue).filter(Boolean))];
   return <div className="forecast-view">
     <h3>How far could your savings go?</h3>
-    <p>Expected uses your working plan’s rates. Other forecasts are temporary. Save a copy to keep the applied rates and sale proceeds before switching plans or reloading.</p>
+    <p>“Expected” uses your current plan’s rates. Other forecasts are previews. To keep different rates and sale proceeds, save a copy before switching plans or reloading.</p>
     <div className="forecast-grid" role="radiogroup" aria-label="Active forecast">
       <div className="forecast-row forecast-column-headings" aria-hidden="true">
         <span>Forecast</span><span>When bills go unpaid</span><span>Ending savings</span><span>Annual spending limit</span>
@@ -150,13 +150,13 @@ export function Forecasts({inputs, real, value, onChange, custom, onCustom, onSa
       </label>)}
     </div>
     <p>Ending savings in {real ? 'today’s dollars using each forecast’s inflation rate' : 'future dollars'}.
-      {inputs.mode === 'couple' && ' Ages refer to the primary person.'} Spending is always in today’s dollars before healthcare. The search uses $500 steps up to $250,000. A plus sign marks the search limit. Partial results omit unresolved amounts.</p>
+      {inputs.mode === 'couple' && ' Ages refer to the primary person.'} Spending is always in today’s dollars before healthcare. The search uses $500 steps up to $250,000. A plus sign marks the search limit. If you see “partial,” we left out amounts we couldn’t calculate.</p>
     {issues.map(issue => <p key={issue} className="forecast-warning" role="alert">{issue}</p>)}
     {rows.some(row => row.result.provisional) && <p className="forecast-warning">Estimates use assumptions flagged in your financial notes.</p>}
     <details>
       <summary>How the starting rates differ</summary>
       <p>Conservative lowers both investment returns by two percentage points and cash interest and COLA by one. It raises inflation and healthcare growth by one point. Optimistic reverses those changes. Rates stay within the planner’s allowed ranges. Custom starts with your own rates.</p>
-      <p>These examples test sensitivity to different rates. Existing shocks and benefit reductions still apply. Use market tests to explore variable returns.</p>
+      <p>You can see how much changing the rates affects your plan. Any market drop or benefit cuts you set still apply. Try the market tests to see what happens when returns vary each year.</p>
     </details>
     {value === 'expected' ? <section className="forecast-editor">
       <h3>Expected assumptions</h3>

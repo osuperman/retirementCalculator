@@ -55,12 +55,12 @@ function Comparison({report,options,onApply,onSave,...props}) {
   const status=row=>row.meets ? 'Covered' : row.funded ? 'Below goal' : 'Unpaid bills';
   return <section className="dc-results">
     {options && <div role="status">
-      <h3>{baseline.meets?'Your open plan already meets the goal':choices[0]?.meets?'A tested change meets your goal':'No tested change reached your goal'}</h3>
-      <p>{tested.toLocaleString()} combinations including the open plan · Goal of {money(options.goal)} after covering bills.
+      <h3>{baseline.meets?'Your current plan already meets your goal':choices[0]?.meets?'Here’s one way you could meet your goal':'None of the changes we tried met your goal'}</h3>
+      <p>{tested.toLocaleString()} combinations, including your current plan · Goal of {money(options.goal)} after covering bills.
         {options.owner!=='individual' && ' Dates apply to '+ownerName(baseline.plan,options.owner)+'.'}
         {baseline.meets ? ' Changes below are optional.' : choices[0]?.meets ? ' The first alternative ranks highest for your priority.' : ' Try wider limits or a smaller savings goal.'}</p>
     </div>}
-    {!!invalid && <p role="alert">{invalid} unresolved {invalid===1?'projection was':'projections were'} excluded.</p>}
+    {!!invalid && <p role="alert">We couldn’t finish {invalid} {invalid===1?'projection':'projections'}, so we left {invalid===1?'it':'them'} out.</p>}
     <div className="dc-scroll" tabIndex={0} role="region" aria-label="Compare outcomes">
       <table><thead><tr><th>Plan</th><th>Result</th><th>First gap</th><th>Bills unpaid</th><th>Income taxes</th><th>Ending savings</th></tr></thead>
         <tbody>{[baseline,...choices].map((row,i)=><tr key={i} className={row===choice?'dc-active':''}>
@@ -70,17 +70,17 @@ function Comparison({report,options,onApply,onSave,...props}) {
         </tr>)}</tbody>
       </table>
     </div>
-    <p>Table values use today’s dollars. Income taxes include penalties and exclude payroll taxes. Ending savings are before any tax on future withdrawals. {choices.length>0 && 'Select an alternative to see its path.'}</p>
-    {!choice ? <p>No additional alternatives are available for these inputs.</p> : <>
+    <p>All amounts are in today’s dollars. Income taxes include penalties. Payroll taxes are separate. We show what’s left before taxes on future withdrawals. {choices.length>0 && 'Choose an option to see how your savings change over time.'}</p>
+    {!choice ? <p>Try allowing a larger change in one of the settings to see more options.</p> : <>
       <div className="dc-highlight">
         <h3>{title(choice)}</h3>
         {choice.reason && <p>{choice.reason}</p>}
-        <p>{choice.funded?'Projected bills are covered.':'There are still unpaid bills.'} {difference(choice.ending-baseline.ending,'ending savings')} {difference(choice.tax-baseline.tax,'income taxes')}</p>
+        <p>{choice.funded?'This option could cover your bills.':'You could still have unpaid bills with this option.'} {difference(choice.ending-baseline.ending,'ending savings')} {difference(choice.tax-baseline.tax,'income taxes')}</p>
         <div className="dc-line">
           <button className="primary-action" onClick={()=>onSave(choice.plan,title(choice))}>Save as new plan</button>
           <button className="dc-link" onClick={()=>{
-            if (window.confirm('Apply “'+title(choice)+'” to your working plan? Saved copies stay unchanged.')) onApply(choice.plan);
-          }}>Apply to working plan</button>
+            if (window.confirm('Apply “'+title(choice)+'” to your current plan? Your saved copies will stay as they are.')) onApply(choice.plan);
+          }}>Apply to current plan</button>
         </div>
       </div>
       <Path {...props} choice={choice}/>
@@ -123,7 +123,7 @@ function SearchForm({owner,...props}) {
       if (data.report || data.error) finish(data);
       else if (task.current===worker) setJob({...data,options,running:true});
     };
-    worker.onerror=()=>finish({error:'This search could not finish. Check your inputs and try again.'});
+    worker.onerror=()=>finish({error:'We couldn’t finish the search. Check the limits you entered and try again.'});
     worker.postMessage({inputs,options});
   }
   return <>
@@ -140,12 +140,12 @@ function SearchForm({owner,...props}) {
         <label>Social Security delay (years)<input type="number" name="claim" min="0" max={limits.claim} defaultValue={Math.min(limits.claim,2)} disabled={!limits.claim} required/>
           <span>{limits.claim?'Up to '+limits.claim+' years beyond age '+p.ssAge:'No eligible delay'}</span></label>
       </div>
-      {shared.lifestyleBudget?.enabled && <p>Monthly cuts apply only to extras before age limits and spending phases. A separate survivor amount stays fixed.</p>}
-      {!!limits.delay && !p.salaryIncome && <p>No salary is entered for the extra work years. Check income and contributions before relying on the result.</p>}
+      {shared.lifestyleBudget?.enabled && <p>We only trim optional spending, before applying age limits and changes in spending over time. Any separate amount for a surviving spouse stays the same.</p>}
+      {!!limits.delay && !p.salaryIncome && <p>You haven’t entered a salary for the extra years of work. Check your pay and contributions before relying on this result.</p>}
       <details><summary>How changes are ranked</summary>
-        <p>Each test must pay the projected bills and reach the savings goal in today’s dollars. The search checks every combination within these limits at whole years and $50 steps. Zero locks a setting. Dates already in the past stay fixed.</p>
-        <p>Protecting spending or retirement minimizes that change first. Next we prefer fewer changed settings, then the smallest sum of changes as a share of each limit. Higher ending savings break ties. The table also shows selected alternatives, including partial improvements. They can still have unpaid bills.</p>
-        <p>Work years follow current pay and contribution assumptions. Pension dates stay fixed. Results use the plan’s return assumptions, without random markets or automatic spending cuts.</p>
+        <p>To meet your goal, a change needs to cover your bills and leave the amount you want in today’s dollars. We try every combination within your limits, one year or $50 at a time. Enter zero to keep a setting as it is. Past dates stay the same.</p>
+        <p>If you want to protect your spending or retirement date, we look for the smallest change to that first. Next, we favor options that change fewer settings. We then add up how much of each limit you’d use and favor the lowest total. More savings at the end breaks a tie. Some options in the table improve your outlook but still leave bills unpaid.</p>
+        <p>Extra years of work use your current pay and contribution assumptions. Your pension dates stay the same. We use the returns in your plan and leave out market swings and automatic spending cuts.</p>
       </details>
       <div className="dc-line">
         <button className="primary-action" disabled={job?.running}>Find changes</button>
@@ -162,7 +162,7 @@ function Optimizer(props) {
   const [owner,setOwner]=useState(owners[0]);
   return <section>
     <h3>What would it take to cover every bill?</h3>
-    <p>Choose your goal and the most you’d change. Enter zero to keep a setting fixed. These tests leave the working plan unchanged.</p>
+    <p>How much would you like to have left after paying your bills? Set a limit for each change you’d consider. Enter zero to keep a setting as it is. Trying options here won’t change your plan.</p>
     {owners.length>1 && <label>Whose dates can move?<select value={owner} onChange={e=>setOwner(e.target.value)}>
       {owners.map(o=><option key={o} value={o}>{ownerName(props.inputs,o)}</option>)}</select></label>}
     <SearchForm key={owner} owner={owner} {...props}/>
@@ -173,7 +173,7 @@ function Ideas(props) {
   const report=useMemo(()=>scenarioIdeas(props.inputs,props.results),[props.inputs,props.results]);
   return <section>
     <h3>What changes if you adjust one thing?</h3>
-    <p>Each alternative starts from your open plan. These examples use fixed rules and the same projection engine as Summary. Choose one to review the tradeoffs.</p>
+    <p>Each example changes one thing in your current plan and uses the same calculations as Summary. Choose one to see what you’d gain and what you’d give up.</p>
     {report && <Comparison {...props} report={report}/>}
   </section>;
 }
@@ -185,22 +185,22 @@ function Center({initialMode='review',onGo,onYear,...props}) {
   const end=results.yearlyData.at(-1)?.year;
   const notes=decisionNotes(inputs,results);
   const notices=results.summary.modelNotices;
-  if (!facts) return <div className="dc-panel"><h3>Review your inputs first</h3>
-    <p>{results.summary.blockers?.[0]?.message || notices?.[0] || 'The current projection could not be completed.'}</p>
+  if (!facts) return <div className="dc-panel"><h3>Check your plan details first</h3>
+    <p>{results.summary.blockers?.[0]?.message || notices?.[0] || 'We couldn’t finish the estimate. Review the financial notes in Summary.'}</p>
     <button className="dc-link" onClick={()=>onGo({tab:'history'})}>Review details →</button></div>;
   return <div className="dc-panel">
     <div className="dc-head">
       <div><span>Current projection · today’s dollars</span>
-        <h3>{facts.funded?'Bills are covered through '+end:facts.firstGap?'The first unpaid bill is in '+facts.firstGap:'Some bills go unpaid'}</h3>
+        <h3>{facts.funded?'Your plan could cover your bills through '+end:facts.firstGap?'Your first shortfall could come in '+facts.firstGap:'You may have trouble covering all your bills'}</h3>
         <p>{money(facts.unpaid)} unpaid over the plan · {money(facts.ending)} left at the end</p>
       </div>
-      <button onClick={()=>onYear(facts.firstGap ?? end)}>Inspect {facts.firstGap ?? end} →</button>
+      <button onClick={()=>onYear(facts.firstGap ?? end)}>See what happens in {facts.firstGap ?? end} →</button>
     </div>
     <div className="dc-switch" role="group" aria-label="Decision tools">{Object.entries(modes).map(([id,label])=>
       <button key={id} onClick={()=>setMode(id)} aria-pressed={id===mode}>{label}</button>)}</div>
     {mode==='review' && <section>
       <h3>Decisions to review</h3>
-      <p>Based on the dates, income and expenses in your plan. These projections use the selected forecast and any first-year market override. Actual returns can vary.</p>
+      <p>These suggestions use your dates, income and expenses, along with the forecast you chose and any first-year market change you set. Your actual returns may differ.</p>
       <ol>{notes.map(({title,detail,link,target},i)=><li key={title}>
         <span>{i+1}</span>
         <div><b>{title}</b><p>{detail}</p></div>
@@ -209,7 +209,7 @@ function Center({initialMode='review',onGo,onYear,...props}) {
     </section>}
     {mode==='optimize' && <Optimizer {...props}/>}
     {mode==='ideas' && <Ideas {...props}/>}
-    {!!notices.length && <button className="dc-link dc-notices" onClick={()=>onGo({tab:'history'})}>Review {notices.length} financial notes behind these results →</button>}
+    {!!notices.length && <button className="dc-link dc-notices" onClick={()=>onGo({tab:'history'})}>Review {notices.length} financial {notices.length===1?'note':'notes'} behind these results →</button>}
   </div>;
 }
 

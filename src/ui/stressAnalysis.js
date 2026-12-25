@@ -71,7 +71,7 @@ export function sequenceTrials(inputs,values) {
     const yearlyReturns=returns.concat(Array(years-path.length).fill(ordinaryReturn));
     const results=simulatePlan(inputs,{yearlyReturns,useFlexibleSpending:false});
     if (!results.summary.calculationValid || !results.yearlyData.length)
-      throw Error(results.summary.blockers?.[0]?.message || 'The model could not resolve this sequence.');
+      throw Error(results.summary.blockers?.[0]?.message || 'We couldn’t estimate the effect of these returns. Check the amounts you entered and try again.');
     return {plan:inputs,results,name:i?'Reverse order':'Entered order',returns};
   });
 }

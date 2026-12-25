@@ -13,7 +13,7 @@ const age=row=>row.spouseAge==null?'Age '+row.age:'Ages '+row.age+' and '+row.sp
 function Projection({rows,onPick}) {
   return <section>
     <h3>How the amount changes over time</h3>
-    <p>Each year is a separate estimate. Only the selected year’s gift and settlement costs are taken out when calculating that year’s legacy.</p>
+    <p>Each year shows what you could leave behind at that point. We deduct gifts and settlement costs once for the year you choose.</p>
     <div className="estate-key"><span>For beneficiaries</span><span>After a decline</span><span>Goal</span></div>
     <div className="estate-chart">
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -49,7 +49,7 @@ function Split({settings,change,allocation,issue}) {
   const total=list.reduce((sum,item)=>sum+Number(item.percent),0);
   return <section>
     <h3>Divide the remaining amount</h3>
-    <p>Shares apply after the charitable gift. Use nicknames, which appear in saved plans and exports. This exercise does not change beneficiary designations or transfer money.</p>
+    <p>Divide what’s left after your charitable gift. Use nicknames because they appear in saved plans and exports. Changing these shares leaves your actual beneficiaries and accounts untouched.</p>
     {list.map(({label,percent},i)=><div className="estate-recipient" key={i}>
       <label>Beneficiary {i+1}<input type="text" maxLength={60} value={label} onChange={e=>edit(i,{label:e.target.value})}/></label>
       <label>Share (%)<input type="number" aria-label={'Share (%) '+(i+1)} min={0} max={100} step="any" value={percent} onChange={e=>edit(i,{percent:number(e.target.value)})}/></label>
@@ -72,11 +72,11 @@ function Split({settings,change,allocation,issue}) {
 function Estimate({row,shared,settings,real,onYear,onGo}) {
   const gap=row.margin;
   const hasGoal=settings.target>0;
-  const status=!row.funded?'The full plan has unpaid bills. Check them before relying on a legacy estimate.'
-    :row.net<0?'Projected liabilities and costs exceed assets by '+money(-row.net)+'.'
+  const status=!row.funded?'Your plan shows unpaid bills. Check when they occur before relying on this estimate.'
+    :row.net<0?'Your debts and costs could exceed what you own by '+money(-row.net)+'.'
     :row.charity<row.requestedGift?'The charitable gift falls short by '+money(row.requestedGift-row.charity)+'.'
-    :!hasGoal?'Enter a legacy goal to check how much room you have.'
-    :row.goalsMet?'The goal is covered with '+money(gap)+' to spare.'
+    :!hasGoal?'How much would you like to leave behind? Enter a goal to see how close you are.'
+    :row.goalsMet?'You could meet your goal with '+money(gap)+' to spare.'
     :money(-gap)+' below the legacy goal.';
   const parts=[
     ['Portfolio after card debt',row.portfolio],['Estimated tax on deferred funds',-row.deferredTax],
@@ -96,14 +96,14 @@ function Estimate({row,shared,settings,real,onYear,onGo}) {
       </dl>
       <p className="estate-status" role="status">{status}</p>
       {row.funded && row.goalsMet && !row.downsideMet && <p>The decline leaves too little for the same costs, gift or legacy goal.</p>}
-      {!settings.homeValue && row.mortgage>0 && <p role="alert">The mortgage is deducted but the main home value is zero. Enter a home value to include your equity.</p>}
+      {!settings.homeValue && row.mortgage>0 && <p role="alert">We’ve subtracted your mortgage, but your home value is still $0. Enter what your home is worth so we can include your equity.</p>}
     </div>
     <details open>
       <summary>How the estimate was calculated</summary>
       <dl className="estate-ledger">{parts.map(([name,value])=><div key={name}><dt>{name}</dt><dd>{money(value)}</dd></div>)}</dl>
       {shared.saleYear>0 && row.year>=shared.saleYear && <p>The plan already includes the home sale. The main home and mortgage are no longer counted here.</p>}
       <div className="estate-actions">
-        <button type="button" onClick={()=>onYear(row.year,'accounts')}>Inspect {row.year} accounts →</button>
+        <button type="button" onClick={()=>onYear(row.year,'accounts')}>See accounts in {row.year} →</button>
         <button type="button" onClick={()=>onGo({tab:'budget',section:COST_SECTIONS[0]})}>Review the main home →</button>
         <button type="button" onClick={()=>onGo({tab:'property'})}>Review property and debt →</button>
       </div>
@@ -147,18 +147,18 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
         {field('shock','Investment decline (%)',100)}
       </div>
       <p>Fees use the positive estate value after estimated tax and debt, before fixed costs. A decline reduces noncash financial assets once at year-end. Earlier returns and home values stay unchanged.</p>
-      {invalid ? <p role="alert">{invalid}</p> : !row ? <p role="alert">These inputs produce an unavailable estimate. Check growth rates and your plan dates.</p> :
+      {invalid ? <p role="alert">{invalid}</p> : !row ? <p role="alert">We can’t estimate your estate yet. Check your growth rates and the dates in your plan.</p> :
         <Estimate row={row} settings={draft} shared={shared} real={real} onYear={onYear} onGo={onGo}/>}
     </section>
     <Split settings={draft} change={change} allocation={!issue && row} issue={!invalid && issue}/>
     <section>
       <h3>Keep these assumptions</h3>
-      <p>{saved?'These assumptions are in the working plan. Use Save plan to keep any unsaved changes.':'This is a preview. Apply assumptions to your working plan or save a separate plan before leaving.'}</p>
+      <p>{saved?'Your current plan uses these assumptions. Save your plan to keep them.':'This is a preview. To keep these assumptions, apply them to your current plan or save a copy before you leave.'}</p>
       <div className="estate-actions">
-        <button type="button" className="primary-action" disabled={!!issue || !row || saved} onClick={()=>onApply(plan)}>Apply to working plan</button>
+        <button type="button" className="primary-action" disabled={!!issue || !row || saved} onClick={()=>onApply(plan)}>Apply to current plan</button>
         <button type="button" disabled={!!issue || !row} onClick={()=>onSave(plan,'Legacy goal')}>Save as new plan</button>
         {shared.estatePlan && <button type="button" onClick={()=>{
-          if (window.confirm('Remove these assumptions and beneficiary shares from your working plan?')) onApply(setEstate(inputs,null));
+          if (window.confirm('Remove these assumptions and beneficiary shares from your current plan?')) onApply(setEstate(inputs,null));
         }}>Clear estate assumptions</button>}
       </div>
     </section>
@@ -170,10 +170,10 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
     }}/>}
     <section>
       <h3>What this estimate assumes</h3>
-      <p>The tax percentage is an editable illustration. Like Roth Explorer, it applies to pre-tax workplace money, traditional IRA balances above tracked basis and inherited balances above tracked basis. HSA, brokerage and Roth balances use their projected values. Separate estate taxes, sales costs and beneficiary-specific taxes are excluded unless you allow for them in costs.</p>
+      <p>You can adjust the estimated tax rate. As in Roth explorer, it applies to pre-tax workplace savings and the amounts in traditional IRAs and inherited accounts above the after-tax contributions you’ve recorded. HSA, brokerage and Roth balances use their projected values. Separate estate taxes, sales costs and beneficiary-specific taxes are excluded unless you allow for them in costs.</p>
       <p>Main home growth here estimates unsold equity only. After a planned sale, the projection already includes net proceeds. Add the value of the main home only once. Additional properties and loans use their projected balances.</p>
       {inputs.mode==='couple' && <p>Figures cover the remaining household assets together. Transfers already modeled between spouses are reflected in the balances. Assets excluded from the household after a death stay excluded.</p>}
-      <p>This estimate assumes assets can be distributed at year-end. It is a planning illustration and does not create a will or direct your accounts.</p>
+      <p>This estimate assumes your assets could pass to others at year-end. It’s for planning only. It won’t create a will or change any instructions on your accounts.</p>
     </section>
   </div>;
 }
@@ -184,7 +184,7 @@ export function EstatePlanner(props) {
   const shared=inputs.mode==='couple'?inputs.couple.shared:inputs;
   if (!results.summary.calculationValid || !results.yearlyData.length) return <div className="estate-view">
     <section><h3>Check the plan before estimating a legacy</h3>
-      <p>{results.summary.blockers?.[0]?.message || results.summary.modelNotices?.[0] || 'No complete projection is available.'}</p>
+      <p>{results.summary.blockers?.[0]?.message || results.summary.modelNotices?.[0] || 'Check your plan details so we can finish this estimate.'}</p>
       <button type="button" onClick={()=>onGo({tab:'history'})}>Review the plan →</button>
     </section>
   </div>;

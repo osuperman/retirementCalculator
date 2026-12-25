@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { searchCatalog } from './searchCatalog.js';
 import { indexDestinations, searchDestinations } from './plannerSearch.js';
 import { withHelp } from './helpSearch.js';
+import { questionCatalog } from './retirementQuestions.js';
 import './PlannerSearch.css';
 
 const suggestions = ['Roth', 'Social Security', 'Medicare', 'RMD', 'Inflation', 'Withdrawal order'];
@@ -120,7 +121,10 @@ export function PlannerSearch({sections,inputs,onPick}) {
     document.addEventListener('keydown',shortcut);
     return ()=>document.removeEventListener('keydown',shortcut);
   },[]);
-  const index = useMemo(()=>open ? indexDestinations(searchCatalog({sections,couple:inputs.mode==='couple',inputs}),fieldLabels()) : [],[open,sections,inputs]);
+  const index = useMemo(()=>open ? indexDestinations([
+    ...searchCatalog({sections,couple:inputs.mode==='couple',inputs}),
+    ...questionCatalog(inputs.mode==='couple'),
+  ],fieldLabels()) : [],[open,sections,inputs]);
   return <>
     <button type="button" className="search-launch" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /"
       aria-label="Search the planner" title="Search the planner" onClick={()=>setOpen(true)}>

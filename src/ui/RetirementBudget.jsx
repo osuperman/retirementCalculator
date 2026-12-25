@@ -29,7 +29,7 @@ function Coverage({inputs,budget}) {
       setResult(data);
       if (!data.done) start(false);
     };
-    worker.onerror = ()=>{setResult({error:'Comparison unavailable. Please try again.'});start(false);};
+    worker.onerror = ()=>{setResult({error:'We couldn’t compare these budgets. Please try again.'});start(false);};
     worker.postMessage({source:0, inputs:['essential','desired'].map(level=>setBudget(inputs,{...budget,level}))});
     return ()=>worker.terminate();
   },[running,inputs,budget]);
@@ -88,10 +88,10 @@ function Editor({plan,inputs,onApply,onSave,onPage,onCost,message,notify}) {
   };
   const error = budgetError(budget);
   const total = annualTotal(budget,budget.level);
-  const issue = error || (total<=0 ? 'Enter a positive amount for the spending level you want to apply.' : null);
+  const issue = error || (total<=0 ? 'Enter more than $0 for the spending level you want to use.' : null);
   const apply = ()=>{
     onApply(setBudget(inputs,budget));
-    notify('Detailed budget applied to your working plan.');
+    notify('Your current plan now uses this detailed budget.');
   };
   const addPhase = ()=>{
     const last = Math.max(plan.currentAge,plan.retirementAge,...budget.phases.map(p=>Number(p.age)));
@@ -102,8 +102,8 @@ function Editor({plan,inputs,onApply,onSave,onPage,onCost,message,notify}) {
     <section>
       <div className="rb-line"><h3>Monthly categories</h3>
         <span className="rb-badge">In use · {active ? (plan.lifestyleBudget.level==='essential'?'Essentials':'Desired budget') : 'Simple annual amount'} · {money(plan.baseExpenses)}/yr</span></div>
-      <p>Enter today’s prices. Desired is the full amount, including essentials. Leave ages blank for all retirement years. End ages are inclusive.{plan.mode==='couple' && ' Use the primary person’s age for household spending.'}</p>
-      {!plan.lifestyleBudget && <p>Your annual amount starts as one essential category. Reduce it as you split spending into categories.</p>}
+      <p>Use today’s prices. “Desired” is the total you’d like to spend, including essentials. Leave both ages blank if a cost lasts throughout retirement. If you enter an end age, we include that year.{plan.mode==='couple' && ' Use the primary person’s age for household spending.'}</p>
+      {!plan.lifestyleBudget && <p>We’ve put your annual budget in one essential category to start. As you add new categories, reduce that first amount so you don’t count anything twice.</p>}
       {active && budgetScale(plan)!==1 && <p>These monthly amounts reflect your adjusted annual spending target.</p>}
       {budget.items.map((item,i)=><div key={i} className="rb-row">
         {field('items',i,'label','Category','text')}{field('items',i,'essential','Essential ($)')}
@@ -118,7 +118,7 @@ function Editor({plan,inputs,onApply,onSave,onPage,onCost,message,notify}) {
     </section>
     <section>
       <div className="rb-line"><h3>Spending phases</h3><button disabled={budget.phases.length>=30} onClick={addPhase}>+ Add phase</button></div>
-      <p>Each phase sets both amounts to a percentage of the active categories until the next start age. Before the first phase, spending is 100%. Use 90% to plan for 10% less.</p>
+      <p>Want to spend 10% less after a certain age? Enter 90% for that phase. Each percentage applies to both amounts in the categories you’re using until the next phase begins. Before the first phase, we use 100%.</p>
       {budget.phases.map((phase,i)=><div className="rb-row rb-phase" key={i}>
         {field('phases',i,'label','Phase name','text')}{field('phases',i,'age','Start age')}{field('phases',i,'percent','Spending (%)')}
         <button aria-label={'Remove phase '+(i+1)} onClick={()=>remove('phases',i)}>Remove</button>
@@ -137,7 +137,7 @@ function Editor({plan,inputs,onApply,onSave,onPage,onCost,message,notify}) {
         <button disabled={!!issue} onClick={()=>onSave(setBudget(inputs,budget),budget.level==='desired'?'Desired budget':'Essentials only')}>Save as new plan</button>
         <button className="rb-primary" disabled={!!issue} onClick={apply}>Apply budget</button>
       </div>
-      <p>{issue || money(total)+' per year before age limits and phases. Automatic cuts can reduce extras only.'} Apply or save before leaving this page to keep edits.</p>
+      <p>{issue || money(total)+' per year before age limits and phases. Automatic cuts can reduce extras only.'} To keep your changes, apply them or save a copy before you leave.</p>
       {active && <button onClick={()=>{onApply(setBudget(inputs,{...plan.lifestyleBudget,enabled:false}));notify('Annual spending restored.');}}>Restore simple annual amount ({money(plan.lifestyleBudget.simpleAnnual)})</button>}
     </section>
     <div role="status">{message}</div>

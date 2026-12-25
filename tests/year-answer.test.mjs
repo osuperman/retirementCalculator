@@ -21,7 +21,7 @@ test('money in plus any unpaid amount equals money out in every retirement year'
 test('a funded year names each source and amount',()=>{
   const row=plan.yearlyData.find(item=>item.phase!=='accumulation');
   const {text,notes}=answer(row);
-  assert.equal(text,`You need ${money(row.spending+row.tax)} this year: ${money(row.fromCash)} from cash and ${money(row.fromTaxable)} from your brokerage account.`);
+  assert.equal(text,`You’d need ${money(row.spending+row.tax)} this year. Your plan uses ${money(row.fromCash)} from cash and ${money(row.fromTaxable)} from your brokerage account.`);
   assert.deepEqual(notes,[]);
 });
 

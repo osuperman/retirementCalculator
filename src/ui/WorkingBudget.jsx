@@ -37,7 +37,7 @@ export default function WorkingBudget({inputs, results, update, onTest}) {
     <h3 tabIndex={-1} className="text-base font-bold">Working budget{!legacy && ` · ${costsKnown ? 'Leftover pay is saved' : 'Leftover pay is spent'}`}</h3>
     {legacy && <div className="rounded bg-amber-50 p-3 text-amber-950 space-y-2">
       <strong>This plan needs one quick update</strong>
-      <p>It was saved with an old rule for the pay you have left over. The new rule adds the savings you entered in every working year and uses your pay for bills first. Your results may change.</p>
+      <p>An earlier version handled leftover pay differently. Updating counts your planned savings each year you work and uses pay to cover bills first. Your results may change.</p>
       {preview?.yearlyData.length>0 && <p>Money left at age {results.yearlyData.at(-1)?.age}, when your plan ends: {fmtMoneyFull(results.summary.portfolioAtEnd)} with the old rule, {fmtMoneyFull(preview.summary.portfolioAtEnd)} with the new rule.</p>}
       <button type="button" className="primary-action" onClick={()=>{ update('workingBudgetVersion')(2); setUpdated(true); }}>Update my working budget</button>
     </div>}
@@ -50,8 +50,8 @@ export default function WorkingBudget({inputs, results, update, onTest}) {
         <NumericField className={inputClass} nullable min={0} step={1} value={plan.workingExpenses} placeholder="Not sure? Leave blank" aria-describedby="working-costs-note" onValue={update('workingExpenses')}/>
       </label>
       <div id="working-costs-note" className="help-note">
-        <p><strong>If you enter a number:</strong> we subtract it from your pay and save whatever is left. A number that is too low makes your plan look better than it is.</p>
-        <p><strong>If you leave it blank:</strong> we assume you spend all of your leftover pay. Only the savings you entered are added.</p>
+        <p><strong>Enter your yearly spending</strong> and we’ll count any remaining pay as savings. Underestimating your spending could make those savings look too high.</p>
+        <p><strong>Leave it blank</strong> if you’re unsure. We’ll assume you spend your leftover pay and count only the savings you entered.</p>
         <p>Include health costs. Leave out home, care and one-time costs you entered under “Home, care and big costs”. After {couple ? 'the first retirement' : 'you retire'}, your retirement spending is used instead.</p>
       </div>
       {showPayForBills && <>
@@ -60,7 +60,7 @@ export default function WorkingBudget({inputs, results, update, onTest}) {
         </label>
         <p id="pay-for-bills-note" className="help-note">{costsKnown
           ? <><strong>This box is not used right now.</strong> You entered what you spend while working, so pay covers the bills first and the rest is saved. To use this box, clear the one above.</>
-          : 'Leave blank to use as much pay as the bills need. If you enter less, savings cover the rest of the bills. For part of a year, we use only that part of the amount.'}</p>
+          : 'Leave this blank to cover as much as you can from pay. If you enter a smaller amount, your savings cover the rest. For a partial year, we use the same fraction of the amount.'}</p>
       </>}
         </div>}
     </section></div>;
