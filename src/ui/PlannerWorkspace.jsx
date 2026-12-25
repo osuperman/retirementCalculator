@@ -1,6 +1,7 @@
 import { yearLabel } from './yearLabels.js';
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { fmtMoneyFull } from '../finance/engine.js';
+import { fieldLabel } from '../finance/fieldLabels.js';
 import { buildReviewItems } from './reviewModel.js';
 import { NAV_GROUPS, PAGE_TITLES, SETTINGS_PAGES, COST_SECTIONS, PAGE_HINTS, SETTING_HINTS, YEAR_TABS, SettingsPageContext } from './navigation.js';
 import { ReviewContext } from './ReviewContext.js';
@@ -317,7 +318,7 @@ const YEAR_GROUPS = [
   ['Income and spending', [['wagesAvailable','Salary allocated to the plan'],['partTimeGross','Part-time gross pay'],['partTime','Part-time spendable income'],['ss','Social Security'],['pension','Pension'],['spending','Spending'],['fullYearTax','Income taxes and penalties'],['ficaTax','Employee payroll tax'],['unmetCashFlow','Unfunded need']]],
   ['Withdrawals and transfers', [['fromCash','Cash'],['fromTaxable','Taxable brokerage'],['from401k','Employer plan'],['fromIra','Traditional IRA (including SEPP)'],['fromRoth','Roth accounts'],['fromRoth401k','Included employer Roth'],['fromInherited','Inherited account'],['hsaWithdrawal','HSA'],['seppIncome','Included SEPP income'],['qcd','Direct charitable IRA gifts'],['debtPayment','Credit card payments'],['debtInterest','Credit card interest'],['conversion','Roth conversion (transfer)'],['surplusToCash','Surplus saved to cash'],['surplusToTaxable','Surplus invested'],['flexCut','Lifestyle reduction']]],
   ['Tax detail', [['magi','Modified adjusted gross income'],['federalOrdinary','Federal ordinary income tax'],['federalGains','Federal capital gains tax'],['investmentTax','Net investment income tax'],['stateTax','State income tax'],['recaptureTax','SEPP recapture and interest'],['taxableSs','Taxable Social Security'],['realizedGain','Realized capital gains'],['rmdAmount','Required distributions'],['inheritedRmdAmount','Inherited required distribution'],['taxableHsaWithdrawal','Taxable HSA withdrawal'],['irmaaSurcharge','IRMAA surcharge'],['acaSubsidy','Marketplace premium assistance'],['earlyPenalty','Early withdrawal penalty']]],
-  ['End-of-year accounts', [['cash','Cash'],['taxable','Taxable brokerage'],['k401','Pre-tax workplace plans'],['tradIra','Traditional IRA (including SEPP)'],['roth','Roth accounts'],['roth401k','Included employer Roth'],['hsa','HSA'],['inherited','Inherited account'],['seppBalance','Included SEPP account'],['debtBalance','Remaining credit card debt'],['total','Year-end portfolio value']]],
+  ['End-of-year accounts', [['cash','Cash'],['taxable','Taxable brokerage'],['k401',fieldLabel('balance401k')],['tradIra','Traditional IRA (including SEPP)'],['roth','Roth accounts'],['roth401k','Included employer Roth'],['hsa','HSA'],['inherited','Inherited account'],['seppBalance','Included SEPP account'],['debtBalance','Remaining credit card debt'],['total','Year-end portfolio value']]],
 ];
 
 const yearTabs = Object.entries(YEAR_TABS);

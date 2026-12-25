@@ -1,5 +1,6 @@
 import {openingHoldings,inheritanceTypes} from './inheritances.js';
 import {entryName} from './spendingCategories.js';
+import {fieldLabel} from './fieldLabels.js';
 
 // The projection reads the existing balance fields only. A breakdown is an
 // optional companion to each total and never a second source of assets.
@@ -7,9 +8,9 @@ export const accountTypes = [
   {field:'balanceCash', label:'Cash and bank accounts', series:'cash', shared:true},
   {field:'balanceTaxable', label:'Taxable brokerage', series:'taxable', shared:true,
     hint:'The plan uses one combined cost basis percentage. Check it in Balances and contributions after changing the total.'},
-  {field:'balance401k', label:'Pre-tax workplace plan', series:'k401',
+  {field:'balance401k', label:fieldLabel('balance401k'), series:'k401',
     hint:'Include only pre-tax money. Employer status, withdrawal rules and investment assumptions apply to the whole group.'},
-  {field:'balanceRoth401k', label:'Roth workplace plan', series:'roth',
+  {field:'balanceRoth401k', label:fieldLabel('balanceRoth401k'), series:'roth',
     hint:'Check the Roth workplace contribution basis and first year in Taxes and health. Keep Roth IRA money separate.'},
   {field:'balanceTradIra', label:'Traditional IRA', series:'tradIra',
     hint:'Review the combined after-tax basis and any early-payment allocation after changing IRA balances.'},

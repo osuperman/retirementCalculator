@@ -1,3 +1,5 @@
+import {fieldLabel} from '../finance/fieldLabels.js';
+
 // Views share the projection calendar. Never carry a stale year into another plan.
 export function periodView(rows,range,selectedYear) {
   const first=rows[0]?.year, last=rows.at(-1)?.year;
@@ -16,7 +18,7 @@ export function portfolioItems(row) {
   return [
     ['cash','Cash',row.cash],
     ['taxable','Taxable brokerage',row.taxable],
-    ['k401','Pre-tax workplace plans',row.k401],
+    ['k401',fieldLabel('balance401k'),row.k401],
     ['tradIra','Traditional IRAs',row.tradIra],
     ['roth','Roth accounts',row.roth],
     ['hsa','Health savings accounts',row.hsa],
