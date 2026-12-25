@@ -3,7 +3,7 @@ import { Area, Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, Responsiv
 import { yearLabel, yearTick } from './yearLabels.js';
 import { reportHeading, reportInsight, reportSeries } from './reportView.js';
 import { ChartTooltip, SeriesMark } from './ChartTooltip.jsx';
-import { saleMarker } from './saleMarker.jsx';
+import { saleMarker, inheritanceMarkers } from './saleMarker.jsx';
 import { saleColumn, saleColor, saleDash } from './homeSale.js';
 
 const currency=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
@@ -39,7 +39,8 @@ export function ReportTable({block,onYear,year,yearRows}) {
 }
 
 function Plot({model,selected,pick,print,yearRows,real}) {
-  const {data,series,sale}=model;
+  const {data,series,sale,deposits}=model;
+  const gifts=inheritanceMarkers(deposits,String);
   const index=data.indexOf(selected);
   const step=event=>{
     const target={ArrowLeft:index-1,ArrowDown:index-1,ArrowRight:index+1,ArrowUp:index+1,Home:0,End:data.length-1}[event.key];
@@ -48,14 +49,14 @@ function Plot({model,selected,pick,print,yearRows,real}) {
     if (data[target]) pick(Number(data[target].Year));
   };
   const timeline=<ComposedChart data={data} stackOffset="sign" width={print?642:undefined} height={print?192:undefined}
-    margin={{top:print?8:29,left:0,right:12,bottom:0}} maxBarSize={50}
+    margin={{top:(print?8:29)+gifts.space,left:0,right:12,bottom:0}} maxBarSize={50}
     onClick={pick ? event=>{if (event?.activeLabel) pick(Number(event.activeLabel));}:undefined}>
     <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="var(--line)"/>
     <XAxis dataKey="Year" tickLine={false} axisLine={false} interval="preserveEnd" tickFormatter={y=>yearTick(y,yearRows)} minTickGap={20} height={35}
       tick={{fontSize:print?12:14,fill:'var(--ink-tertiary)'}}/>
     <YAxis width={70} tickLine={false} axisLine={false} tick={{fontSize:print?12:14,fill:'var(--ink-tertiary)'}}
       tickFormatter={v=>compact.format(v)}/>
-    {!print && <Tooltip content={<ChartTooltip series={series} sales={[sale]}/>} formatter={format}
+    {!print && <Tooltip content={<ChartTooltip series={series} sales={[sale]} deposits={deposits}/>} formatter={format}
       labelFormatter={year=>yearLabel(year,yearRows)+' · '+(real?'Today’s dollars':'Future dollars')}
       isAnimationActive={false} cursor={{fill:'var(--brand-tint)',stroke:'var(--line-strong)'}}/>}
     {series.map(({type,field,color,dashed})=>{
@@ -71,6 +72,7 @@ function Plot({model,selected,pick,print,yearRows,real}) {
       label={{value:yearTick(selected.Year,yearRows),position:'top',offset:12,dx:(.5-index/(data.length-1))*145,
         fill:'var(--ink)',fontSize:14,fontWeight:700,stroke:'var(--surface)',strokeWidth:4,paintOrder:'stroke'}}/>}
     {saleMarker(sale,String(sale?.year))}
+    {gifts.lines}
   </ComposedChart>;
   return <>
     <div className="rr-key">{series.map(s=><span key={s.field}><SeriesMark color={s.color} line={s.type==='line'} dash={s.dashed?'7 4':undefined}/>{s.field}</span>)}</div>

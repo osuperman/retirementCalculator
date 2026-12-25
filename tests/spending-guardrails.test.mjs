@@ -41,7 +41,7 @@ test('Preview losses are temporary, and plan edits touch only the relevant guard
 
 test('Detailed budgets preserve essentials while medical bills remain outside the cut',()=>{
   const detailed=setBudget({...single,healthcarePre65:4000},{enabled:true,simpleAnnual:10000,level:'desired',
-    items:[{label:'Housing and food',essential:950,desired:1000,from:null,to:null}],phases:[]});
+    items:[{label:'Groceries',essential:950,desired:1000,from:null,to:null}],phases:[]});
   const report=guardrailPreview(detailed,{...rule,cut:100},false);
   assert.equal(report.rows[1].cut,600);
   assert.equal(report.rows[1].spending,15400);

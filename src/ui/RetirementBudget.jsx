@@ -1,23 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { getDisplayInputs, fmtMoneyFull as money } from '../finance/engine.js';
-import { annualTotal, budgetAtAge, budgetError, budgetScale, setBudget } from '../finance/lifestyle.js';
+import { annualTotal, budgetAtAge, budgetError, budgetScale, scheduleBudget, setBudget } from '../finance/lifestyle.js';
+import { categoryConflict, categoryName, everydayCategories } from '../finance/spendingCategories.js';
+import { inputError } from '../finance/inputValidation.js';
 import { rateLabel } from './useSpendingSearch.js';
-import { COST_SECTIONS } from './navigation.js';
+import { confirmAction } from './confirmAction.js';
 import { yearSpan } from './yearLabels.js';
 import './RetirementBudget.css';
 
 const cents = n => Math.round(n*100)/100;
+const blankItem = () => ({label:'',essential:0,extra:0,from:null,to:null});
 function initialBudget(plan) {
   const saved = plan.lifestyleBudget;
-  if (!saved) {
-    const monthly = cents(plan.baseExpenses/12);
-    return {enabled:true,level:'desired',simpleAnnual:plan.baseExpenses,phases:[],
-      items:[{label:'Everyday spending',essential:monthly,desired:monthly,from:null,to:null}]};
-  }
+  if (!saved) return {enabled:true,level:'desired',simpleAnnual:plan.baseExpenses,phases:[],items:[blankItem()]};
   const scale = budgetScale(plan);
   return {...saved,enabled:true,simpleAnnual:saved.enabled ? saved.simpleAnnual : plan.baseExpenses,
-    items:scale === 1 ? saved.items : saved.items.map(item=>({...item,
-      essential:cents(item.essential*scale),desired:cents(item.desired*scale)}))};
+    items:saved.items.map(({desired,essential,...item})=>({...item,
+      essential:essential*scale,extra:(desired-essential)*scale}))};
 }
 
 function Coverage({inputs,budget}) {
@@ -70,50 +69,85 @@ function Schedule({plan,budget,inputs}) {
   </section>;
 }
 
-function BudgetPreview({budget,plan,issue,total}) {
-  const essential=annualTotal(budget,'essential')/12;
-  const desired=annualTotal(budget,'desired')/12;
-  const change=cents((total-plan.baseExpenses)/12);
+function BudgetPreview({budget,plan,inputs}) {
+  const age=Math.max(plan.currentAge,plan.retirementAge);
+  const year=plan.projectionStartYear+age-plan.currentAge;
+  const first=budgetAtAge(plan,age)?.amount ?? plan.baseExpenses;
+  const draft=budgetAtAge({lifestyleBudget:budget,baseExpenses:annualTotal(budget,budget.level)},age);
+  const essential=draft?.essential/12;
+  const desired=draft?.desired/12;
+  const total=draft?.amount;
+  const change=cents((total-first)/12);
   const monthly=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2});
   return <div className="rb-preview" role="status">
-    {issue ? <p>{issue}</p> : <>
+      <p>{yearSpan(year,year,inputs)} · Full-year amounts at today’s prices</p>
       <div className="rb-overview">
-        <div>Current plan<strong>{monthly(plan.baseExpenses/12)}/mo</strong>{money(plan.baseExpenses)} a year</div>
+        <div>Current plan{first || plan.lifestyleBudget?.enabled ? <><strong>{monthly(first/12)}/mo</strong>{money(first)} a year</> : <strong>Not entered</strong>}</div>
         <div>Draft · {budget.level==='essential'?'Essentials only':'Desired total'}<strong>{monthly(total/12)}/mo</strong>{money(total)} a year</div>
-        <div>Monthly difference<strong>{change?monthly(Math.abs(change))+(change>0?' more':' less'):'No change'}</strong>Before age limits and phases</div>
+        {(first>0 || plan.lifestyleBudget?.enabled) && <div>Monthly difference<strong>{change?monthly(Math.abs(change))+(change>0?' more':' less'):'No change'}</strong>Everyday costs only</div>}
       </div>
-      <div className="rb-track" aria-hidden="true"><i style={{width:essential/desired*100+'%'}}/><i style={{width:(desired-essential)/desired*100+'%'}}/></div>
+      <div className="rb-track" aria-hidden="true"><i style={{width:(desired?essential/desired*100:0)+'%'}}/><i style={{width:(desired?(desired-essential)/desired*100:0)+'%'}}/></div>
       <div className="rb-line">
         <div className="rb-legend"><i/>{monthly(essential)} essential<i/>{monthly(desired-essential)} extras</div>
         <span>Full desired budget · {monthly(desired)} a month</span>
       </div>
-    </>}
   </div>;
 }
 
-function Editor({plan,inputs,onApply,onSave,onPage,onCost,message,notify}) {
-  const [budget,set] = useState(()=>initialBudget(plan));
+function Editor({plan,inputs,onApply,onSave,message,notify,sample}) {
+  const [draft,set] = useState(()=>initialBudget(plan));
+  const [unit,setUnit] = useState(plan.lifestyleBudget?.entryUnit===12?12:1);
+  const rows=useRef(null);
+  const errorId=useId();
+  const budget=scheduleBudget({...draft,entryUnit:unit,items:draft.items.map(({extra,...item})=>({...item,
+    desired:extra==='' || extra<0 ? null : Number(item.essential)+extra}))});
   const active = plan.lifestyleBudget?.enabled;
-  const edit = patch=>{set({...budget,...patch});notify('');};
-  const remove = (group,i)=>edit({[group]:budget[group].filter((_,index)=>index!==i)});
+  const annualOnly = !active && plan.baseExpenses>0;
+  async function removeAmount() {
+    if (!await confirmAction('Remove the '+money(plan.baseExpenses)+' annual amount and start with empty categories?', 'Remove amount')) return;
+    const reset={baseExpenses:0,lifestyleBudget:null};
+    onApply(inputs.mode==='couple'
+      ? {...inputs,couple:{...inputs.couple,shared:{...inputs.couple.shared,...reset}}}
+      : {...inputs,...reset});
+    notify('Annual amount removed. Enter your everyday costs below.');
+  }
+  const edit = patch=>{set({...draft,...patch});notify('');};
+  const change = (group,i,key,value)=>edit({[group]:draft[group].map((row,index)=>index===i?{...row,[key]:value}:row)});
+  const remove = (group,i)=>{
+    edit({[group]:draft[group].filter((_,index)=>index!==i)});
+    if(group==='items') requestAnimationFrame(()=>rows.current?.querySelectorAll('select')[Math.min(i,draft.items.length-2)]?.focus());
+  };
+  const addCategory = ()=>{
+    edit({items:[...draft.items,blankItem()]});
+    requestAnimationFrame(()=>rows.current?.querySelectorAll('select')[draft.items.length]?.focus());
+  };
+  const emptyRow=budget.items.findIndex(item=>!item.label && item.essential===0 && item.desired===0);
+  const conflict=emptyRow<0 ? categoryConflict(budget.items) : null;
   const field = (group,i,key,label,kind='number') => {
     const optional = key==='from' || key==='to';
+    const cost=key==='essential' || key==='extra';
+    const raw=draft[group][i][key];
+    const invalid=group==='items' && conflict?.index===i && optional;
     return <label><span>{label}</span>
       <input aria-label={label+' '+(i+1)} type={kind} min={kind==='number'?0:undefined}
-        maxLength={kind==='text'?80:undefined} step={['essential','desired','percent'].includes(key)?'any':1}
-        placeholder={optional ? (key==='from'?'Start':'End') : undefined} value={budget[group][i][key] ?? ''}
+        aria-invalid={invalid || undefined} aria-describedby={invalid?errorId:undefined}
+        maxLength={kind==='text'?80:undefined} step={cost || key==='percent'?'any':1}
+        placeholder={optional ? (key==='from'?'Start':'End') : undefined} value={cost ? (raw ? cents(raw*unit) : '') : raw ?? ''}
         onChange={e=>{
           const v=e.target.value;
-          const value=kind==='text'?v:v===''?(optional?null:''):Number(v);
-          edit({[group]:budget[group].map((row,index)=>index===i?{...row,[key]:value}:row)});
+          const value=kind==='text'?v:v===''?(optional?null:''):Number(v)/(cost?unit:1);
+          change(group,i,key,value);
         }}/>
     </label>;
   };
-  const error = budgetError(budget);
+  const error = draft.items.some(row=>row.extra==='' || row.extra<0 || row.essential==='' || row.essential<0)
+    ? 'Finish editing the amount or enter 0 to remove it.' : budgetError(budget);
   const total = annualTotal(budget,budget.level);
-  const issue = error || (total<=0 ? 'Enter more than $0 for the spending level you want to use.' : null);
+  const next=setBudget(inputs,budget);
+  const issue = error || (total<=0 ? 'Enter more than $0 for the spending level you want to use.' : inputError(next));
   const apply = ()=>{
-    onApply(setBudget(inputs,budget));
+    if (issue) return;
+    onApply(next);
     notify('Your current plan now uses this detailed budget.');
   };
   const addPhase = ()=>{
@@ -122,58 +156,69 @@ function Editor({plan,inputs,onApply,onSave,onPage,onCost,message,notify}) {
     edit({phases:[...budget.phases,{label:'Phase '+(budget.phases.length+1),age,percent:100}]});
   };
   return <div className="rb-editor">
-    <section>
-      <div className="rb-line"><h3>How much would I spend each month?</h3>
-        <label>Preview <select aria-label="Preview spending level" value={budget.level} onChange={e=>edit({level:e.target.value})}>
+    <section data-jump="categories">
+      {annualOnly && <div className="rb-source">
+        <strong>{sample ? 'Sample plan' : 'Annual amount in this plan'} · {money(plan.baseExpenses)} a year</strong>
+        <p>{sample ? 'This example uses a single amount for everyday costs.' : 'This plan has one annual amount for everyday costs and no category breakdown. Its original source wasn’t recorded.'} Applying categories replaces that amount.</p>
+        {emptyRow===0 && draft.items.length===1 && <button type="button" onClick={removeAmount}>Remove annual amount</button>}
+      </div>}
+      <div className="rb-line"><h3>Everyday categories</h3>
+        {active && <span className="rb-badge">In use · {plan.lifestyleBudget.level==='essential'?'Essentials':'Desired budget'}</span>}</div>
+      <p>Enter essentials and extras at today’s prices. We add them together. Leave ages blank for all of retirement. Each category can cover an age only once.{plan.mode==='couple' && ' Use the primary person’s age for household spending.'}</p>
+      <label className="rb-unit">Enter amounts <select value={unit} onChange={e=>setUnit(Number(e.target.value))}><option value={1}>Per month</option><option value={12}>Per year</option></select></label>
+      {active && budgetScale(plan)!==1 && <p>These amounts reflect your adjusted spending target.</p>}
+      <div ref={rows}>{budget.items.map((item,i)=><div key={i} className="rb-row">
+        <label>Category<select aria-label={'Category '+(i+1)} value={item.label}
+          aria-invalid={conflict?.index===i || undefined} aria-describedby={conflict?.index===i?errorId:undefined}
+          onChange={e=>change('items',i,'label',e.target.value)}>
+          <option value="" disabled>Choose a category</option>
+          {item.label && !everydayCategories.includes(item.label) && <option value={item.label}>{item.label}</option>}
+          {everydayCategories.map(name=><option key={name} disabled={budget.items.some((other,j)=>j!==i && categoryName(other.label)===name && other.from==null && other.to==null)}>{name}</option>)}
+        </select></label>
+        {field('items',i,'essential','Essential ($)')}
+        {field('items',i,'extra','Extras ($)')}{field('items',i,'from','From age')}{field('items',i,'to','To age')}
+        <button aria-label={'Remove category '+(i+1)} disabled={budget.items.length===1} onClick={()=>remove('items',i)}>Remove</button>
+      </div>)}</div>
+      <div className="rb-line">
+        <button disabled={budget.items.length>=100 || budget.items.some(item=>!item.label)} onClick={addCategory}>+ Add category</button>
+      </div>
+      {issue && emptyRow<0 && <p id={errorId} role="alert">{issue}</p>}
+      <p>Healthcare, housing, loans and larger bills have their own sections below. The plan calculates taxes automatically.</p>
+    </section>
+    <section data-jump="apply-budget">
+      <div className="rb-line"><h3>Monthly preview</h3>
+        <label>Spending level <select aria-label="Preview spending level" value={budget.level} onChange={e=>edit({level:e.target.value})}>
           <option value="desired">Full desired budget</option><option value="essential">Essentials only</option>
         </select></label>
       </div>
-      <BudgetPreview budget={budget} plan={plan} issue={issue} total={total}/>
-      <p>Today’s dollars · Your draft stays separate until you apply it or save a new plan. Leave out healthcare, taxes, loan payments and care costs already in your plan.</p>
-      {message && <p role="status">{message}</p>}
-    </section>
-    <section data-jump="categories">
-      <div className="rb-line"><h3>Monthly categories</h3>
-        <span className="rb-badge">In use · {active ? (plan.lifestyleBudget.level==='essential'?'Essentials':'Desired budget') : 'Simple annual amount'} · {money(plan.baseExpenses)}/yr</span></div>
-      <p>Use today’s prices. “Desired” is the total you’d like to spend, including essentials. Leave both ages blank if a cost lasts throughout retirement. If you enter an end age, we include that year.{plan.mode==='couple' && ' Use the primary person’s age for household spending.'}</p>
-      {!plan.lifestyleBudget && <p>We’ve put your annual budget in one essential category to start. As you add new categories, reduce that first amount so you don’t count anything twice.</p>}
-      {active && budgetScale(plan)!==1 && <p>These monthly amounts reflect your adjusted annual spending target.</p>}
-      {budget.items.map((item,i)=><div key={i} className="rb-row">
-        {field('items',i,'label','Category','text')}{field('items',i,'essential','Essential ($)')}
-        {field('items',i,'desired','Desired total ($)')}{field('items',i,'from','From age')}{field('items',i,'to','To age')}
-        <button aria-label={'Remove category '+(i+1)} disabled={budget.items.length===1} onClick={()=>remove('items',i)}>Remove</button>
-      </div>)}
-      <div className="rb-line">
-        <button disabled={budget.items.length>=100} onClick={()=>edit({items:[...budget.items,{label:'',essential:0,desired:0,from:null,to:null}]})}>+ Add category</button>
-        {!error && <b>{money(annualTotal(budget,'essential')/12)} essential · {money(annualTotal(budget,'desired')/12)} desired / month</b>}
+      {!issue && <BudgetPreview budget={budget} plan={plan} inputs={inputs}/>}
+      {emptyRow>=0 && <p>Choose a category and enter an amount to see your monthly total.</p>}
+      <div className="rb-line rb-actions">
+        <strong>{budget.level==='essential'?'Essentials only':'Full desired budget'}</strong>
+        <button disabled={!!issue} onClick={()=>onSave(next,budget.level==='desired'?'Desired budget':'Essentials only')}>Save as new plan</button>
+        <button className="rb-primary" disabled={!!issue} onClick={apply}>Apply budget</button>
       </div>
-      <p>Totals include all categories before age limits. Leave out costs already in the plan, including taxes, debt payments, <button onClick={()=>onPage('spending')}>healthcare</button>, <button onClick={()=>onCost(COST_SECTIONS[0])}>home costs</button>, <button onClick={()=>onCost(COST_SECTIONS[1])}>care and one-time bills</button>.</p>
+      <p>Apply budget updates the current plan. Save as new plan keeps a separate copy.</p>
+      {active && plan.lifestyleBudget.simpleAnnual>0 && <button onClick={async()=>{
+        if (await confirmAction('Use the previous annual amount of '+money(plan.lifestyleBudget.simpleAnnual)+' instead of the categories?', 'Use annual amount')) {
+          onApply(setBudget(inputs,{...plan.lifestyleBudget,enabled:false}));
+          notify('Previous annual amount restored.');
+        }
+      }}>Switch back to the previous annual amount</button>}
+      {message && <p role="status">{message}</p>}
     </section>
     <section data-jump="phases">
       <div className="rb-line"><h3>Spending phases</h3><button disabled={budget.phases.length>=30} onClick={addPhase}>+ Add phase</button></div>
-      <p>Want to spend 10% less after a certain age? Enter 90% for that phase. Each percentage applies to both amounts in the categories you’re using until the next phase begins. Before the first phase, we use 100%.</p>
+      <p>To spend 10% less from a certain age, enter 90% for that phase. It applies to essentials and extras until the next phase begins.</p>
       {budget.phases.map((phase,i)=><div className="rb-row rb-phase" key={i}>
         {field('phases',i,'label','Phase name','text')}{field('phases',i,'age','Start age')}{field('phases',i,'percent','Spending (%)')}
         <button aria-label={'Remove phase '+(i+1)} onClick={()=>remove('phases',i)}>Remove</button>
       </div>)}
     </section>
-    {error ? <p role="alert">{error}</p> : <>
+    {!issue && <>
       <Schedule plan={plan} budget={budget} inputs={inputs}/>
       <Coverage key={JSON.stringify([inputs,budget])} inputs={inputs} budget={budget}/>
     </>}
-    <section data-jump="apply-budget">
-      <h3>Choose a spending level</h3>
-      <div className="rb-line rb-actions">
-        <select aria-label="Spending level" value={budget.level} onChange={e=>edit({level:e.target.value})}>
-          <option value="desired">Full desired budget</option><option value="essential">Essentials only</option>
-        </select>
-        <button disabled={!!issue} onClick={()=>onSave(setBudget(inputs,budget),budget.level==='desired'?'Desired budget':'Essentials only')}>Save as new plan</button>
-        <button className="rb-primary" disabled={!!issue} onClick={apply}>Apply budget</button>
-      </div>
-      <p>{issue || money(total)+' per year before age limits and phases. Automatic cuts can reduce extras only.'} To keep your changes, apply them or save a copy before you leave.</p>
-      {active && <button onClick={()=>{onApply(setBudget(inputs,{...plan.lifestyleBudget,enabled:false}));notify('Annual spending restored.');}}>Restore simple annual amount ({money(plan.lifestyleBudget.simpleAnnual)})</button>}
-    </section>
-    {message && <p>{message}</p>}
   </div>;
 }
 

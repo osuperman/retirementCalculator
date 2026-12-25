@@ -31,6 +31,9 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 #status { min-height:26px; margin:8px 0; color:var(--ink-secondary) }
 .preview { color:var(--ink); background:var(--canvas); padding:14px; border:1px solid var(--line) }
 .masthead { font:700 24px var(--display-font); color:white; background:var(--brand-header); padding:15px }
+.action-sample {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;padding:10px;background:var(--warning-bg);color:var(--warning-ink);font-weight:700;font-size:14px}
+.action-sample span {padding:7px 10px;border-radius:7px;color:var(--chart-milestone);background:var(--paper);border:2px solid currentColor}
+.action-sample span:last-child {color:var(--ink-inverse);background:var(--brand-header);border-color:var(--brand-header)}
 .bar { background:var(--brand-tint); padding:12px; margin:12px 0; color:var(--interactive); font-weight:600 }
 .cta { padding:7px 14px; background:var(--primary); color:white; border-radius:5px }
 .result { background:var(--positive-bg); padding:16px; color:var(--positive); font-weight:600 }
@@ -68,7 +71,12 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
 <div>
 <section class="preview" aria-label="Illustrative colors">
 <div class="masthead">Retirement Planner</div>
+<div class="action-sample"><span>↶ Back to Summary</span>Unsaved changes<span style="color:var(--brand-header)">Revert changes</span><span>Save changes</span></div>
 <div class="bar"><span>Plan setup</span><span class="cta">Start with Basics</span></div>
+<details open style="margin:24px 0;background:var(--surface);border:1px solid var(--line);border-radius:12px">
+  <summary style="cursor:pointer;background:var(--surface-muted);padding:16px 20px;border-radius:12px 12px 0 0"><b>Inheritances</b> <span style="color:var(--ink-tertiary)">Optional</span></summary>
+  <div style="padding:20px">Add each inheritance once.</div>
+</details>
 <div class="result">On track<h3>Your money lasts to age 95</h3></div>
 <div class="figures"><div class="marker">Retirement · Age 65</div><b class="amount">$1.25M</b> Projected portfolio value</div>
 <div class="short">Alternate example · Shortfall at age 84</div>

@@ -77,6 +77,15 @@ export function validateFinancialFacts(raw) {
     if (raw[key] != null && (!Number.isInteger(raw[key]) || raw[key]<min || raw[key]>max))
       throw new Error('Invalid '+key);
   }
+  if(raw.monthlyRent!=null && (!Number.isFinite(raw.monthlyRent)||raw.monthlyRent<0||raw.monthlyRent>1e12))
+    throw new Error('Check your monthly rent.');
+  if(raw.rentGrowth!=null && (!Number.isFinite(raw.rentGrowth)||raw.rentGrowth<0||raw.rentGrowth>1))
+    throw new Error('Enter a rent increase from 0% to 100%.');
+  for(const year of [raw.rentStartYear,raw.rentEndYear]){
+    if(year!=null && (!Number.isInteger(year)||year<1900||year>2450)) throw new Error('Enter a rental year from 1900 through 2450.');
+  }
+  if(raw.rentStartYear && raw.rentEndYear && raw.rentEndYear<raw.rentStartYear)
+    throw new Error('The last rental year must be the same as or later than the first.');
   if (raw.primaryPremiumShare>1) throw new Error('Invalid Marketplace split');
   for (const [key,fallback] of Object.entries(POLICY_DEFAULTS)) {
     const value=raw[key];
@@ -222,9 +231,9 @@ export function financialNotices(inputs,rows=[],includeAdvisories=true) {
   if (couple && death(people[0])!==death(people[1]) && people.some(p=>p.deathYear != null && p.deathYear<=through) && shared.survivorBaseExpenses==null) add('Yearly spending for the surviving spouse is missing. We assume it stays the same as for two people.');
     const working = people.some(p=>p.currentAge < p.retirementAge || (p.currentAge === p.retirementAge && p.retirementMonth>1));
   if (includeAdvisories && working && shared.workingBudgetVersion===1)
-    add('This saved plan uses an older rule for leftover pay. Review it under “Working budget”.');
-  else if (includeAdvisories && working && shared.workingExpenses == null)
-    add('What you spend while working is not entered. We assume your leftover pay covers it. Enter it under “Working budget” to check.');
+    add('This saved plan uses an older rule for leftover pay. Review it in Spending.');
+  else if (includeAdvisories && people.every(p=>p.currentAge<p.retirementAge || (p.currentAge===p.retirementAge && p.retirementMonth>1)) && shared.workingExpenses == null)
+    add('What you spend while working is not entered. We assume your leftover pay covers it. Enter it under Spending → Before retirement.');
   if (includeAdvisories && shared.debtAnnualPayment > 0 && shared.debtAnnualPayment < (shared.creditCardDebt || 0) * (shared.creditCardApr || 0))
     add('Your yearly card payment may be less than the interest. If so, your card debt will keep growing.');
   if (includeAdvisories && couple && people.some((p,i)=>!p.ssIncludesSpousal && p.ssIncome < people[1-i].ssIncome/2))

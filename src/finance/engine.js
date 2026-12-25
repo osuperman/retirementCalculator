@@ -1,5 +1,7 @@
+import { inheritanceSchedule, migrateCashInheritance, openingInheritance } from './inheritances.js';
 import { emptyProjection, fundingStatus, firstFullYear, scaledBudget, fundingBounds } from './fundingStatus.js';
 import { inputError } from './inputValidation.js';
+import { restoreAccounts } from './accountList.js';
 import { budgetAtAge, firstLifestyle } from './lifestyle.js';
 import { solveCoverage } from './coverageSolve.js';
 import { irmaaStatus, eligibleExpenses, marriedBenefits, partTimePay, pensionPay, workingLedger, debtTracking } from './household.js';
@@ -899,6 +901,7 @@ function solveGrossedUpWithdrawals({
   // income only; the account basis is already reduced by the caller, so it
   // is deliberately excluded from the returned `realizedGain` used for basis.
   stateRate = null,
+  bequests,
   additionalRealizedGain = 0,
   // Inherited (BCO) account: required distribution this year (forced like an
   // RMD, from the inherited balance only), tax character of its draws, and
@@ -1019,7 +1022,7 @@ function solveGrossedUpWithdrawals({
     const incomeBeforeSs =
       ptIncome +
       pensionGross + seppIncome +
-      interestIncome + brokerageIncome +
+      interestIncome + brokerageIncome + (bequests?.ordinary || 0) +
       earlyRothEarnings + designatedEarnings + withdrawals.wHsa +
       withdrawals.w401k +
       withdrawals.wIra - recovered +
@@ -1031,7 +1034,7 @@ function solveGrossedUpWithdrawals({
       ptIncome +
       taxableSs +
       pensionGross + seppIncome +
-      interestIncome + brokerageIncome +
+      interestIncome + brokerageIncome + (bequests?.ordinary || 0) +
       earlyRothEarnings + designatedEarnings + withdrawals.wHsa +
       withdrawals.w401k +
       withdrawals.wIra - recovered +
@@ -1096,7 +1099,7 @@ function solveGrossedUpWithdrawals({
         nyPensionAnnuityExclusion,
         seniors65,
         filingStatus,
-        interestIncome + brokerageIncome + (inheritedTaxType === 'nonqualified' ? inheritedTaxable : 0),
+        interestIncome + brokerageIncome + (bequests?.investmentIncome || 0) + (inheritedTaxType === 'nonqualified' ? inheritedTaxable : 0),
         stateRate, breakdown,
       ) + recaptureTax + earlyPenalty;
     return { tax: newTax };
@@ -4441,7 +4444,7 @@ function applyInvestmentFee(rawReturn, fee) {
 function simulate(inputs, options = {}) {
   const problem = inputError(inputs);
   if (problem) return emptyProjection(problem);
-  inputs = sanitizeEngineInputs(inputs);
+  inputs = migrateCashInheritance(sanitizeEngineInputs(inputs));
   const {
     yearlyReturns = null,
     useFlexibleSpending = false,
@@ -4573,6 +4576,7 @@ function simulate(inputs, options = {}) {
   let bRoth = balanceRoth;
   const planRoth = {balance: inputs.balanceRoth401k || 0, basis: inputs.roth401kBasis || 0, firstYear: inputs.roth401kFirstYear};
   let bHsa = balanceHsa;
+  const applyInheritances = inheritanceSchedule(inputs,currentYear,inheritedRmdRequirement);
   let bInherited = Math.max(0, balanceInherited);
   // Plan-type classification (backward compatible): legacy inputs carry only
   // inheritedTaxType — "qualified" maps to a GENERIC qualified inherited
@@ -4648,7 +4652,8 @@ function simulate(inputs, options = {}) {
   const ssHistory = {withheldMonths: inputs.ssPriorWithheldMonths || 0};
   const seppState = {balance:0,initialized:false,allocation:0};
   let priorYearEndTotal =
-    bCash + bTaxable + b401k + bTradIra + bRoth + planRoth.balance + seppState.balance + bHsa + bInherited - unpaidDebt;
+    bCash + bTaxable + b401k + bTradIra + bRoth + planRoth.balance + seppState.balance + bHsa + bInherited - unpaidDebt
+    + openingInheritance(inputs,currentYear);
   let priorPriorYearEndTotal = 0;
 
   for (let year = currentYear; year <= endYear; year++) {
@@ -4667,7 +4672,7 @@ function simulate(inputs, options = {}) {
       : (1 + inputs.ssCola) ** (year - currentYear)) *
       (year >= (inputs.ssReductionYear ?? Infinity) ? 1-(inputs.ssReductionRate ?? 0) : 1);
     const cashReturn = market?.cashRate ?? defaultCashReturn;
-    const debtPayoffGainThisYear = pendingDebtPayoffGain;
+    let extraGain = pendingDebtPayoffGain;
     pendingDebtPayoffGain = 0;
     const debtInterest = unpaidDebt * Math.max(0, inputs.creditCardApr || 0);
     unpaidDebt += debtInterest;
@@ -4687,7 +4692,15 @@ function simulate(inputs, options = {}) {
     const marketReturn = applyInvestmentFee(rawReturn, inputs.investmentFee);
     const rates = accountReturns(inputs, market, marketReturn);
     const schedule = annualSchedule(inputs, year, currentYear, inflMult);
-    bCash += schedule.proceeds + schedule.inheritance;
+    bCash += schedule.proceeds;
+    applyInheritances(schedule, year, age, marketReturn);
+    const gifts = schedule.bequests;
+    if (gifts) {
+      bCash += gifts.cash;
+      bTaxable += gifts.taxable;
+      bTaxableBasis += gifts.taxable;
+      extraGain += gifts.gain;
+    }
     if (schedule.additional) bCash += schedule.additional.inflows;
 
     if (isAccumulation) {
@@ -4790,7 +4803,7 @@ function simulate(inputs, options = {}) {
       const wageCash = ledger.wagesAvailable - baselineSalaryTax;
       const solve = solveGrossedUpWithdrawals({
         stateRate: schedule.stateRate,
-        additionalRealizedGain: debtPayoffGainThisYear,
+        bequests: schedule.bequests, additionalRealizedGain: extraGain,
         netNeed: workingSpend - (ssGrossAccum + pensionGrossAccum + seppFlow.payment + ledger.wagesAvailable),
         state: {
           bCash,
@@ -4896,15 +4909,17 @@ function simulate(inputs, options = {}) {
       totalUnmetCashFlow += debt.newGap < 0.51 ? 0 : debt.newGap;
       bTaxable += accumSurplus;
       bTaxableBasis += accumSurplus + (solve.brokerageIncome || 0);
-      totalTaxesPaid += incrementalTax;
+      // Cash flow already deducts the salary baseline. Lifetime tax includes it once.
+      totalTaxesPaid += tax;
       // IRMAA's 2-year lookback: with a salary entered, this year's MAGI
       // (wages + forced flows) is complete enough to record. Without one,
       // keep the lookback's same-year fallback — recording a salary-less
       // MAGI would understate surcharges even worse.
       if (salaryIncome > 0 || inputs.salaryConfirmed)
-        magiByYear[year] = solve.ordIncome + solve.realizedGain + debtPayoffGainThisYear;
+        magiByYear[year] = solve.ordIncome + solve.realizedGain + extraGain;
 
       b401k = b401k * (1 + rates.employer) + applied401k + appliedMatch;
+      if (accumUnmet < 0.51) b401k += schedule.additional?.primaryRepayment || 0;
       bTaxable = bTaxable * (1 + taxableReturn(rates.taxable));
       bTradIra = bTradIra * (1 + rates.ira);
       bRoth = bRoth * (1 + rates.roth);
@@ -4920,8 +4935,14 @@ function simulate(inputs, options = {}) {
       seppState.balance *= 1+marketReturn;
       bInherited = bInherited * (1 + marketReturn);
       bCash = bCash * (1 + cashReturn);
+      if (gifts) {
+        bCash += gifts.closingCash;
+        bTaxable += gifts.closingTaxable;
+        bTaxableBasis += gifts.closingTaxable;
+      }
       const total =
-        bCash + bTaxable + b401k + bTradIra + bRoth + planRoth.balance + seppState.balance + bHsa + bInherited - unpaidDebt;
+        bCash + bTaxable + b401k + bTradIra + bRoth + planRoth.balance + seppState.balance + bHsa + bInherited - unpaidDebt
+        + (gifts?.stocks || 0) + (gifts?.retirement || 0);
       priorPriorYearEndTotal = priorYearEndTotal;
       priorYearEndTotal = total;
 
@@ -4952,7 +4973,7 @@ function simulate(inputs, options = {}) {
         calculationValid: solve.converged,
         calculationNotice: solve.converged ? null : "We could not work out the exact tax for this year.",
         cash: Math.round(bCash),
-        taxable: Math.round(bTaxable),
+        taxable: Math.round(bTaxable + (gifts?.stocks || 0)),
         k401: Math.round(b401k),
         tradIra: Math.round(bTradIra + seppState.balance),
       seppBalance: Math.round(seppState.balance),
@@ -4960,22 +4981,23 @@ function simulate(inputs, options = {}) {
         roth: Math.round(bRoth + planRoth.balance),
       roth401k: Math.round(planRoth.balance),
         hsa: Math.round(bHsa),
-        inherited: Math.round(bInherited),
+        inherited: Math.round(bInherited + (gifts?.retirement || 0)),
         total: Math.round(total),
         rmdAmount: Math.round(accumIraRmd + accumPlanRmd),
-        inheritedRmdAmount: Math.round(accumInheritedRmd),
+        inheritedRmdAmount: Math.round(accumInheritedRmd + (gifts?.required || 0)),
         inheritedWithdrawalCharge: 0,
         inheritedWithdrawalChargePolicy,
         inheritedPartialMinimumWarning,
         inheritedBcoTerminated,
         inheritedFinalDistributionRequired,
         inheritedFinalDistributionYear: inheritedDeadlines.effectiveDeadline,
-        realizedGain: Math.round(solve.realizedGain + debtPayoffGainThisYear),
+        realizedGain: Math.round(solve.realizedGain + extraGain),
         taxableSs: Math.round(solve.taxableSs),
-        magi: Math.round(solve.ordIncome + solve.realizedGain + debtPayoffGainThisYear),
-        taxableBasisEnd: Math.round(bTaxableBasis),
+        magi: Math.round(solve.ordIncome + solve.realizedGain + extraGain),
+        taxableBasisEnd: Math.round(bTaxableBasis + (gifts?.stockBasis || 0)),
         additionalSavings, additionalSavingsRequested:savings.requested,
-        realizedLoss:Math.max(0,basisReduction-wTaxable), iraBasis, inheritedBasisEnd:bInheritedBasis,
+        realizedLoss:Math.max(0,basisReduction-wTaxable), iraBasis,
+        inheritedBasisEnd:Math.min(bInheritedBasis,bInherited) + (gifts?.annuityBasis || 0),
         irmaaSurcharge: 0,
         irmaaTriggered: false,
         acaSubsidy: 0,
@@ -5221,12 +5243,12 @@ function simulate(inputs, options = {}) {
           seppIncome: seppFlow.payment,
           recaptureTax: seppFlow.recapture,
           stateRate: schedule.stateRate,
-          additionalRealizedGain: debtPayoffGainThisYear,
+          bequests: schedule.bequests, additionalRealizedGain: extraGain,
           inheritedRmd,
           inheritedTaxType: effectiveInheritedTaxType,
           inheritedNyExcludable,
         });
-        const magi = solve.ordIncome + solve.realizedGain + debtPayoffGainThisYear;
+        const magi = solve.ordIncome + solve.realizedGain + extraGain;
         return {solve, finalSpending:effectiveSpending, hsaWithdrawal:hsaOffset, magi,
           acaIncome:magi + Math.max(0, ssGross - solve.taxableSs)};
       },
@@ -5336,7 +5358,7 @@ function simulate(inputs, options = {}) {
 
     // MAGI for display/debug (reflects final withdrawals)
     const finalOrdIncome = solve.ordIncome;
-    const magi = finalOrdIncome + realizedGain + debtPayoffGainThisYear;
+    const magi = finalOrdIncome + realizedGain + extraGain;
     magiByYear[year] = magi;
 
     // Grow balances
@@ -5344,6 +5366,7 @@ function simulate(inputs, options = {}) {
     bTaxable *= 1 + taxableReturn(rates.taxable);
     bTaxableBasis += solve.brokerageIncome || 0; // Reinvested taxable distributions add basis.
     b401k = b401k * (1 + rates.employer) + split.pretax + finalFunding.appliedMatch;
+    if (unmetCashFlow < 0.51) b401k += schedule.additional?.primaryRepayment || 0;
     bTradIra *= 1 + rates.ira;
     bRoth *= 1 + rates.roth;
     bTaxable += savings.taxable;
@@ -5359,12 +5382,18 @@ function simulate(inputs, options = {}) {
     bHsa = bHsa * (1 + rates.hsa) + finalFunding.appliedHsa;
     seppState.balance *= 1+marketReturn;
     bInherited *= 1 + marketReturn;
+    if (gifts) {
+      bCash += gifts.closingCash;
+      bTaxable += gifts.closingTaxable;
+      bTaxableBasis += gifts.closingTaxable;
+    }
 
     totalTaxesPaid += tax;
     totalConverted += conversion;
 
     const total =
-      bCash + bTaxable + b401k + bTradIra + bRoth + planRoth.balance + seppState.balance + bHsa + bInherited - unpaidDebt;
+      bCash + bTaxable + b401k + bTradIra + bRoth + planRoth.balance + seppState.balance + bHsa + bInherited - unpaidDebt
+        + (gifts?.stocks || 0) + (gifts?.retirement || 0);
     const grossWithdrawal = wCash + wTaxable + wInherited + w401k + wIra + wRoth + wHsa + wPlanRoth;
     priorPriorYearEndTotal = priorYearEndTotal;
     priorYearEndTotal = total;
@@ -5414,7 +5443,7 @@ function simulate(inputs, options = {}) {
       tax,
       strategy,
       cash: Math.round(bCash),
-      taxable: Math.round(bTaxable),
+      taxable: Math.round(bTaxable + (gifts?.stocks || 0)),
       k401: Math.round(b401k),
       tradIra: Math.round(bTradIra + seppState.balance),
       seppBalance: Math.round(seppState.balance),
@@ -5422,11 +5451,11 @@ function simulate(inputs, options = {}) {
       roth: Math.round(bRoth + planRoth.balance),
       roth401k: Math.round(planRoth.balance),
       hsa: Math.round(bHsa),
-      inherited: Math.round(bInherited),
+      inherited: Math.round(bInherited + (gifts?.retirement || 0)),
       total: Math.round(total),
       // Debug/validation fields
       rmdAmount: Math.round(rmdAmount),
-      inheritedRmdAmount: Math.round(inheritedRmd),
+      inheritedRmdAmount: Math.round(inheritedRmd + (gifts?.required || 0)),
       inheritedTaxable: Math.round(inheritedTaxable),
       inheritedWithdrawalCharge: 0,
       inheritedWithdrawalChargePolicy,
@@ -5440,12 +5469,13 @@ function simulate(inputs, options = {}) {
       surplusToCash:inputs.reinvestSurplus ? 0 : Math.round(surplusFromRmd),
       surplusToTaxable:inputs.reinvestSurplus ? Math.round(surplusFromRmd) : 0,
       iraConversion, planConversion, iraRecovered:solve.iraRecovered,
-      realizedGain: Math.round(realizedGain + debtPayoffGainThisYear),
+      realizedGain: Math.round(realizedGain + extraGain),
       taxableSs: Math.round(taxableSs),
       magi: Math.round(magi),
-      taxableBasisEnd: Math.round(bTaxableBasis),
+      taxableBasisEnd: Math.round(bTaxableBasis + (gifts?.stockBasis || 0)),
       additionalSavings, additionalSavingsRequested:savings.requested,
-      realizedLoss:Math.max(0,basisReduction-wTaxable), iraBasis, inheritedBasisEnd:bInheritedBasis,
+      realizedLoss:Math.max(0,basisReduction-wTaxable), iraBasis,
+      inheritedBasisEnd:Math.min(bInheritedBasis,bInherited) + (gifts?.annuityBasis || 0),
       irmaaSurcharge: Math.round(irmaaSurcharge),
       irmaaTriggered,
       acaSubsidy: Math.round(acaSubsidy),
@@ -5467,6 +5497,7 @@ function simulate(inputs, options = {}) {
   }
 
   const currentTotal =
+    openingInheritance(inputs,currentYear) +
     inputs.balanceCash +
     inputs.balanceTaxable +
     inputs.balance401k +
@@ -5741,6 +5772,7 @@ function solveCoupleGrossedUpWithdrawals({
   // Extra LTCG to tax this year not produced by a withdrawal (debt-payoff
   // sale at time zero). Added to the tax base and provisional income only.
   stateRate = null,
+  bequests,
   additionalRealizedGain = 0,
   ssTaxStatus=filingStatus,
 }) {
@@ -5835,7 +5867,7 @@ function solveCoupleGrossedUpWithdrawals({
       wageGross +
       partTimeGross +
       pensionGross +
-      interestIncome + brokerageIncome +
+      interestIncome + brokerageIncome + (bequests?.ordinary || 0) +
       earlyRothEarnings + planEarnings + taxableHsa +
       taxDeferredWithdrawals +
       totalConversions - recovered.primary - recovered.spouse +
@@ -5846,7 +5878,7 @@ function solveCoupleGrossedUpWithdrawals({
       partTimeGross +
       taxableSs +
       pensionGross +
-      interestIncome + brokerageIncome +
+      interestIncome + brokerageIncome + (bequests?.ordinary || 0) +
       earlyRothEarnings + planEarnings + taxableHsa +
       taxDeferredWithdrawals +
       totalConversions - recovered.primary - recovered.spouse;
@@ -5910,7 +5942,7 @@ function solveCoupleGrossedUpWithdrawals({
         nyPensionAnnuityExclusion,
         seniors65,
         filingStatus,
-        interestIncome + brokerageIncome,
+        interestIncome + brokerageIncome + (bequests?.investmentIncome || 0),
         stateRate, breakdown,
       ) + recaptureTax + earlyPenalty;
     return { tax: newTax };
@@ -5946,7 +5978,7 @@ function allocateCoupleHsaWithdrawals(primaryHsa, spouseHsa, healthcarePortion) 
 }
 
 function simulateCouple(coupleInputs, options = {}) {
-  const problem = inputError({couple:coupleInputs});
+  const problem = inputError({mode:'couple',couple:coupleInputs});
   if (problem) return emptyProjection(problem);
   const { yearlyReturns = null, useFlexibleSpending = false } = options;
   const { primary, spouse, shared } = normalizeCoupleInputs(coupleInputs);
@@ -5967,6 +5999,7 @@ function simulateCouple(coupleInputs, options = {}) {
   const taxableReturn = (ret) =>
     Math.max(-1, ret - (shared.taxableAnnualTaxDrag ?? 0.005));
 
+  const applyInheritances = inheritanceSchedule(shared,currentYear,inheritedRmdRequirement);
   let cash = shared.balanceCash;
   let taxable = shared.balanceTaxable;
   let taxableBasis = shared.balanceTaxable * shared.taxableBasisPct;
@@ -6017,6 +6050,7 @@ function simulateCouple(coupleInputs, options = {}) {
   spouseState.iraBasis = spouse.tradIraBasis || 0;
   let priorPriorYearEndTotal = 0;
   let priorYearEndTotal =
+    openingInheritance(shared,currentYear) +
     cash + primarySeppState.balance + spouseSeppState.balance +
     taxable +
     primaryState.b401k +
@@ -6104,7 +6138,7 @@ function simulateCouple(coupleInputs, options = {}) {
       : (1 + shared.ssCola) ** (year - currentYear)) *
       (year >= (shared.ssReductionYear ?? Infinity) ? 1-(shared.ssReductionRate ?? 0) : 1);
     const cashReturn = market?.cashRate ?? shared.cashReturn;
-    const debtPayoffGainThisYear = pendingDebtPayoffGain;
+    let extraGain = pendingDebtPayoffGain;
     pendingDebtPayoffGain = 0;
     const debtInterest = unpaidDebt * Math.max(0, shared.creditCardApr || 0);
     unpaidDebt += debtInterest;
@@ -6116,7 +6150,15 @@ function simulateCouple(coupleInputs, options = {}) {
     const marketReturn = applyInvestmentFee(rawReturn, shared.investmentFee);
     const rates = accountReturns(shared, market, marketReturn);
     const schedule = annualSchedule(shared, year, currentYear, inflMult, Math.round(12*Math.max(primaryAlive,spouseAlive)));
-    cash += schedule.proceeds + schedule.inheritance;
+    cash += schedule.proceeds;
+    applyInheritances(schedule, year, primaryAge, marketReturn, spouseAge);
+    const gifts = schedule.bequests;
+    if (gifts) {
+      cash += gifts.cash;
+      taxable += gifts.taxable;
+      taxableBasis += gifts.taxable;
+      extraGain += gifts.gain;
+    }
     if (schedule.additional) cash += schedule.additional.inflows;
 
     const primary401kLimit = getContributionLimits(
@@ -6273,7 +6315,7 @@ function simulateCouple(coupleInputs, options = {}) {
       const solve = solveCoupleGrossedUpWithdrawals({
         filingStatus, alive, seppIncomes, recaptureTax,
         stateRate: schedule.stateRate,
-        additionalRealizedGain: debtPayoffGainThisYear,
+        bequests: schedule.bequests, additionalRealizedGain: extraGain,
         netNeed: workingSpend - (accumIncome + ledger.wagesAvailable),
         state: {
           cash,
@@ -6369,12 +6411,12 @@ function simulateCouple(coupleInputs, options = {}) {
       totalUnmetCashFlow += debt.newGap < 0.51 ? 0 : debt.newGap;
       taxable += accumSurplus;
       taxableBasis += accumSurplus + (solve.brokerageIncome || 0);
-      totalTaxesPaid += incrementalTax;
+      totalTaxesPaid += tax;
       // IRMAA's 2-year lookback: record MAGI only when salaries make it
       // complete; otherwise keep the same-year fallback (see the individual
       // engine note).
       if (salariesKnown)
-        coupleMagiByYear[year] = solve.ordIncome + solve.realizedGain + debtPayoffGainThisYear;
+        coupleMagiByYear[year] = solve.ordIncome + solve.realizedGain + extraGain;
 
       primaryState.b401k =
         primaryState.b401k * (1 + rates.employer) +
@@ -6384,6 +6426,10 @@ function simulateCouple(coupleInputs, options = {}) {
         spouseState.b401k * (1 + rates.employer) +
         spouse401kApplied +
         spouseMatchApplied;
+      if (accumUnmet < 0.51) {
+        primaryState.b401k += schedule.additional?.primaryRepayment || 0;
+        spouseState.b401k += schedule.additional?.spouseRepayment || 0;
+      }
       primaryState.bTradIra *= 1 + rates.ira;
       spouseState.bTradIra *= 1 + rates.ira;
       primarySeppState.balance *= 1+marketReturn; spouseSeppState.balance *= 1+marketReturn;
@@ -6401,7 +6447,12 @@ function simulateCouple(coupleInputs, options = {}) {
       taxable = taxable * (1 + taxableReturn(rates.taxable));
       depositSavings();
 
-      const total = totalAssets();
+      if (gifts) {
+        cash += gifts.closingCash;
+        taxable += gifts.closingTaxable;
+        taxableBasis += gifts.closingTaxable;
+      }
+      const total = totalAssets() + (gifts?.stocks || 0) + (gifts?.retirement || 0);
       priorPriorYearEndTotal = priorYearEndTotal;
       priorYearEndTotal = total;
       yearlyData.push({
@@ -6434,7 +6485,9 @@ function simulateCouple(coupleInputs, options = {}) {
         calculationValid: solve.converged,
         calculationNotice: solve.converged ? null : "We could not work out the exact tax for this year.",
         cash: Math.round(cash),
-        taxable: Math.round(taxable),
+        taxable: Math.round(taxable + (gifts?.stocks || 0)),
+        ...(gifts && {inherited: Math.round(gifts.retirement), inheritedBasisEnd:gifts.annuityBasis,
+          inheritedRmdAmount:Math.round(gifts.required)}),
         k401: Math.round(primaryState.b401k + spouseState.b401k),
         tradIra: Math.round(primaryState.bTradIra + spouseState.bTradIra + primarySeppState.balance + spouseSeppState.balance),
         iraBasis:primaryState.iraBasis+spouseState.iraBasis,
@@ -6444,10 +6497,10 @@ function simulateCouple(coupleInputs, options = {}) {
         hsa: Math.round(primaryState.bHsa + spouseState.bHsa),
         total: Math.round(total),
         rmdAmount: Math.round(primaryAccumRmd + spouseAccumRmd + primaryAccumPlanRmd + spouseAccumPlanRmd),
-        realizedGain: Math.round(solve.realizedGain + debtPayoffGainThisYear),
+        realizedGain: Math.round(solve.realizedGain + extraGain),
         taxableSs: Math.round(solve.taxableSs),
-        magi: Math.round(solve.ordIncome + solve.realizedGain + debtPayoffGainThisYear),
-        taxableBasisEnd: Math.round(taxableBasis),
+        magi: Math.round(solve.ordIncome + solve.realizedGain + extraGain),
+        taxableBasisEnd: Math.round(taxableBasis + (gifts?.stockBasis || 0)),
         additionalSavings:primaryAdditionalSavings+spouseAdditionalSavings,
         additionalSavingsRequested:primarySaving.requested+spouseSaving.requested,
         realizedLoss:Math.max(0,basisReduction-w.taxable),
@@ -6717,9 +6770,9 @@ function simulateCouple(coupleInputs, options = {}) {
           cashRate: cashReturn, taxableOrdinaryYield: shared.taxableOrdinaryYield || 0,
           surplusEarnsCashInterest: !shared.reinvestSurplus,
           stateRate: schedule.stateRate,
-          additionalRealizedGain: debtPayoffGainThisYear,
+          bequests: schedule.bequests, additionalRealizedGain: extraGain,
         });
-        const magi = solve.ordIncome + solve.realizedGain + debtPayoffGainThisYear;
+        const magi = solve.ordIncome + solve.realizedGain + extraGain;
         return {solve, allocation, cost, netNeed, magi, acaIncome:magi+Math.max(0,primarySs+spouseSs-solve.taxableSs)};
       },
       surcharge: ({magi}) => medicareEnrollees ? computeIrmaaSurcharge(
@@ -6839,6 +6892,10 @@ function simulateCouple(coupleInputs, options = {}) {
       spouseState.b401k * (1 + rates.employer) +
       spouse401kApplied +
       spouseMatchApplied;
+    if (unmetCashFlow < 0.51) {
+      primaryState.b401k += schedule.additional?.primaryRepayment || 0;
+      spouseState.b401k += schedule.additional?.spouseRepayment || 0;
+    }
     primaryState.bTradIra *= 1 + rates.ira;
     spouseState.bTradIra *= 1 + rates.ira;
     primarySeppState.balance *= 1+marketReturn; spouseSeppState.balance *= 1+marketReturn;
@@ -6856,9 +6913,14 @@ function simulateCouple(coupleInputs, options = {}) {
 
     totalTaxesPaid += tax;
     totalConverted += primaryConversion + spouseConversion;
-    if (salariesKnown) coupleMagiByYear[year] = solve.ordIncome + realizedGain + debtPayoffGainThisYear;
+    if (salariesKnown) coupleMagiByYear[year] = solve.ordIncome + realizedGain + extraGain;
 
-    const total = totalAssets();
+    if (gifts) {
+      cash += gifts.closingCash;
+      taxable += gifts.closingTaxable;
+      taxableBasis += gifts.closingTaxable;
+    }
+    const total = totalAssets() + (gifts?.stocks || 0) + (gifts?.retirement || 0);
     priorPriorYearEndTotal = priorYearEndTotal;
     priorYearEndTotal = total;
     // Unmet cash flow is evaluated cumulatively after the loop.
@@ -6903,7 +6965,9 @@ function simulateCouple(coupleInputs, options = {}) {
       tax,
       strategy: "Couple household plan",
       cash: Math.round(cash),
-      taxable: Math.round(taxable),
+      taxable: Math.round(taxable + (gifts?.stocks || 0)),
+      ...(gifts && {inherited: Math.round(gifts.retirement), inheritedBasisEnd:gifts.annuityBasis,
+        inheritedRmdAmount:Math.round(gifts.required)}),
       k401: Math.round(primaryState.b401k + spouseState.b401k),
       tradIra: Math.round(primaryState.bTradIra + spouseState.bTradIra + primarySeppState.balance + spouseSeppState.balance),
       iraBasis:primaryState.iraBasis+spouseState.iraBasis,
@@ -6913,10 +6977,10 @@ function simulateCouple(coupleInputs, options = {}) {
       hsa: Math.round(primaryState.bHsa + spouseState.bHsa),
       total: Math.round(total),
       rmdAmount: Math.round(primaryRmd + spouseRmd),
-      realizedGain: Math.round(realizedGain + debtPayoffGainThisYear),
+      realizedGain: Math.round(realizedGain + extraGain),
       taxableSs: Math.round(solve.taxableSs),
-      magi: Math.round(solve.ordIncome + realizedGain + debtPayoffGainThisYear),
-      taxableBasisEnd: Math.round(taxableBasis),
+      magi: Math.round(solve.ordIncome + realizedGain + extraGain),
+      taxableBasisEnd: Math.round(taxableBasis + (gifts?.stockBasis || 0)),
       additionalSavings:primaryAdditionalSavings+spouseAdditionalSavings,
       additionalSavingsRequested:primarySaving.requested+spouseSaving.requested,
       realizedLoss:Math.max(0,basisReduction-withdrawals.taxable),
@@ -7004,6 +7068,7 @@ function simulateCouple(coupleInputs, options = {}) {
       .reverse()
       .find((d) => d.year < retirementData.year);
   const coupleCurrentTotal =
+    openingInheritance(shared,currentYear) +
     shared.balanceCash +
     shared.balanceTaxable +
     primary.balance401k +
@@ -7074,9 +7139,10 @@ function fmtPct(n) {
   return (n * 100).toFixed(1) + "%";
 }
 
-const inheritanceDefaults = { inheritanceAmount: 0, inheritanceYear: null, includeInheritance: true };
+const inheritanceDefaults = { inheritances: [], inheritanceAmount: 0, inheritanceYear: null, includeInheritance: true };
 
-const DEFAULT_INPUTS = {
+// The personal template is also the fallback for every missing field on import or reload.
+const PERSONAL_DEFAULTS = {
   ...inheritanceDefaults,
   ...POLICY_DEFAULTS,
   projectionStartYear: PROJECTION_START_YEAR,
@@ -7089,20 +7155,20 @@ const DEFAULT_INPUTS = {
   retirementAge: 60,
   planThroughAge: 95,
   // Cash accounts (checking + savings + cash reserves)
-  balanceCash: 50000,
+  balanceCash: 0,
   // Taxable brokerage
-  balanceTaxable: 200000,
+  balanceTaxable: 0,
   // Employer retirement plan (401k / 403b / etc.)
-  balance401k: 500000,
+  balance401k: 0,
   // Traditional IRA
-  balanceTradIra: 50000,
+  balanceTradIra: 0,
   // Roth IRA
-  balanceRoth: 75000,
+  balanceRoth: 0,
   // Total Roth *contributions* to date (not conversions, not growth) -
   // withdrawable anytime tax- and penalty-free. 0 = conservative default.
   rothBasis: 0,
   // HSA cash + HSA investment
-  balanceHsa: 25000,
+  balanceHsa: 0,
   // Credit card debt (subtracted from net worth)
   creditCardDebt: 0,
   creditCardApr: 0,
@@ -7111,17 +7177,17 @@ const DEFAULT_INPUTS = {
   postReturn: 0.055,
   cashReturn: 0.04,
   inflation: 0.03,
-  contrib401k: 23500,
-  contribMatch: 5000,
-  contribHsa: 4300,
-  baseExpenses: 60000,
-  healthcarePre65: 18000,
-  healthcarePost65: 8000,
+  contrib401k: 0,
+  contribMatch: 0,
+  contribHsa: 0,
+  baseExpenses: 0,
+  healthcarePre65: 0,
+  healthcarePost65: 0,
   // Annual gross salary in today’s dollars, before contributions and taxes.
   salaryIncome: 0,
   partTimeIncome: 0,
   partTimeYears: 0,
-  ssIncome: 24000,
+  ssIncome: 0,
   ssAge: 67,
   // Pension (for defined-benefit plans like teacher pensions)
   // Leave Annual Pension at 0 if none. When you set a pension, the UI
@@ -7227,94 +7293,117 @@ const DEFAULT_INPUTS = {
   flexibleSpending: true,
 };
 
-const DEFAULT_COUPLE_INPUTS = {
-  primary: {
-    name: "Primary",
-    employerPlanLabel: "401k",
-    currentAge: DEFAULT_INPUTS.currentAge,
-    retirementAge: DEFAULT_INPUTS.retirementAge,
-    planThroughAge: DEFAULT_INPUTS.planThroughAge,
-    balance401k: DEFAULT_INPUTS.balance401k,
-    balanceTradIra: DEFAULT_INPUTS.balanceTradIra,
-    balanceRoth: DEFAULT_INPUTS.balanceRoth,
-    rothBasis: DEFAULT_INPUTS.rothBasis,
-    balanceHsa: DEFAULT_INPUTS.balanceHsa,
-    contrib401k: DEFAULT_INPUTS.contrib401k,
-    contribMatch: DEFAULT_INPUTS.contribMatch,
-    contribHsa: DEFAULT_INPUTS.contribHsa,
-    // Gross salary in today’s dollars, governed by the household budget.
-    salaryIncome: 0,
-    partTimeIncome: DEFAULT_INPUTS.partTimeIncome,
-    partTimeYears: DEFAULT_INPUTS.partTimeYears,
-    ssIncome: DEFAULT_INPUTS.ssIncome,
-    ssAge: DEFAULT_INPUTS.ssAge,
-    pensionIncome: DEFAULT_INPUTS.pensionIncome,
-    pensionStartAge: DEFAULT_INPUTS.pensionStartAge,
-    pensionCola: DEFAULT_INPUTS.pensionCola,
-    pensionNyExempt: DEFAULT_INPUTS.pensionNyExempt,
-    rmdStartAge: DEFAULT_INPUTS.rmdStartAge,
-    conversionBridge: DEFAULT_INPUTS.conversionBridge,
-    conversionMid: DEFAULT_INPUTS.conversionMid,
-    conversionFinal: DEFAULT_INPUTS.conversionFinal,
-    healthcarePre65: DEFAULT_INPUTS.healthcarePre65,
-    healthcarePost65: DEFAULT_INPUTS.healthcarePost65,
-  },
-  spouse: {
-    name: "Spouse",
-    employerPlanLabel: "403b",
-    currentAge: DEFAULT_INPUTS.currentAge + 5,
-    retirementAge: DEFAULT_INPUTS.retirementAge + 5,
-    planThroughAge: DEFAULT_INPUTS.planThroughAge + 5,
-    balance401k: 0,
-    balanceTradIra: 0,
-    balanceRoth: 0,
-    rothBasis: 0,
-    balanceHsa: 0,
-    contrib401k: 0,
-    contribMatch: 0,
-    contribHsa: 0,
-    salaryIncome: 0,
-    partTimeIncome: 0,
-    partTimeYears: 0,
-    ssIncome: 0,
-    ssAge: 67,
-    pensionIncome: 0,
-    pensionStartAge: DEFAULT_INPUTS.retirementAge + 5,
-    pensionCola: DEFAULT_INPUTS.pensionCola,
-    pensionNyExempt: DEFAULT_INPUTS.pensionNyExempt,
-    rmdStartAge: defaultRmdStartAge(DEFAULT_INPUTS.currentAge + 5),
-    conversionBridge: 0,
-    conversionMid: 0,
-    conversionFinal: 0,
-    healthcarePre65: DEFAULT_INPUTS.healthcarePre65,
-    healthcarePost65: DEFAULT_INPUTS.healthcarePost65,
-  },
-  shared: {
-    ...inheritanceDefaults,
-    workingBudgetVersion: 2,
-    projectionStartYear: PROJECTION_START_YEAR,
-    balanceCash: DEFAULT_INPUTS.balanceCash,
-    balanceTaxable: DEFAULT_INPUTS.balanceTaxable,
-    taxableBasisPct: DEFAULT_INPUTS.taxableBasisPct,
-    creditCardDebt: DEFAULT_INPUTS.creditCardDebt,
-    creditCardApr: 0,
-    debtAnnualPayment: 0,
-    baseExpenses: DEFAULT_INPUTS.baseExpenses,
-    preReturn: DEFAULT_INPUTS.preReturn,
-    postReturn: DEFAULT_INPUTS.postReturn,
-    cashReturn: DEFAULT_INPUTS.cashReturn,
-    inflation: DEFAULT_INPUTS.inflation,
-    taxableAnnualTaxDrag: DEFAULT_INPUTS.taxableAnnualTaxDrag,
-    useAcaSubsidyEstimate: DEFAULT_INPUTS.useAcaSubsidyEstimate,
-    // Tax household for Marketplace eligibility, independent of coverage.
-    householdSize: 2,
-    portfolioVolatility: DEFAULT_INPUTS.portfolioVolatility,
-    flexibleSpending: DEFAULT_INPUTS.flexibleSpending,
-    cashStrategy: DEFAULT_INPUTS.cashStrategy,
-    cashReserveFloor: DEFAULT_INPUTS.cashReserveFloor,
-    allowReserveAsLastResort: DEFAULT_INPUTS.allowReserveAsLastResort,
-  },
+// Only the explicit sample and calculation fixtures supply example dollars.
+const DEFAULT_INPUTS = {
+  ...PERSONAL_DEFAULTS,
+  balanceCash: 50000,
+  balanceTaxable: 200000,
+  balance401k: 500000,
+  balanceTradIra: 50000,
+  balanceRoth: 75000,
+  balanceHsa: 25000,
+  contrib401k: 23500,
+  contribMatch: 5000,
+  contribHsa: 4300,
+  baseExpenses: 60000,
+  healthcarePre65: 18000,
+  healthcarePost65: 8000,
+  ssIncome: 24000,
 };
+
+function householdTemplate(base) {
+  return {
+    primary: {
+      name: "Primary",
+      employerPlanLabel: "401k",
+      currentAge: base.currentAge,
+      retirementAge: base.retirementAge,
+      planThroughAge: base.planThroughAge,
+      balance401k: base.balance401k,
+      balanceTradIra: base.balanceTradIra,
+      balanceRoth: base.balanceRoth,
+      rothBasis: base.rothBasis,
+      balanceHsa: base.balanceHsa,
+      contrib401k: base.contrib401k,
+      contribMatch: base.contribMatch,
+      contribHsa: base.contribHsa,
+      // Gross salary in today’s dollars, governed by the household budget.
+      salaryIncome: 0,
+      partTimeIncome: base.partTimeIncome,
+      partTimeYears: base.partTimeYears,
+      ssIncome: base.ssIncome,
+      ssAge: base.ssAge,
+      pensionIncome: base.pensionIncome,
+      pensionStartAge: base.pensionStartAge,
+      pensionCola: base.pensionCola,
+      pensionNyExempt: base.pensionNyExempt,
+      rmdStartAge: base.rmdStartAge,
+      conversionBridge: base.conversionBridge,
+      conversionMid: base.conversionMid,
+      conversionFinal: base.conversionFinal,
+      healthcarePre65: base.healthcarePre65,
+      healthcarePost65: base.healthcarePost65,
+    },
+    spouse: {
+      name: "Spouse",
+      employerPlanLabel: "403b",
+      currentAge: base.currentAge + 5,
+      retirementAge: base.retirementAge + 5,
+      planThroughAge: base.planThroughAge + 5,
+      balance401k: 0,
+      balanceTradIra: 0,
+      balanceRoth: 0,
+      rothBasis: 0,
+      balanceHsa: 0,
+      contrib401k: 0,
+      contribMatch: 0,
+      contribHsa: 0,
+      salaryIncome: 0,
+      partTimeIncome: 0,
+      partTimeYears: 0,
+      ssIncome: 0,
+      ssAge: 67,
+      pensionIncome: 0,
+      pensionStartAge: base.retirementAge + 5,
+      pensionCola: base.pensionCola,
+      pensionNyExempt: base.pensionNyExempt,
+      rmdStartAge: defaultRmdStartAge(base.currentAge + 5),
+      conversionBridge: 0,
+      conversionMid: 0,
+      conversionFinal: 0,
+      healthcarePre65: base.healthcarePre65,
+      healthcarePost65: base.healthcarePost65,
+    },
+    shared: {
+      ...inheritanceDefaults,
+      workingBudgetVersion: 2,
+      projectionStartYear: PROJECTION_START_YEAR,
+      balanceCash: base.balanceCash,
+      balanceTaxable: base.balanceTaxable,
+      taxableBasisPct: base.taxableBasisPct,
+      creditCardDebt: base.creditCardDebt,
+      creditCardApr: 0,
+      debtAnnualPayment: 0,
+      baseExpenses: base.baseExpenses,
+      preReturn: base.preReturn,
+      postReturn: base.postReturn,
+      cashReturn: base.cashReturn,
+      inflation: base.inflation,
+      taxableAnnualTaxDrag: base.taxableAnnualTaxDrag,
+      useAcaSubsidyEstimate: base.useAcaSubsidyEstimate,
+      // Tax household for Marketplace eligibility, independent of coverage.
+      householdSize: 2,
+      portfolioVolatility: base.portfolioVolatility,
+      flexibleSpending: base.flexibleSpending,
+      cashStrategy: base.cashStrategy,
+      cashReserveFloor: base.cashReserveFloor,
+      allowReserveAsLastResort: base.allowReserveAsLastResort,
+    },
+  };
+}
+
+const DEFAULT_COUPLE_INPUTS = householdTemplate(DEFAULT_INPUTS);
+const PERSONAL_COUPLE_DEFAULTS = householdTemplate(PERSONAL_DEFAULTS);
 
 function normalizeCouplePerson(person, fallback, startYear=PROJECTION_START_YEAR) {
   const merged = { ...POLICY_DEFAULTS, ...fallback, ...(person || {}) };
@@ -7332,8 +7421,8 @@ function normalizeCouplePerson(person, fallback, startYear=PROJECTION_START_YEAR
 function normalizeCoupleInputs(coupleInputs) {
   const shared = {
     ...POLICY_DEFAULTS,
-    ...DEFAULT_COUPLE_INPUTS.shared,
-    ...(coupleInputs?.shared || {}),
+    ...PERSONAL_COUPLE_DEFAULTS.shared,
+    ...restoreAccounts(coupleInputs?.shared,'shared'),
   };
   // Couple mode always models at least a 2-person household; stored scenarios
   // from before this floor existed may carry a stale householdSize of 1,
@@ -7344,14 +7433,14 @@ function normalizeCoupleInputs(coupleInputs) {
     shared.workingBudgetVersion = 1;
   return {
     primary: normalizeCouplePerson(
-      coupleInputs?.primary,
-      DEFAULT_COUPLE_INPUTS.primary, shared.projectionStartYear ?? PROJECTION_START_YEAR,
+      restoreAccounts(coupleInputs?.primary,'primary'),
+      PERSONAL_COUPLE_DEFAULTS.primary, shared.projectionStartYear ?? PROJECTION_START_YEAR,
     ),
     spouse: normalizeCouplePerson(
-      coupleInputs?.spouse,
-      DEFAULT_COUPLE_INPUTS.spouse, shared.projectionStartYear ?? PROJECTION_START_YEAR,
+      restoreAccounts(coupleInputs?.spouse,'spouse'),
+      PERSONAL_COUPLE_DEFAULTS.spouse, shared.projectionStartYear ?? PROJECTION_START_YEAR,
     ),
-    shared,
+    shared: migrateCashInheritance(shared),
   };
 }
 
@@ -7369,7 +7458,7 @@ function getDisplayInputs(inputs) {
     primary.currentAge + (spouse.planThroughAge - spouse.currentAge),
   );
   return {
-    ...DEFAULT_INPUTS,
+    ...PERSONAL_DEFAULTS,
     ...shared,
     mode: "couple",
     filingStatus: "mfj",
@@ -7379,6 +7468,7 @@ function getDisplayInputs(inputs) {
     balance401k: primary.balance401k + spouse.balance401k,
     balanceTradIra: primary.balanceTradIra + spouse.balanceTradIra,
     balanceRoth: primary.balanceRoth + spouse.balanceRoth,
+    balanceRoth401k: (primary.balanceRoth401k || 0) + (spouse.balanceRoth401k || 0),
     balanceHsa: primary.balanceHsa + spouse.balanceHsa,
     contrib401k: primary.contrib401k + spouse.contrib401k,
     contribMatch: primary.contribMatch + spouse.contribMatch,
@@ -7403,7 +7493,7 @@ function getDisplayInputs(inputs) {
 }
 
 function normalizeInputs(rawInputs) {
-  const merged = { ...DEFAULT_INPUTS, ...rawInputs };
+  const merged = migrateCashInheritance({ ...PERSONAL_DEFAULTS, ...restoreAccounts(rawInputs) });
   merged.projectionStartYear ??= PROJECTION_START_YEAR;
   if (rawInputs && rawInputs.workingBudgetVersion == null) merged.workingBudgetVersion = 1;
   const computedRmdStartAge = defaultRmdStartAge(
@@ -8158,7 +8248,7 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
 
   // Factor 4: Part-time income
   const spendingFirst = firstLifestyle(inputs) + inputs.healthcarePre65;
-  const ptCoverage = spendingFirst || !inputs.lifestyleBudget?.enabled ? inputs.partTimeIncome / spendingFirst : 0;
+  const ptCoverage = spendingFirst > 0 ? inputs.partTimeIncome / spendingFirst : 0;
   if (ptCoverage >= 0.25) {
     factors.push({
       impact: "positive",
@@ -8167,7 +8257,7 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
       detail: `Your $${inputs.partTimeIncome.toLocaleString()} a year of part-time income covers ${(ptCoverage * 100).toFixed(0)}% of your early spending, so you take less out of your portfolio.`,
       fix: null,
     });
-  } else if (ptCoverage < 0.1 && inputs.partTimeIncome < 10000) {
+  } else if (spendingFirst > 0 && ptCoverage < 0.1 && inputs.partTimeIncome < 10000) {
     factors.push({
       impact: "negative",
       severity: "low",
@@ -8209,7 +8299,7 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
       impact: "positive",
       severity: "low",
       title: "Moving money to a Roth lowers later required withdrawals",
-      detail: `Your plan moves $${Math.round(s.totalConverted / 1000).toLocaleString()},000 from 401(k) and traditional IRA accounts to a Roth. The law makes you take money out of those accounts each year from age ${s.rmdStartAge || inputs.rmdStartAge || defaultRmdStartAge(inputs.currentAge)}. A smaller balance means smaller required withdrawals, which can lower your taxes later.`,
+      detail: `Your plan moves ${fmtMoneyFull(s.totalConverted)} from 401(k) and traditional IRA accounts to a Roth. The law makes you take money out of those accounts each year from age ${s.rmdStartAge || inputs.rmdStartAge || defaultRmdStartAge(inputs.currentAge)}. A smaller balance means smaller required withdrawals, which can lower your taxes later.`,
       fix: null,
     });
   }
@@ -8550,7 +8640,7 @@ const CASH_STRATEGY_OPTIONS = [
     value: "cashFirst",
     label: "Use cash first (default)",
     blurb:
-      "Before Social Security starts, we spend your cash first. After that, we use inherited and pre-tax retirement accounts first. This choice does not keep any cash aside. The Accounts tab in Year by year shows what we used each year.",
+      "Before Social Security starts, we spend your cash first. After that, we use inherited and pre-tax retirement accounts first. This choice does not keep any cash aside. The Account activity tab in Year by year shows what we used each year.",
   },
   {
     value: "preserveReserve",
@@ -8637,6 +8727,8 @@ export {
   fmtPct,
   DEFAULT_INPUTS,
   DEFAULT_COUPLE_INPUTS,
+  PERSONAL_DEFAULTS,
+  DEFAULT_INPUTS as SAMPLE_INPUTS,
   normalizeCouplePerson,
   normalizeCoupleInputs,
   isCoupleMode,

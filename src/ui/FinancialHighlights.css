@@ -1,0 +1,26 @@
+.year-answer > p {max-width:75ch}
+.year-highlights {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));
+  gap:10px;margin:14px 0;list-style:none;
+}
+.year-highlights li {
+  --accent:var(--interactive);
+  padding:12px 16px;border-radius:6px;border-inline-start:5px solid var(--accent);background:var(--brand-tint);
+  overflow-wrap:anywhere;break-inside:avoid;font-size:15px;line-height:1.5;color:var(--ink-secondary);
+}
+.year-highlights [data-event=deposit] {--accent:var(--positive);background:var(--positive-bg)}
+.year-highlights [data-event=gap] {--accent:var(--negative);background:var(--negative-bg)}
+.year-highlights [data-event=cost] {--accent:var(--warning-ink);background:var(--warning-bg)}
+.year-highlights strong {display:block;color:var(--accent);font-size:16px}
+.year-highlights b {font:700 21px/1.4 var(--display-font);color:var(--accent);font-variant-numeric:tabular-nums}
+.inheritance-notice {
+  display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;margin:10px 0;padding:10px 14px;max-width:100%;
+  border-left:5px solid var(--positive);background:var(--positive-bg);color:var(--positive-ink);border-radius:5px;
+  font-variant-numeric:tabular-nums;text-align:left;overflow-wrap:anywhere;break-inside:avoid;
+}
+button.inheritance-notice strong {text-decoration:underline;text-underline-offset:3px}
+.inheritance-notice span {font-weight:600}
+.cash-deposit {
+  display:block;font-weight:700;white-space:normal;color:var(--positive);background:var(--positive-bg);
+  border-left:3px solid var(--positive);padding:4px 7px;margin-block:4px;
+}

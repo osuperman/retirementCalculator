@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_INPUTS, normalizeInputs, simulatePlan } from '../src/finance/engine.js';
+import { DEFAULT_INPUTS, DEFAULT_COUPLE_INPUTS, normalizeInputs, simulatePlan } from '../src/finance/engine.js';
 import { clearShock, stressFigures, stressOptions, stressedPlan, stressTrial } from '../src/ui/stressModel.js';
 import { moveEvent, timelineEvents } from '../src/ui/timelineModel.js';
 
-const plan = changes => normalizeInputs({...DEFAULT_INPUTS, projectionStartYear:2026, ...changes});
+const plan = changes => normalizeInputs({...DEFAULT_INPUTS, projectionStartYear:2026, couple:DEFAULT_COUPLE_INPUTS, ...changes});
 const events = inputs => timelineEvents(inputs, simulatePlan(inputs));
 
 test('timeline uses actual plan years, sale overrides later payoff, and skipped events stay off the timeline', () => {
@@ -62,7 +62,7 @@ for (const mode of ['single','couple']) {
     const inputs = plan({mode});
     const before = structuredClone(inputs);
     const tests = stressOptions(inputs).map(item=>item.id);
-    const {plan:changed,results} = stressTrial(inputs,tests,{retirementShockRate:-24.5, inflation:4.25, extension:4,expenseYear:2050});
+    const {plan:changed,results} = stressTrial(inputs,tests,{retirementShockRate:-24.5, inflation:4.25, extension:4,careCost:85000,expenseAmount:50000,expenseYear:2050});
     const shared = mode === 'couple' ? changed.couple.shared : changed;
     assert.equal(shared.retirementShockRate,-.245);
     assert.equal(shared.inflation,.0425);
@@ -92,8 +92,8 @@ test('stress controls reject blanks, invalid return ranges and unsupported dates
   const inputs = plan();
   assert.throws(()=>stressedPlan(inputs,['crash'],{retirementShockRate:10}),/return/);
   assert.throws(()=>stressedPlan(inputs,['life'],{extension:40}),/Additional/);
-  assert.throws(()=>stressedPlan(inputs,['expense'],{expenseYear:2022}),/Year of bill/);
-  assert.throws(()=>stressedPlan(inputs,['care'],{careYears:''}),/Years of care/);
+  assert.throws(()=>stressedPlan(inputs,['expense'],{expenseAmount:50000,expenseYear:2022}),/Year of bill/);
+  assert.throws(()=>stressedPlan(inputs,['care'],{careCost:85000,careYears:''}),/Years of care/);
   assert.deepEqual(stressedPlan(inputs,[],{expenseYear:2045}),inputs);
 });
 

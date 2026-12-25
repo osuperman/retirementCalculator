@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { changeScenario, scenarioSnapshot, visiblePlans } from '../src/ui/scenarioLibrary.js';
 import { openStore, writeStore, STORE_KEY } from '../src/ui/scenarioStore.js';
-import { normalizeInputs, DEFAULT_INPUTS, simulatePlan } from '../src/finance/engine.js';
+import { normalizeInputs, DEFAULT_INPUTS, DEFAULT_COUPLE_INPUTS, simulatePlan } from '../src/finance/engine.js';
 import { inputError } from '../src/finance/inputValidation.js';
 
 const original = normalizeInputs(DEFAULT_INPUTS);
@@ -46,7 +46,7 @@ test('v1 store retains metadata through reload and restores the original numbers
 
 for (const mode of ['single','couple']) {
   test(mode+' Social Security follows default indexing until an override is supplied',()=>{
-    const plan = normalizeInputs({...DEFAULT_INPUTS,mode});
+    const plan = normalizeInputs({...DEFAULT_INPUTS,mode,couple:DEFAULT_COUPLE_INPUTS});
     const rates = mode === 'single' ? plan : plan.couple.shared;
     const project = () => simulatePlan(plan).yearlyData.slice(-3).map(row=>row.ss);
     const indexed = project();

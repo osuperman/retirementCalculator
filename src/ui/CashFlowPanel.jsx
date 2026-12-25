@@ -1,5 +1,5 @@
 import { yearLabel, ageLabel } from './yearLabels.js';
-import { useRef } from 'react';
+import { Fragment, useRef } from 'react';
 import { homeSaleFor } from './homeSale.js';
 import { SaleNotice } from './HomeSale.jsx';
 import { costDates } from './projectionView.js';
@@ -14,8 +14,11 @@ import './PlanningPanel.css';
 
 const sections = [
   // Text between the fields is a heading.
-  [COST_SECTIONS[0], 'If you own your home, enter your costs here. If you rent, you can skip this section.', [
-    'Bills you pay every year, at today’s prices',
+  [COST_SECTIONS[0], 'Enter rent, ownership costs or both if you expect to move. Leave rent dates blank for the whole plan. Rent starts in January at the price you enter and continues through December of the last rental year. Leave the increase blank to use inflation.', [
+    'Rent an apartment or house',
+    ['monthlyRent','Monthly rent in the first rental year ($)'],['rentGrowth','Yearly rent increase (%)',100],
+    ['rentStartYear','First rental year',2450],['rentEndYear','Last rental year',2450],
+    'If you own a home · Yearly bills at today’s prices',
     ['homeInsurance', 'Home insurance ($)'], ['homeSchoolTax', 'School taxes ($)'],
     ['homePropertyTax', 'City, town and county taxes ($)'], ['homeFees', 'HOA or condo fees ($)'],
     ['homeRepairs', 'Repairs and upkeep ($)'],
@@ -44,11 +47,13 @@ const sections = [
 
 function BudgetActivity({ row }) {
   const extra = row.schedule.additional;
+  const gifts = row.schedule.bequests;
   const deposits = [
-    ['Inheritance', row.inheritanceReceived],
+    ['Inheritance', gifts?.cash],
     ['Primary home sale', row.schedule.proceeds],
     ['Other property sales after costs and payoff', extra?.sale],
   ].filter(([, amount]) => amount > 0);
+  const later = [['Cash',gifts?.closingCash],['Brokerage',gifts?.closingTaxable]].filter(([, amount])=>amount>0);
   const costs = [
     ['Ownership costs', extra?.annualCosts], ['Mortgage and installment payments', extra?.payments],
     ['January purchase cash', extra?.purchaseCash], ['January sale shortfall', extra?.saleDeficit],
@@ -56,13 +61,15 @@ function BudgetActivity({ row }) {
   const list = items => items.map(([name, amount]) => name + ' ' + fmtMoneyFull(amount)).join(' · ');
   return <>
     {deposits.length > 0 && <p><strong>January deposits to cash.</strong> {list(deposits)}. You can use these deposits to pay bills. We leave them out of monthly income to avoid counting them twice.</p>}
+    {gifts?.taxable > 0 && <p><strong>January inheritance.</strong> We add {fmtMoneyFull(gifts.taxable)} to your brokerage account before withdrawals.</p>}
+    {later.length > 0 && <p><strong>Year-end inheritance deposits.</strong> {list(later)}. This money can pay bills starting in January {row.year+1}.</p>}
     {extra?.rent > 0 && <p><strong>Rental income.</strong> The monthly view spreads {fmtMoneyFull(extra.rent)} in after-tax rent across the year. The yearly view adds it to cash at the start of the year.</p>}
     {costs.length > 0 && <p><strong>Other property and debt included in bills.</strong> {list(costs)}.</p>}
     {(extra?.mortgageBalance > 0 || extra?.debtBalance > 0) && <p>Other mortgages still owed {fmtMoneyFull(extra.mortgageBalance)} · Installment debt left {fmtMoneyFull(extra.debtBalance)}</p>}
   </>;
 }
 
-export default function CashFlowPanel({ inputs, results, update, selectedYear:year, onSelectYear:setYear, onGo, onYear }) {
+export default function CashFlowPanel({ inputs, results, update, selectedYear:year, onSelectYear:setYear, onGo, onYear, children }) {
   const couple = inputs.mode === 'couple';
   const plan = couple ? inputs.couple.shared : inputs;
   const root=useRef(null);
@@ -81,33 +88,28 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
     sum + ((couple ? row?.ownerDetails?.[owner] : row)?.[key] || 0), 0);
   const dates=costDates(plan,first?.year);
   const edit=field=>revealSection(root.current.querySelector('[data-cost-field="'+field+'"]'),true);
-  return <div ref={root} className="planning-study cost-sections bg-white rounded-lg border border-slate-200">
-    <h2>Big costs to plan for</h2>
-    <p>{dates.length?'Choose an event to check its date or change the amount.':'Start with a cost or move you expect. You can add more later.'}</p>
-    <div className="cost-dates">
-      {dates.length?dates.map(({label,year,field,amount,basis})=><button key={field} onClick={()=>edit(field)}>
-        <strong>{yearLabel(year,inputs)}</strong>{label} →{amount!=null && <small>{fmtMoneyFull(amount)} {basis}</small>}
-      </button>):[['Home sale','saleYear'],['Long-term care','careYear'],['One-time cost','expenseYear'],['Move','moveYear']].map(([label,field])=>
-        <button key={field} onClick={()=>edit(field)}>{label} →</button>)}
-    </div>
-    <p className="cost-links">Keep everyday expenses in <button onClick={()=>onGo({tab:'lifestyle'})}>Retirement budget</button> and other loans in <button onClick={()=>onGo({tab:'property'})}>Property and debt</button>. <button onClick={()=>onGo({tab:'timeline'})}>See your timeline →</button></p>
-    {sections.map(([title, description, fields]) => <details key={title} data-settings-title={title} open={title === 'Your home' || undefined} className="my-3 rounded-lg border border-slate-200">
-      <summary className="cursor-pointer font-semibold">{title}</summary>
+  return <div ref={root} className="cost-sections">
+    {sections.map(([title, description, fields],index) => <Fragment key={title}>
+      {index===1 && children}
+      {index===2 && <h3>Other settings and monthly breakdown</h3>}
+      <details data-settings-title={title} className="planning-study my-3 rounded-lg border border-slate-200">
+      <summary className="cursor-pointer font-semibold">{title}{index===0 && ' · Rent, mortgage and bills'}</summary>
       <p>{description}</p>
       <div className="flex flex-wrap gap-4">{fields.map(field => {
         if (typeof field === 'string') return <h3 key={field} className="w-full font-semibold">{field}</h3>;
         const [key, label, max] = field;
         if (!couple && key === 'spouseQcd') return null;
         const scale = max === 100 ? 100 : 1;
-        const min = key === 'expenseMonth' ? 1 : 0;
+        const min = key === 'expenseMonth' ? 1 : max===2450?1900:0;
         return <label key={key} data-cost-field={key}>{label} {key.endsWith("Year") && plan[key]>=1900 && <small>{ageLabel(plan[key],inputs)}</small>}
-          <NumericField nullable value={plan[key] == null ? null : Number((plan[key]*scale).toFixed(6))}
+          <NumericField nullable wholeRange={max===2450?[1900,2450]:undefined} value={plan[key] == null ? null : Number((plan[key]*scale).toFixed(6))}
             min={min} max={max} step={scale === 100 ? 0.01 : 1}
             onValue={value => update(key)(value == null ? null :
               Math.min(max ?? 1e12, Math.max(min, scale === 100 ? value : Math.round(value))) / scale)} />
                 </label>;
       })}</div>
       {title==='Your home' && <>
+        {plan.monthlyRent>0 && <p role="status">Rent is separate from your working and retirement budgets. {homeBills+mortgage>0 && (!plan.saleYear || (plan.rentStartYear||first?.year)<plan.saleYear) && 'You also entered ownership costs. Both apply during overlapping years.'}</p>}
         <SaleNotice sale={sale} onSelect={onYear}/>
         {sale && <p>We add the money you keep to cash once. The balance at year end also reflects withdrawals, transfers and returns.</p>}
         {first && plan.saleYear>=1900 && (plan.saleYear<first.year || plan.saleYear>rows.at(-1).year) && <p role="status">The sale falls outside your projection. These years include no deposit from the sale.</p>}
@@ -118,12 +120,17 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
       </p>}
       {title === 'Your home' && <div className="help-note" role="status">
         {!alreadySold && homeBills + mortgage > 0 && <p><strong>Your home costs {fmtMoneyFull(homeBills + mortgage)} in the first year:</strong> {fmtMoneyFull(homeBills)} in bills and {fmtMoneyFull(mortgage)} in mortgage payments.</p>}
-        <p><strong>Don’t count these twice.</strong> If your yearly spending under Your information → Spending already includes home bills, take them out there.</p>
-        <p>The yearly bills rise with inflation and continue after the mortgage is paid off. Mortgage payments stay the same. Both stop at the start of the year you sell. For the sale, enter what you keep after taxes, paying off the loan and buying your next home. If you will rent after you sell, the plan does not add rent. We don’t lower your income tax for property taxes or mortgage interest.</p>
-        <p>If your mortgage payment includes taxes and insurance (escrow), enter them only in the yearly bills above.</p>
+        <p>The yearly bills rise with inflation and continue after the mortgage is paid off. Mortgage payments stay the same. Both stop at the start of the year you sell. For the sale, enter what you keep after taxes, paying off the loan and buying your next home. If you plan to rent after selling, enter your monthly rent and first rental year above. We don’t lower your income tax for property taxes or mortgage interest.</p>
+        <p>We calculate principal and interest from your loan terms. Enter taxes and insurance in yearly bills even if you pay them through escrow.</p>
       </div>}
-    </details>)}
-    {first && <details data-settings-title={COST_SECTIONS[4]} className="my-3 rounded-lg border border-slate-200">
+    </details></Fragment>)}
+    {!!dates.length && <div className="cost-dates">
+      {dates.map(({label,year,field,amount,basis})=><button key={field} onClick={()=>edit(field)}>
+        <strong>{yearLabel(year,inputs)}</strong>{label} →{amount!=null && <small>{fmtMoneyFull(amount)} {basis}</small>}
+      </button>)}
+    </div>}
+    <p className="cost-links"><button onClick={()=>onGo({tab:'timeline'})}>See your timeline →</button></p>
+    {first && <details data-settings-title={COST_SECTIONS[4]} className="planning-study my-3 rounded-lg border border-slate-200">
       <summary className="cursor-pointer font-semibold">{COST_SECTIONS[4]}</summary>
       <p>Some accounts have contribution limits. Compare what you entered with the amounts the planner counted for {yearLabel(first.year,first)}.</p>
       <div className="planning-scroll"><table>
@@ -142,7 +149,7 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
         </tbody>
       </table></div>
     </details>}
-    {row && <details data-settings-title={COST_SECTIONS[5]} className="my-3 rounded-lg border border-slate-200">
+    {row && <details data-settings-title={COST_SECTIONS[5]} className="planning-study my-3 rounded-lg border border-slate-200">
       <summary className="cursor-pointer font-semibold">{COST_SECTIONS[5]}</summary>
       <div className="flex items-center gap-4 mt-3">
         <strong>Year</strong>
@@ -161,6 +168,7 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
           'Employer contributions':contributions('contributionMatchApplied'),
           'Take-home pay':row.netSalary, 'Pay we assume you spend':row.unassignedPay,
           'Pay used for bills':row.wageContribution, 'Living costs while working':row.workingCosts,
+          'Rent paid':row.schedule.rentPaid||0,
           'Home bills':row.schedule.home, 'Mortgage payments':row.schedule.payment, 'Care':row.schedule.care, 'One-time costs':row.schedule.oneTime,
           'Credit card payments':row.debtPayment, 'Card payment you could not make':row.unpaidInstallment,
           'Bills you could not pay':row.unmetCashFlow,
@@ -183,6 +191,7 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
           {[month.income, month.expenses, month.tax, month.need, month.running].map((amount, index) => <td key={index}>{fmtMoneyFull(amount)}</td>)}
         </tr>)}</tbody>
       </table></div>
+      {row.schedule.rentPaid>0 && <p>Rent paid this year · {fmtMoneyFull(row.schedule.rentPaid)}</p>}
       <p>Home bills {fmtMoneyFull(row.schedule.home)} · Mortgage payments {fmtMoneyFull(row.schedule.payment)} · Mortgage still owed {fmtMoneyFull(row.schedule.mortgageBalance)} · Gifts from IRAs {fmtMoneyFull(row.qcd || 0)} · Card interest {fmtMoneyFull(row.debtInterest)} · Card debt left {fmtMoneyFull(row.debtBalance)}</p>
     </details>}
   </div>;

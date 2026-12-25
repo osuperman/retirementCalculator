@@ -1,8 +1,9 @@
-import { useId, useLayoutEffect, useRef } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Area, ComposedChart, CartesianGrid, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { SaleNotice } from './HomeSale.jsx';
-import { saleMarker } from './saleMarker.jsx';
+import { InheritanceNotice, InheritanceAmount } from './InheritanceNotice.jsx';
+import { saleMarker, inheritanceMarkers } from './saleMarker.jsx';
 import { saleColumn } from './homeSale.js';
 import { fmtMoney, fmtMoneyFull } from '../finance/engine.js';
 import { periodView, portfolioItems, yearFigures } from './projectionView.js';
@@ -45,6 +46,7 @@ export function ProjectionExplorer({rows,raw,selectedYear,onSelect,onYear,onGo,r
   const id=useId().replaceAll(':','');
   const {rows:data,from,to,selected,index}=periodView(rows,range,selectedYear);
   const tableBox=useRef(null);
+  const [graphWidth,setGraphWidth]=useState(0);
   useLayoutEffect(()=>{
     const box=tableBox.current;
     const target=box?.querySelector('.pv-chosen');
@@ -53,6 +55,10 @@ export function ProjectionExplorer({rows,raw,selectedYear,onSelect,onYear,onGo,r
   if (!selected) return null;
   const year=selected.year;
   const sale=data.find(r=>r.homeSale)?.homeSale;
+  const deposits=data.map(r=>r.inheritanceDeposit).filter(Boolean);
+  const yearWidth=Math.max(0,graphWidth-84)/Math.max(1,data.length-1);
+  const gifts=inheritanceMarkers(deposits,undefined,yearWidth);
+  const markerTop=(sale?28:6)+(gifts.space || 12);
   const item=raw.find(r=>r.year===year);
   const values=yearFigures(item,raw[0].year,inflation,real);
   const benefit=rows.find(r=>r.ss>0);
@@ -91,31 +97,33 @@ export function ProjectionExplorer({rows,raw,selectedYear,onSelect,onYear,onGo,r
         {table?<div ref={tableBox} className="pv-table" role="region" tabIndex={0} aria-label="Projected portfolio values">
           <table><thead><tr><th>Year</th><th>Age{selected.spouseAge!=null?'s':''}</th>{sale && <th>{saleColumn}</th>}<th>Year-end portfolio value</th>{compare && <th>Starting point</th>}</tr></thead>
             <tbody>{data.map(r=><tr key={r.year} className={r===selected?'pv-chosen':''}>
-              <th><button aria-pressed={r===selected} onClick={()=>onSelect(r.year)}>{r.year}</button></th>
+              <th><button aria-pressed={r===selected} onClick={()=>onSelect(r.year)}>{r.year}</button><InheritanceAmount deposit={r.inheritanceDeposit}/></th>
               <td>{r.age}{r.spouseAge!=null?' / '+r.spouseAge:''}</td>
               {sale && <td>{r.homeSale?<strong>{money(sale.amount)}</strong>:'—'}</td>}
               <td>{money(r.total)}</td>{compare && <td>{money(r.Baseline)}</td>}
             </tr>)}</tbody></table></div>
         : <div className="pv-graph" role="group" aria-label="Portfolio projection. Select a point or use the year picker for details.">
-          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-            <ComposedChart data={data} margin={{top:sale?28:18,left:0,right:14,bottom:4}} accessibilityLayer
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} onResize={setGraphWidth}>
+            <ComposedChart data={data} margin={{top:markerTop,left:0,right:14,bottom:4}} accessibilityLayer
               onMouseDown={(_,event)=>event.preventDefault()}
               onClick={point=>{if(point?.activeLabel!=null && data.some(r=>r.year===+point.activeLabel)) onSelect(+point.activeLabel);}}>
               <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--chart-savings)" stopOpacity={0.26}/><stop offset="100%" stopColor="var(--chart-savings)" stopOpacity={0.03}/></linearGradient></defs>
               <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="4 4"/>
               <XAxis dataKey="year" tickFormatter={year=>yearTick(year,data)} axisLine={false} tickLine={false} minTickGap={22} interval="preserveStartEnd" tick={{fontSize:13,fill:'var(--ink-tertiary)'}}/>
               <YAxis width={70} tickFormatter={fmtMoney} domain={['auto','auto']} tick={{fill:'var(--ink-tertiary)',fontSize:13}} axisLine={false} tickLine={false}/>
-              <Tooltip content={<ChartTooltip lines sales={[sale]}/>} isAnimationActive={false} formatter={money} labelFormatter={value=>(value===year?'Selected':'Preview')+' · '+yearLabel(value,data)+' · '+basis}/>
+              <Tooltip content={<ChartTooltip lines sales={[sale]} deposits={deposits}/>} isAnimationActive={false} formatter={money} labelFormatter={value=>(value===year?'Selected':'Preview')+' · '+yearLabel(value,data)+' · '+basis}/>
               <Area dataKey="total" name="Year-end portfolio value" fill={'url(#'+id+')'} type="linear" stroke="var(--chart-savings)" strokeWidth={3} isAnimationActive={false}/>
               {compare && <Line type="linear" dataKey="Baseline" name="Starting point" stroke="var(--chart-comparison)" strokeDasharray="6 4" dot={false} strokeWidth={2} isAnimationActive={false}/>}
-              {markers.map(([y,name])=><ReferenceLine key={name} x={y} stroke={y===firstGap?'var(--negative)':'var(--chart-milestone)'} strokeDasharray="4 5"/>)}
+              {markers.map(([y,name])=><ReferenceLine key={name} x={y} ifOverflow="visible" stroke={y===firstGap?'var(--negative)':'var(--chart-milestone)'} strokeDasharray="4 5"/>)}
               <ReferenceLine x={year} stroke="var(--chart-milestone)" strokeWidth={2}/>
+              {gifts.lines}
               {saleMarker(sale,sale?.year,true)}
               <ReferenceDot x={year} y={selected.total} r={6} stroke="var(--paper)" strokeWidth={2} fill="var(--chart-milestone)"/>
             </ComposedChart>
           </ResponsiveContainer>
         </div>}
         <SaleNotice sale={sale} onSelect={onSelect}/>
+        <InheritanceNotice deposit={deposits} onSelect={onSelect}/>
         <div className="pv-marks">{markers.map(([y,name])=><button key={name} aria-pressed={y===year} onClick={()=>onSelect(y)}>{name} · {yearLabel(y,data)}</button>)}</div>
       </div>
       <div className="pv-panel">

@@ -1,0 +1,195 @@
+import { confirmAction } from './confirmAction.js';
+import { inheritanceConflict } from '../finance/entryConflicts.js';
+import { useState } from 'react';
+import { computeShortfallInfo, fmtMoneyFull, simulatePlan } from '../finance/engine.js';
+import { expectsInheritance, inheritanceScenario, inheritanceTypes, newInheritance, pendingInheritance } from '../finance/inheritances.js';
+import { ageLabel, yearLabel } from './yearLabels.js';
+import './InheritanceList.css';
+import { continuationChoices, firstFundedRetirement } from './inheritance.js';
+
+const choices = labels=>Object.entries(labels).map(([value,label])=>({value,label}));
+
+function Comparison({inputs,plan}) {
+  const [open,setOpen]=useState(false);
+  const [preview,showPreview]=useState(null);
+  if (!expectsInheritance(plan)) return null;
+  const owners=inputs.mode==='couple'?['primary','spouse']:['individual'];
+  const earlier=preview?.source===inputs?preview.rows:null;
+  const scenarios=['Current plan','No future inheritances','5 years later','10 years later'].map((label,i)=>{
+    const budget=i?{...plan,...inheritanceScenario(plan,(i-1)*5)}:plan;
+    return {label,scenario:inputs.mode==='couple'?{...inputs,couple:{...inputs.couple,shared:budget}}:budget};
+  });
+  return <div className="inherit-compare">
+    <button type="button" data-collapse-on-visit aria-expanded={open} onClick={()=>setOpen(!open)}>
+      {open?'Hide comparison':'Compare with and without future inheritances'}
+    </button>
+    {open && <>
+      <p className="help-note">Future dollars over the full plan. We keep assets received before the plan starts. Delays move the expected death, receipt, contract deadline and sale together. Retirement dates stay the same.</p>
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Inheritance comparison">
+        <table><thead><tr><th>Scenario</th><th>First spending gap</th><th>Ending portfolio</th><th>Income taxes</th><th>Portfolio withdrawals</th></tr></thead>
+          <tbody>{scenarios.map(({label,scenario})=>{
+            const result=simulatePlan(scenario);
+            const gap=computeShortfallInfo(result).firstShortfallYear;
+            const sum=fn=>fmtMoneyFull(result.yearlyData.reduce((a,r)=>a+fn(r),0));
+            return <tr key={label}><th scope="row">{label}</th>{result.summary.calculationValid===false?
+              <td colSpan={4}>Check your plan details.</td>:<>
+                <td>{gap?yearLabel(gap,result):'None projected'}</td><td>{fmtMoneyFull(result.summary.portfolioAtEnd)}</td>
+                <td>{sum(r=>r.fullYearTax??r.tax)}</td><td>{sum(r=>r.grossWithdrawal)}</td>
+              </>}</tr>;
+          })}</tbody>
+        </table>
+      </div>
+      <p className="help-note">Withdrawals include money you draw from cash. We count payments from additional inherited accounts as deposits when they reach cash.</p>
+      <button type="button" onClick={()=>showPreview({source:inputs,rows:scenarios.map(({scenario,label})=>({
+        label,ages:owners.map(owner=>firstFundedRetirement(scenario,owner)),
+      }))})}>Test earlier retirement ages</button>
+      {earlier && <div role="status">
+        <p className="help-note">First age from your current age through your planned retirement age that covers projected expenses. This uses expected returns. For couples, we change one retirement age at a time.</p>
+        {earlier.map(({label,ages})=><p key={label}><strong>{label}</strong> · {ages.map((a,i)=>owners.length===1?a:
+          (inputs.couple[owners[i]].name||['Primary','Spouse'][i])+' '+a).join(' / ')}</p>)}
+      </div>}
+    </>}
+  </div>;
+}
+
+function EventFields({entry:e,save,calendar,start,end,controls,conflict}) {
+  const {NumberInput,TextInput,SelectInput}=controls;
+  const update=key=>value=>save({...e,[key]:value});
+  const amount=(key,label,hint,percent=false)=> <NumberInput label={label} value={e[key]} nullable={key==='basis'}
+    prefix={percent?undefined:'$'} suffix={percent?'%':undefined} step={percent?0.1:100}
+    onChange={v=>update(key)(v==null?null:Math.min(percent?100:1e12,Math.max(key==='rate'?-100:0,v)))} hint={hint}/>;
+  const select=(key,label,options,hint)=> <SelectInput label={label} value={e[key]} onChange={update(key)}
+    options={Array.isArray(options)?options:choices(options)} hint={hint}/>;
+  const date=(key,label)=><label className="inherit-date">{label}
+    <input type="date" min="1800-01-01" max="2450-12-31" value={e[key]} onChange={event=>update(key)(event.target.value)}/>
+    {e[key] && Number(e[key].slice(0,4))>=start && <small>{ageLabel(Number(e[key].slice(0,4)),calendar)}</small>}
+  </label>;
+  const property=e.kind==='property', retirement=e.kind==='retirement', cash=e.kind==='cash';
+  const sell=e.kind==='stocks' || (property && e.action==='sell');
+  const issue=conflict || pendingInheritance(e,start,end);
+  const past=e.date && Number(e.date.slice(0,4))<start;
+  return <>
+    <div className="inherit-fields">
+      <TextInput label="Name (optional)" value={e.name} onChange={update('name')}/>
+      {date('date','Date you receive it')}
+      {cash && select('destination','Where should the money go?',{cash:'Cash',taxable:'Taxable brokerage account'})}
+      {amount('amount',cash?'Cash after costs and taxes':past?'Value at the start of the plan':'Value when received','Enter the full amount before splitting it.')}
+      {amount('share','Your share',undefined,true)}
+      {!cash && date('death','Date the original owner died')}
+      {property && <>
+        {select('action','What will you do with the property?',{sell:'Sell it',rent:'Rent it out',keep:'Keep it'})}
+        {amount('mortgage','Mortgage balance','Use the expected payoff for a sale. We hold this balance fixed.')}
+        {e.action==='rent' && amount('rent','Annual net rent before tax','Enter the full property’s rent after expenses. We count your share as taxable income.')}
+      </>}
+      {(property || e.kind==='stocks') && <>
+        {amount('rate',property?'Annual property value change':'Annual investment return','We apply this fixed rate for each month held, up to the month before sale.',true)}
+        {amount('basis','Value at death or adjusted tax basis','Use the full basis. If blank, we use the value you entered above.')}
+      </>}
+      {sell && <>
+        {date('sale','Planned sale date')}
+        {amount('costs','Selling expenses','Enter costs for the whole sale. We apply your share.')}
+      </>}
+      {sell && select('destination','Where should the money go?',{cash:'Cash',taxable:'Taxable brokerage account'})}
+      {retirement && <>
+        {select('continuation','Beneficiary arrangement',continuationChoices,'Check your contract for fees and deadlines, including any BCO terms.')}
+        {select('account','Type of account',{ira:'Traditional IRA','403b':'403(b)',workplace:'Other pre-tax workplace account',annuity:'Nonqualified annuity'})}
+        {calendar.mode==='couple' && select('owner','Who inherits it?',{primary:calendar.couple.primary.name||'Primary',spouse:calendar.couple.spouse.name||'Spouse'})}
+        {date('birth','Original owner’s birth date')}
+        {select('relationship','Relationship to the original owner',{spouse:'Spouse',nonSpouse:'Someone else'})}
+        {e.account!=='annuity' && <>
+          {select('payout','Required payments',{tenYear:'Empty within 10 years',lifeExpectancy:'Life expectancy payments'},'Confirm the payout rule with the provider.')}
+          {select('status','Had required withdrawals started?',{auto:'Estimate from birth and death years',beforeRbd:'Before the required start date',onOrAfterRbd:'On or after the required start date'})}
+        </>}
+        {date('deadline','Contract deadline (optional)')}
+        {e.account==='annuity' && amount('basis','After-tax contributions','We tax growth first. Blank means no after-tax contributions.')}
+        {amount('annual','Annual withdrawal from your share',e.account==='annuity'?'Enter the payment from the contract.':'Leave at $0 to take only required payments.')}
+        {amount('minimum','Minimum partial withdrawal')}
+        {amount('fee','Withdrawal fee','Enter 0 if waived. We subtract the fee from each payment.',true)}
+      </>}
+    </div>
+    {retirement && <p className="help-note">We use your plan’s investment returns. Only scheduled payments move to cash. {e.account==='annuity'
+      ? 'We use the payments and deadline you enter for this annuity. Check them with the provider.'
+      : 'We use calendar years for required payments and the earlier of any contract or 10-year deadline.'}</p>}
+    {property && <p className="help-note">Property stays outside your portfolio until sale. Enter any separate carrying costs in your budget.</p>}
+    {sell && <p className="help-note">We estimate tax on positive long-term gains after selling expenses. We leave out loss deductions, depreciation and special exclusions. The mortgage reduces proceeds, not the taxable gain.</p>}
+    <p role="status" className={issue || !e.included?'help-note':'cash-deposit'}>
+      {!e.included?'Excluded from this plan.':issue?'Not counted yet. '+issue:
+        'Your share is '+fmtMoneyFull(e.amount*e.share/100)+(past?' at the start of the plan.':' on '+e.date+'.')}
+    </p>
+    <label><input type="checkbox" checked={e.included} onChange={event=>update('included')(event.target.checked)}/> Count this inheritance in my plan</label>
+  </>;
+}
+
+export function InheritanceList({plan,calendar,change,start,end,controls,Section:_Section,heldAccount}) {
+  const [kind,setKind]=useState('cash');
+  const entries=plan.inheritances??[];
+  const conflict=inheritanceConflict(plan);
+  const {SelectInput}=controls;
+  const set=change('inheritances');
+  function add(type) {
+    const item=newInheritance(type);
+    set([...entries,item]);
+    requestAnimationFrame(()=>{
+      const summary=document.querySelector('[data-inheritance-index="'+entries.length+'"] summary');
+      if (summary) summary.parentElement.open=true;
+      summary?.closest('[data-settings-title]')?.querySelector('button[data-section-toggle][aria-expanded="false"]')?.click();
+      requestAnimationFrame(()=>summary?.focus());
+    });
+  }
+  const renderEntries=retirement=>entries.map((e,index)=>{
+          if ((e.kind==='retirement')!==retirement) return null;
+          const label=e.name || inheritanceTypes[e.kind];
+          const duplicate=conflict?.index===index ? conflict.message : null;
+          const issue=duplicate || pendingInheritance(e,start,end);
+          const year=Number(e.date.slice(0,4));
+          const available=year+(e.date.endsWith('-01-01')?0:1);
+          return <details key={index} data-inheritance-index={index} className="inherit-entry">
+            <summary>
+              <strong>{label}<small>{!e.included?'Excluded':issue?'Incomplete':'Included in your plan'}</small></strong>
+              <span><small>Your share</small>{fmtMoneyFull(e.amount*e.share/100)}</span>
+              <span><small>You receive it</small>{year && !issue
+                ? new Date(e.date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
+                : e.date || 'Enter a date'}
+                {year>=start && <small>{ageLabel(year,calendar)}</small>}</span>
+              {e.kind==='cash' && !issue && e.included && <span><small>Can pay bills from</small>Jan {available}
+                <small>{e.destination==='cash'?'Cash':'Taxable brokerage'}</small></span>}
+              <span className="inherit-toggle"><span>Edit</span><span>Close</span></span>
+            </summary>
+            <div className="inherit-editor">
+            <EventFields {...{calendar,start,end,controls}} conflict={duplicate} entry={e} save={next=>set(entries.map((item,i)=>i===index?next:item))}/>
+            <div className="inherit-actions">
+            <button type="button" className="inherit-remove" onClick={async()=>{
+              if (await confirmAction('Remove “'+label+'” from this plan? Other inheritances will stay.')) set(entries.filter((_,i)=>i!==index));
+            }}>Remove inheritance</button>
+            <button type="button" onClick={event=>{
+              const entry=event.currentTarget.closest('details');
+              entry.open=false;
+              entry.querySelector('summary').focus();
+            }}>Done</button>
+            </div>
+            </div>
+          </details>;
+        });
+  return <>
+    <_Section title="Inheritances" badge="Optional">
+      <div className="inherit-list">
+        <p>Add each inheritance once. Leave out money already in your other accounts. Use future dollars for expected amounts.</p>
+        <p className="help-note">January 1 deposits can pay bills that year. Later deposits appear at year-end and can pay bills starting the following January.</p>
+        {renderEntries(false)}
+        <div className="inherit-add">
+          <SelectInput label="Type of inheritance" value={kind} onChange={setKind} options={choices(inheritanceTypes)}/>
+          <button type="button" onClick={()=>add(kind)}>+ Add inheritance</button>
+        </div>
+        <Comparison inputs={calendar} plan={plan}/>
+      </div>
+    </_Section>
+    <_Section title="Inherited retirement account / BCO" badge="Optional">
+      <div className="inherit-list">
+        <p>Enter each inherited retirement account here. For a Beneficiary Continuation Option (BCO), select it under Beneficiary arrangement.</p>
+        {heldAccount}
+        {renderEntries(true)}
+        <button type="button" onClick={()=>add('retirement')}>+ Add inherited retirement account / BCO</button>
+      </div>
+    </_Section>
+  </>;
+}

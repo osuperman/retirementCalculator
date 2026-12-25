@@ -21,7 +21,7 @@ test('forecast outcomes pair the first shortfall or last year with the ages in t
 test('guardrail graph uses projected retirement spending and keeps the essentials reference at today’s prices',()=>{
   const inputs={...zero,retirementAge:61,inflation:.03,balanceCash:500000,
     baseExpenses:12000,planThroughAge:75,lifestyleBudget:{enabled:true,
-      simpleAnnual:12000,level:'desired',items:[{label:'Everyday',essential:500,desired:1000}],phases:[]}};
+      simpleAnnual:12000,level:'desired',items:[{label:'Groceries',essential:500,desired:1000}],phases:[]}};
   const original=structuredClone(inputs);
   const rule={...guardrailDefaults(inputs),market:'plan'};
   const plan=simulatePlan(inputs,{useFlexibleSpending:false});

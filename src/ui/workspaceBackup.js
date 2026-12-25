@@ -42,7 +42,7 @@ function validHistory(record, plan) {
   return modes.every(mode => {
     const checks = record[mode]?.checks;
     const coverage = record[mode]?.coverage;
-    return (checks === null || (Array.isArray(checks) && unique(checks) && checks.every(id => steps.some(s => s.id === id)))) &&
+    return (checks === null || (Array.isArray(checks) && unique(checks) && checks.every(id => id==='budget' || steps.some(s => s.id === id)))) &&
       (coverage === null || (object(coverage) && Object.entries(coverage).every(([key,value]) =>
         coverageKeys.includes(key) && ['na','confirmed','estimate'].includes(value))));
   });

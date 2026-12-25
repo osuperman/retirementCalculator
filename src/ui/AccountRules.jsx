@@ -6,7 +6,7 @@ function AccountFields({person, set, couple, year,inputs}) {
     <label data-review-field={field} className="block">{label} {field.endsWith("Year") && person[field]>=1900 && ageLabel(person[field],inputs)}
       <input type="number" min="0" max={factor===100 ? 100 : undefined} step="any"
         className="mt-1 block w-full rounded-lg border border-slate-300 p-2"
-        value={person[field]==null?'':Number((person[field]*factor).toFixed(5))}
+        value={person[field]==null || (label.includes('($)') && !person[field])?'':Number((person[field]*factor).toFixed(5))}
         onChange={e=>set({[field]:e.target.value==='' && factor===100 ? null : Math.max(0,Number(e.target.value))/factor})}/>
     </label>;
   const check = (field,label) =>
@@ -29,9 +29,6 @@ function AccountFields({person, set, couple, year,inputs}) {
     {couple && <>{check('spouseSoleIra','My spouse is the only person who inherits my traditional IRA.')}
       {check('spouseSole401k','My spouse is the only person who inherits my work plan.')}
       <p className="help-note">Select only the accounts your spouse would inherit in full. If your spouse is more than 10 years younger, this could lower your required withdrawals.</p></>}
-    {person.balanceInherited>0 && (person.inheritedRelationship==='spouse' ?
-      check('inheritedSpouseUniform','My inherited plan lets a surviving spouse use the longer payment schedule (Uniform Lifetime Table).') :
-      check('inheritedEligibleBeneficiary','I checked that I can take yearly lifetime payments from this inherited account.'))}
     {person.useSepp && <>{number('seppRateCeiling','Federal rate limit you confirmed (120% of the mid-term rate) (%)',100)}
       <p className="help-note">This is for early retirement account payments (SEPP). You can use up to 5%, or this limit if it is higher. Use the rate from one of the two months before payments start.</p></>}
     {person.balanceRoth>0 && !person.rothFirstContributionYear && <p className="help-note">We don’t know when you first put money in a Roth IRA, so we assume {yearLabel(year,inputs)}. Enter the real year under “Tax and account details” if you know it.</p>}
@@ -63,7 +60,7 @@ export default function AccountRules({inputs,onChange,rows=[]}) {
         </tbody></table>
       </details>}
       <p className="help-note">The planner uses rules through 2027 for taxes, contribution limits, Social Security, health insurance and Medicare. Later years are estimates. Your plan uses the standard deduction and New York tax rules unless you’ve included a move to another state.</p>
-      <p className="help-note">“Brokerage growth lost to taxes each year” is an extra cost. Lower it if you also entered interest and dividends, so the same tax isn’t counted twice. We don’t use investment losses to lower your taxes.</p>
+      <p className="help-note">We calculate tax on brokerage interest and regular dividends from the income rate in Taxes and health. The separate reduction in growth covers taxes on trades within the account.</p>
     </div>
   </details>;
 }

@@ -1,0 +1,160 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+
+(async()=>{
+  const {startPlan}=await import('../src/ui/startPlan.js');
+  const {setBudget}=await import('../src/finance/lifestyle.js');
+  const {STORE_KEY}=await import('../src/ui/scenarioStore.js');
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  const errors=[];
+  async function open(inputs) {
+    const page=await browser.newPage({viewport:{width:1440,height:940}});
+    page.on('pageerror',e=>{errors.push(e.message);console.error(e);});
+    page.setDefaultTimeout(5000);
+    await page.route('http://localhost/**',route=>{
+      const path=new URL(route.request().url()).pathname;
+      return route.fulfill({path:'dist'+(path==='/'?'/index.html':path)});
+    });
+    if (inputs) await page.addInitScript(([key,inputs])=>{
+      if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({version:1,activeScenarioId:'test',
+        scenarios:[{id:'test',name:'Test',inputs}]}));
+    },[STORE_KEY,inputs]);
+    await page.goto('http://localhost/');
+    if (!inputs) await page.getByText(/Explore the sample plan/).first().click();
+    return page;
+  }
+  const nav=(page,name)=>page.locator('#planner-sidebar').getByRole('button',{name,exact:true}).first().click();
+  const width=async(page,w)=>{
+    await page.setViewportSize({width:w,height:880});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'page overflow at '+w);
+  };
+  try {
+    const page=await open();
+    const openSection=(page,name)=>page.locator('.spending-editor details[data-settings-title="'+name+'"] > summary').press('Enter');
+    await nav(page,'Your information');
+    await nav(page,'Spending');
+    assert.equal(await page.locator('#planner-sidebar button[aria-label="Retirement budget"]').count(),0);
+    await openSection(page,'Everyday costs in retirement');
+    assert.equal(await page.locator('.rb-editor').count(),1);
+    assert.match(await page.locator('.rb-source').innerText(),/Sample plan.*60,000/);
+    const editor=page.locator('.rb-editor');
+    const field=name=>editor.getByLabel(name,{exact:true});
+    const apply=editor.getByRole('button',{name:'Apply budget'});
+    assert.equal(await field('Essential ($) 1').inputValue(),'');
+    assert.ok(await apply.isDisabled());
+    const options=await field('Category 1').locator('option').allTextContents();
+    assert.ok(!options.some(n=>/rent|mortgage|health|tax|loan|everyday spending/i.test(n)));
+    await field('Category 1').selectOption('Groceries');
+    await field('Essential ($) 1').fill('400');
+    await field('Extras ($) 1').fill('100');
+    await editor.getByText('$500/mo',{exact:true}).waitFor();
+    await editor.getByText('+ Add category').press('Enter');
+    assert.ok(await field('Category 2').evaluate(el=>el===document.activeElement));
+    assert.ok(await field('Category 2').locator('option',{hasText:'Groceries'}).evaluate(el=>el.disabled));
+    await field('To age 1').fill('65');
+    await field('Category 2').selectOption('Groceries');
+    await field('From age 2').fill('65');
+    await field('Essential ($) 2').fill('350');
+    await editor.getByRole('alert').filter({hasText:/appears twice/}).waitFor();
+    assert.ok(await apply.isDisabled());
+    assert.ok(await editor.getByRole('button',{name:'Save as new plan'}).isDisabled());
+    assert.equal(await editor.locator('.rb-coverage').count(),0);
+    await field('From age 2').fill('66');
+    assert.ok(await apply.isEnabled());
+    await editor.getByRole('combobox',{name:'Enter amounts'}).selectOption('12');
+    assert.equal(await field('Essential ($) 1').inputValue(),'4800');
+    await field('Essential ($) 1').fill('');
+    assert.ok(await apply.isDisabled());
+    await field('Essential ($) 1').fill('4800');
+    await width(page,320);
+    await width(page,375);
+    await width(page,720);
+    await page.evaluate(()=>{document.body.style.zoom='2';});
+    await width(page,1280);
+    await page.evaluate(()=>{document.body.style.zoom='';});
+    await width(page,1440);
+    await apply.press('Enter');
+    await editor.getByText(/Your current plan now uses/).first().waitFor();
+    await page.locator('.plan-save').getByText('Save plan').click();
+    await page.locator('dialog[open] .primary-action').click();
+    await page.waitForFunction(key=>!!localStorage.getItem(key),STORE_KEY);
+    const saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).scenarios[0].inputs,STORE_KEY);
+    assert.equal(saved.lifestyleBudget.items.length,2);
+    assert.equal(saved.lifestyleBudget.items[0].desired,500);
+    await openSection(page,'Debts & Loans');
+    await page.getByText(/Combined credit card balance ·/).click();
+    await page.getByLabel('Credit card debt',{exact:true}).fill('3500');
+    await page.keyboard.press('Tab');
+    await page.getByText('+ Add loan or card').click();
+    assert.ok(await page.locator('dialog[open] option',{hasText:'Credit card'}).evaluate(el=>el.disabled));
+    await page.keyboard.press('Escape');
+    await openSection(page,'Debts & Loans');
+    await openSection(page,'Additional properties');
+    await page.locator('.pd-panel [data-jump=properties]:visible').waitFor();
+    assert.equal(await page.locator('.pd-panel:visible [data-jump=debts]').count(),0);
+    await page.close();
+
+    const person={currentAge:51,retirementAge:62,planThroughAge:85};
+    const joint=startPlan(person,{...person,currentAge:49});
+    const couple=await open(joint);
+    await nav(couple,'Your information');
+    await nav(couple,'Spending');
+    await openSection(couple,'Everyday costs and healthcare before retirement');
+    const worker=couple.getByLabel('Add an expense before retirement');
+    await worker.selectOption('Healthcare while working');
+    await couple.getByLabel('Healthcare while working ($ per year)').fill('2500');
+    assert.equal(await worker.locator('option',{hasText:'Healthcare while working'}).count(),0);
+    await openSection(couple,'Healthcare in retirement');
+    assert.equal(await couple.getByLabel('Yearly healthcare costs before Medicare').count(),2);
+    assert.equal(await couple.getByLabel('Yearly healthcare costs from Medicare enrollment').count(),2);
+    for (const [field,count] of [['acaAnnualPremium',1],['acaBenchmarkPremium',1],['hsaQualifiedExpenses',2],['hsaQualifiedPremiums',2]]) {
+      const entries=couple.locator('[data-review-field="'+field+'"] input');
+      assert.equal(await entries.count(),count);
+      assert.ok(await entries.evaluateAll(els=>els.every(el=>el.closest('[data-settings-page="spending"]'))));
+    }
+    await openSection(couple,'Surviving spouse');
+    await couple.getByLabel('Add a survivor expense').selectOption('Groceries');
+    await couple.locator('[data-review-field=survivorBaseExpenses] input').fill('6000');
+    await width(couple,375);
+    await width(couple,1440);
+    await openSection(couple,'Everyday costs in retirement');
+    assert.match(await couple.locator('[data-settings-title="Everyday costs in retirement"] summary').innerText(),/Not entered/);
+    assert.equal(await couple.locator('.rb-source').count(),0);
+    await couple.locator('.rb-editor').waitFor();
+    await couple.close();
+
+    const single={...startPlan(person),baseExpenses:63493};
+    const stored=await open(single);
+    await nav(stored,'Your information');
+    await nav(stored,'Spending');
+    assert.doesNotMatch(await stored.locator('.spending-editor').innerText(),/63,493/);
+    await stored.keyboard.press('Control+k');
+    const find=stored.getByRole('combobox',{name:'Search the planner'});
+    await find.fill('Retirement budget');
+    await find.press('Enter');
+    await stored.locator('.rb-source').waitFor();
+    assert.match(await stored.locator('.rb-source').innerText(),/Annual amount in this plan.*63,493/);
+    await stored.getByText('Remove annual amount',{exact:true}).click();
+    await stored.locator('dialog[open]').getByText('Remove amount',{exact:true}).click();
+    await stored.locator('.rb-source').waitFor({state:'detached'});
+    assert.match(await stored.locator('[data-settings-title="Everyday costs in retirement"] summary').innerText(),/Not entered/);
+    await stored.keyboard.press('Control+k');
+    await find.fill('Yearly price of your health plan');
+    await find.press('Enter');
+    await stored.locator('.spending-editor [data-review-field="acaAnnualPremium"] input:focus').waitFor();
+    await stored.keyboard.press('Control+k');
+    await find.fill('Monthly rent in the first rental year');
+    await find.press('Enter');
+    await stored.locator('.spending-editor [data-cost-field="monthlyRent"] input:focus').waitFor();
+    await stored.close();
+
+    const entry={label:'Travel',essential:200,desired:300};
+    const conflict=await open(setBudget(joint,{enabled:true,level:'desired',simpleAnnual:0,items:[entry,entry],phases:[]}));
+    await conflict.locator('.save-error').getByText(/Review everyday costs in Spending/).click();
+    await conflict.getByLabel('Remove category 2').click();
+    await conflict.getByRole('button',{name:'Apply budget'}).click();
+    await conflict.locator('.save-error').waitFor({state:'hidden'});
+    assert.deepEqual(errors,[]);
+    console.log('Spending, age ranges, cards, household budgets and saved-plan correction passed.');
+  } finally { await browser.close(); }
+})().catch(e=>{console.error(e); process.exitCode=1;});

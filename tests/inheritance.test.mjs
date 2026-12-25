@@ -32,9 +32,11 @@ for (const mode of ['single', 'couple']) {
     assert.deepEqual(simulatePlan(inputs).yearlyData, baseline);
     const restored = parseSettingsText('Scenario data v2: ' + JSON.stringify(inputs)).updates;
     const saved = mode === 'single' ? restored : restored.couple.shared;
-    assert.equal(saved.inheritanceAmount, 125000);
-    assert.equal(saved.inheritanceYear, 2027);
-    assert.equal(saved.includeInheritance, false);
+    assert.equal(saved.inheritanceAmount, 0);
+    assert.equal(saved.inheritanceYear, null);
+    assert.deepEqual(saved.inheritances.map(e=>[e.kind,e.date,e.amount,e.included]),
+      [['cash','2027-01-01',125000,false]]);
+    assert.deepEqual(simulatePlan(restored).yearlyData,baseline);
   });
 }
 

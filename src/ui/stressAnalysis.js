@@ -6,15 +6,16 @@ import { stressFigures, stressOptions, stressTrial } from './stressModel.js';
 
 const ranges = {
   crash:[-50,0], returns:[-2,8], prices:[1,6], health:[3,13],
-  benefits:[0,50], care:[25000,175000], expense:[10000,210000], life:[1,11],
+  benefits:[0,50], life:[1,11],
 };
 
 export function sweepOptions(inputs) {
   return stressOptions(inputs).filter(choice=>!choice.disabled).map(choice=>{
     const [variable,...other] = choice.fields;
+    if (variable.money) return {...choice,variable,other,low:'',high:''};
     const [low,high] = ranges[choice.id];
     return {...choice,variable,other,low,high:Math.min(variable.max,high)};
-  }).filter(choice=>choice.low<choice.high);
+  }).filter(choice=>choice.variable.money || choice.low<choice.high);
 }
 
 function readNumber(value,min,max,integer=false) {

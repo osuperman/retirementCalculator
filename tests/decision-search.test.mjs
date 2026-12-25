@@ -101,7 +101,7 @@ test('A couple changes only the selected owner’s dates and keeps survivor spen
 
 test('Detailed budget cuts affect only extras, respecting adjusted spending, timed items and phases',()=>{
   const lifestyleBudget = {enabled:true,level:'desired',simpleAnnual:18000,
-    items:[{label:'Home',essential:1200,desired:1400},{label:'Trips',essential:0,desired:200,from:62}],
+    items:[{label:'Groceries',essential:1200,desired:1400},{label:'Trips',essential:0,desired:200,from:62}],
     phases:[{age:62,label:'Later',percent:80}]};
   // The annual target scales the saved budget to half. Monthly extras total $200.
   const input = {...plan,baseExpenses:9600,lifestyleBudget};

@@ -1,0 +1,155 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+
+async function check() {
+  const {normalizeInputs,DEFAULT_INPUTS}=await import('../src/finance/engine.js');
+  const {newInheritance}=await import('../src/finance/inheritances.js');
+  const {STORE_KEY}=await import('../src/ui/scenarioStore.js');
+  const inputs={...normalizeInputs(DEFAULT_INPUTS),projectionStartYear:2027,currentAge:51,retirementAge:52,
+    planThroughAge:90,inheritanceAmount:400000,inheritanceYear:2029,includeInheritance:true,
+    saleYear:2029,netProceeds:500000,inflation:.025,
+    inheritances:[{...newInheritance('cash'),amount:400000,date:'2029-07-25',name:'MOM'}]};
+  const store={version:1,activeScenarioId:'test',scenarios:[{id:'test',isBase:false,name:'Test',inputs}]};
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  try {
+    const p=await browser.newPage({viewport:{width:1440,height:900}});
+    p.setDefaultTimeout(6000);
+    const errors=[];
+    p.on('pageerror',error=>{console.error(error);errors.push(error.message);});
+    const useBuild=page=>page.route('http://localhost/**',route=>{
+      const path=new URL(route.request().url()).pathname;
+      return route.fulfill({path:'dist'+(path==='/'?'/index.html':path)});
+    });
+    await useBuild(p);
+    await p.addInitScript(([key,data])=>{
+      if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(data));
+    },[STORE_KEY,store]);
+    await p.goto('http://localhost/');
+    await p.locator('.search-launch').first().waitFor();
+    const nav=name=>p.locator('#planner-sidebar').getByRole('button',{name}).first().click();
+    async function search(query,title) {
+      await p.keyboard.press('Control+k');
+      const input=p.getByRole('combobox',{name:'Search the planner'});
+      await input.fill(query);
+      const first=p.locator('.planner-search [role=option] strong').first();
+      assert.equal(await first.innerText(),title);
+      await input.press('Enter');
+    }
+    const summary=p.locator('.projection-view').first();
+    const charts=[summary,p.locator('.dashboard-charts > div').first(),p.locator('.annual-flow-chart')];
+    const section=p.locator('[data-settings-title="Inheritances"]');
+    const entry=section.locator('details[data-inheritance-index]');
+    const expanded=p.locator('.workspace-content details[open]:visible, .workspace-content button[aria-expanded=true]:visible');
+    assert.equal(await expanded.count(),0);
+    for (const width of [1440,640,375]) {
+      await p.setViewportSize({width,height:900});
+      for (const chart of charts) {
+        await chart.scrollIntoViewIfNeeded();
+        const house=chart.locator('.home-sale-marker');
+        const gift=chart.locator('.pv-inheritance-marker[data-year="2029"]');
+        await gift.waitFor();
+        await house.waitFor();
+        const sale=chart.locator('.sale-notice');
+        const notice=chart.locator('.inheritance-notice');
+        assert.ok(await sale.locator('svg').isVisible());
+        assert.ok(await notice.locator('svg').isVisible());
+        assert.match(await sale.innerText(),/Home sale · 2029 · Age 53/);
+        assert.match(await notice.innerText(),/Inheritance · 2029 · Age 53/);
+        assert.match(await notice.innerText(),/2029-07-25 · MOM · \$400,000 to cash/);
+        assert.equal((await notice.innerText()).match(/\$400,000/g).length,1);
+        // Compare both coordinates in the same frame, even while scrolling.
+        const separation=await chart.evaluate(el=>el.querySelector('.home-sale-marker').getBoundingClientRect().top
+          - el.querySelector('.pv-inheritance-marker').getBoundingClientRect().bottom);
+        assert.ok(separation>=0,'Same-year icons overlap at width '+width+' by '+(-separation)+' pixels');
+        assert.ok(await notice.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      }
+    }
+    await p.setViewportSize({width:1440,height:900});
+    await p.locator('.dollar-switch:visible button').last().click();
+    for (const chart of charts) {
+      assert.match(await chart.locator('.inheritance-notice').innerText(),/\$380,726/);
+      assert.match(await chart.locator('.sale-notice').innerText(),/\$475,907/);
+    }
+    await charts[2].locator('.inheritance-notice').press('Enter');
+    await p.getByRole('heading',{name:'Age 53 in 2029'}).waitFor();
+    await nav(/^Your information$/);
+    await nav(/^Spending$/);
+    assert.equal(await expanded.count(),0);
+    await search('Your home','Your home');
+    await p.locator('details[open] > summary:visible').filter({hasText:'Your home'}).waitFor();
+    assert.equal(await expanded.count(),1);
+    await search('Your budget month by month','Your budget month by month');
+    const budget=p.locator('details[data-settings-title="Your budget month by month"]');
+    await budget.getByLabel('Budget year').selectOption('2029');
+    assert.match(await budget.innerText(),/Year-end inheritance deposits\. Cash \$400,000.*January 2030/);
+    assert.doesNotMatch(await budget.innerText(),/January deposits to cash\. Inheritance/);
+    await search('Year-end accounts','Year-end accounts');
+    const report=p.locator('.rr-page [role=tabpanel]');
+    await report.locator('.pv-inheritance-marker[data-year="2029"]').waitFor();
+    await report.locator('.sale-notice svg').waitFor();
+    await p.locator('.rr-page').getByLabel('Through year').selectOption('2028');
+    await report.locator('.pv-inheritance-marker, .sale-notice').waitFor({state:'hidden'});
+    await search('Quick guide','Quick guide');
+    await p.locator('.rx-guide > details[open]').waitFor();
+    await search('Breakdown','Breakdown');
+    await p.locator('.estate-highlight + details[open]').waitFor();
+    await search('inheritance','Inheritances');
+    await entry.waitFor();
+    assert.equal(await expanded.count(),1);
+    assert.equal(await entry.count(),1);
+    assert.match(await entry.innerText(),/Jan 2030/);
+    assert.doesNotMatch(await section.innerText(),/Cash from your saved plan|counted twice/);
+    await search('Cash after costs and taxes','Inheritances');
+    await entry.locator('input:focus').waitFor();
+    assert.equal(await expanded.count(),2);
+    await nav(/^Summary/);
+    await nav(/^Your information/);
+    await nav(/^Special situations/);
+    assert.equal(await expanded.count(),0);
+    await nav(/^Spending$/);
+    assert.equal(await expanded.count(),0);
+    await search('Working budget','Everyday costs and healthcare before retirement');
+    await p.locator('details[data-settings-title="Everyday costs and healthcare before retirement"][open]').waitFor();
+    assert.equal(await expanded.count(),1);
+    await search('Cash after costs and taxes','Inheritances');
+    await entry.getByRole('checkbox').uncheck();
+    await p.locator('.plan-save').getByText('Save changes',{exact:true}).click();
+    await p.locator('.plan-save .revert-changes').waitFor({state:'hidden'});
+    const saved=await p.evaluate(key=>JSON.parse(localStorage.getItem(key)).scenarios[0].inputs,STORE_KEY);
+    assert.equal(saved.inheritanceAmount,0);
+    assert.equal(saved.inheritances.length,1);
+    assert.equal(saved.inheritances[0].included,false);
+    await p.reload();
+    await summary.locator('.home-sale-marker').waitFor();
+    for (const chart of charts) {
+      assert.equal(await chart.locator('.pv-inheritance-marker, .inheritance-notice').count(),0);
+    }
+    // Ordinary navigation to each top-level page must leave its content folded.
+    const pages=p.locator('#planner-sidebar .workspace-nav-item > .workspace-nav-row > button[aria-label]:first-child');
+    const names=await pages.evaluateAll(nodes=>nodes.map(node=>node.ariaLabel));
+    assert.ok(names.includes('Summary') && names.includes('Your information'));
+    for(const name of names) {
+      const button=p.locator('#planner-sidebar').getByRole('button',{name,exact:true}).first();
+      if (!await button.isVisible()) continue;
+      await button.click();
+      assert.equal(await expanded.count(),0,name+' opened a subsection');
+    }
+    // Start a separate, blank household without touching the saved fixture.
+    const fresh=await browser.newPage();
+    fresh.on('pageerror',error=>errors.push(error.message));
+    await useBuild(fresh);
+    await fresh.goto('http://localhost/');
+    await fresh.getByRole('button',{name:'Married couple'}).click();
+    for (const owner of ['primary','spouse']) {
+      for (const [field,value] of Object.entries({currentAge:51,retirementAge:55,planThroughAge:90})) {
+        await fresh.locator('input[name='+owner+field+']').fill(String(value));
+      }
+    }
+    await fresh.getByRole('button',{name:/Continue to Basics/}).click();
+    await fresh.locator('.settings-heading').waitFor();
+    assert.equal(await fresh.locator('.workspace-content details[open],.workspace-content [data-section-toggle][aria-expanded=true]').count(),0);
+    assert.equal(await fresh.locator('details[data-inheritance-index]').count(),0);
+    assert.deepEqual(errors,[]);
+  } finally {await browser.close();}
+}
+check().catch(error=>{console.error(error);process.exitCode=1;});

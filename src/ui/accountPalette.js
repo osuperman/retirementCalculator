@@ -2,7 +2,7 @@
 export const ACCOUNT_SERIES = [
   { key: 'cash', label: 'Cash / HYSA', color: 'var(--account-cash)' },
   { key: 'taxable', label: 'Taxable', color: 'var(--account-taxable)' },
-  { key: 'inherited', label: 'Inherited (BCO)', color: 'var(--account-inherited)' },
+  { key: 'inherited', label: 'Inherited accounts', color: 'var(--account-inherited)' },
   { key: 'k401', label: '401k', color: 'var(--account-employer)' },
   { key: 'tradIra', label: 'Trad IRA', color: 'var(--account-ira)' },
   { key: 'roth', label: 'Roth', color: 'var(--account-roth)' },

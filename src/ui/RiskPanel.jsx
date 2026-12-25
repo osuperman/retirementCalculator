@@ -7,7 +7,7 @@ import {yearLabel} from './yearLabels.js';
 // Percent fields are recognised by the "(%)" in their label.
 const main = [
   ['essential', 'How much of your spending is essential (%)', 80, 0, 100],
-  ['legacy', 'Money you want to leave behind ($)', 0, 0, 1e12],
+  ['legacy', 'Money you want to leave behind ($)', '', 0, 1e12],
   ['extraYears', 'Extra years you might live past your plan', 0, 0, 15],
 ];
 const market = [
@@ -102,7 +102,7 @@ export default function RiskPanel({inputs, age, onSetting, onReview}) {
     task.postMessage({inputs, settings});
   }
     const fields = list => list.map(([key,label,value,min,max]) => <label key={key}>{label}
-    <input className="block w-full rounded border p-2 disabled:bg-slate-100 disabled:text-slate-500" name={key} type="number" required min={min} max={max} disabled={matchPlan && ['stockMean','stockVol','bondMean','bondVol'].includes(key)}
+    <input className="block w-full rounded border p-2 disabled:bg-slate-100 disabled:text-slate-500" name={key} type="number" required={key!=='legacy'} min={min} max={max} disabled={matchPlan && ['stockMean','stockVol','bondMean','bondVol'].includes(key)}
       step={label.includes('(%)') ? 'any' : 1} defaultValue={value} />
   </label>);
   return <section className="risk-analysis space-y-3 rounded-lg border border-slate-200 bg-white p-5 text-sm shadow-sm">

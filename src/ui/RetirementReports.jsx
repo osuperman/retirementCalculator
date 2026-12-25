@@ -4,6 +4,7 @@ import { layouts, reportSections, reportCsv, retirementReport } from './retireme
 import { headings, openReportLink, presetName, reportPeriod, reportSelection, selectPreset, toggleSection } from './reportView.js';
 import { PrintGraphic, ReportTable, SectionVisual } from './ReportVisuals.jsx';
 import { SaleNotice } from './HomeSale.jsx';
+import { InheritanceNotice } from './InheritanceNotice.jsx';
 import { yearLabel, yearSpan } from './yearLabels.js';
 import './RetirementReports.css';
 
@@ -34,6 +35,7 @@ function ReportBody({report}) {
     {report.blocks.map(block=><section key={block.key}>
       <h3>{block.heading}</h3>
       <SaleNotice sale={block.sale}/>
+      <InheritanceNotice deposit={block.deposits}/>
       <PrintGraphic block={block} report={report}/>
       {block.data.length?<ReportTable block={block} yearRows={report.yearRows}/>:<p>No entries for this period.</p>}
       {block.note && <p>{block.note}</p>}
@@ -87,13 +89,14 @@ function ReportSection({block,report,props,year,pick}) {
     </div>
     <p className="rr-basis">{report.title} · {period(report)} · {dollars(report)} · Projected amounts</p>
     <SaleNotice sale={block.sale} onSelect={key==='estate' || data.length===1 ? onYear : pick}/>
-    {block.sale && key==='spending' && <p>The deposit goes into cash once. Income and withdrawals exclude the deposit. Spending and investment returns also affect your year-end balance.</p>}
+    <InheritanceNotice deposit={block.deposits} onSelect={data.length===1 ? onYear : pick}/>
+    {(block.sale || block.inheritance) && key==='spending' && <p>Deposits go to cash or brokerage. We show them separately from regular income and withdrawals. Spending and investment returns also affect your year-end balance.</p>}
     {block.sale && key==='estate' && <p>After the sale, the estimate leaves out your main home and its mortgage. The portfolio already reflects the deposit.</p>}
     {!data.length ? <div className="rr-empty">
       <p>{key==='property'?'There are no additional properties or loans to show for these years.':
         key==='estate'?'We need your estate settings to show this estimate.':'There are no entries for these years.'}</p>
       {key==='estate' && <button onClick={()=>onGo({tab:'estate'})}>Review estate settings →</button>}
-      {key==='property' && <button onClick={()=>onGo({tab:'property'})}>Review property and debt →</button>}
+      {key==='property' && <button onClick={()=>onGo({tab:'property'})}>Review additional properties in Spending →</button>}
     </div>:table ? <>
       <ReportTable yearRows={report.yearRows} {...{block,onYear,year}}/>
       {block.trend && <><h4>Year-end portfolio value</h4>
@@ -231,7 +234,7 @@ export function RetirementReports(props) {
           const end=Number(e.target.value);
           change({from,to:end},'Showing '+period({from,to:end},results)+'.');
         }}>{yearOptions(years.filter(y=>y>=from))}</select></label>
-        <button className="rr-outline" ref={editButton} aria-expanded={editing} aria-controls={id+'edit'}
+        <button className="rr-outline" ref={editButton} data-collapse-on-visit aria-expanded={editing} aria-controls={id+'edit'}
           onClick={()=>{edit(!editing);show(false);revealChange();}}>Edit sections ({count})</button>
         <button className="rr-outline" disabled={!report} aria-pressed={preview}
           onClick={()=>{show(!preview);edit(false);revealChange();}}>{preview?'Back to sections':'Preview full report'}</button>

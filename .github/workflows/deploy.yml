@@ -52,6 +52,7 @@ jobs:
         #     VITE_CHAT_API_URL: https://<your-cloudflare-project>.pages.dev/api/chat
         env:
           VITE_BASE: /retirementCalculator/
+          VITE_SITE_URL: https://osuperman.github.io/retirementCalculator/
           VITE_CHAT_API_URL: ${{ vars.VITE_CHAT_API_URL }}
         run: npm run build
 

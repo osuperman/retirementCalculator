@@ -16,6 +16,24 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       {
+        name: 'saved-page-redirect',
+        apply: 'build',
+        transformIndexHtml() {
+          if (!env.VITE_SITE_URL) return []
+          const site = new URL(env.VITE_SITE_URL)
+          if (site.protocol !== 'https:' || site.pathname !== (env.VITE_BASE || '/') ||
+              site.search || site.hash || !site.pathname.endsWith('/')) {
+            throw new Error('VITE_SITE_URL must be an HTTPS site matching the build base')
+          }
+          // Browsers can block module scripts entirely when opening a saved file.
+          return [{
+            tag: 'script',
+            injectTo: 'head-prepend',
+            children: `if (location.protocol === "file:") location.replace(${JSON.stringify(site.href)})`,
+          }]
+        },
+      },
+      {
         name: 'retirement-chat-api',
         configureServer(server) {
           server.middlewares.use((req, res, next) => {

@@ -1,3 +1,4 @@
+import { confirmAction } from './confirmAction.js';
 import { useRef, useState } from 'react';
 import { annualTasks, months, newCustomTask, newYear, taskList } from './trackingModel.js';
 import { TrackingPanel } from './TrackingPanel.jsx';
@@ -34,8 +35,8 @@ function Checklist({tasks,record,year,date,save,onGo,onYear}) {
       });
     }
   }
-  function remove(task) {
-    if (!window.confirm('Remove “'+task.title+'” from '+date+'?')) return;
+  async function remove(task) {
+    if (!await confirmAction('Remove “'+task.title+'” from '+date+'?')) return;
     save({custom:record.custom.filter(t=>t.id!==task.id),done:record.done.filter(id=>id!==task.id)},'Action removed.');
   }
   function add(event) {

@@ -11,6 +11,6 @@
 .full-year-view tr[aria-current=true] > :first-child {box-shadow:inset 4px 0 var(--interactive);color:var(--interactive);font-weight:700}
 .year-figures .is-shortfall {color:var(--negative);border-color:var(--negative)}
 @media screen and (min-width:1000px) and (min-height:690px) {
-  .year-detail .year-inspector-heading {position:sticky;z-index:2;top:calc(var(--workspace-header-height,0px) + var(--workspace-save-height,0px));background:var(--surface);padding-block:10px;border-bottom:1px solid var(--line)}
-  .year-detail :is(button,input,summary,select){scroll-margin-top:calc(var(--workspace-header-height,0px) + var(--workspace-save-height,0px) + 130px)}
+  .year-detail .year-inspector-heading {position:sticky;z-index:2;top:calc(var(--workspace-header-height,0px));background:var(--surface);padding-block:10px;border-bottom:1px solid var(--line)}
+  .year-detail :is(button,input,summary,select){scroll-margin-top:calc(var(--workspace-header-height,0px) + 130px)}
 }

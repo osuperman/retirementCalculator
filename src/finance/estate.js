@@ -62,7 +62,7 @@ function estateYear(plan,row,settings,years,real,funded) {
   const mortgage=sold?0:(row.schedule?.mortgageBalance ?? 0)/divisor;
   const homeEquity=homeValue-mortgage;
   const additional=row.schedule?.additional;
-  const otherEquity=(additional?.equity ?? 0)/divisor;
+  const otherEquity=((additional?.equity ?? 0)+(row.schedule?.bequests?.property ?? 0))/divisor;
   const otherDebt=(additional?.debtBalance ?? 0)/divisor;
   const target=settings.target*index;
   const requestedGift=settings.charity*index;

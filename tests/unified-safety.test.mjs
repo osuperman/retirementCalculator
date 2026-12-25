@@ -37,6 +37,7 @@ test('legacy values survive migration and storage failures leave the original in
   storage.setItem('retirement-planner-inputs',legacy);
   const migrated=await openStore(storage);
   assert.equal(migrated.store.scenarios[0].inputs.baseExpenses,47000);
+  assert.equal(migrated.store.activeScenarioId,null);
   const first=await writeStore(storage,migrated,saved('First'));
   assert.equal(storage.getItem('retirement-planner-inputs'),legacy);
   storage.setItem=()=>{throw Error('Quota exceeded');};

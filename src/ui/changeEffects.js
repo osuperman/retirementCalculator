@@ -9,6 +9,7 @@ import { hasRetirementSpending } from './planStories.js';
 const linked = [
   ['salaryIncome','salaryConfirmed'], ['rmdStartAge','rmdOverride'],
   ['baseExpenses','lifestyleBudget'],
+  ['workingExpenses','workingExpensesItems'], ['survivorBaseExpenses','survivorBaseExpensesItems'],
 ];
 
 export function changeGroups(changes) {
@@ -30,7 +31,7 @@ export function changeGroups(changes) {
     const changed = group.changes;
     const title = changed.length === 1 ? changed[0].label :
       (group.owner ? fieldLabel(group.owner) + ' · ' : '') +
-      (group.fields.includes('lifestyleBudget') ? 'Retirement budget' : fieldLabel(group.fields[0]));
+      (group.fields.includes('lifestyleBudget') ? 'Everyday costs in retirement' : fieldLabel(group.fields[0]));
     return { ...group, title };
   });
 }
@@ -47,6 +48,14 @@ function swapSetting(base, source, group) {
   for (const field of group.fields) {
     if (Object.hasOwn(from,field)) target[field] = structuredClone(from[field]);
     else delete target[field];
+    // Undo the breakdown with its balance. Other accounts stay untouched.
+    if (from.accountList?.[field]) {
+      target.accountList ??= {};
+      target.accountList[field]=structuredClone(from.accountList[field]);
+    } else if (target.accountList?.[field]) {
+      delete target.accountList[field];
+      if (!Object.keys(target.accountList).length) delete target.accountList;
+    }
   }
   if (group.fields.includes('currentAge') || group.fields.includes('projectionStartYear') || group.fields.includes('rmdOverride')) {
     if (!group.owner) return updateAutomaticAge(plan);
@@ -113,7 +122,8 @@ export function testSetting(baseline, inputs, group) {
       return { effect, issue:'Undoing this alone would leave the plan incomplete. Review the related settings together.' };
     }
     const owner = group.owner ? undo.couple[group.owner] : undo;
-    return { effect, undo, checkAccounts:group.fields.some(field => owner.accountList?.[field]?.length) };
+    const current = group.owner ? inputs.couple[group.owner] : inputs;
+    return { effect, undo, checkAccounts:group.fields.some(field => owner.accountList?.[field] || current.accountList?.[field]) };
   } catch {
     return {issue:'We couldn’t test that setting by itself. Check the related entries in Your information.'};
   }

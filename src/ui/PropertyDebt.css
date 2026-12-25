@@ -1,3 +1,6 @@
+.pd-dialog select,.pd-panel input:not(.pl-7) {display:block;width:100%;max-width:360px;padding:10px;font:inherit;font-size:16px;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:7px;margin-top:4px}
+.pd-dialog summary {cursor:pointer;color:var(--interactive);padding:12px 0;font-weight:600}
+.pd-panel [data-jump=payoff] th {white-space:normal;min-width:130px}
 .pd-panel,.pd-dialog {
   container-type:inline-size;
   background:var(--surface);

@@ -128,7 +128,7 @@ function GuardrailEditor({inputs,real,onApply,onSave,onYear,onPage}) {
           : 'This test keeps any return you set for your first year of retirement.'}</p>
         <p>Healthcare, scheduled bills and debt payments stay outside the cut. {current.lifestyleBudget?.enabled
           ? 'Your detailed budget protects essentials and any separate survivor amount.'
-          : 'With a simple budget, cuts can affect all your everyday spending. Open Retirement budget to protect essentials.'}</p>
+          : 'With a simple budget, cuts can affect all your everyday spending. Open Spending and choose Everyday costs in retirement to protect essentials.'}</p>
         <div className="sg-actions">
           <button className="primary-action">Preview rule</button>
           <button type="button" onClick={()=>{setDraft(original);setRule(original);}}>Reset preview</button>
@@ -148,6 +148,7 @@ function GuardrailEditor({inputs,real,onApply,onSave,onYear,onPage}) {
         </div>
         {largest && <p>Largest cut · <b>{money(largest.cut)}</b> in {yearLabel(largest.year,rows)}, equivalent to {money(largest.cut/12)} per month over that year.</p>}
         <OptionChart title="Annual spending" series={[['fixedSpending','Without cuts'],['spending','With the rule']]}
+          sales={preview.sales} deposits={preview.deposits}
           rows={rows} real={real} initialYear={largest?.year ?? rows[0].year}
           points={rows.filter(r=>r.cut>0).map(r=>[r.year,r.spending])}
           markers={largest ? [[largest.year,'Largest cut']] : []}

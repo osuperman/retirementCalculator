@@ -1,4 +1,4 @@
-import { inputError } from '../finance/inputValidation.js';
+import { storedInputError } from '../finance/inputValidation.js';
 import { coverageKey } from './planCoverage.js';
 import { setupKey } from './planSetup.js';
 
@@ -38,11 +38,13 @@ function validSnapshot(row,mode) {
     text(row.note,400) && Number.isSafeInteger(row.time) && Number.isFinite(new Date(row.time).getTime()) &&
     Number.isFinite(row.opening) && (row.gap===null || Number.isInteger(row.gap)) &&
     Array.isArray(row.years) && row.years.length>0 &&
+    (row.deposits===undefined || (Array.isArray(row.deposits) && row.deposits.every(d=>
+      record(d) && Number.isInteger(d.year) && typeof d.date==='string' && typeof d.detail==='string' && Number.isFinite(d.amount)))) &&
     row.years.every((entry,i)=>record(entry) && Number.isInteger(entry.year) &&
       entry.year===row.years[0].year+i && Number.isFinite(entry.total)) &&
     record(row.inputs) && row.inputs.mode===mode && Number.isInteger(row.inputs.currentAge) &&
     (mode!=='couple' || ['primary','spouse','shared'].every(part=>record(row.inputs.couple?.[part]))) &&
-    !inputError(row.inputs);
+    !storedInputError(row.inputs);
 }
 
 function parse(raw) {

@@ -59,8 +59,7 @@ export function PlanSetup({ active, page, onPage, onNavigate, scenarioId, mode, 
   function visit(step) {
     setOpen(false);
     if (coverage.current) coverage.current.open=false;
-    if (step.id === 'budget') onNavigate('budget');
-    else onPage(step.id);
+    onPage(step.id);
   }
   function toggle(step) {
     const updated = checked.includes(step.id) ? checked.filter(item => item !== step.id) : [...checked, step.id];

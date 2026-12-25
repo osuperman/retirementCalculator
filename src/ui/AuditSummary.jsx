@@ -11,7 +11,7 @@ export function SpendingEstimate({search, rows, summary, age, onSpending, onRevi
     <h3>{hasShock ? 'Spending after the market shock' : 'Spending with steady returns'}</h3>
     {!search ? <p>Checking spending levels…</p> : search.error ? <p>We couldn’t estimate your spending limit. Check your spending details and try again.</p> : review ?
       <p>Some details are missing. Fill them in to see this number.</p> : <>
-      <p>{amount!=null ? detailed ? <>The largest starting budget that covered your bills in this test was <strong>{money(amount)} a year</strong> before age limits and phases. Each category changes by the same percentage.</> :
+      <p>{amount!=null ? detailed ? <>The highest annual budget that covered your bills in this test was <strong>{money(amount)} a year</strong> before phase adjustments. Each category changes by the same percentage.</> :
         <>You could spend up to about <strong>{money(amount)} a year</strong>{search.status==='capped'?' or more':''} and still cover your bills through age {age} in this test.</> :
         'We couldn’t find a yearly amount that works.'}
         {search.unresolved>0 && ' We couldn’t work out some amounts, so the real limit may be different.'}
@@ -34,7 +34,7 @@ export function RiskBlocked({blockers, partial = false, onSetting, onReview}) {
       <p className="mt-1">{blockers.length === 1 ? 'One setting needs' : `${blockers.length} settings need`} your attention first. We need a complete result to tell how your plan holds up.</p>
       <ul className="mt-3 space-y-3">{blockers.map(item => <li key={item.owner+item.fields[0]}>
         <p>{item.message}</p>
-        <button type="button" className="min-h-11 font-semibold text-indigo-700 underline"  onClick={() => onSetting(item)}>{item.fields[0] === 'workingBudgetVersion' ? 'Go to Working budget' : 'Go to this setting'}</button>
+        <button type="button" className="min-h-11 font-semibold text-indigo-700 underline"  onClick={() => onSetting(item)}>{item.fields[0] === 'workingBudgetVersion' ? 'Go to Spending' : 'Go to this setting'}</button>
       </li>)}</ul>
       <p className="mt-2">Then come back here and run the test again.</p>
     </> : <>
@@ -85,8 +85,8 @@ export function RiskRules({inputs,onChange}) {
   const plan = inputs.mode==='couple' ? inputs.couple.shared : inputs;
   const set = changes => onChange(inputs.mode==='couple'
     ? {...inputs,couple:{...inputs.couple,shared:{...plan,...changes}}} : {...inputs,...changes});
-  return <section data-settings-title="Possible spending and Social Security cuts" className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
-    <h2 className="font-semibold">Possible spending and Social Security cuts</h2>
+  return <details data-settings-title="Possible spending and Social Security cuts" className="text-sm space-y-2">
+    <summary>Possible spending and Social Security cuts</summary>
     <p className="help-note">If your portfolio value drops a lot in one year, the plan can cut your everyday spending the next year. Money you take out counts as part of the drop. Health costs, debt payments and one-time costs are never cut. “What if markets fall?” uses this if “Spend less after a bad year” is selected.</p>
     <div className="grid gap-3 sm:grid-cols-2">
       {[['flexibleTriggerRate','How big a drop starts the cut',.15],['flexibleCutRate','How much to cut spending',.1],['ssReductionRate','Cut to Social Security',0]].map(([key,label,value])=>
@@ -96,5 +96,5 @@ export function RiskRules({inputs,onChange}) {
     </div>
     {plan.ssReductionRate>0 && !plan.ssReductionYear && <p role="alert" className="help-note">Enter the year the cut starts, or it won’t be used.</p>}
     <p className="help-note">What if your Social Security benefit were smaller than expected? Enter the percentage you’d like to test, or leave it at 0 for full benefits.</p>
-  </section>;
+  </details>;
 }

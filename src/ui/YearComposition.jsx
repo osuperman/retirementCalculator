@@ -1,4 +1,5 @@
 import { SaleAmount } from './HomeSale.jsx';
+import { InheritanceAmount } from './InheritanceNotice.jsx';
 import { yearLabel } from './yearLabels.js';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -19,6 +20,7 @@ export function YearComposition({ row, maximum, real, couple }) {
   const tooltip = useRef(null);
   const id = useId();
   const segments = accounts.filter(([key]) => row[key] > 0);
+  const assets = segments.reduce((sum,[key])=>sum+row[key],0);
   const open = () => {
     const rect = trigger.current.getBoundingClientRect();
     const width = Math.min(320, window.innerWidth - 24);
@@ -43,13 +45,15 @@ export function YearComposition({ row, maximum, real, couple }) {
   return <>
     <button ref={trigger} type="button" className="year-composition" aria-label={`End-of-year account composition for ${yearLabel(row.year,row)}, ${money.format(row.total || 0)}`} aria-describedby={position ? id : undefined}
       onMouseEnter={open} onMouseLeave={event => { if (!(event.relatedTarget instanceof Node) || !tooltip.current?.contains(event.relatedTarget)) setPosition(null); }} onFocus={open} onBlur={() => setPosition(null)} onClick={open}>
-      <span className="year-composition-track">{segments.map(([key, , color]) => <span key={key} style={{ width: `${Math.min(100, row[key] / Math.max(maximum, row.total, 1) * 100)}%`, background: color }} />)}</span>
+      <span className="year-composition-track">{segments.map(([key, , color]) => <span key={key} style={{ width: `${row[key] / Math.max(maximum, assets, 1) * 100}%`, background: color }} />)}</span>
     </button>
     {position && createPortal(<div ref={tooltip} id={id} role="tooltip" className="composition-tooltip" style={{ left: position.left, width: position.width, ...(position.top > 360 ? { bottom: window.innerHeight - position.top } : { top: position.top + 32 }) }} onMouseLeave={() => setPosition(null)}>
       <div className="composition-tooltip-heading"><strong>{row.year} · {couple ? `Ages ${Math.round(row.primaryAge ?? row.age)} / ${Math.round(row.spouseAge)}` : `Age ${row.age}`}</strong><span>{real ? "Today's dollars" : 'Future dollars'}</span></div>
       {row.homeSale && <SaleAmount sale={row.homeSale}/>}
-      <p>End-of-year balances</p>
-      {segments.length ? segments.map(([key, label, color]) => <div className="composition-tooltip-account" key={key}><span><i style={{ background: color }} />{labelFor(key, label, couple)}</span><strong>{money.format(row[key])}</strong><small>{(row[key] / row.total * 100).toFixed(1)}%</small></div>) : <p>These accounts have no money left at year end.</p>}
+      <InheritanceAmount deposit={row.inheritanceDeposit}/>
+      <p>Year-end balances and share of total assets</p>
+      {segments.length ? segments.map(([key, label, color]) => <div className="composition-tooltip-account" key={key}><span><i style={{ background: color }} />{labelFor(key, label, couple)}</span><strong>{money.format(row[key])}</strong><small>{(row[key] / assets * 100).toFixed(1)}%</small></div>) : <p>These accounts have no money left at year end.</p>}
+      {row.debtBalance>0 && <div className="composition-tooltip-account"><span>Credit card debt</span><strong>{money.format(-row.debtBalance)}</strong></div>}
       <div className="composition-tooltip-total"><span>Year-end portfolio value</span><strong>{money.format(row.total || 0)}</strong></div>
     </div>, document.body)}
   </>;

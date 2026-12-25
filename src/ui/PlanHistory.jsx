@@ -1,8 +1,10 @@
+import { confirmAction } from './confirmAction.js';
 import { useState } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { SaleNotice, SaleAmount } from './HomeSale.jsx';
-import { saleMarkers } from './saleMarker.jsx';
+import { saleMarkers, inheritanceMarkers } from './saleMarker.jsx';
+import { InheritanceNotice } from './InheritanceNotice.jsx';
 import { baselineChanges } from './baselineChanges.js';
 import { localDate } from './trackingStore.js';
 import { captureSnapshot, comparisonRows, money, projectionFigures, saveBalance } from './trackingModel.js';
@@ -103,8 +105,8 @@ function Balances({group,update,open,snapshot}) {
       }
     } catch (err) { warn(err.message); }
   }
-  function remove(date) {
-    if (!window.confirm('Delete the balance and note recorded for '+date+'?')) return;
+  async function remove(date) {
+    if (!await confirmAction('Delete the balance and note recorded for '+date+'?')) return;
     if (update({balances:balances.filter(row=>row.date!==date)},'Balance removed.') && edit===date) setEdit(null);
   }
   return <section className="track-section track-balances">
@@ -146,7 +148,10 @@ function Balances({group,update,open,snapshot}) {
 function SnapshotComparison({first,second,onYear}) {
   const [year,pick]=useState(null);
   const rows=comparisonRows(first,second);
-  // Snapshots store the applied inputs and end balances, not the full cash ledger.
+  // Do not recalculate older snapshots using today's projection rules.
+  const deposits=[first,second].flatMap(snapshot=>(snapshot.deposits??[])
+    .filter(d=>rows.some(r=>r.year===d.year)).map(d=>({...d,plan:snapshot.title})));
+  const gifts=inheritanceMarkers(deposits);
   const sales=[first,second].flatMap(({inputs,title})=>{
     const plan=inputs.mode==='couple'?inputs.couple.shared:inputs;
     const year=plan.saleYear;
@@ -182,6 +187,7 @@ function SnapshotComparison({first,second,onYear}) {
       </div>
       <p>You’re comparing year-end portfolio values for the years both plans cover. Each plan keeps its own assumptions.</p>
       {sales.map(s=><SaleNotice key={s.plan} sale={s} onSelect={pick}/>)}
+      <InheritanceNotice deposit={deposits} onSelect={pick}/>
       <div className="track-row">
         <div className="track-key"><span>– – {first.title} · {ageLabel(current.year,first.inputs)}</span><strong>━━ {second.title} · {ageLabel(current.year,second.inputs)}</strong></div>
         {!second.id && <button onClick={()=>onYear(current.year)}>Open {yearLabel(current.year,second.inputs)} in your current plan →</button>}
@@ -189,13 +195,14 @@ function SnapshotComparison({first,second,onYear}) {
       {differentAges && <p>The chart axis uses ages from {first.title}. Choose a year to see both plans’ ages.</p>}
       <div className="track-chart" aria-label="Projected portfolio value by year. Values follow the chart." role="group">
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <LineChart data={rows} accessibilityLayer margin={{top:8,bottom:0,right:12,left:0}}
+          <LineChart data={rows} accessibilityLayer margin={{top:8+gifts.space,bottom:0,right:12,left:0}}
             onClick={point=>{if (point?.activeLabel!=null) pick(+point.activeLabel);}}>
             <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="var(--line)"/>
             <XAxis dataKey="year" tickFormatter={value=>yearTick(value,first.inputs)} tickLine={false} minTickGap={22} interval="preserveEnd" tick={{fontSize:12}}/>
             <YAxis width={68} axisLine={false} tickLine={false} tickFormatter={n=>compact.format(n)} tick={{fontSize:12}}/>
             {saleMarkers(sales)}
-            <Tooltip content={<ChartTooltip lines sales={sales}/>} isAnimationActive={false} formatter={datedValue} labelFormatter={year=>'End of '+year+' · Future dollars'}/>
+            {gifts.lines}
+            <Tooltip content={<ChartTooltip lines sales={sales} deposits={deposits}/>} isAnimationActive={false} formatter={datedValue} labelFormatter={year=>'End of '+year+' · Future dollars'}/>
             <ReferenceLine x={current.year} stroke="var(--chart-milestone)" strokeDasharray="5 3"/>
             <Line dataKey="before" strokeDasharray="5 4" stroke="var(--chart-savings)" strokeWidth={2} name={first.title} isAnimationActive={false} dot={rows.length===1}/>
             <Line dataKey="after" stroke="var(--chart-comparison)" strokeWidth={2.5} name={second.title} isAnimationActive={false} dot={rows.length===1}/>
@@ -231,7 +238,7 @@ function History({inputs,results,onSave,onYear,onGo,group,update}) {
   const [compare,against]=useState('');
   const [error,warn]=useState('');
   const snapshot=snapshots.find(s=>s.id===selected) ?? snapshots[0];
-  const figures=projectionFigures(results);
+  const figures=projectionFigures(results,inputs);
   const open=figures && {...figures,inputs};
   const previous=snapshots.find(s=>s.id===compare && s!==snapshot);
   const second=previous ?? (open && {...open,title:'Open plan'});
@@ -250,8 +257,8 @@ function History({inputs,results,onSave,onYear,onGo,group,update}) {
       }
     } catch (err) { warn(err.message); }
   }
-  function remove() {
-    if (!window.confirm('Permanently delete “'+snapshot.title+'” and the plan it recorded? Your current plan will stay as it is.')) return;
+  async function remove() {
+    if (!await confirmAction('Permanently delete “'+snapshot.title+'” and the plan it recorded? Your current plan will stay as it is.')) return;
     if (update({snapshots:snapshots.filter(s=>s!==snapshot)},'Snapshot deleted.')) {
       pick(null);
       against('');

@@ -130,10 +130,10 @@ export default function PlanningPanel({ inputs, initialKind='retirement' }) {
         </label>
         {kind === 'harvest' ? <>
           <YearField inputs={inputs} min={start} max={end} defaultValue={start}>Year you sell</YearField>
-          <label>Unused losses from past tax returns ($)<input required type="number" name="carry" min={0} defaultValue={0} /></label>
+          <label>Unused losses from past tax returns ($)<input type="number" name="carry" min={0} placeholder="None" /></label>
           <label>Loss from this sale ($)<input required type="number" name="loss" min={1} /></label>
         </> : <label>How much would you like to leave behind? ($)
-          <input required type="number" name="legacy" defaultValue={0} min={0} />
+          <input type="number" name="legacy" placeholder="No target" min={0} />
         </label>}
         {kind==='social' && couple && <>
           <label>If one of you dies<select name="deathOwner"><option value="">Keep my plan as it is</option>
@@ -142,7 +142,7 @@ export default function PlanningPanel({ inputs, initialKind='retirement' }) {
           <YearField inputs={inputs} min={start} max={end} defaultValue={Math.min(start+10,end)}>Year of death, if you pick someone</YearField>
         </>}
         {kind === 'roth' && <label>Most to move each year, per person ($)
-          <input required type="number" min={10} defaultValue={100000} name="cap" />
+          <input required type="number" min={10} name="cap" />
         </label>}
         {kind === 'roth' && <label>Tax rate on what is left in the 401(k) and IRA (%)
           <input required type="number" min={0} max={100} defaultValue={22} name="exitRate" />

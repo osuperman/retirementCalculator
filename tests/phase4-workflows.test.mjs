@@ -40,6 +40,16 @@ test('Setup allows prior retirement but requires valid plan dates for each perso
   assert.throws(()=>startPlan(ages,{...older,planThroughAge:65}));
   for(const age of [0,2.5,126,NaN]) assert.throws(()=>startPlan({...ages,currentAge:age}));
 });
+test('Whole words outrank title and field prefixes while typing a loan query',()=>{
+  for (const query of ['car','cars','vehicle','car loan','car pay']) {
+    assert.deepEqual(destinations(query),['debts','property'],query);
+  }
+  assert.equal(hits('care')[0].tab,'healthReport');
+  const labeled=indexDestinations(searchCatalog(),new Map([
+    ['What you have now',[{label:'Credit card debt'}]],
+  ]));
+  assert.deepEqual(searchDestinations(labeled,'car').results.map(r=>r.id),destinations('car'));
+});
 test('Roth search ranks all named destinations and reaches related reports and inputs',()=>{
   const results=hits('Roth');
   assert.equal(results[0].tab,'roth');
@@ -106,7 +116,7 @@ test('Scenario examples are deterministic, keep the source unchanged and reconci
 });
 test('An essentials example respects existing budget scaling, age limits and phases',()=>{
   const plan={...zero,planThroughAge:62,baseExpenses:12000,lifestyleBudget:{enabled:true,level:'desired',
-    simpleAnnual:24000,items:[{label:'Living',essential:1500,desired:2000,from:61,to:62}],
+    simpleAnnual:24000,items:[{label:'Groceries',essential:1500,desired:2000,from:61,to:62}],
     phases:[{age:62,label:'Later',percent:80}]}};
   const choice=scenarioIdeas(plan,simulatePlan(plan)).choices.find(c=>c.title==='Essentials only');
   for (const age of [60,61,62]) assert.equal(budgetAtAge(choice.plan,age).amount,budgetAtAge(plan,age).essential);

@@ -14,7 +14,7 @@ export function stressOptions(inputs) {
     : display.planThroughAge;
   const rate = (field,label,value,min=0,max=100) => ({field,label,value,min,max,percent:true});
   const year = (field,label,value) => ({field,label,value:Math.min(value,end),min:start,max:end});
-  const amount = (field,label,value) => ({field,label,value,min:1,max:1e12});
+  const amount = (field,label) => ({field,label,value:'',money:true,min:1,max:1e12});
   return [
     {id:'crash',name:'Market decline', note:'Replaces the investment return before fees for ' + yearLabel(retirement,inputs) + '. Random market tests use their own returns.',fields:[
       rate('retirementShockRate','First retirement year return (%)',-30,-100,0),
@@ -33,12 +33,12 @@ export function stressOptions(inputs) {
       year('ssReductionYear','First year',Math.max(start,2035)),
     ]},
     {id:'care',name:'Long-term care',note:'Replaces existing care costs. Uses today’s prices, adjusted for inflation.',fields:[
-      amount('careCost','Annual care ($)',85000),
+      amount('careCost','Annual care ($)'),
       year('careYear','First year',Math.max(start,start+85-display.currentAge)),
       {field:'careYears',label:'Years of care',value:3,min:1,max:99},
     ]},
     {id:'expense',name:'Unexpected expense',note:'Replaces the one-time expense with a January bill in future dollars.',fields:[
-      amount('expenseAmount','One-time cost ($)',50000),
+      amount('expenseAmount','One-time cost ($)'),
       year('expenseYear','Year of bill',retirement+1),
     ]},
     {id:'life',name:'Longer retirement',note:'Add years to each person’s plan. Any dates of death you entered stay in effect.', fields:[

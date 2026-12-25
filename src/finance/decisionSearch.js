@@ -27,7 +27,7 @@ function optionalAnnual(shared) {
   const budget = shared.lifestyleBudget;
   if (!budget?.enabled) return shared.baseExpenses;
   if (budget.level === 'essential' || !annualTotal(budget,'desired')) return 0;
-  return Math.max(0, shared.baseExpenses - budgetScale(shared) * annualTotal(budget,'essential'));
+  return budgetScale(shared) * annualTotal(budget,'extra');
 }
 
 export function decisionLimits(inputs, owner = inputs.mode === 'couple' ? 'primary' : 'individual') {
@@ -61,7 +61,8 @@ function spendingChange(shared, cut) {
   const items = budget.items.map(item=>({
     ...item, desired:item.essential + keep * (item.desired - item.essential),
   }));
-  return {baseExpenses, lifestyleBudget:{...budget,items}};
+  const lifestyleBudget={...budget,items};
+  return {baseExpenses:annualTotal(lifestyleBudget,budget.level)*budgetScale(shared),lifestyleBudget};
 }
 
 const count = row => Number(!!row.delay) + Number(!!row.claim) + Number(!!row.cut);

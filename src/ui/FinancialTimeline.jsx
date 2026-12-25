@@ -1,7 +1,7 @@
 import { ageLabel, yearLabel } from './yearLabels.js';
 import { useState } from 'react';
 import { fmtMoneyFull, getDisplayInputs } from '../finance/engine.js';
-import { COST_SECTIONS } from './navigation.js';
+import { COST_SECTIONS, TIMELINE_SECTIONS } from './navigation.js';
 import { moveEvent, timelineEvents } from './timelineModel.js';
 import { RetirementRoadmap } from './RetirementRoadmap.jsx';
 import './FinancialTimeline.css';
@@ -47,8 +47,8 @@ export function FinancialTimeline({inputs, results, real, onYear, onPage, onSect
   const current=groups.find(g=>g.row.year===selectedYear) ?? groups[0];
   const closing=row=>fmtMoneyFull(row.total / (real ? (1 + display.inflation) ** (row.year - start + 1) : 1));
   return <section className="tl-view" aria-label="Plan milestones">
-    {current && <section className="tl-strip" aria-label="Milestone years">
-      <h3>When does your plan change?</h3>
+    {current && <section className="tl-strip" aria-label={TIMELINE_SECTIONS.years}>
+      <h3>{TIMELINE_SECTIONS.years}</h3>
       <p>Choose a year to see what happens together. Select an event below to review the details.</p>
       <div className="tl-dates">{groups.map(group=><button key={group.row.year} aria-pressed={current===group}
         onClick={()=>onSelectYear(group.row.year)}>
@@ -57,21 +57,22 @@ export function FinancialTimeline({inputs, results, real, onYear, onPage, onSect
       <div className="tl-selected" aria-live="polite">
         <strong>{current.row.year} · {current.row.spouseAge!=null?'Ages '+current.row.age+' / '+current.row.spouseAge:'Age '+current.row.age}</strong>
         {results.summary.calculationValid && <span>Year-end portfolio value · {closing(current.row)} in {real?'today’s':'future'} dollars</span>}
-        {current.events.filter(e=>e.edit?.field==='saleYear' && e.detail).map(e=><span key={e.label}>{e.label} · {e.detail}</span>)}
+        {current.events.filter(e=>e.detail && (e.label==='Inheritance' || e.edit?.field==='saleYear')).map(e=><strong className="cash-deposit" key={e.label}>{e.label} · {e.detail}</strong>)}
         <button onClick={()=>onYear(current.row.year)}>Review {yearLabel(current.row.year,current.row)} →</button>
       </div>
       <div className="tl-shortcuts">{current.events.map((event,i)=><button key={i}
         onClick={()=>event.target.year?onYear(current.row.year):open(event.target)}>{event.label} →</button>)}</div>
     </section>}
     {results.summary.calculationValid && <RetirementRoadmap {...{inputs,results,real,onGo,scenarioId,draftKey}}/>}
-    <h3>Milestones over your lifetime</h3>
-    <p>Choose a year to see the numbers. To change an event, select its name or choose Change year.</p>
-    <div className="tl-add"><strong>Add or edit</strong>
+    <section className="tl-add"><h3>{TIMELINE_SECTIONS.edit}</h3>
       <button onClick={() => onCost(COST_SECTIONS[0])}>Home sale or mortgage</button>
       <button onClick={() => onCost(COST_SECTIONS[1])}>Care or one-time cost</button>
       <button onClick={() => onCost(COST_SECTIONS[2])}>Move</button>
-      <button onClick={() => onSection('Possible inheritance')}>Inheritance</button>
-    </div>
+      <button onClick={() => onSection('Inheritances')}>Inheritance</button>
+    </section>
+    <section className="tl-events">
+    <h3>{TIMELINE_SECTIONS.events}</h3>
+    <p>Choose a year to see the numbers. To change an event, select its name or choose Change year.</p>
     <p className="tl-caption">Year-end portfolio value in {real ? 'today’s dollars' : 'future dollars'}. {inputs.mode === 'couple' && 'Ages show the primary person first.'}</p>
     {results.summary.calculationValid === false && <p role="alert">Some inputs or years need review. Balances are hidden until the projection is available.</p>}
     <ol>{groups.map(({row, events:items}) => <li key={row.year} className="tl-year">
@@ -88,13 +89,14 @@ export function FinancialTimeline({inputs, results, real, onYear, onPage, onSect
             <button className={event.target.year ? 'tl-alert' : ''} onClick={() => event.target.year ? onYear(row.year) : open(event.target)}>
               {event.label} <span aria-hidden="true">›</span>
             </button>
-            {event.detail && <span>{event.detail}</span>}
-            {event.edit && <button className="tl-change" aria-expanded={active} aria-label={'Change year for ' + event.label}
+            {event.detail && <span className={event.label==='Inheritance' || event.edit?.field==='saleYear'?'cash-deposit':undefined}>{event.detail}</span>}
+            {event.edit && event.target.cost ? <button className="tl-change" onClick={()=>open(event.target)}>Edit in Spending</button> : event.edit && <button className="tl-change" aria-expanded={active} aria-label={'Change year for ' + event.label}
               onClick={() => setEditing(active ? null : {inputs,id})}>Change year</button>}
           </div>
           {active && <DateEditor event={event} inputs={inputs} start={start} end={end} onApply={onApply} close={() => setEditing(null)} />}
         </div>;
       })}</div>
     </li>)}</ol>
+    </section>
   </section>;
 }
