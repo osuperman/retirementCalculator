@@ -34,6 +34,8 @@ const assert=require('node:assert/strict');
     await page.getByText(/Continue to Basics/).click();
     await page.locator('#scenario-picker').waitFor();
     assert.equal(await page.locator('#scenario-picker option:checked').innerText(),'Unsaved plan');
+    assert.equal(await page.locator('.plan-save').getByRole('status').innerText(),'Unsaved plan');
+    assert.ok(await page.locator('.plan-save').getByRole('button',{name:'Save plan'}).isEnabled());
     await sidebar(page,'Balances and contributions');
   }
   const balances=page=>page.locator('[data-balance] input[type=number]');
@@ -109,7 +111,8 @@ const assert=require('node:assert/strict');
 
     const conflict=await open({currentAge:50,balanceRoth401k:40000,accountList});
     await showBalances(conflict);
-    assert.ok(await conflict.locator('.plan-save').getByText('Save changes').isDisabled());
+    assert.equal(await conflict.locator('.plan-save').getByRole('status').innerText(),'Check your entries');
+    assert.equal(await conflict.locator('.plan-save').getByText('Save changes').count(),0);
     assert.ok(await workplace(conflict).getByLabel('Balance',{exact:true}).isDisabled());
     await workplace(conflict).getByText('Use listed total').click();
     assert.equal(await workplace(conflict).getByLabel('Balance',{exact:true}).inputValue(),'30000');

@@ -3411,8 +3411,15 @@ export default function RetirementPlanner() {
     };
   }, [entry]);
   const canCreate = storeReady && !validationIssue && saveStatus !== 'saving';
-  const canSave = canCreate && (isDirty || previewing || !activeScenario);
+  const showSave = isDirty || previewing || !activeScenario;
+  const canSave = canCreate && showSave;
   const saveLabel = activeScenario?.isBase || previewing ? 'Save as new…' : activeScenario ? 'Save changes' : 'Save plan';
+  useEffect(() => {
+    // Keep keyboard users in the toolbar when saving removes the focused button.
+    if (saveStatus === 'saved' && !showSave && !scenarioRequest && document.activeElement === document.body) {
+      saveStateRef.current?.focus({preventScroll:true});
+    }
+  }, [saveStatus,showSave,scenarioRequest]);
   const isCouple = isCoupleMode(inputs);
   const displayInputs = useMemo(() => getDisplayInputs(inputs), [inputs]);
   const hasShock = displayInputs.retirementShockRate != null;
@@ -4020,6 +4027,16 @@ export default function RetirementPlanner() {
   const dollarBasis = showRealDollars ? "Today's dollars" : 'Future dollars';
   const isSample = activeScenario ? activeScenario.fromSample===true : !draftStart && !hasSettingsChanges(saveBaseline,sampleInputs);
   const scenarioLabel = activeScenario?.name ?? (isSample ? (isDirty ? 'Edited sample plan' : 'Sample plan') : 'Unsaved plan');
+  function saveMessage() {
+    if (saveStatus === 'saving') return 'Saving…';
+    if (canRevert) return 'Unsaved changes';
+    if (validationIssue) return 'Check your entries';
+    if (previewing) return 'Forecast preview';
+    if (!storeReady) return 'Saving paused';
+    if (!activeScenario) return scenarioLabel;
+    // Custom forecast settings are separate from the saved plan.
+    return profiles ? 'Plan saved' : 'All changes saved';
+  }
   const inspectYear = (year, tab = 'summary') => {
     setYearTab(tab);
     setShowAllYears(false);
@@ -4287,13 +4304,13 @@ export default function RetirementPlanner() {
         {trail.controls}
         <div className="plan-save" data-dirty={isDirty}>
           <span ref={saveStateRef} className="save-state" role="status" tabIndex={-1} data-dirty={isDirty}>
-            {saveStatus === 'saving' ? 'Saving…' : isDirty ? 'Unsaved changes' : validationIssue ? 'Check your entries' : previewing ? 'Forecast preview' : activeScenario ? 'Saved in this browser' : scenarioLabel}
+            {saveMessage()}
           </span>
           {canRevert && <button type="button" className="revert-changes" aria-haspopup="dialog" disabled={saveStatus==='saving'} onClick={()=>revertDialog.current.showModal()}>Revert changes</button>}
-          <button type="button" onClick={()=>handleSaveScenario()} disabled={!canSave}>
+          {showSave && <button type="button" onClick={()=>handleSaveScenario()} disabled={!canSave}>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3zM7 3v6h9V3M7 21v-8h10v8"/></svg>
             {saveLabel}
-          </button>
+          </button>}
         </div>
       </div>
       <dialog ref={revertDialog} className="workspace-dialog save-question" aria-labelledby="revert-title" aria-describedby="revert-detail">

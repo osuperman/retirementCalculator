@@ -2,7 +2,7 @@
 .planner-app .planner-page[hidden] { display:none!important }
 .planner-actions {
   position:sticky;top:var(--workspace-toolbar-height,0px);z-index:34;
-  display:flex;align-items:center;justify-content:center;gap:clamp(20px,4vw,72px);
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px clamp(20px,4vw,72px);
   padding:7px 16px;background:var(--paper);border-bottom:1px solid var(--line-strong);
   font-size:15px;line-height:1.3;color:var(--brand-header);
 }
@@ -20,7 +20,7 @@
 .return-current span {display:block;font-size:.92em;font-weight:400;color:var(--ink-secondary)}
 .planner-actions .return-forward {padding-inline:10px;border:1px solid var(--line-strong)}
 .return-forward:hover {background:var(--surface-muted)}
-.plan-save {padding-left:clamp(20px,4vw,72px);border-left:1px solid var(--line);flex-shrink:0}
+.plan-save {padding-left:clamp(20px,4vw,72px);border-left:1px solid var(--line);flex-shrink:0;max-width:100%}
 .plan-save button {background:var(--brand-header);color:var(--ink-inverse);border-color:var(--brand-header)}
 .plan-save button.revert-changes:not(:hover) {background:var(--paper);color:var(--brand-header)}
 .plan-save button:hover:enabled {background:var(--brand-header-control);text-decoration:underline;text-underline-offset:3px}
