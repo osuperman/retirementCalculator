@@ -38,10 +38,15 @@ export function inheritanceError(e) {
   return null;
 }
 
+export function missingInheritanceAmount(entry) {
+  return entry.included && !(entry.amount > 0);
+}
+
 export function pendingInheritance(e,start,end) {
   const invalid=inheritanceError(e);
   if (invalid) return invalid;
-  if (!e.amount || !e.share) return 'Enter a positive amount and your share.';
+  if (!e.amount) return 'Enter an amount above $0.';
+  if (!e.share) return 'Enter a share above 0%.';
   if (!e.date || yearOf(e.date)>end) return 'Enter a receipt date within the plan or earlier.';
   if (e.kind==='cash') return yearOf(e.date)<start ? 'Include earlier cash in your starting balances instead.' : '';
   if (!e.death || e.death>e.date) return 'Enter a date of death on or before the receipt date.';

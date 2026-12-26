@@ -16,7 +16,9 @@ export function MarketOutlook(props) {
   const review = state === 'blocked';
   return <section aria-label="Market simulations">
     <h3>Variable returns</h3>
-    <p aria-live="polite">{state === 'ready' ? <>
+    <p aria-live="polite">{state === 'ready' && props.missingBudget
+      ? 'This test leaves out everyday retirement costs. Add a budget and run the test again.'
+      : state === 'ready' ? <>
       Your plan covered expenses to age {age} in <strong>{rateLabel(flexible ? result.flexible : result.fixed)}</strong> of {result.numSims} simulated markets
       {flexible ? ' with spending cuts allowed.' : ' without spending cuts.'}
       {result.invalidRunCount > 0 && ' The range includes unfinished tests.'}

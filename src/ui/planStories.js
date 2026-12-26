@@ -1,12 +1,16 @@
 import { fmtMoneyFull, getDisplayInputs, computeShortfallInfo } from '../finance/engine.js';
+import { budgetAtAge } from '../finance/lifestyle.js';
 import { yearLabel, yearSpan, yearInText } from './yearLabels.js';
 
 const years = n => n === 1 ? '1 year' : n + ' years';
 const dollars = real => real ? 'today’s dollars' : 'future dollars';
 
 export function hasRetirementSpending(inputs, results) {
-  return getDisplayInputs(inputs).baseExpenses > 0 ||
-    results.yearlyData.some(row => row.phase !== 'accumulation' && row.spending > 0);
+  // A medical surcharge or a one-time bill can make spending positive
+  // even if the plan has no everyday budget in any retirement year.
+  const plan = getDisplayInputs(inputs);
+  return plan.baseExpenses > 0 && (!plan.lifestyleBudget?.enabled ||
+    results.yearlyData.some(row => row.phase !== 'accumulation' && budgetAtAge(plan,row.age).amount > 0));
 }
 
 function retirementTiming(inputs) {

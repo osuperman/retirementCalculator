@@ -5,27 +5,50 @@ const SPOKEN = {wages:'salary', partTime:'part-time work', pension:'your pension
   k401:'your 401(k)', tradIra:'your traditional IRA', roth:'your Roth accounts', hsa:'your health savings account'};
 const total = items => items.reduce((sum, item) => sum + item.amount, 0);
 const join = parts => parts.length < 2 ? parts.join('') : `${parts.slice(0,-1).join(', ')} and ${parts.at(-1)}`;
+const cents = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 
 // Splits one engine row into where the money came from and where it went.
 export function yearFlow(row, couple = false) {
   const income = INCOME_SERIES.map(({key,label,color}) => ({key, label, color, amount: row[key] || 0}));
   const withdrawals = WITHDRAWALS.map(([field,key]) => ({key, label: accountLabel(key,couple), color: accountColor(key), amount: row[field] || 0}));
-  const healthcare = Math.min(row.spending || 0, row.fundingTrace?.healthcare || 0);
+  const trace = row.fundingTrace;
+  const healthcare = Math.min(row.spending || 0, trace?.healthcare ?? row.medicalCost ?? 0);
+  const surplus = trace?.surplus ?? ((row.surplusToCash || 0)+(row.surplusToTaxable || 0));
+  const destination = row.surplusToTaxable > 0 ? 'your brokerage account' : 'cash';
+  const inherited = trace?.accounts?.find(account=>account.key==='inherited');
+  if (inherited?.used > 0 && inherited.required >= inherited.used)
+    withdrawals.find(item=>item.key==='inherited').label = 'Required withdrawal from inherited accounts';
   const shown = items => items.filter(item => item.amount >= 1);
+  // A deposit stays in the portfolio. Keep it separate from bills and use
+  // the unrounded funding record for totals, before formatting either view.
+  const received = trace?.accounts && trace.income
+    ? trace.accounts.reduce((sum,a)=>sum+a.used,0) + trace.income.reduce((sum,[,amount])=>sum+amount,0)
+    : total(income) + total(withdrawals);
   return {
+    received, costs:(row.spending || 0)+(row.tax || 0),
+    saved: surplus >= 0.5 ? {key:'saved', label:'Added to '+destination, destination, color:'var(--positive)', amount:surplus} : null,
     income: shown(income), withdrawals: shown(withdrawals),
     gap: shown([{key:'gap', label:GAP_LABEL, color:GAP_FILL, amount:row.unmetCashFlow || 0}]),
     out: shown([
       {key:'living', label:'Living and other costs', color:'var(--ink-tertiary)', amount:(row.spending || 0)-healthcare},
       {key:'healthcare', label:'Healthcare', color:'#0e7490', amount:healthcare},
       {key:'tax', label:'Taxes and penalties', color:'#a16207', amount:row.tax || 0},
-      {key:'saved', label:'Extra saved', color:'var(--positive)', amount:(row.surplusToCash || 0)+(row.surplusToTaxable || 0)},
     ]),
   };
 }
 
+// Explain only a verified rounding difference. Never force a real gap to balance.
+export function roundingNote({received,costs,saved}, factor) {
+  if (!saved || Math.abs(received-costs-saved.amount) > 0.00001) return null;
+  const amounts = [received,costs,saved.amount].map(value=>value/factor);
+  const [incoming,outgoing,kept] = amounts.map(Math.round);
+  if (incoming === outgoing+kept) return null;
+  const [paid,bills,deposit] = amounts.map(value=>cents.format(value));
+  return `We round each amount separately. To the nearest cent, ${paid} comes in, ${bills} goes to expenses and taxes, and ${deposit} stays in your portfolio.`;
+}
+
 // Plain-language answer for one year. `short` marks a material shortfall, as in the year list.
-export function yearAnswer(row, { money, closingMoney, couple = false, short = false, homeSale = row.schedule?.proceeds>0 }) {
+export function yearAnswer(row, { money, closingMoney, couple = false, short = false, missingBudget = false, homeSale = row.schedule?.proceeds>0 }) {
   const flow = yearFlow(row, couple);
   const highlights = [];
   // Keep the formatted value separate so the UI never has to parse money or
@@ -48,17 +71,20 @@ export function yearAnswer(row, { money, closingMoney, couple = false, short = f
   if (row.conversion >= 1) highlight('Roth conversion','transfer',row.conversion,'',' moves into a Roth account. It stays in your portfolio, so it doesn’t count as spending.');
   if (row.phase === 'accumulation') return answer(
     `${couple ? 'You’re both' : 'You’re'} still working. ${drawn >= 1 ? `You’d take ${money(drawn)} from your accounts` : 'You wouldn’t need to make any withdrawals'}. Your estimated year-end portfolio value is ${closingMoney(row.total)}.`);
-  const need = money((row.spending || 0)+(row.tax || 0));
+  const need = money(flow.costs);
   const sources = [...flow.income,...flow.withdrawals];
   // Long lists stop being readable, so group them.
   const spoken = item => couple && item.key === 'k401' ? 'your employer plans' : SPOKEN[item.key] ?? item.label;
   const parts = sources.length <= 4 ? sources.map(item => `${money(item.amount)} from ${spoken(item)}`)
     : [...(flow.income.length ? [`${money(total(flow.income))} from income`] : []), `${money(drawn)} from your accounts`];
-  const surplus = flow.out.find(item => item.key === 'saved');
-  if (surplus) highlight('Money left over','deposit',surplus.amount,'The extra ',` goes to ${(row.surplusToTaxable || 0) > 0 ? 'your brokerage account' : 'cash'}.`);
-  const text = !sources.length && !(row.spending || row.tax) ? 'Your plan shows no bills or taxes this year.'
-    : !sources.length ? `You’d need ${need} this year. Your plan shows no income or available funds to cover it.`
-    : short ? `You’d need ${need} this year. Your plan can pay only ${money(total(sources))}, using ${join(parts)}.`
-    : `You’d need ${need} this year. Your plan uses ${join(parts)}.`;
-  return answer(text);
+  if (flow.saved) highlight('Money left over','deposit',flow.saved.amount,'',` goes to ${flow.saved.destination} and stays in your portfolio.`);
+  const taxLabel = row.tax === row.stateTax ? 'state income tax' : row.earlyPenalty > 0 ? 'taxes and penalties' : 'taxes';
+  const costs = row.spending > 0 && missingBudget ? `This year’s projected costs total ${need} before everyday retirement spending.`
+    : row.spending > 0 ? `You’d need ${need} this year.`
+    : row.tax > 0 ? `This year’s projection includes ${need} for ${taxLabel} and no living expenses.`
+    : 'Your plan shows no bills or taxes this year.';
+  if (!sources.length) return answer(flow.costs > 0 ? costs+' Your plan shows no income or available funds to cover it.' : costs);
+  const funding = short ? `Your plan can pay only ${money(flow.received)}, using ${join(parts)}.`
+    : flow.saved ? `You’d receive ${join(parts)}.` : `Your plan uses ${join(parts)}.`;
+  return answer(costs+' '+funding);
 }

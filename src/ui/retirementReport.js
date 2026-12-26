@@ -7,6 +7,7 @@ import { reportTasks } from './trackingModel.js';
 import { ageLabel,yearSpan,yearLabel } from './yearLabels.js';
 import { homeSaleFor, saleColumn, saleDetail } from './homeSale.js';
 import { inheritancesFor } from './inheritance.js';
+import { hasRetirementSpending } from './planStories.js';
 
 export const reportSections = {
   outlook:'Period summary', assumptions:'Plan assumptions', actions:'Action checklist', timeline:'Milestones',
@@ -129,8 +130,10 @@ export function retirementReport(props,options,storage) {
     }
   }
   const notes=[...(results.summary.modelNotices || [])];
-  if (!plan.baseExpenses && !all.some(r=>r.phase!=='accumulation' && r.spending>0)) {
-    notes.unshift('Your plan has no retirement expenses yet. Add your expected spending to see how long your portfolio could last.');
+  if (!hasRetirementSpending(inputs,results)) {
+    notes.unshift(all.some(r=>r.phase!=='accumulation' && r.spending>0)
+      ? 'Everyday retirement costs are missing. Add your expected spending to see how long your portfolio could last.'
+      : 'Your plan has no retirement expenses yet. Add your expected spending to see how long your portfolio could last.');
   }
   return {title:title?.trim() || 'Retirement report',from,to,real,blocks,notes,
     yearRows:rows.map(({year,age,spouseAge})=>({year,age,spouseAge}))};

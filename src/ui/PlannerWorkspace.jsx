@@ -10,7 +10,7 @@ import { navigationYears } from './yearNavigation.js';
 import { YearList } from './YearList.jsx';
 import { findPageAnchor, pageLinks } from './pageLinks.js';
 import { sectionHint } from './sectionHints.js';
-import { yearAnswer } from './yearAnswer.js';
+import { roundingNote, yearAnswer } from './yearAnswer.js';
 import { yearFigures } from './projectionView.js';
 import { findSection, revealSection, scrollToWorkspaceElement } from './revealSection.js';
 import './PlannerNavigation.css';
@@ -331,7 +331,7 @@ function FlowBar({ title, amount, items, scale, money }) {
   </div>;
 }
 
-export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, onSelect, onShowAll, onReport, real, inflation, firstYear, couple, composition, children, fundingExplanation }) {
+export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, onSelect, onShowAll, onReport, missingBudget, onSpending, real, inflation, firstYear, couple, composition, children, fundingExplanation }) {
   const [showZeros, setShowZeros] = useState(false);
   const id = useId();
   if (!row) return null;
@@ -343,11 +343,12 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
   const choice = choices[index];
   const balance = row.total / closingFactor;
   const change = index > 0 ? balance - rows[index-1].total / factor : null;
-  const answer = yearAnswer(row, { money, homeSale:choice?.homeSale, closingMoney: value => fmtMoneyFull(value/closingFactor), couple, short: choice?.short });
-  const sum = items => items.reduce((total, item) => total+item.amount, 0);
-  const { income, withdrawals, gap, out } = answer.flow;
-  const moneyIn = [...income,...withdrawals];
-  const scale = Math.max(1, sum(moneyIn)+sum(gap), sum(out));
+  const answer = yearAnswer(row, { money, missingBudget, homeSale:choice?.homeSale, closingMoney: value => fmtMoneyFull(value/closingFactor), couple, short: choice?.short });
+  const { income, withdrawals, gap, out, received, costs, saved } = answer.flow;
+  const scale = Math.max(1, received+(row.unmetCashFlow || 0), costs, saved?.amount || 0);
+  const rounding = roundingNote(answer.flow,factor);
+  const missingCosts = row.phase !== 'accumulation' && missingBudget;
+  const reviewCosts = missingCosts || (row.phase !== 'accumulation' && row.spending === 0);
   const descriptions = ['Salary is the pay allocated to the plan after payroll deductions and before income tax.', 'Account withdrawals and transfers.', row.phase === 'accumulation' ? 'This breakdown shows taxes above the tax on your salary. The annual total includes both.' : 'Income measures, taxes and surcharges.', 'Balances after withdrawals, transfers and growth.'];
   const values = {...row, fullYearTax:row.fullYearTax ?? row.tax};
   const renderFields = fields => <><dl>{fields.filter(([key]) => values[key] !== undefined).map(([key, label]) => {
@@ -403,6 +404,9 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
         <div><dt>Change from last year</dt><dd>{change == null ? 'First year' : (Math.round(change) > 0 ? '+' : Math.round(change) < 0 ? '−' : '') + fmtMoneyFull(Math.abs(Math.round(change)))}</dd></div>
       </dl>
       <div className="year-answer" aria-live="polite"><p>{answer.text}</p>
+        {reviewCosts && <button type="button" className="text-action print:hidden" onClick={onSpending}>
+          {missingBudget ? 'Review everyday costs in retirement' : 'Review spending by age'} →
+        </button>}
         {answer.highlights.length>0 && <ul className="year-highlights" aria-label="Important changes this year">
           {answer.highlights.map(({label,tone,amount,before,after})=><li key={label} data-event={tone}>
             <strong>{label}</strong>
@@ -410,15 +414,22 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
           </li>)}
         </ul>}</div>
       {row.calculationNotice && <p role="status">{row.calculationNotice}</p>}
-      <dl className="year-figures">{yearFigures(row,firstYear,inflation,real).map(([label,value],i)=>
-        (i!==4 || value>0) && <div key={label} className={i===4?'is-shortfall':''}><dt>{label}</dt><dd>{Number.isFinite(value)?fmtMoneyFull(value):'—'}</dd></div>)}</dl>
+      <dl className="year-figures">{yearFigures(row,firstYear,inflation,real).map(([label,value],i)=>{
+        const expenses = i===2 && missingCosts;
+        return (i!==4 || value>0) && <div key={label} className={i===4?'is-shortfall':''}>
+          <dt>{expenses && value>0 ? 'Other expenses' : label}</dt>
+          <dd>{expenses && value===0 ? 'Not entered' : Number.isFinite(value)?fmtMoneyFull(value):'—'}</dd>
+        </div>;
+      })}</dl>
       <button type="button" className="text-action print:hidden" onClick={()=>onReport(row.year)}>Review {yearLabel(row.year,row)} in Reports →</button>
     <div className="year-tabs" role="tablist" aria-label="Year details" onKeyDown={moveTab}>{yearTabs.map(([key, label]) =>
         <button type="button" role="tab" key={key} id={`${id}-${key}`} aria-controls={`${id}-${key}-panel`} aria-selected={tab === key} tabIndex={tab === key ? 0 : -1} onClick={() => setTab(key)}>{label}</button>)}</div>
       {panel('summary', <>
         {row.phase !== 'accumulation' && <>
-          <FlowBar title="Money in" amount={sum(moneyIn)} items={[...moneyIn,...gap]} scale={scale} money={money} />
-          <FlowBar title={gap.length ? 'Bills and taxes due' : 'Money out'} amount={sum(out)} items={out} scale={scale} money={money} />
+          <FlowBar title="Money in" amount={received} items={[...income,...withdrawals,...gap]} scale={scale} money={money} />
+          <FlowBar title={gap.length ? 'Bills and taxes due' : 'Money out'} amount={costs} items={out} scale={scale} money={money} />
+          {saved && <FlowBar title="Kept in your portfolio" amount={saved.amount} items={[saved]} scale={scale} money={money} />}
+          {rounding && <p className="help-note">{rounding}</p>}
         </>}
         <div className="year-flow"><h3>Year-end portfolio value <strong>{fmtMoneyFull(row.total/closingFactor)}</strong></h3>{composition}</div>
       </>)}

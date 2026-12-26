@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { DEFAULT_INPUTS, normalizeInputs, simulatePlan } from '../src/finance/engine.js';
 import { hasFieldLabel } from '../src/finance/fieldLabels.js';
 import { inputError } from '../src/finance/inputValidation.js';
+import { newInheritance } from '../src/finance/inheritances.js';
+import { zero, couple } from './fixtures.mjs';
 import { buildReviewItems, fieldReviews, rules } from '../src/ui/reviewModel.js';
 
 test('notice routing retains exact fallback and highlights only requested fields', () => {
@@ -19,6 +21,27 @@ test('couple review routes owner facts separately and MAGI to household', () => 
   assert.equal(fieldReviews(items, 'spouse', 'hsaCoverage').length, 1);
   assert.equal(fieldReviews(items, 'primary', 'hsaCoverage').length, 0);
   assert.equal(fieldReviews(items, 'shared', 'historicalMagi').length, 1);
+});
+test('only selected inheritances with no amount prompt a review, without blocking or changing the projection', () => {
+  const entry = {...newInheritance('cash'), date:'2026-01-01'};
+  for (const owner of ['individual','shared']) {
+    const plan = inheritances => owner==='shared'
+      ? {mode:'couple',couple:couple({}, {}, {inheritances})} : {...zero,inheritances};
+    const reviews = inputs => {
+      const {modelNotices,calculationValid}=simulatePlan(inputs).summary;
+      assert.equal(calculationValid,true);
+      return fieldReviews(buildReviewItems(modelNotices,inputs),owner,'inheritanceAmount');
+    };
+    const missing=plan([entry,newInheritance('retirement')]);
+    assert.equal(inputError(missing),null);
+    assert.deepEqual(simulatePlan(missing).yearlyData,simulatePlan(plan([])).yearlyData);
+    const items=reviews(missing);
+    assert.equal(items.length,1);
+    assert.equal(items[0].blocking,false);
+    assert.equal(reviews(plan([{...entry,included:false}])).length,0);
+    assert.equal(reviews(plan([{...entry,amount:1000}])).length,0);
+    assert.equal(reviews(plan([])).length,0);
+  }
 });
 test('duplicate owner names offer both locations without silently choosing a spouse', () => {
   const inputs = {mode:'couple',couple:{primary:{name:'Alex'},spouse:{name:'Alex'}}};

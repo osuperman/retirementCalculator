@@ -5492,7 +5492,7 @@ function simulate(inputs, options = {}) {
       debtBalance: Math.round(unpaidDebt),
       unpaidInstallment: Math.round(debt.unpaidInstallment),
       unmetCashFlow: Math.round(debt.newGap),
-      ...(fundingTrace ? {fundingTrace} : {}),
+      ...(fundingTrace ? {fundingTrace: {...fundingTrace, surplus: surplusFromRmd}} : {}),
     });
   }
 
@@ -7054,7 +7054,7 @@ function simulateCouple(coupleInputs, options = {}) {
           contributionHsaApplied: Math.round(spouseHsaApplied),
         },
       },
-      ...(fundingTrace ? {fundingTrace} : {}),
+      ...(fundingTrace ? {fundingTrace: {...fundingTrace, surplus: surplusFromRmd}} : {}),
     });
   }
 

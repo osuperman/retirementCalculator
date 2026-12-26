@@ -39,6 +39,7 @@ async function check() {
     const charts=[summary,p.locator('.dashboard-charts > div').first(),p.locator('.annual-flow-chart')];
     const section=p.locator('[data-settings-title="Inheritances"]');
     const entry=section.locator('details[data-inheritance-index]');
+    const include=section.getByRole('checkbox',{name:/Include in calculations.*Estate/});
     const expanded=p.locator('.workspace-content details[open]:visible, .workspace-content button[aria-expanded=true]:visible');
     assert.equal(await expanded.count(),0);
     for (const width of [1440,640,375]) {
@@ -98,6 +99,15 @@ async function check() {
     assert.equal(await expanded.count(),1);
     assert.equal(await entry.count(),1);
     assert.match(await entry.innerText(),/Jan 2031/);
+    assert.ok(await include.isVisible());
+    assert.ok(await include.isChecked());
+    await include.press('Space');
+    assert.ok(!await include.isChecked());
+    assert.ok(await include.evaluate(el=>el===document.activeElement));
+    assert.equal(await entry.evaluate(el=>el.open),false);
+    assert.match(await section.innerText(),/Excluded from this plan/);
+    await include.press('Space');
+    assert.match(await entry.innerText(),/Jan 2031/);
     assert.doesNotMatch(await section.innerText(),/Cash from your saved plan|counted twice/);
     await search('Cash after costs and taxes','Inheritances');
     await entry.locator('input:focus').waitFor();
@@ -112,7 +122,7 @@ async function check() {
     await p.locator('details[data-settings-title="Everyday costs and healthcare before retirement"][open]').waitFor();
     assert.equal(await expanded.count(),1);
     await search('Cash after costs and taxes','Inheritances');
-    await entry.getByRole('checkbox').uncheck();
+    await include.uncheck();
     await p.locator('.plan-save').getByText('Save changes',{exact:true}).click();
     await p.locator('.plan-save .revert-changes').waitFor({state:'hidden'});
     const saved=await p.evaluate(key=>JSON.parse(localStorage.getItem(key)).scenarios[0].inputs,STORE_KEY);

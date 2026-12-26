@@ -1,5 +1,6 @@
 import { yearLabel } from './yearLabels.js';
 import { homeSaleFor, saleDetail } from './homeSale.js';
+import { hasRetirementSpending } from './planStories.js';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { defaultTopic, explainNumbers, milestones, topics } from './explainNumbers.js';
@@ -32,7 +33,7 @@ export function ExplainNumbers(props) {
     ...(topic==='social'?[['First payment',dates.social]]:[]),
     ...(topic==='roth'?[['First conversion',dates.conversion]]:[]),
   ].filter(([,date])=>date!=null);
-  const noSpending=available && !yearlyData.some(r=>r.phase!=='accumulation' && r.spending>0);
+  const noSpending=available && !hasRetirementSpending(props.inputs,results);
   return createPortal(
     <dialog className="explain-numbers" ref={modal} aria-labelledby={heading}
       onCancel={e=>{e.preventDefault();close();}}>

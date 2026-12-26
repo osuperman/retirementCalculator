@@ -210,7 +210,7 @@ const settings = {
     [
       'Use balances from the same date. If you used Accounts to list individual accounts, their totals are already here.',
       'Separate what you contribute each year from what your employer adds. For a couple, check each person’s accounts.',
-      'Review when cash should be used. Check the effect of keeping some money in reserve.',
+      'Under “When to spend your cash”, choose any option except “Use cash first” to set a cash reserve. Enter the amount you want to keep untouched.',
     ],
     ['Employer match','Cash reserve','Withdrawal order'], 'Enter income', 'settings','income'),
   income: guide(
@@ -240,7 +240,7 @@ const settings = {
   special: guide(
     'Are you expecting a one-time change, like an inheritance? Include it here to see how it affects your plan.',
     [
-      'Use Add inheritance for each cash payment, property, investment or retirement account. Enter your share and receipt date. Leave out assets you already counted.',
+      'Use Add inheritance for each cash payment, property, investment or retirement account. Enter the full amount, your share and the receipt date. Uncheck “Include in calculations” to leave an inheritance out and keep its details.',
       'For a retirement account you hold now, search for BCO to find the Beneficiary Continuation Option. Check the withdrawal rules against your contract.',
       'Test benefit cuts or market changes. Compare your plan without future inheritances or with a delay of 5 or 10 years.',
     ],

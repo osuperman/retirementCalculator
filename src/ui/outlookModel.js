@@ -1,4 +1,4 @@
-export function buildOutlook(rows, shortfall, calculationValid = true) {
+export function buildOutlook(rows, shortfall, calculationValid = true, missingBudget = false) {
   const first = rows[0];
   const last = rows.at(-1);
   const danger = shortfall.status === 'danger';
@@ -7,6 +7,12 @@ export function buildOutlook(rows, shortfall, calculationValid = true) {
   const depleted = shortfallRow?.total <= 0;
   const provisional = calculationValid === false;
   const yearsBefore = shortfallRow ? Math.max(0, last.age - shortfallRow.age) : 0;
+  const ticks = first && last ? [...new Set([first.age, ...(last.age - first.age > 15 ? [Math.round((first.age + last.age) / 2)] : []), last.age])] : [];
+  if (missingBudget && !danger && !provisional) return {
+    first, last, ticks, shortfallRow, depleted, tone:'caution', label:'Check spending', age:null,
+    headline:'Everyday retirement costs are missing',
+    detail:'Add your expected everyday spending to see how long your portfolio could last.',
+  };
   const tone = provisional ? 'caution' : danger ? 'danger' : shortfall.status === 'warning' ? 'caution' : 'funded';
   return {
     first, last, shortfallRow, depleted, tone,
@@ -20,6 +26,6 @@ export function buildOutlook(rows, shortfall, calculationValid = true) {
       : provisional ? 'Review the financial notes to see what’s missing or needs a second look.'
         : danger ? 'Open the year-by-year view to see where your expenses could exceed the money available to pay them.'
         : shortfall.status === 'warning' ? `Your plan covers the bills through age ${last?.age}, but an unexpected expense could leave you short.` : `With these assumptions, your income and portfolio cover your bills each year through age ${last?.age}.`,
-    ticks: first && last ? [...new Set([first.age, ...(last.age - first.age > 15 ? [Math.round((first.age + last.age) / 2)] : []), last.age])] : [],
+    ticks,
   };
 }

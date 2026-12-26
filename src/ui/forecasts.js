@@ -1,6 +1,7 @@
 import { yearLabel } from './yearLabels.js';
 import { computeShortfallInfo, getDisplayInputs, simulatePlan } from '../finance/engine.js';
 import { inputError } from '../finance/inputValidation.js';
+import { hasRetirementSpending } from './planStories.js';
 
 export const forecastNames = {
   conservative: 'Conservative', expected: 'Expected', optimistic: 'Optimistic', custom: 'Custom',
@@ -82,6 +83,7 @@ export function forecastOutcome(inputs) {
   const factor = (1 + getDisplayInputs(inputs).inflation) ** (last.year - yearlyData[0].year + 1);
   return {
     gap:firstShortfallAge, through:yearLabel(firstShortfallYear ?? last.year,yearlyData),
+    missingBudget: !hasRetirementSpending(inputs,result),
     age:last.age, ending:last.total, realEnding:last.total / factor,
     provisional:!!summary.modelNotices?.length,
   };

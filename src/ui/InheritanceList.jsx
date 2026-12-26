@@ -1,13 +1,25 @@
 import { confirmAction } from './confirmAction.js';
 import { inheritanceConflict } from '../finance/entryConflicts.js';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { computeShortfallInfo, fmtMoneyFull, simulatePlan } from '../finance/engine.js';
-import { expectsInheritance, inheritanceScenario, inheritanceTypes, newInheritance, pendingInheritance } from '../finance/inheritances.js';
+import { expectsInheritance, inheritanceScenario, inheritanceTypes, missingInheritanceAmount, newInheritance, pendingInheritance } from '../finance/inheritances.js';
 import { ageLabel, yearLabel } from './yearLabels.js';
 import './InheritanceList.css';
 import { continuationChoices, firstFundedRetirement } from './inheritance.js';
 
 const choices = labels=>Object.entries(labels).map(([value,label])=>({value,label}));
+
+export function InheritanceWarning({plan,onReview}) {
+  const missing=plan.inheritances?.filter(missingInheritanceAmount);
+  if (!missing?.length) return null;
+  const [entry]=missing;
+  return <div className="preview-note inherit-warning" role="status">
+    <span>{missing.length===1
+      ? <><strong>Missing inheritance amount.</strong> Your projection leaves out “{entry.name.trim() || inheritanceTypes[entry.kind]}” until you enter an amount above $0.</>
+      : <><strong>Missing inheritance amounts.</strong> Your projection leaves out {missing.length} selected inheritances with no amount.</>}</span>
+    <button type="button" onClick={onReview}>{missing.length===1?'Review inheritance':'Review first missing amount'} →</button>
+  </div>;
+}
 
 function Comparison({inputs,plan}) {
   const [open,setOpen]=useState(false);
@@ -52,10 +64,11 @@ function Comparison({inputs,plan}) {
   </div>;
 }
 
-function EventFields({entry:e,save,calendar,start,end,controls,conflict}) {
+function EventFields({entry:e,save,calendar,start,controls,issue,statusId}) {
   const {NumberInput,TextInput,SelectInput}=controls;
   const update=key=>value=>save({...e,[key]:value});
   const amount=(key,label,hint,percent=false)=> <NumberInput label={label} value={e[key]} nullable={key==='basis'}
+    review={key==='amount' && missingInheritanceAmount(e) ? {field:'inheritanceAmount',noteId:statusId} : undefined}
     prefix={percent?undefined:'$'} suffix={percent?'%':undefined} step={percent?0.1:100}
     onChange={v=>update(key)(v==null?null:Math.min(percent?100:1e12,Math.max(key==='rate'?-100:0,v)))} hint={hint}/>;
   const select=(key,label,options,hint)=> <SelectInput label={label} value={e[key]} onChange={update(key)}
@@ -66,10 +79,9 @@ function EventFields({entry:e,save,calendar,start,end,controls,conflict}) {
   </label>;
   const property=e.kind==='property', retirement=e.kind==='retirement', cash=e.kind==='cash';
   const sell=e.kind==='stocks' || (property && e.action==='sell');
-  const issue=conflict || pendingInheritance(e,start,end);
   const past=e.date && Number(e.date.slice(0,4))<start;
   return <>
-    <div className="inherit-fields">
+    <div className="inherit-fields" data-review-owner={calendar.mode==='couple'?'shared':'individual'}>
       <TextInput label="Name (optional)" value={e.name} onChange={update('name')}/>
       {date('date','Date you receive it')}
       {cash && select('destination','Where should the money go?',{cash:'Cash',taxable:'Taxable brokerage account'})}
@@ -112,17 +124,18 @@ function EventFields({entry:e,save,calendar,start,end,controls,conflict}) {
       : 'We use calendar years for required payments and the earlier of any contract or 10-year deadline.'}</p>}
     {property && <p className="help-note">Property stays outside your portfolio until sale. Enter any separate carrying costs in your budget.</p>}
     {sell && <p className="help-note">We estimate tax on positive long-term gains after selling expenses. We leave out loss deductions, depreciation and special exclusions. The mortgage reduces proceeds, not the taxable gain.</p>}
-    <p role="status" className={issue || !e.included?'help-note':'cash-deposit'}>
-      {!e.included?'Excluded from this plan.':issue?'Not counted yet. '+issue:
-        'Your share is '+fmtMoneyFull(e.amount*e.share/100)+(past?' at the start of the plan.':' on '+e.date+'.')}
-    </p>
-    <label><input type="checkbox" checked={e.included} onChange={event=>update('included')(event.target.checked)}/> Count this inheritance in my plan</label>
+    {e.included && !issue && <p className="cash-deposit">
+      Your share is {fmtMoneyFull(e.amount*e.share/100)}{past?' at the start of the plan.':' on '+e.date+'.'}
+    </p>}
   </>;
 }
 
 export function InheritanceList({plan,calendar,change,start,end,controls,Section:_Section,heldAccount}) {
   const [kind,setKind]=useState('cash');
+  const statusId=useId();
   const entries=plan.inheritances??[];
+  const badge=retirement=>entries.some(e=>(e.kind==='retirement')===retirement && missingInheritanceAmount(e))
+    ? <strong className="inherit-pending">Amount missing</strong> : 'Optional';
   const conflict=inheritanceConflict(plan);
   const {SelectInput}=controls;
   const set=change('inheritances');
@@ -139,13 +152,25 @@ export function InheritanceList({plan,calendar,change,start,end,controls,Section
   const renderEntries=retirement=>entries.map((e,index)=>{
           if ((e.kind==='retirement')!==retirement) return null;
           const label=e.name || inheritanceTypes[e.kind];
-          const duplicate=conflict?.index===index ? conflict.message : null;
-          const issue=duplicate || pendingInheritance(e,start,end);
+          const issue=conflict?.index===index ? conflict.message : pendingInheritance(e,start,end);
+          const save=next=>set(entries.map((item,i)=>i===index?next:item));
           const year=Number(e.date.slice(0,4));
           const available=year+(e.date.endsWith('-01-01')?0:1);
-          return <details key={index} data-inheritance-index={index} className="inherit-entry">
+          return <div key={index} className="inherit-item">
+            <div className={'inherit-inclusion'+(missingInheritanceAmount(e)?' inherit-warning':'')}>
+              <label>
+                <input type="checkbox" checked={e.included} aria-describedby={statusId+index}
+                  onChange={event=>save({...e,included:event.target.checked})}/>
+                <span>Include in calculations<span className="sr-only"> · {label} {index+1}</span></span>
+              </label>
+              <span id={statusId+index} role="status" className={e.included && issue ? 'inherit-pending' : ''}>
+                {!e.included ? 'Excluded from this plan. Your details stay here.'
+                  : issue ? 'Not counted yet. '+issue : 'Included in your plan'}
+              </span>
+            </div>
+            <details data-inheritance-index={index} className="inherit-entry">
             <summary>
-              <strong>{label}<small>{!e.included?'Excluded':issue?'Incomplete':'Included in your plan'}</small></strong>
+              <strong>{label}{inheritanceTypes[e.kind]!==label && <small>{inheritanceTypes[e.kind]}</small>}</strong>
               <span><small>Your share</small>{fmtMoneyFull(e.amount*e.share/100)}</span>
               <span><small>You receive it</small>{year && !issue
                 ? new Date(e.date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
@@ -156,7 +181,7 @@ export function InheritanceList({plan,calendar,change,start,end,controls,Section
               <span className="inherit-toggle"><span>Edit</span><span>Close</span></span>
             </summary>
             <div className="inherit-editor">
-            <EventFields {...{calendar,start,end,controls}} conflict={duplicate} entry={e} save={next=>set(entries.map((item,i)=>i===index?next:item))}/>
+            <EventFields {...{calendar,start,controls,issue,save}} entry={e} statusId={statusId+index}/>
             <div className="inherit-actions">
             <button type="button" className="inherit-remove" onClick={async()=>{
               if (await confirmAction('Remove “'+label+'” from this plan? Other inheritances will stay.')) set(entries.filter((_,i)=>i!==index));
@@ -168,10 +193,11 @@ export function InheritanceList({plan,calendar,change,start,end,controls,Section
             }}>Done</button>
             </div>
             </div>
-          </details>;
+            </details>
+          </div>;
         });
   return <>
-    <_Section title="Inheritances" badge="Optional">
+    <_Section title="Inheritances" badge={badge(false)}>
       <div className="inherit-list">
         <p>Add each inheritance once. Leave out money already in your other accounts. Use future dollars for expected amounts.</p>
         <p className="help-note">January 1 deposits can pay bills that year. Later deposits appear at year-end and can pay bills starting the following January.</p>
@@ -183,7 +209,7 @@ export function InheritanceList({plan,calendar,change,start,end,controls,Section
         <Comparison inputs={calendar} plan={plan}/>
       </div>
     </_Section>
-    <_Section title="Inherited retirement account / BCO" badge="Optional">
+    <_Section title="Inherited retirement account / BCO" badge={badge(true)}>
       <div className="inherit-list">
         <p>Enter each inherited retirement account here. For a Beneficiary Continuation Option (BCO), select it under Beneficiary arrangement.</p>
         {heldAccount}

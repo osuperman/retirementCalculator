@@ -1,5 +1,6 @@
 // Explicit eligibility inputs. Unknown facts are not affirmative eligibility.
 import { ACCOUNT_DEFAULTS } from './accountRules.js';
+import { missingInheritanceAmount } from './inheritances.js';
 // Yearly bills of owning a home, at today's prices. They stop when it is sold.
 export const HOME_COSTS = ['homeInsurance', 'homeSchoolTax', 'homePropertyTax', 'homeFees', 'homeRepairs'];
 
@@ -227,6 +228,8 @@ export function financialNotices(inputs,rows=[],includeAdvisories=true) {
     if (p.currentAge<=66 && p.ssIncome>0 && (p.salaryIncome>0 || p.partTimeIncome>0) && !Object.keys(p.ssMonthlyEarnings || {}).length) add(owner+'Working while you get Social Security can lower your benefit. We spread your pay evenly over the year. Enter pay by month for a closer estimate.');
     if (p.currentAge>=65 && (![startYear-2,startYear-1].every(y=>shared.historicalMagi?.[y]!=null))) add(owner+'Your income for one or both of the last two years is missing. Medicare uses it to set extra charges. We use the current year’s income instead.');
   }
+  if (includeAdvisories && shared.inheritances?.some(missingInheritanceAmount))
+    add('An inheritance you selected has no amount. Enter an amount above $0 or uncheck “Include in calculations”.');
   if (shared.useAcaSubsidyEstimate && (!shared.acaEligible || !(shared.acaAnnualPremium>0 && shared.acaBenchmarkPremium>0))) add('Help paying for health insurance is on, but some answers are missing. Fill them in, or turn this help off.');
   if (couple && death(people[0])!==death(people[1]) && people.some(p=>p.deathYear != null && p.deathYear<=through) && shared.survivorBaseExpenses==null) add('Yearly spending for the surviving spouse is missing. We assume it stays the same as for two people.');
     const working = people.some(p=>p.currentAge < p.retirementAge || (p.currentAge === p.retirementAge && p.retirementMonth>1));

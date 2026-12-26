@@ -9,8 +9,8 @@ import { fmtMoney, fmtMoneyFull } from '../finance/engine.js';
 import { buildOutlook } from './outlookModel.js';
 import './RetirementOutlook.css';
 
-export function CompactOutlook({ hasShock, rows, shortfall, summary, scenario, isCouple, onDashboard, onReview, simulationStatus }) {
-  const outlook = buildOutlook(rows, shortfall, summary.calculationValid);
+export function CompactOutlook({ hasShock, rows, shortfall, summary, scenario, isCouple, onDashboard, onReview, simulationStatus, missingBudget }) {
+  const outlook = buildOutlook(rows, shortfall, summary.calculationValid, missingBudget);
   return <div className="workspace-status print:hidden" aria-label="Active plan status">
     <span><strong>{scenario}</strong> · {hasShock ? 'Market shock' : 'Steady returns'} · {outlook.headline}{outlook.age != null && ` ${outlook.age}${isCouple ? ' (first person in your plan)' : ''}`}{outlook.tone === 'caution' && outlook.age != null && (outlook.shortfallRow || summary.calculationValid === false ? ' · Needs checking' : ', but it’s close')}</span>
     {simulationStatus && <span>{simulationStatus}</span>}
@@ -19,9 +19,9 @@ export function CompactOutlook({ hasShock, rows, shortfall, summary, scenario, i
   </div>;
 }
 
-export function RetirementOutlook({ hasShock, rows, shortfall, summary, retirementAge, isCouple, real, onYears, onReview, onCompare, children, explore }) {
+export function RetirementOutlook({ hasShock, rows, shortfall, summary, retirementAge, isCouple, real, onYears, onReview, onCompare, children, explore, missingBudget, onSpending }) {
   const gradientId = useId().replaceAll(':', '');
-  const outlook = buildOutlook(rows, shortfall, summary.calculationValid);
+  const outlook = buildOutlook(rows, shortfall, summary.calculationValid, missingBudget);
   const { first, last, shortfallRow, depleted, tone } = outlook;
   const notices = summary.modelNotices ?? [];
   if (!first || !last) return null;
@@ -46,6 +46,7 @@ export function RetirementOutlook({ hasShock, rows, shortfall, summary, retireme
         {isCouple && <p className="outlook-basis">Ages refer to the first person in your plan.</p>}
         {summary.calculationValid === false && shortfallRow && <p className="outlook-basis">This estimate could change. Review the financial notes before relying on it.</p>}
         <div className="outlook-actions">
+          {missingBudget && <button className="outlook-detail-action" onClick={onSpending}>Review everyday costs →</button>}
           <button className="outlook-detail-action" onClick={onYears}>{shortfallRow ? `Review ${yearLabel(shortfallRow.year,shortfallRow)}` : 'Year-by-year detail'} <span aria-hidden="true">→</span></button>
           {summary.calculationValid !== false && <button className="metric-jump" onClick={onCompare}>Compare age &amp; spending <span aria-hidden="true">→</span></button>}
         </div>

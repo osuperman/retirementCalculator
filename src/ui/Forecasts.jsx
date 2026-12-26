@@ -17,8 +17,8 @@ const rates = [
 ];
 const money = n => Number.isFinite(n) ? fmtMoneyFull(n) : 'Unavailable';
 const pct = n => n == null ? '' : Number((100 * n).toFixed(8));
-const shortfall = result => result.issue ? 'Unavailable' : result.gap == null
-  ? 'Covered through ' + result.through : 'Shortfall in ' + result.through;
+const shortfall = result => result.issue ? 'Unavailable' : result.gap != null ? 'Shortfall in ' + result.through
+  : result.missingBudget ? 'Check everyday costs' : 'Covered through ' + result.through;
 
 export function ForecastSelector({value, onChange}) {
   return <select aria-label="Economic forecast" className="forecast-select" value={value}

@@ -16,7 +16,8 @@
 }
 .settings-editor .section-body label:has(> input[type=checkbox]), .settings-editor .financial-details label:has(> input[type=checkbox]) { display:flex; align-items:flex-start; gap:8px; }
 .settings-editor label > input[type=checkbox] { margin-top:3px; flex:none; width:16px; height:16px; }
-.settings-editor .financial-details [data-needs-review=true] { border-color:var(--warning); background:var(--warning-bg); }
+.settings-editor :is(.financial-details,.inherit-fields) [data-needs-review=true] { border-color:var(--warning); background:var(--warning-bg); }
+.settings-editor input[type=number]:disabled { background:var(--surface-muted); color:var(--ink-tertiary); cursor:not-allowed; opacity:1; }
 .help-note { position:relative; margin:8px 0; padding:9px 12px 9px 38px; border-left:3px solid var(--interactive); border-radius:4px; background:var(--brand-tint); color:var(--ink-secondary); font-size:13px; line-height:1.5; }
 .help-note::before { content:"i" / "Help"; position:absolute; left:11px; top:10px; width:17px; height:17px; border-radius:50%; background:var(--interactive); color:#fff; font:700 12px/17px Georgia,serif; text-align:center; }
 .help-note p + p { margin-top:4px; }

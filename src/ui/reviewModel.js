@@ -22,6 +22,7 @@ export const rules = [
   ['The interest rate for your early payments (SEPP)', ['seppRateCeiling'], 'your early payments', 'Check the rate limit'],
   ['This saved plan uses an older rule for leftover pay', ['workingBudgetVersion'], 'leftover pay', 'Go to Spending', 'shared'],
   ['What you spend while working is not entered', ['workingExpenses'], 'leftover pay', 'Enter what you spend', 'shared'],
+  ['An inheritance you selected has no amount', ['inheritanceAmount'], 'your projected inheritance', 'Review inheritance', 'shared'],
   ['Your income for one or both', ['historicalMagi'], 'extra Medicare charges', 'Enter past income', 'shared'],
   ['Help paying for health insurance is on', ['acaEligible', 'acaAnnualPremium', 'acaBenchmarkPremium'], 'help with health insurance costs', 'Fill in the missing details', 'shared'],
   ['Yearly spending for the surviving spouse', ['survivorBaseExpenses'], 'spending after one spouse dies', 'Enter the spending', 'shared'],
