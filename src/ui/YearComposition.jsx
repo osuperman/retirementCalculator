@@ -1,7 +1,7 @@
 import { SaleAmount } from './HomeSale.jsx';
 import { InheritanceAmount } from './InheritanceNotice.jsx';
 import { yearLabel } from './yearLabels.js';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import './YearComposition.css';
 import { ACCOUNT_SERIES, accountLabel } from './accountPalette.js';
@@ -23,20 +23,29 @@ export function YearComposition({ row, maximum, real, couple }) {
   const assets = segments.reduce((sum,[key])=>sum+row[key],0);
   const open = () => {
     const rect = trigger.current.getBoundingClientRect();
-    const width = Math.min(320, window.innerWidth - 24);
-    setPosition({ left: Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12)), top: rect.top, width });
+    const width = Math.min(360, window.innerWidth - 24);
+    setPosition({ left: Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12)), width });
   };
+  useLayoutEffect(() => {
+    if (!position) return;
+    const rect = trigger.current.getBoundingClientRect();
+    const height = tooltip.current.offsetHeight;
+    const limit = window.innerHeight - height - 12;
+    const above = rect.top - height;
+    tooltip.current.style.top = Math.max(12, Math.min(limit, rect.bottom > limit ? above : rect.bottom)) + 'px';
+  }, [position]);
   useEffect(() => {
     if (!position) return;
     const dismiss = () => setPosition(null);
     const escape = event => { if (event.key === 'Escape') dismiss(); };
     const outside = event => { if (!trigger.current?.contains(event.target) && !tooltip.current?.contains(event.target)) dismiss(); };
-    window.addEventListener('scroll', dismiss, true);
+    const scroll = event => { if (event.target !== tooltip.current) dismiss(); };
+    window.addEventListener('scroll', scroll, true);
     window.addEventListener('resize', dismiss);
     document.addEventListener('keydown', escape);
     document.addEventListener('pointerdown', outside);
     return () => {
-      window.removeEventListener('scroll', dismiss, true);
+      window.removeEventListener('scroll', scroll, true);
       window.removeEventListener('resize', dismiss);
       document.removeEventListener('keydown', escape);
       document.removeEventListener('pointerdown', outside);
@@ -47,8 +56,8 @@ export function YearComposition({ row, maximum, real, couple }) {
       onMouseEnter={open} onMouseLeave={event => { if (!(event.relatedTarget instanceof Node) || !tooltip.current?.contains(event.relatedTarget)) setPosition(null); }} onFocus={open} onBlur={() => setPosition(null)} onClick={open}>
       <span className="year-composition-track">{segments.map(([key, , color]) => <span key={key} style={{ width: `${row[key] / Math.max(maximum, assets, 1) * 100}%`, background: color }} />)}</span>
     </button>
-    {position && createPortal(<div ref={tooltip} id={id} role="tooltip" className="composition-tooltip" style={{ left: position.left, width: position.width, ...(position.top > 360 ? { bottom: window.innerHeight - position.top } : { top: position.top + 32 }) }} onMouseLeave={() => setPosition(null)}>
-      <div className="composition-tooltip-heading"><strong>{row.year} · {couple ? `Ages ${Math.round(row.primaryAge ?? row.age)} / ${Math.round(row.spouseAge)}` : `Age ${row.age}`}</strong><span>{real ? "Today's dollars" : 'Future dollars'}</span></div>
+    {position && createPortal(<div ref={tooltip} id={id} role="tooltip" className="composition-tooltip" style={position} onMouseLeave={() => setPosition(null)}>
+      <div className="composition-tooltip-heading"><strong>{yearLabel(row.year,row)}</strong><span>{real ? "Today's dollars" : 'Future dollars'}</span></div>
       {row.homeSale && <SaleAmount sale={row.homeSale}/>}
       <InheritanceAmount deposit={row.inheritanceDeposit}/>
       <p>Year-end balances and share of total assets</p>

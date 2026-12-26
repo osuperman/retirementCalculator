@@ -39,21 +39,12 @@
   html[data-reading] .funding-year { flex-wrap:wrap; white-space:normal }
   html[data-reading] .planning-study form :is(label,select) { min-width:0; max-width:100% }
 
-  /* Let the full table scroll horizontally without ever breaking a dollar amount. */
-  html[data-reading] .year-table-scroll :is(th,td:not(:nth-child(2))) { white-space:nowrap }
-  html[data-reading] .year-table-scroll thead tr:first-child th:first-child { position:static }
-  html[data-reading] .year-table-scroll td:nth-child(2) span { font-size:var(--read-size); overflow-wrap:normal }
-  html[data-reading] .year-table-scroll { scroll-padding:8em 0 0 5em }
   html[data-reading] .year-workspace { container:year-workspace / inline-size }
-  html[data-reading] :is(.year-list button,.year-list small,.year-view-switch > span,.composition-legend,.composition-legend strong) { font-size:var(--read-size) }
-  html[data-reading] .year-tabs { flex-wrap:wrap }
-  html[data-reading] .year-tabs button { flex:1 1 auto; overflow-wrap:normal }
-  html[data-contrast] .year-tabs button[aria-selected=false] { border-bottom-color:transparent }
-  html[data-contrast] .year-tabs button[aria-selected=true] { border-bottom-color:var(--interactive); font-weight:800 }
+  html[data-reading] :is(.year-list button,.year-list small,.composition-legend,.composition-legend strong) { font-size:var(--read-size) }
+  html[data-contrast] .year-tabs button[aria-selected=true] { border-color:var(--primary); font-weight:800 }
   html[data-reading] :is(.year-flow h3,.year-flow li,.year-groups dl > div) { flex-wrap:wrap; row-gap:4px }
   html[data-reading] .year-flow strong { white-space:nowrap }
   html[data-reading] .year-groups dd { margin-inline-start:auto }
-  html[data-reading] .year-detail { container-type:inline-size }
   @container (max-width:420px) {
     html[data-reading] .year-view-switch button { flex-basis:100% }
   }

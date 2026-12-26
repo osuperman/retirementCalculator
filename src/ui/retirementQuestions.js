@@ -123,6 +123,7 @@ const links = {
 export function nextSteps(tab) {
   const targets=next[tab] || [];
   return [...targets,...(tab==='plan'?[]:['plan'])].map(key=>({
-    label:links[key],route:key==='spending'?{tab:'settings',page:'spending'}:{tab:key},
+    label:tab==='years' && key==='plan' ? 'Return to plan summary' : links[key],
+    route:key==='spending'?{tab:'settings',page:'spending'}:{tab:key},
   }));
 }

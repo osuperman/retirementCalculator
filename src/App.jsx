@@ -51,6 +51,8 @@ import AccountRules from './ui/AccountRules.jsx';
 import RiskPanel from './ui/RiskPanel.jsx';
 import { CompositionLegend, YearComposition } from './ui/YearComposition.jsx';
 import { CompactYearTable } from './ui/CompactYearTable.jsx';
+import { FullYearTable } from './ui/FullYearTable.jsx';
+import { CoupleOwnerDetailGrid } from './ui/CoupleOwnerDetailGrid.jsx';
 import { SidebarResize } from './ui/SidebarResize.jsx';
 import { useSidebarSize } from './ui/useSidebarSize.js';
 import WorkingBudget, { PlanStartYear } from './ui/WorkingBudget.jsx';
@@ -72,7 +74,7 @@ import { accountColor, accountLabel, withdrawalLabel, incomeColor, GAP_FILL, GAP
 import { moneyMetric } from './ui/metricPresentation.js';
 import { FundingExplanation } from './ui/FundingExplanation.jsx';
 import { NumericField, PlanMenu, WorkspaceNav, ScenarioDialog, SettingsPage, SettingsWorkspace, BaselineControls, ExploreDetails, YearInspector, CompactMetric } from './ui/PlannerWorkspace.jsx';
-import { collapseSections, findSection, revealSection, scrollToWorkspaceElement } from './ui/revealSection.js';
+import { collapseSections, findSection, revealSection, scrollToWorkspaceElement, workspaceScrollOffset } from './ui/revealSection.js';
 import { PAGE_TITLES, SETTINGS_PAGES, YEAR_TABLES, spendingSections } from './ui/navigation.js';
 import { captureBaseline, baselineSeries, compareBaseline } from './ui/planComparison.js';
 import { hasSettingsChanges } from './ui/saveState.js';
@@ -108,7 +110,7 @@ import {
   runSelfTests,
   simulatePlan,
 } from "./finance/engine.js";
-import { Fragment, createContext, useContext, useState, useCallback, useMemo, useEffect, useLayoutEffect, useRef, useId } from "react";
+import { createContext, useContext, useState, useCallback, useMemo, useEffect, useLayoutEffect, useRef, useId } from "react";
 import {
   Area,
   
@@ -709,30 +711,6 @@ function PlanNarrative({ narrative }) {
         </div>
       )}
     </section>
-  );
-}
-
-function PhasePill({ phase }) {
-  const styles = {
-    accumulation: "bg-slate-100 text-slate-600",
-    bridge: "bg-amber-100 text-amber-800",
-    mid: "bg-emerald-100 text-emerald-800",
-    medicare: "bg-sky-100 text-sky-800",
-    ss: "bg-indigo-100 text-indigo-800",
-  };
-  const labels = {
-    accumulation: "Accum",
-    bridge: "Bridge",
-    mid: "Flex",
-    medicare: "Medicare",
-    ss: "SS",
-  };
-  return (
-    <span
-      className={`text-xs font-medium px-2 py-0.5 rounded ${styles[phase]}`}
-    >
-      {labels[phase]}
-    </span>
   );
 }
 
@@ -1449,62 +1427,6 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
   );
 }
 
-function CoupleOwnerDetailGrid({ ownerDetails }) {
-  if (!ownerDetails) return null;
-  const primary = ownerDetails.primary || {};
-  const spouse = ownerDetails.spouse || {};
-  const primaryName = primary.name || "Primary";
-  const spouseName = spouse.name || "Spouse";
-  const primaryPlan = primary.employerPlanLabel || "401k";
-  const spousePlan = spouse.employerPlanLabel || "403b";
-  const rows = [
-    ["Pension", primary.pension, spouse.pension],
-    ["Social Security", primary.ss, spouse.ss],
-    ["Part-time", primary.partTime, spouse.partTime],
-    [`${primaryPlan} / ${spousePlan} withdrawal`, primary.from401k, spouse.from401k],
-    ["IRA withdrawal", primary.fromIra, spouse.fromIra],
-    ["Roth withdrawal", primary.fromRoth, spouse.fromRoth],
-    ["HSA use", primary.hsaWithdrawal, spouse.hsaWithdrawal],
-    ["RMD", primary.rmdAmount, spouse.rmdAmount],
-    ["Roth transfer", primary.conversion, spouse.conversion],
-  ];
-  const hasAnyDetail = rows.some(([, primaryValue, spouseValue]) =>
-    (primaryValue || 0) > 0 || (spouseValue || 0) > 0,
-  );
-  if (!hasAnyDetail) return null;
-
-  return (
-    <div className="grid grid-cols-[1.2fr_1fr_1fr] gap-x-3 gap-y-1 rounded border border-slate-200 bg-white p-3 text-[12px]">
-      <div className="font-semibold text-slate-500">Owner Detail</div>
-      <div className="text-right font-semibold text-slate-700">{primaryName}</div>
-      <div className="text-right font-semibold text-slate-700">{spouseName}</div>
-      {rows.map(([label, primaryValue, spouseValue]) => (
-        <Fragment key={label}>
-          <div className="text-slate-500">{label}</div>
-          <div className="text-right font-mono text-slate-800">
-            {primaryValue > 0 ? fmtMoney(primaryValue) : "-"}
-          </div>
-          <div className="text-right font-mono text-slate-800">
-            {spouseValue > 0 ? fmtMoney(spouseValue) : "-"}
-          </div>
-        </Fragment>
-      ))}
-      {(primary.conversion || spouse.conversion) > 0 && (
-        <div className="col-span-3 mt-1 text-slate-600">
-          Transfers:{" "}
-          {primary.conversion > 0
-            ? `${primaryName} ${primaryPlan} -> ${primaryName} Roth ${fmtMoney(primary.conversion)}`
-            : ""}
-          {primary.conversion > 0 && spouse.conversion > 0 ? " | " : ""}
-          {spouse.conversion > 0
-            ? `${spouseName} ${spousePlan} -> ${spouseName} Roth ${fmtMoney(spouse.conversion)}`
-            : ""}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function formatYearAgeLabel(row, isCouple) {
   if (!isCouple) return yearLabel(row.year,row);
   const primary = row.ownerDetails?.primary || {};
@@ -1849,7 +1771,7 @@ function CashFlowTooltip({ active, payload, isCouple, basis, showNeedBreakdown =
       )}
       {isCouple && row.ownerDetails && (
         <div className="mt-3 border-t border-slate-200 pt-2">
-          <CoupleOwnerDetailGrid ownerDetails={row.ownerDetails} />
+          <CoupleOwnerDetailGrid ownerDetails={row.ownerDetails} iraConversion={row.iraConversion} />
         </div>
       )}
     </div>
@@ -3923,6 +3845,9 @@ export default function RetirementPlanner() {
       fromInherited: (row.fromInherited || 0) * factor,
       hsaWithdrawal: (row.hsaWithdrawal || 0) * factor,
       conversion: row.conversion * factor,
+      iraConversion: row.ownerDetails
+        ? { primary: (row.iraConversion?.primary || 0) * factor, spouse: (row.iraConversion?.spouse || 0) * factor }
+        : (row.iraConversion || 0) * factor,
       tax: row.tax * factor,
       unmetCashFlow: (row.unmetCashFlow || 0) * factor,
       cash: row.cash * endingFactor,
@@ -4027,17 +3952,13 @@ export default function RetirementPlanner() {
     displayInputs.inflation,
     inputs.hsaCoverage === 'family' ? 2 : 1,
   );
-  const showInheritedCol = (displayInputs.balanceInherited || 0) > 0;
-  const retirementCompositionMaximum = Math.max(1, ...results.yearlyData
-    .filter(row => row.phase !== 'accumulation')
+  const retirementCompositionMaximum = Math.max(1, ...retirementRows
     .map(row => { const d=adjustRow(row); return d.total+(d.debtBalance || 0); }));
   const yearChoices = results.yearlyData.map(row => ({
     inheritance: deposits.has(row.year),
     homeSale: row.year===homeSale?.year,
     value: fmtMoney(adjustRow(row).total), short: hasYearGap(row, results.summary),
   }));
-  const yearDetailColSpan =
-    (displayInputs.pensionIncome > 0 ? 16 : 15) + (showInheritedCol ? 1 : 0);
   // For an already-retired user the "portfolio at retirement" metric describes
   // the end of the first projected year, which happens at the current age.
   const retirementDisplayAge = Math.max(
@@ -4057,11 +3978,33 @@ export default function RetirementPlanner() {
     // Custom forecast settings are separate from the saved plan.
     return profiles ? 'Plan saved' : 'All changes saved';
   }
-  const inspectYear = (year, tab = 'summary') => {
+  // A view change within one year keeps the picker, filters and page history intact.
+  const selectYearTab = tab => {
     setYearTab(tab);
+    requestAnimationFrame(() => {
+      const detail = document.querySelector('.workspace-years .year-inspector:not(.is-closed) .year-detail');
+      const selected = detail?.querySelector('[role=tab][aria-selected=true]');
+      if (!selected) return;
+      selected.focus({preventScroll:true});
+      // Leave the switcher in place when the new content is already in view.
+      const panel = document.getElementById(selected.getAttribute('aria-controls'));
+      if (detail.getBoundingClientRect().top < workspaceScrollOffset() - 2 ||
+          panel.getBoundingClientRect().top > window.innerHeight - 160) {
+        scrollToWorkspaceElement(detail);
+        // A tall header and stacked labels may fill a short or zoomed viewport.
+        if (selected.getBoundingClientRect().bottom > window.innerHeight) scrollToWorkspaceElement(selected);
+      }
+    });
+  };
+  const inspectYear = (year, tab = 'summary') => {
+    if (activeTab === 'years' && !showAllYears && year === inspectedRow?.year) {
+      selectYearTab(tab);
+      return;
+    }
     setShowAllYears(false);
     setSelectedYear(year ?? null);
     navigate('years',true);
+    selectYearTab(tab);
   };
   const firstRetired = isCouple ? retirementRows[0] : chartData.find(row => row.age === retirementDisplayAge) ?? retirementRows[0];
   const inspectRetirement = () => inspectYear(firstRetired?.year);
@@ -5768,448 +5711,48 @@ export default function RetirementPlanner() {
           {/* A temporarily invalid input can leave the projection without any years. */}
           {inspectedRow ? <div className="year-workspace space-y-6">
           {!showAllYears && <InheritanceNotice deposit={deposits.get(inspectedRow.year)}/>}
-          <YearInspector key={visit} tab={yearTab} setTab={setYearTab} row={inspectedRow} rows={results.yearlyData} years={yearChoices} inputs={inputs} hidden={showAllYears} couple={isCouple}
+          <YearInspector key={visit} tab={yearTab} setTab={selectYearTab} row={inspectedRow} rows={results.yearlyData} years={yearChoices} inputs={inputs} hidden={showAllYears} couple={isCouple}
             missingBudget={missingBudget} onSpending={reviewSpending} onSetting={openSetting}
             onReport={year=>openSearchResult({tab:'reports',reportRange:{from:year,to:year,year,section:yearTab==='accounts'?'assets':yearTab==='taxes'?'taxes':'spending'}})}
             onSelect={setSelectedYear} onShowAll={() => { trail.remember(); setShowAllYears(true); window.scrollTo({top:0}); }}
             real={showRealDollars} inflation={displayInputs.inflation} firstYear={currentYear}
             composition={inspectedRow.total > 0 && <><YearComposition row={adjustRow(inspectedRow)} maximum={retirementCompositionMaximum} real={showRealDollars} couple={isCouple} /><CompositionLegend rows={[inspectedRow]} couple={isCouple} /></>}
             fundingExplanation={inspectedRow.phase !== 'accumulation' && <FundingExplanation title="Step by step" row={inspectedRow} real={showRealDollars} inflation={displayInputs.inflation} firstYear={currentYear} onSettings={openWithdrawalSettings} provisional={s.calculationValid === false} />}>
-            {isCouple && <CoupleOwnerDetailGrid ownerDetails={adjustRow(inspectedRow).ownerDetails} />}
+            {isCouple && <CoupleOwnerDetailGrid {...adjustRow(inspectedRow)} />}
           </YearInspector>
-          {/* Year-by-year table */}
-          <div className={`year-detail-table${showAllYears ? '' : ' is-closed'} bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden print:shadow-none print:border-slate-300 print-page-break`}>
-            <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap justify-between items-start gap-3">
+          <div className={`year-detail-table${showAllYears ? '' : ' is-closed'} bg-white rounded-lg border border-slate-200 shadow-sm print:shadow-none print:border-slate-300 print-page-break`}>
+            <div className="all-years-heading">
               <div>
-                <button type="button" className="year-show-all mb-4 print:hidden" onClick={() => openYear(inspectedRow.year)}>‹ Back to one year</button>
-                <h2 className="text-lg font-bold text-slate-900">
-                  All years
-                </h2><p className="metric-basis">{dollarBasis}</p>
-                <SaleNotice sale={flowSale?.homeSale} onSelect={openYear}/>
-                <InheritanceNotice deposit={flowDeposits} onSelect={openYear}/>
-                <div className="year-view-switch print:hidden" role="group" aria-label="Year table view">
-                  <span>Table view</span>
-                  <button aria-pressed={!fullYearTable} onClick={() => setFullYearTable(false)}>{YEAR_TABLES.compact}</button>
-                  <button aria-pressed={fullYearTable} onClick={() => setFullYearTable(true)}>{YEAR_TABLES.full}</button>
+                <h2>All years</h2>
+                <p>Projected retirement years · {dollarBasis}</p>
+              </div>
+              <div className="year-view-switch print:hidden" role="group" aria-label="Year table view">
+                <button type="button" aria-pressed={!fullYearTable} onClick={() => setFullYearTable(false)}>{YEAR_TABLES.compact}</button>
+                <button type="button" aria-pressed={fullYearTable} onClick={() => setFullYearTable(true)}>{YEAR_TABLES.full}</button>
+              </div>
+            </div>
+            <div className="all-years-links print:hidden">
+              <button type="button" onClick={() => openYear(inspectedRow.year)}>‹ Back to {yearLabel(inspectedRow.year,inspectedRow)}</button>
+              <details>
+                <summary>How to read this table</summary>
+                <div>
+                  <p>Choose a year to see exact amounts. Compare spending and taxes with income and account withdrawals. A shortfall shows how much more you’d need to cover expenses.</p>
+                  <p>Income includes spendable pay, Social Security and pensions. A Roth conversion moves money between accounts. It can affect taxes, but it doesn’t pay bills.</p>
+                  <p>In Full detail, select a bar to see year-end balances by account and any credit card debt. Longer bars mean more assets. A dash means there’s no amount to show.</p>
+                  <p>RMD means required minimum distribution. IRMAA<TermInfo text={TERM_HELP.irmaa} /> is an extra Medicare charge. Marketplace premium assistance<TermInfo text={TERM_HELP.aca} /> reduces your insurance premiums. Tax includes any early withdrawal penalties.</p>
+                  {displayInputs.balanceInherited > 0 && <p>Inherited accounts include withdrawals under a Beneficiary Continuation Option (BCO)<TermInfo text={TERM_HELP.bco} />.</p>}
+                  {isCouple && <p>Your age appears first, followed by your spouse’s. In Full detail, choose “Show figures by person” for each person’s income, withdrawals and transfers.</p>}
                 </div>
-                <p className="metric-basis print:hidden">Selected year · {inspectedRow.year} · Age {inspectedRow.age}{inspectedRow.spouseAge!=null && ' / '+inspectedRow.spouseAge} · <button className="text-action" onClick={()=>openYear(inspectedRow.year)}>See the breakdown →</button></p>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  In most years:{" "}
-                  <span className="text-emerald-700 font-medium">
-                    income + withdrawals
-                  </span>{" "}
-                  ={" "}
-                  <span className="text-slate-700 font-medium">
-                    spending + tax
-                  </span>
-                  . Check for years when you’d need more money to cover expenses. You can save any surplus.{" "}
-                  <span className="text-indigo-700 font-medium">
-                    Roth conversions
-                  </span>{" "}
-                  are separate taxable transfers, not spending withdrawals.
-                </p>
-                <details className="year-badge-help"><summary>What do the badges mean?</summary><p className="text-[12px] text-slate-500 mt-1">
-                  Badges:{" "}
-                  <span className="text-[12px] font-medium bg-purple-100 text-purple-800 px-1.5 py-0.5 rounded">
-                    RMD
-                  </span>{" "}
-                  = required minimum distribution active,{" "}
-                  <span className="text-[12px] font-medium bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">
-                    IRMAA
-                  </span>
-                  <TermInfo text={TERM_HELP.irmaa} />{" "}
-                  = Medicare high-income surcharge flag,{" "}
-                  <span className="text-[12px] font-medium bg-teal-100 text-teal-800 px-1.5 py-0.5 rounded">
-                    ACA
-                  </span>
-                  <TermInfo text={TERM_HELP.aca} />{" "}
-                  = Marketplace premium assistance active,{" "}
-                  <span className="text-[12px] font-medium bg-sky-100 text-sky-800 px-1.5 py-0.5 rounded">
-                    →CASH
-                  </span>{" "}
-                  = forced withdrawals exceeded spending; the excess was saved
-                  to Cash/HYSA (why cash grows in RMD years),{" "}
-                  <span className="text-[12px] font-bold bg-orange-600 text-white px-1.5 py-0.5 rounded">
-                    PENALTY
-                  </span>{" "}
-                  = 10% early-withdrawal penalty before 59½. Hover for details.
-                </p></details>
-              </div>
+              </details>
             </div>
-
-            {!fullYearTable && <CompactYearTable rows={results.yearlyData} adjustRow={adjustRow} summary={results.summary} selectedYear={inspectedRow.year} onSelect={openYear} />}
-            <div className={fullYearTable ? 'full-year-view' : 'full-year-view full-year-hidden'}>
-            <CompositionLegend rows={results.yearlyData.filter(row => row.phase !== 'accumulation')} couple={isCouple} />
-            {isCouple && <p className="year-couple-note">Couple rows show year, then primary/spouse ages underneath.</p>}
-
-            <div className="year-table-scroll overflow-auto max-h-[600px] print:max-h-none print:overflow-visible" role="region" aria-label="Year-by-year projection table" tabIndex={0}>
-              <table className="w-full min-w-[1500px] text-xs">
-                <colgroup><col span={2} /><col span={2} className="year-outflow" /><col span={displayInputs.pensionIncome > 0 ? 3 : 2} className="year-income" /><col span={showInheritedCol ? 7 : 6} className="year-withdrawals" /><col className="year-transfer" /><col span={2} className="year-ending" /></colgroup>
-                <thead className="bg-white sticky top-0 z-10 print:static">
-                  {/* Group headers */}
-                  <tr className="border-b border-slate-200">
-                    <th className="px-2 py-2 text-left" colSpan={2}></th>
-                    <th
-                      className="px-2 py-2 text-center font-semibold text-slate-600 bg-slate-100 border-x border-slate-200"
-                      colSpan={2}
-                    >
-                      Outflow
-                    </th>
-                    <th
-                      className="px-2 py-2 text-center font-semibold text-emerald-700 bg-emerald-50 border-r border-slate-200"
-                      colSpan={displayInputs.pensionIncome > 0 ? 3 : 2}
-                    >
-                      Income
-                    </th>
-                    <th
-                      className="px-2 py-2 text-center font-semibold text-sky-700 bg-sky-50 border-r border-slate-200"
-                      colSpan={showInheritedCol ? 7 : 6}
-                    >
-                      Withdrawn From
-                    </th>
-                    <th
-                      className="px-2 py-2 text-center font-semibold text-indigo-700 bg-indigo-50 border-r border-slate-200"
-                      colSpan={1}
-                    >
-                      Roth
-                    </th>
-                    <th
-                      className="px-2 py-2 text-center font-semibold text-slate-700 bg-slate-200"
-                      colSpan={2}
-                    >
-                      End of Year
-                    </th>
-                  </tr>
-                  {/* Column headers */}
-                  <tr className="border-b-2 border-slate-300 bg-slate-50">
-                    <th className="px-3 py-2 text-left font-semibold text-slate-700">
-                      {isCouple ? "Year / Ages" : "Year / Age"}
-                    </th>
-                    <th className="px-3 py-2 text-left font-semibold text-slate-700">
-                      Phase
-                    </th>
-                    <th className="px-3 py-2 text-right font-semibold text-slate-700 bg-slate-100 border-l border-slate-200">
-                      Spending
-                    </th>
-                    <th className="px-3 py-2 text-right font-semibold text-slate-700 bg-slate-100 border-r border-slate-200">
-                      Tax
-                    </th>
-                    <th className="px-3 py-2 text-right font-semibold text-emerald-700 bg-emerald-50">
-                      Part-Time
-                    </th>
-                    <th className="px-3 py-2 text-right font-semibold text-emerald-700 bg-emerald-50 border-r border-slate-200">
-                      Soc Sec
-                    </th>
-                    {displayInputs.pensionIncome > 0 && (
-                      <th className="px-3 py-2 text-right font-semibold text-emerald-700 bg-emerald-50 border-r border-slate-200">
-                        Pension
-                      </th>
-                    )}
-                    <th className="px-3 py-2 text-right font-semibold text-sky-700 bg-sky-50">
-                      Cash
-                    </th>
-                    <th className="px-3 py-2 text-right font-semibold text-sky-700 bg-sky-50">
-                      {withdrawalLabel('taxable')}
-                    </th>
-                    {showInheritedCol && (
-                      <th
-                        className="px-3 py-2 text-right font-semibold text-sky-700 bg-sky-50"
-                        title="Withdrawals from the inherited account held under a Beneficiary Continuation Option — penalty-free at any age"
-                      >
-                        BCO
-                      </th>
-                    )}
-                    <th className="px-3 py-2 text-right font-semibold text-sky-700 bg-sky-50">
-                      {isCouple ? "Plans" : "401k"}
-                    </th>
-                    <th className="px-3 py-2 text-right font-semibold text-sky-700 bg-sky-50">
-                      IRA
-                    </th>
-                    <th className="px-3 py-2 text-right font-semibold text-sky-700 bg-sky-50 border-r border-slate-200">
-                      Roth
-                    </th>
-                    <th className="px-3 py-2 text-right font-semibold text-sky-700 bg-sky-50 border-r border-slate-200">
-                      HSA
-                    </th>
-                    <th className="px-3 py-2 text-right font-semibold text-indigo-700 bg-indigo-50 border-r border-slate-200">
-                      Transfer
-                    </th>
-                    <th className="px-3 py-2 text-right font-semibold text-slate-700 bg-slate-200">
-                      Total
-                    </th>
-                    <th className="px-3 py-2 text-center font-semibold text-slate-700 bg-slate-200 min-w-[120px]">
-                      Composition
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {results.yearlyData
-                    .filter((d) => d.phase !== "accumulation")
-                    .map((rawRow) => {
-                      const d = adjustRow(rawRow);
-                      const primaryOwner = d.ownerDetails?.primary || {};
-                      const spouseOwner = d.ownerDetails?.spouse || {};
-                      const primaryPlanLabel = primaryOwner.employerPlanLabel || "401k";
-                      const spousePlanLabel = spouseOwner.employerPlanLabel || "403b";
-                      // Same per-year materiality bar as the banner and Monte
-                      // Carlo: a few dollars of solver rounding residue must
-                      // not paint a funded year as a SHORTFALL.
-                      const isShortfallYear = hasYearGap(rawRow, results.summary);
-                      return (
-                        <Fragment key={d.year}>
-                        <tr data-year-row="true" aria-current={d.year===inspectedRow.year?'true':undefined} data-milestone={Math.round(d.age) % 5 === 0} data-shortfall={isShortfallYear}
-                          className={
-                            isShortfallYear
-                              ? "border-b border-rose-200 bg-rose-50 hover:bg-rose-100"
-                              : "border-b border-slate-100 hover:bg-slate-50"
-                          }
-                        >
-                          <td className="year-identity px-3 py-1.5 font-semibold"><button aria-label={`Inspect year ${yearLabel(d.year,d)}`} onClick={() => openYear(d.year)}>
-                            {isCouple && d.spouseAge != null
-                              ? (
-                                <span className="inline-flex flex-col leading-tight">
-                                  <span>{d.year}</span>
-                                  <span className="text-[12px] font-normal text-slate-500">
-                                    {Math.round(d.primaryAge ?? d.age)} / {Math.round(d.spouseAge)}
-                                  </span>
-                                </span>
-                              )
-                              : yearLabel(d.year,d)}</button>
-                          </td>
-                          <td className="px-3 py-1.5">
-                            <div className="flex items-center gap-1 flex-wrap">
-                              <PhasePill phase={d.phase} />
-                              {d.homeSale && <SaleAmount sale={d.homeSale}/>}
-                              {d.inheritanceDeposit && <span className="cash-deposit">Inheritance · {d.inheritanceDeposit.detail}</span>}
-                              {d.rmdAmount > 0 && (
-                                <span
-                                  className="text-[12px] font-medium bg-purple-100 text-purple-800 px-1.5 py-0.5 rounded"
-                                  title={`RMD required: ${fmtMoney(d.rmdAmount)}`}
-                                >
-                                  RMD
-                                </span>
-                              )}
-                              {d.surplusToCash > 500 && (
-                                <span
-                                  className="text-[12px] font-medium bg-sky-100 text-sky-800 px-1.5 py-0.5 rounded"
-                                  title={`Required withdrawals exceeded spending + tax by ${fmtMoney(d.surplusToCash)}. That after-tax excess was deposited into Cash/HYSA — it is not extra spending, and it is why the cash balance grows in RMD years.`}
-                                >
-                                  →CASH
-                                </span>
-                              )}
-                              {d.irmaaTriggered && (
-                                <span
-                                  className="text-[12px] font-medium bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded"
-                                  title={`IRMAA surcharge flag: ~${fmtMoney(d.irmaaSurcharge)} (approximate)`}
-                                >
-                                  IRMAA
-                                </span>
-                              )}
-                              {d.acaSubsidy > 0 && (
-                                <span
-                                  className="text-[12px] font-medium bg-teal-100 text-teal-800 px-1.5 py-0.5 rounded"
-                                  title={`Marketplace premium assistance: ${fmtMoney(d.acaSubsidy)}`}
-                                >
-                                  ACA
-                                </span>
-                              )}
-                              {isShortfallYear && (
-                                <span
-                                  className="text-[12px] font-bold bg-rose-600 text-white px-1.5 py-0.5 rounded"
-                                  title={`You’d need ${fmtMoney(d.unmetCashFlow)} more to cover spending and taxes this year.`}
-                                >
-                                  SHORTFALL
-                                </span>
-                              )}
-                              {d.reserveUsed > 0 && (
-                                <span
-                                  className="text-[12px] font-bold bg-amber-500 text-white px-1.5 py-0.5 rounded"
-                                  title={`Dipped into the protected cash reserve: ${fmtMoney(d.reserveUsed)} (floor this year: ${fmtMoney(d.cashFloor)}). All other accounts were exhausted.`}
-                                >
-                                  RESERVE
-                                </span>
-                              )}
-                              {d.earlyPenalty > 0 && (
-                                <span
-                                  className="text-[12px] font-bold bg-orange-600 text-white px-1.5 py-0.5 rounded"
-                                  title={`10% early-withdrawal penalty: ${fmtMoney(d.earlyPenalty)} included in this year's Tax. Applies to 401k/IRA (and modeled Roth) draws before age 59½.`}
-                                >
-                                  PENALTY
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                          <td className="px-3 py-1.5 text-right bg-slate-50 border-l border-slate-200">
-                            {fmtMoney(d.spending)}
-                          </td>
-                          <td className="px-3 py-1.5 text-right text-rose-700 bg-slate-50 border-r border-slate-200">
-                            {d.tax ? fmtMoney(d.tax) : "—"}
-                          </td>
-                          <td className="px-3 py-1.5 text-right text-emerald-700">
-                            {d.partTime ? fmtMoney(d.partTime) : "—"}
-                          </td>
-                          <td className="px-3 py-1.5 text-right text-emerald-700 border-r border-slate-200">
-                            {d.ss ? fmtMoney(d.ss) : "—"}
-                          </td>
-                          {displayInputs.pensionIncome > 0 && (
-                            <td className="px-3 py-1.5 text-right text-emerald-700 border-r border-slate-200">
-                              {d.pension ? fmtMoney(d.pension) : "—"}
-                            </td>
-                          )}
-                          <td
-                            className={`px-3 py-1.5 text-right ${
-                              d.fromCash > 0 ? "text-sky-700 font-medium" : "text-slate-300"
-                            }`}
-                          >
-                            {d.fromCash > 0 ? fmtMoney(d.fromCash) : "—"}
-                          </td>
-                          <td
-                            className={`px-3 py-1.5 text-right ${
-                              d.fromTaxable > 0 ? "text-sky-700 font-medium" : "text-slate-300"
-                            }`}
-                          >
-                            {d.fromTaxable > 0 ? fmtMoney(d.fromTaxable) : "—"}
-                          </td>
-                          {showInheritedCol && (
-                            <td
-                              className={`px-3 py-1.5 text-right ${
-                                d.fromInherited > 0
-                                  ? "text-sky-700 font-medium"
-                                  : "text-slate-300"
-                              }`}
-                              title={
-                                d.fromInherited > 0
-                                  ? `Inherited (BCO) draw — no 10% early penalty at any age (death exception).${
-                                      d.inheritedRmdAmount > 0
-                                        ? ` Required this year: ${fmtMoney(d.inheritedRmdAmount)}.`
-                                        : ""
-                                    }`
-                                  : undefined
-                              }
-                            >
-                              {d.fromInherited > 0 ? fmtMoney(d.fromInherited) : "—"}
-                            </td>
-                          )}
-                          <td
-                            className={`px-3 py-1.5 text-right ${
-                              d.from401k > 0 || d.conversion > 0
-                                ? "font-medium"
-                                : "text-slate-300"
-                            }`}
-                            title={
-                              d.ownerDetails
-                                ? `Primary ${primaryPlanLabel}: ${fmtMoney(primaryOwner.from401k || 0)} | Spouse ${spousePlanLabel}: ${fmtMoney(spouseOwner.from401k || 0)} | Conversions: Primary ${fmtMoney(primaryOwner.conversion || 0)}, Spouse ${fmtMoney(spouseOwner.conversion || 0)}`
-                                : d.conversion > 0
-                                  ? `Retirement account transfer to Roth: -${fmtMoney(d.conversion)}`
-                                : undefined
-                            }
-                          >
-                            <span
-                              className={
-                                d.from401k > 0 ? "text-sky-700" : "text-slate-300"
-                              }
-                            >
-                              {d.from401k > 0 ? fmtMoney(d.from401k) : "—"}
-                            </span>
-                            {d.conversion > 0 && (
-                              <span className="block text-[12px] leading-tight text-indigo-600 whitespace-nowrap">
-                                -{fmtMoney(d.conversion)} xfer
-                              </span>
-                            )}
-                          </td>
-                          <td
-                            className={`px-3 py-1.5 text-right ${
-                              d.fromIra > 0 ? "text-sky-700 font-medium" : "text-slate-300"
-                            }`}
-                            title={
-                              d.ownerDetails
-                                ? `Primary IRA: ${fmtMoney(primaryOwner.fromIra || 0)} | Spouse IRA: ${fmtMoney(spouseOwner.fromIra || 0)}`
-                                : undefined
-                            }
-                          >
-                            {d.fromIra > 0 ? fmtMoney(d.fromIra) : "—"}
-                          </td>
-                          <td
-                            className={`px-3 py-1.5 text-right border-r border-slate-200 ${
-                              d.fromRoth > 0 ? "text-sky-700 font-medium" : "text-slate-300"
-                            }`}
-                          >
-                            {d.fromRoth > 0 ? fmtMoney(d.fromRoth) : "—"}
-                          </td>
-                          <td
-                            className={`px-3 py-1.5 text-right border-r border-slate-200 ${
-                              d.hsaWithdrawal > 0 ? "text-sky-700 font-medium" : "text-slate-300"
-                            }`}
-                          >
-                            {d.hsaWithdrawal > 0 ? fmtMoney(d.hsaWithdrawal) : "—"}
-                          </td>
-                          <td
-                            className={`px-3 py-1.5 text-right border-r border-slate-200 ${
-                              d.conversion > 0
-                                ? "text-indigo-700 font-medium"
-                                : "text-slate-300"
-                            }`}
-                            title={
-                              isCouple && d.ownerDetails && d.conversion > 0
-                                ? `${primaryOwner.conversion > 0 ? `Primary ${primaryPlanLabel} -> Primary Roth: ${fmtMoney(primaryOwner.conversion)}` : ""}${primaryOwner.conversion > 0 && spouseOwner.conversion > 0 ? " | " : ""}${spouseOwner.conversion > 0 ? `Spouse ${spousePlanLabel} -> Spouse Roth: ${fmtMoney(spouseOwner.conversion)}` : ""}`
-                                : d.conversion > 0
-                                  ? `Taxable Roth conversion: ${fmtMoney(d.conversion)} moves from eligible retirement accounts to Roth. This is not cash used for spending.`
-                                : "No Roth conversion in this year."
-                            }
-                          >
-                            {isCouple && d.ownerDetails && d.conversion > 0 ? (
-                              <span className="inline-flex flex-col items-end gap-0.5 leading-tight">
-                                {primaryOwner.conversion > 0 && (
-                                  <span>
-                                    {primaryPlanLabel} -&gt; Roth {fmtMoney(primaryOwner.conversion)}
-                                  </span>
-                                )}
-                                {spouseOwner.conversion > 0 && (
-                                  <span>
-                                    {spousePlanLabel} -&gt; Roth {fmtMoney(spouseOwner.conversion)}
-                                  </span>
-                                )}
-                              </span>
-                            ) : d.conversion > 0 ? (
-                              <span className="inline-flex flex-col items-end leading-tight">
-                                <span>{fmtMoney(d.conversion)}</span>
-                              </span>
-                            ) : (
-                              "—"
-                            )}
-                          </td>
-                          <td className="px-3 py-1.5 text-right font-semibold bg-slate-50">
-                            {fmtMoney(d.total)}
-                          </td>
-                          <td className="px-2 py-1.5 bg-slate-50 min-w-[120px]">
-                            <YearComposition row={d} maximum={retirementCompositionMaximum} real={showRealDollars} couple={isCouple} />
-                          </td>
-                        </tr>
-                        {isCouple && d.ownerDetails && (
-                          <tr className="border-b border-slate-100 bg-slate-50/70">
-                            <td colSpan={yearDetailColSpan} className="px-5 py-3">
-                              <CoupleOwnerDetailGrid ownerDetails={d.ownerDetails} />
-                            </td>
-                          </tr>
-                        )}
-                        </Fragment>
-                      );
-                    })}
-                </tbody>
-              </table>
+            <div className="all-years-notices">
+              <SaleNotice sale={flowSale?.homeSale} onSelect={openYear}/>
+              <InheritanceNotice deposit={flowDeposits} onSelect={openYear}/>
             </div>
-
-            {/* Explainer under the table */}
-            </div>
-            <div className="px-5 py-4 border-t border-slate-200 bg-slate-50 text-xs text-slate-700">
-              <p className="font-semibold mb-2">How to read a year</p>
-              <div className="space-y-1 leading-relaxed">
-                <p>Start with spending and taxes. Then look at how much your income covers and which accounts you’d use for the rest. Select a year for a closer look.</p>
-                {isCouple && <p>You can see how each person’s income and withdrawals contribute to your household total.</p>}
-                <p>A Roth conversion moves money between accounts. It can affect your taxes, but it doesn’t pay your bills.</p>
-                <p>The ending portfolio value shows what’s left after that year. In Full detail, the colored bar shows which accounts hold that money.</p>
-              </div>
-            </div>
+            {!fullYearTable && <CompactYearTable rows={retirementRows} adjustRow={adjustRow} summary={results.summary} selectedYear={inspectedRow.year} onSelect={openYear} />}
+            <FullYearTable visible={fullYearTable} rows={retirementRows} adjustRow={adjustRow} summary={results.summary}
+              selectedYear={inspectedRow.year} onSelect={openYear} real={showRealDollars} maximum={retirementCompositionMaximum}
+              couple={isCouple} hasPension={displayInputs.pensionIncome > 0} hasInherited={displayInputs.balanceInherited > 0} />
           </div>
 
           </div> : activeTab==='years' && <p className="preview-note">

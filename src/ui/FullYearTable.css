@@ -1,0 +1,184 @@
+.year-detail-table {
+  --gutter:clamp(14px,2vw,24px);
+  border-radius:14px;
+  overflow:clip;
+  container:all-years / inline-size;
+  color:var(--ink);
+}
+.all-years-heading,.all-years-links,.projection-options {
+  display:flex; align-items:center; flex-wrap:wrap; gap:4px 24px;
+  padding-inline:var(--gutter);
+}
+.all-years-heading { padding-top:20px; justify-content:space-between; gap:12px }
+.all-years-heading h2 { font:700 26px/1.2 var(--display-font); color:var(--brand-header) }
+.all-years-heading p { color:var(--ink-tertiary); margin-top:4px; font-size:15px }
+.all-years-links { padding-block:4px 8px }
+.all-years-links > button,.all-years-links summary {
+  padding:10px 0; min-height:44px; font-size:15px; font-weight:600; text-align:left;
+  color:var(--interactive); text-decoration:underline; text-underline-offset:3px;
+}
+.all-years-links details[open] { flex:1 0 100%; min-width:0 }
+.all-years-links summary { width:fit-content }
+.all-years-links details > div { max-width:78ch; font-size:15px; line-height:1.55 }
+.all-years-links p { margin-bottom:10px }
+.all-years-notices { padding-inline:var(--gutter) }
+.projection-options {
+  border-top:1px solid var(--line-soft); font-size:15px; color:var(--ink-secondary);
+  padding-block:2px;
+}
+.projection-options label { display:flex; gap:10px; align-items:center; cursor:pointer; min-height:44px }
+.projection-options input { width:18px; height:18px; flex:none; accent-color:var(--primary) }
+.full-year-view .composition-legend {
+  justify-content:flex-start; padding:4px var(--gutter) 16px; font-size:14px; gap:8px 18px;
+}
+.full-year-view .composition-legend strong { text-transform:none; font-size:14px; letter-spacing:0; color:var(--ink-secondary) }
+.full-year-view .composition-legend:not(:has(span)) { display:none }
+
+.year-table-scroll { border-top:1px solid var(--line); scroll-margin-top:var(--workspace-header-height,0px) }
+.year-table-scroll:has(.separate-sources) {
+  max-height:max(340px,calc(100dvh - var(--workspace-header-height,0px) - 24px)); overflow:auto;
+  scroll-padding:10em 0 1em 8em;
+}
+.year-table-scroll:focus-visible { outline-offset:-3px }
+.projection {
+  width:100%; border-collapse:separate; border-spacing:0; text-align:right;
+  font-size:clamp(15px,1.25cqi,17px); line-height:1.4; font-variant-numeric:tabular-nums;
+}
+.projection :is(td,th) { padding:10px clamp(8px,1cqi,20px); vertical-align:middle; }
+.projection thead { position:sticky; top:var(--workspace-header-height,0px); z-index:3 }
+.separate-sources thead { top:0 }
+.projection thead th {
+  color:var(--ink-secondary); background:var(--canvas); font-size:max(14px,.94em); font-weight:650;
+  border-bottom:1px solid var(--line-strong); text-wrap:balance; padding-block:12px;
+}
+.projection .year-identity { text-align:left; padding-left:var(--gutter) }
+.projection [aria-current=true] .year-identity { box-shadow:inset 4px 0 var(--interactive) }
+.projection .projection-phase { text-align:left }
+.projection th.projection-income { background:var(--positive-bg); color:var(--positive-ink) }
+.projection th.projection-draws { background:var(--withdrawal-band); color:var(--brand-emphasis) }
+.projection th.projection-transfer { background:var(--brand-tint); color:var(--brand-emphasis); width:8em }
+.projection .projection-value { width:17%; padding-right:var(--gutter) }
+.projection th.projection-value { background:var(--surface-muted); color:var(--brand-header) }
+.projection tbody { --stripe:var(--surface); background:var(--stripe) }
+.projection tbody:nth-child(odd) { --stripe:var(--paper) }
+.projection tbody:is(:hover,:focus-within) { --stripe:var(--brand-surface) }
+.projection tbody[data-selected=true] { --stripe:var(--brand-tint) }
+.projection tbody[data-shortfall=true] { --stripe:var(--negative-bg) }
+.projection tbody .year-identity { background:var(--stripe) }
+.projection tbody + tbody [data-year-row] > * { border-top:1px solid var(--line-soft) }
+.projection tbody + tbody[data-milestone=true] [data-year-row] > * { border-top:2px solid var(--line) }
+.projection .year-identity button {
+  display:flex; flex-direction:column; justify-content:center; align-items:flex-start;
+  min-height:44px; min-width:44px; color:var(--interactive); font-size:1.08em;
+}
+.projection .year-identity button span { text-decoration:underline; text-underline-offset:3px }
+.projection .year-identity small { color:var(--ink-tertiary); font-weight:400; font-size:max(14px,.86em); white-space:nowrap }
+.projection [data-phase] {
+  display:inline-block; font-size:max(14px,.91em); font-weight:600; line-height:1.25;
+  padding:4px 8px; border-radius:5px; color:var(--brand-emphasis); background:var(--brand-tint);
+}
+.projection [data-phase=bridge] { color:var(--warning-ink); background:var(--warning-bg) }
+.projection [data-phase=mid] { color:var(--positive-ink); background:var(--positive-band) }
+.projection [data-phase=ss] { color:var(--ink-secondary); background:var(--surface-muted) }
+.projection-money { white-space:nowrap; color:var(--ink); font-weight:500 }
+.projection-transfer .projection-money { color:var(--interactive); font-weight:600 }
+.projection-transfer small { display:block; font-size:max(14px,.9em); color:var(--ink-tertiary) }
+.projection-value .projection-money { font-size:1.12em; font-weight:750 }
+.projection .year-composition { padding:6px 0; min-height:26px }
+.projection .year-composition-track { height:12px; background:var(--line-soft) }
+.projection :is(.projection-income,.projection-draws,.projection-transfer,.projection-value) {
+  border-left:1px solid var(--line-soft);
+}
+.grouped-sources th:is(.projection-income,.projection-draws) { text-align:left }
+.grouped-sources .projection-income { width:18% }
+.grouped-sources .projection-draws { width:24% }
+.projection dl > div { display:flex; justify-content:space-between; gap:4px 10px; align-items:baseline; }
+.projection dl > div + div { margin-top:6px }
+.projection dt {
+  display:flex; align-items:baseline; font-size:max(14px,.93em); gap:7px;
+  text-align:left; color:var(--ink-tertiary); text-wrap:pretty;
+}
+.projection dt i { width:10px; height:10px; flex:none; border-radius:2px }
+.projection dd { margin-left:auto }
+.projection-events td { text-align:left; padding:0 var(--gutter) 12px }
+.projection-events ul { display:flex; align-items:center; flex-wrap:wrap; gap:6px 20px; font-size:max(14px,.93em) }
+.projection-events li { color:var(--ink-tertiary); overflow-wrap:anywhere }
+.projection-events .cash-deposit { margin:0; padding:6px 12px; }
+.projection-events .projection-gap { color:var(--negative-ink) }
+.projection-events .projection-cost { color:var(--warning-ink) }
+.projection-events .projection-money { font-weight:700; color:inherit }
+.projection-owners td { padding:0 var(--gutter); text-align:left; }
+.projection-owners td > div { margin-bottom:14px; font-size:max(14px,.93em); overflow-wrap:anywhere; }
+
+.separate-sources thead tr:first-child th[colspan] { text-align:center }
+.separate-sources thead th { padding-block:10px }
+.separate-sources th.projection-value { min-width:11em }
+.separate-sources th.projection-transfer { min-width:7em }
+.separate-sources .year-identity { position:sticky; left:0; z-index:1; border-right:1px solid var(--line) }
+.separate-sources [data-source] { color:var(--ink-muted) }
+.separate-sources .projection-draws + .projection-draws,.separate-sources .projection-income + .projection-income { border-left:0 }
+@media screen {
+  .print-only-owners { display:none }
+  .year-detail-table :is(button,summary,input) { scroll-margin-top:calc(var(--workspace-header-height,0px) + 12px) }
+  .year-detail-table .grouped-sources button { scroll-margin-top:calc(var(--workspace-header-height,0px) + 6em) }
+  .year-detail-table .separate-sources button { scroll-margin:0 }
+  html[data-reading] .planner-app .projection :is(tr[data-year-row] > *,thead th,.year-identity button,.year-identity small,dt) { overflow-wrap:normal!important }
+  .projection td[data-source] { min-width:5em }
+  .separate-sources thead tr:last-child th { min-width:5em; max-width:11em; overflow-wrap:normal }
+  .separate-sources .projection-events ul,.separate-sources .projection-owners td > div {
+    position:sticky; left:var(--gutter); max-width:calc(100cqi - 2 * var(--gutter));
+  }
+  @container all-years (max-width:1050px) {
+    .projection :is(th,td) { padding-inline:8px }
+    .projection .year-identity { padding-left:14px }
+    .projection .projection-value { padding-right:14px }
+    .projection .projection-phase { width:7em }
+    .projection [data-phase] { padding:4px 6px; }
+  }
+  /* With less space, read a single year from top to bottom. The optional
+     comparison grid retains fixed columns and its own horizontal scroll. */
+  @container all-years (max-width:60em) {
+    .grouped-sources,.grouped-sources tbody,.grouped-sources tr { display:block }
+    .grouped-sources thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+    .grouped-sources tbody { padding:10px var(--gutter); border-top:1px solid var(--line) }
+    .grouped-sources tbody[data-milestone=true] { border-top-width:2px }
+    .grouped-sources tbody + tbody[data-milestone=true] tr[data-year-row] > :is(.year-identity,.projection-phase) { border-top:0 }
+    .grouped-sources tbody[data-selected=true] { box-shadow:inset 4px 0 var(--interactive) }
+    .grouped-sources tbody tr[data-year-row] { display:grid; grid-template-columns:1fr auto; align-items:center; }
+    .grouped-sources [aria-current=true] .year-identity { box-shadow:none }
+    .grouped-sources tbody tr[data-year-row] > * {
+      width:auto; min-width:0; padding:6px 0; border:0; position:static;
+    }
+    .grouped-sources .year-identity button { flex-direction:row; align-items:baseline; flex-wrap:wrap; gap:0 10px; padding:8px 0; justify-content:flex-start; }
+    .grouped-sources .projection-phase { text-align:right; max-width:7em }
+    .grouped-sources tbody tr[data-year-row] > [data-label] {
+      grid-column:1/-1; display:flex; align-items:baseline; justify-content:space-between;
+      flex-wrap:wrap; gap:6px 12px; border-top:1px solid var(--line-soft);
+    }
+    .grouped-sources [data-label]::before { content:attr(data-label); color:var(--ink-secondary); font-weight:600; text-align:left }
+    .grouped-sources [data-label] > span { margin-left:auto }
+    .grouped-sources dl { flex:1 0 min(100%,16em); max-width:100% }
+    .grouped-sources dl > div { flex-wrap:wrap; gap:2px 8px }
+    .grouped-sources .year-composition { padding:10px 0; flex-basis:100%; min-height:40px }
+    .grouped-sources .projection-events td { display:block; text-align:left; padding:8px 0 0 }
+    .grouped-sources .projection-owners td { display:block; padding:0 }
+    .projection-owners td > div { margin:12px 0 0; gap:4px; padding:8px }
+  }
+  @container all-years (min-width:33em) and (max-width:60em) {
+    .grouped-sources tbody tr[data-year-row] { grid-template-columns:1fr 1fr; column-gap:24px; align-items:start }
+    .grouped-sources tbody tr[data-year-row] > .projection-phase { justify-self:end }
+    .grouped-sources tbody tr[data-year-row] > [data-label]:not(.projection-value,.projection-transfer) { grid-column:auto }
+    .grouped-sources dl { flex-basis:100% }
+    .grouped-sources tbody tr[data-year-row] > .projection-value { align-items:center }
+    .grouped-sources .year-composition { flex-basis:38% }
+  }
+  @container all-years (max-width:600px) {
+    .year-view-switch { width:100% }
+    .year-view-switch button { padding-inline:6px }
+    .all-years-links { gap:0 18px }
+    .projection-options { padding-block:8px }
+    .full-year-view .composition-legend { gap:6px 14px }
+    .separate-sources .year-identity small { white-space:normal }
+    .separate-sources .year-identity { padding-inline:8px; min-width:4.5em; max-width:6em }
+  }
+}

@@ -44,6 +44,20 @@ async function check() {
     assert.match(await first.locator('.year-figures').innerText(),/Not entered/);
     assert.doesNotMatch(await first.locator('.workspace-status').innerText(),/cover expenses through/);
     await widths(first);
+    // Check the selected view and return path with large text, strong contrast
+    // and roomier controls together on a small screen.
+    const savedPlan=await first.evaluate(key=>localStorage.getItem(key),STORE_KEY);
+    await first.setViewportSize({width:320,height:700});
+    const tabs=first.getByRole('tablist',{name:'Year details'});
+    await tabs.getByRole('tab',{name:'Income and taxes'}).click();
+    const focusedTab=tabs.locator('[aria-selected=true]:focus');
+    await focusedTab.filter({hasText:'Income and taxes'}).waitFor();
+    assert.ok(await tabs.evaluate(node=>[...node.children].every(el=>
+      el.offsetHeight>=44 && el.scrollWidth<=el.clientWidth+1)));
+    await first.getByRole('button',{name:'Back to Year summary'}).click();
+    await focusedTab.filter({hasText:'Year summary'}).waitFor();
+    assert.equal(await first.evaluate(key=>localStorage.getItem(key),STORE_KEY),savedPlan);
+    await first.setViewportSize({width:1440,height:900});
     await first.locator('.year-answer button').press('Enter');
     const budget=first.locator('details[data-settings-title="Everyday costs in retirement"][open]');
     await budget.waitFor();

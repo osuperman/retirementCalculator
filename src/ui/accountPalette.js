@@ -25,5 +25,10 @@ export const INCOME_SERIES = [
   { key: 'pension', label: 'Pension', color: '#0f766e' },
 ];
 export const incomeColor = key => INCOME_SERIES.find(source => source.key === key)?.color;
+// The projected total is rounded to whole dollars, while the IRA portion can include cents.
+export function conversionSource(total, ira, plan) {
+  if (!ira) return plan;
+  return Math.round(ira) >= Math.round(total) ? 'IRA' : plan + ' + IRA';
+}
 export const GAP_LABEL = 'Not covered';
 export const GAP_FILL = 'repeating-linear-gradient(45deg, #dc2626 0 2px, #fee2e2 2px 4px)';

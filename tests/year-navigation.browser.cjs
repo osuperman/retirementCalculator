@@ -4,13 +4,18 @@ const assert = require('node:assert/strict');
 
 async function check() {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
-  try {
+  async function openPlanner() {
     const p = await browser.newPage();
+    p.setDefaultTimeout(6000);
     await p.route('http://localhost/**', route => {
       const path = new URL(route.request().url()).pathname;
       return route.fulfill({path:'dist'+(path==='/'?'/index.html':path)});
     });
     await p.goto('http://localhost/');
+    return p;
+  }
+  try {
+    const p = await openPlanner();
     await p.getByText(/Explore the sample plan/).first().click();
     await p.locator('#planner-sidebar').getByRole('button',{name:/Year by year/i}).first().click();
     const panel = p.locator('.year-list');
@@ -18,6 +23,23 @@ async function check() {
     const current = panel.locator('[aria-current]');
     const previous = p.locator('.year-tools button').first();
     const next = p.locator('.year-tools button').last();
+    const tabs = p.getByRole('tablist',{name:'Year details'});
+    const tab = name => tabs.getByRole('tab',{name});
+    const summary = tab('Year summary');
+    const accounts = tab('Account activity');
+    const taxes = tab('Income and taxes');
+    const back = p.getByRole('button',{name:'Back to Year summary',exact:true});
+    const planBack = p.getByRole('button',{name:'Back to plan summary',exact:true});
+    const heading = p.locator('.year-inspector h2');
+    const checkTab = async name => {
+      await tab(name).and(p.locator('[aria-selected=true]:focus')).waitFor({timeout:3000});
+      assert.equal(await p.getByRole('tabpanel',{name,exact:true}).count(),1);
+      assert.equal(await tabs.locator('[tabindex="0"]').count(),1);
+      assert.ok(await tab(name).evaluate(el=>{
+        const rect=el.getBoundingClientRect();
+        return el===document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+      }),name+' should be in view');
+    };
     assert.equal(await panel.locator('[aria-expanded=true]').count(),0);
     await panel.locator('.phase-toggle').first().click();
     await current.waitFor();
@@ -32,6 +54,42 @@ async function check() {
     assert.equal(await current.innerText(),future);
     await rows.first().click();
     assert.ok(await previous.isDisabled());
+    const firstYear = await heading.innerText();
+    const firstAmount = await balance.innerText();
+    const history = await p.evaluate(()=>window.history.length);
+    await taxes.click();
+    await checkTab('Income and taxes');
+    assert.ok(await planBack.isVisible());
+    assert.ok(await p.getByRole('button',{name:/Return to plan summary/}).isVisible());
+    assert.ok(await tabs.evaluate(tabs=>tabs.getBoundingClientRect().bottom<=
+      document.querySelector('.year-balance').getBoundingClientRect().top));
+    await p.getByRole('checkbox',{name:'Show zero values'}).check();
+    await back.click();
+    await checkTab('Year summary');
+    assert.equal(await back.count(),0);
+    assert.equal(await heading.innerText(),firstYear);
+    assert.equal(await balance.innerText(),firstAmount);
+    await summary.press('ArrowRight');
+    await checkTab('Account activity');
+    await accounts.press('End');
+    await checkTab('Income and taxes');
+    await taxes.press('Home');
+    await checkTab('Year summary');
+    const menuTaxes=p.getByRole('button',{name:'Year by year · Income and taxes',exact:true});
+    if (!await menuTaxes.isVisible()) await p.getByRole('button',{name:'Show the parts of Year by year'}).click();
+    await menuTaxes.click();
+    await checkTab('Income and taxes');
+    assert.ok(await planBack.isVisible());
+    assert.ok(await p.getByRole('checkbox',{name:'Show zero values'}).isChecked());
+    assert.equal(await p.evaluate(()=>window.history.length),history);
+    await p.emulateMedia({media:'print'});
+    assert.ok(await tabs.isHidden());
+    assert.equal(await p.locator('.year-tab-panel:visible').count(),3);
+    assert.equal(await p.locator('.year-panel-actions:visible').count(),0);
+    await p.emulateMedia({media:'screen'});
+    await back.click();
+    await checkTab('Year summary');
+    assert.equal(await current.getAttribute('data-year'),await rows.first().getAttribute('data-year'));
     await current.press('ArrowDown');
     assert.equal(await current.getAttribute('data-year'),await rows.nth(1).getAttribute('data-year'));
     await current.press('ArrowUp');
@@ -48,6 +106,12 @@ async function check() {
     assert.equal(await current.count(),1);
     for (const width of [390,320]) {
       await p.setViewportSize({width,height:800});
+      await accounts.click();
+      await checkTab('Account activity');
+      const selected = await heading.innerText();
+      await back.click();
+      await checkTab('Year summary');
+      assert.equal(await heading.innerText(),selected);
       const picker=p.locator('.year-change');
       assert.ok(await panel.isHidden());
       await picker.click();
@@ -61,6 +125,23 @@ async function check() {
     await p.locator('.year-change').click();
     await panel.getByText('See all years').click();
     await p.locator('.year-detail-table').waitFor();
+
+    // The local return must work without any prior Year summary in history.
+    const fresh = await openPlanner();
+    for (const [field,value] of Object.entries({currentAge:51,retirementAge:55,planThroughAge:90})) {
+      await fresh.locator('[name=primary'+field+']').fill(String(value));
+    }
+    await fresh.getByRole('button',{name:/Continue to Basics/}).click();
+    const menu = fresh.getByRole('navigation',{name:'Planner pages'});
+    await menu.getByRole('button',{name:'Show the parts of Year by year'}).click();
+    await menu.getByRole('button',{name:'Year by year · Account activity'}).click();
+    await fresh.getByRole('tabpanel',{name:'Account activity'}).waitFor();
+    const activeYear = fresh.locator('.year-inspector h2');
+    const date = await activeYear.innerText();
+    await fresh.getByRole('button',{name:'Back to Year summary'}).click();
+    await fresh.getByRole('tabpanel',{name:'Year summary'}).waitFor();
+    assert.equal(await activeYear.innerText(),date);
+    assert.equal(await fresh.locator('.plan-save').getByRole('status').innerText(),'Unsaved plan');
   } finally {
     await browser.close();
   }

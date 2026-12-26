@@ -31,9 +31,9 @@ const pages = {
   years: guide(
     'Where would the money come from to pay your bills, and how much might you have left?',
     [
-      'Choose a retirement year. “Where the money comes from” shows income and withdrawals, including any investments you’d sell in your brokerage account.',
-      'Open “Account activity” to see which accounts paid the difference. Check “Income and taxes” for other costs.',
-      'Select See all years to find jumps in spending or withdrawals. Choose a year to return to its details.',
+      'Choose a retirement year. In “Year summary,” look under “Where the money comes from” for income and withdrawals, including brokerage account sales.',
+      'Choose “Account activity” to see withdrawals by account or “Income and taxes” to check taxes. “Back to Year summary” keeps the same year.',
+      'Select “See all years” to compare spending and withdrawals. In “Full detail,” you can give each source its own column. Choose a year for exact amounts.',
     ],
     ['Cash flow','Withdrawal order','Funding gap'], 'Review projected taxes', 'taxReport'),
   lifestyle: guide(

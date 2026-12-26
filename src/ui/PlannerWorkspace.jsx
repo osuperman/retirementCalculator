@@ -498,23 +498,39 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
   };
   const zeroToggle = <label className="year-zero-toggle"><input type="checkbox" checked={showZeros} onChange={event => setShowZeros(event.target.checked)} />Show zero values</label>;
   const moveTab = event => {
-    const step = {ArrowRight:1, ArrowLeft:-1}[event.key];
-    if (!step) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const index = yearTabs.findIndex(([key]) => key === tab);
+    const next = {ArrowRight:index+1, ArrowLeft:index-1, Home:0, End:yearTabs.length-1}[event.key];
+    if (next === undefined) return;
     event.preventDefault();
-    const next = yearTabs[(yearTabs.findIndex(([key]) => key === tab)+step+yearTabs.length)%yearTabs.length][0];
-    setTab(next);
-    document.getElementById(`${id}-${next}`)?.focus();
+    setTab(yearTabs[(next + yearTabs.length) % yearTabs.length][0]);
   };
-  const panel = (key, content) => <div role="tabpanel" id={`${id}-${key}-panel`} aria-labelledby={`${id}-${key}`} className={`year-tab-panel${tab === key ? '' : ' is-closed'}`}>{content}</div>;
+  const panel = (key, content) => <div role="tabpanel" id={`${id}-${key}-panel`} aria-labelledby={`${id}-${key}`}
+    tabIndex={0} className={`year-tab-panel${tab === key ? '' : ' is-closed'}`}>
+    {content}
+    <div className="year-panel-actions">
+      {key !== 'summary' && <button type="button" className="year-show-all year-return" onClick={() => setTab('summary')}>
+        Back to {YEAR_TABS.summary}
+      </button>}
+      <button type="button" className="text-action" onClick={()=>onReport(row.year)}>Review {yearLabel(row.year,row)} in Reports →</button>
+    </div>
+  </div>;
   return <section className={`year-inspector${hidden ? ' is-closed' : ''}`} aria-label="Selected year breakdown">
     <YearList years={choices} selected={row.year} onSelect={onSelect} onShowAll={onShowAll} valueLabel="Year-end balance" />
     <div className="year-detail">
-      <div className="year-inspector-heading">
-        <div aria-live="polite"><strong>{choice.phase}</strong><h2 tabIndex={-1}>{choice.age} in {row.year}</h2>
-          <p>{real ? "Today's dollars" : 'Future dollars'}</p></div>
-        <div className="year-tools">
-          <button type="button" className="year-show-all" disabled={!index} onClick={() => onSelect(rows[index-1].year)}>Previous</button>
-          <button type="button" className="year-show-all" disabled={index === rows.length-1} onClick={() => onSelect(rows[index+1].year)}>Next year</button>
+      <div className="year-view-header">
+        <div className="year-inspector-heading">
+          <div aria-live="polite"><strong>{choice.phase}</strong><h2 tabIndex={-1}>{choice.age} in {row.year}</h2>
+            <p>{real ? "Today's dollars" : 'Future dollars'}</p></div>
+          <div className="year-tools">
+            <button type="button" className="year-show-all" disabled={!index} onClick={() => onSelect(rows[index-1].year)}>Previous</button>
+            <button type="button" className="year-show-all" disabled={index === rows.length-1} onClick={() => onSelect(rows[index+1].year)}>Next year</button>
+          </div>
+        </div>
+        <div className="year-tabs" role="tablist" aria-label="Year details" onKeyDown={moveTab}>
+          {yearTabs.map(([key, label]) =>
+            <button type="button" role="tab" key={key} id={`${id}-${key}`} aria-controls={`${id}-${key}-panel`}
+              aria-selected={tab === key} tabIndex={tab === key ? 0 : -1} onClick={() => setTab(key)}>{label}</button>)}
         </div>
       </div>
       {choice.events.length > 0 && <div className="year-notes">{choice.events.map(({tag,text}) =>
@@ -523,28 +539,26 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
         <div><dt>Year-end balance</dt><dd>{fmtMoneyFull(balance)}</dd></div>
         <div><dt>Change from last year</dt><dd>{change == null ? 'First year' : (Math.round(change) > 0 ? '+' : Math.round(change) < 0 ? '−' : '') + fmtMoneyFull(Math.abs(Math.round(change)))}</dd></div>
       </dl>
-      <div className="year-answer" aria-live="polite"><p>{answer.text}</p>
-        {reviewCosts && <button type="button" className="text-action print:hidden" onClick={onSpending}>
-          {missingBudget ? 'Review everyday costs in retirement' : 'Review spending by age'} →
-        </button>}
-        {answer.highlights.length>0 && <ul className="year-highlights" aria-label="Important changes this year">
-          {answer.highlights.map(({label,tone,amount,before,after})=><li key={label} data-event={tone}>
-            <strong>{label}</strong>
-            <span>{before}<b>{amount}</b>{after}</span>
-          </li>)}
-        </ul>}</div>
+      {answer.highlights.length>0 && <ul className="year-highlights" aria-label="Important changes this year" aria-live="polite">
+        {answer.highlights.map(({label,tone,amount,before,after})=><li key={label} data-event={tone}>
+          <strong>{label}</strong>
+          <span>{before}<b>{amount}</b>{after}</span>
+        </li>)}
+      </ul>}
       {row.calculationNotice && <p role="status">{row.calculationNotice}</p>}
-      <dl className="year-figures">{yearFigures(row,firstYear,inflation,real).map(([label,value],i)=>{
-        const expenses = i===2 && missingCosts;
-        return (i!==4 || value>0) && <div key={label} className={i===4?'is-shortfall':''}>
-          <dt>{expenses && value>0 ? 'Other expenses' : label}</dt>
-          <dd>{expenses && value===0 ? 'Not entered' : Number.isFinite(value)?fmtMoneyFull(value):'—'}</dd>
-        </div>;
-      })}</dl>
-      <button type="button" className="text-action print:hidden" onClick={()=>onReport(row.year)}>Review {yearLabel(row.year,row)} in Reports →</button>
-    <div className="year-tabs" role="tablist" aria-label="Year details" onKeyDown={moveTab}>{yearTabs.map(([key, label]) =>
-        <button type="button" role="tab" key={key} id={`${id}-${key}`} aria-controls={`${id}-${key}-panel`} aria-selected={tab === key} tabIndex={tab === key ? 0 : -1} onClick={() => setTab(key)}>{label}</button>)}</div>
       {panel('summary', <>
+        <div className="year-answer" aria-live="polite"><p>{answer.text}</p>
+          {reviewCosts && <button type="button" className="text-action print:hidden" onClick={onSpending}>
+            {missingBudget ? 'Review everyday costs in retirement' : 'Review spending by age'} →
+          </button>}
+        </div>
+        <dl className="year-figures">{yearFigures(row,firstYear,inflation,real).map(([label,value],i)=>{
+          const expenses = i===2 && missingCosts;
+          return (i!==4 || value>0) && <div key={label} className={i===4?'is-shortfall':''}>
+            <dt>{expenses && value>0 ? 'Other expenses' : label}</dt>
+            <dd>{expenses && value===0 ? 'Not entered' : Number.isFinite(value)?fmtMoneyFull(value):'—'}</dd>
+          </div>;
+        })}</dl>
         {row.phase === 'accumulation' ? brokerageNote : <>
           <FlowBar title="Where the money comes from" amount={received} items={[...income,...withdrawals,...gap]} scale={scale} money={money}>
             {brokerageNote}

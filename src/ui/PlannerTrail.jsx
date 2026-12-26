@@ -97,6 +97,7 @@ export function usePlannerTrail(enabled,route,restore,heading) {
   const prev=entries[position-1],next=entries[position+1];
   const currentSection=sectionName(route);
   const destination=target=>{
+    if (route.activeTab==='years' && target.activeTab==='plan') return 'plan summary';
     if (target.activeTab!==route.activeTab || target.reviewOpen) return label(target);
     const section=sectionName(target);
     if (section && section!==currentSection) return section;

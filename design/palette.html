@@ -43,6 +43,17 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 .menu-sample div + div { margin:4px 0 0 20px; background:var(--brand-tint); color:var(--interactive); border-color:currentColor }
 .menu-sample div + div b { text-decoration:underline; text-underline-offset:3px }
 .menu-sample span { display:block; color:var(--ink-secondary) }
+.year-sample {margin-top:14px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;container-type:inline-size}
+.year-sample div {display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--primary);border:1px solid var(--primary);border-radius:8px;overflow:hidden;margin-block:10px}
+.year-sample div span {display:grid;place-items:center;text-align:center;text-wrap:balance;background:var(--surface);color:var(--interactive);font-weight:600;padding:10px 6px;font-size:14px}
+.year-sample div span:last-child {background:var(--primary);color:white;font-weight:750}
+.year-sample > span {display:inline-block;border:1px solid var(--primary);border-radius:8px;padding:9px 14px;color:var(--interactive);font-weight:600}
+.years-preview {margin-top:14px;padding:12px;background:var(--surface);border:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
+.years-preview div {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:6px 8px;border-bottom:1px solid var(--line-soft)}
+.years-preview div:first-of-type {background:var(--positive-bg);color:var(--positive-ink)}
+.years-preview div:nth-of-type(2) {background:var(--withdrawal-band);color:var(--brand-emphasis)}
+.years-preview div:last-child {margin-top:6px;border-left:4px solid var(--positive);background:var(--positive-bg);color:var(--positive)}
+@container (max-width:238px){.year-sample div{grid-template-columns:1fr}}
 .scroll-sample { display:flex;align-items:center;justify-content:center;gap:10px;color:var(--interactive);font-size:14px;font-weight:700 }
 .scroll-sample i { width:25%;height:7px;border-radius:5px;background:linear-gradient(to right,var(--primary) 25%,var(--line) 25%) }
 .search-sample { margin-top:16px;padding:12px;background:var(--brand-tint);border-left:4px solid var(--primary);border-radius:8px;color:var(--ink) }
@@ -84,13 +95,26 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
 <div>
 <section class="preview" aria-label="Illustrative colors">
 <div class="masthead">Retirement Planner</div>
-<div id="saved-plan" class="action-sample saved"><span>↶ Back to Summary</span>All changes saved</div>
-<div id="edited-plan" class="action-sample" hidden><span>↶ Back to Summary</span>Unsaved changes<span style="color:var(--brand-header)">Revert changes</span><span class="save">Save changes</span></div>
+<div id="saved-plan" class="action-sample saved"><span>↶ Back to plan summary</span>All changes saved</div>
+<div id="edited-plan" class="action-sample" hidden><span>↶ Back to plan summary</span>Unsaved changes<span style="color:var(--brand-header)">Revert changes</span><span class="save">Save changes</span></div>
 <div class="scroll-sample">↑ Top <i></i> More below ↓</div>
 <div class="bar"><span>Plan setup</span><span class="cta">Start with Basics</span></div>
 <div class="menu-sample">
-  <div><b>Summary</b><span>Will my money last?</span></div>
-  <div><b>Annual cash flow</b><span>How much will I need to withdraw?</span></div>
+  <div><b>Year by year</b><span>Where does my money go each year?</span></div>
+  <div><b>Income and taxes</b><span>What income will I receive and what tax might I owe?</span></div>
+</div>
+<div class="year-sample">
+  <strong>Age 67 in 2033</strong> · Future dollars
+  <div><span>Year summary</span><span>Account activity</span><span>Income and taxes</span></div>
+  <span>Back to Year summary</span>
+</div>
+<div class="years-preview">
+  <strong>All years · Full detail</strong>
+  <p>2033 · Age 67 · Future dollars</p>
+  <div><b>Income</b><span>Social Security</span><strong>$38K</strong></div>
+  <div><b>Account withdrawals</b><span>Cash</span><strong>$42K</strong></div>
+  <div><span>Year-end portfolio value</span><strong>$1.25M</strong></div>
+  <div><strong>Inheritance · $25,000 added to cash</strong></div>
 </div>
 <div class="search-sample"><b>Change when Social Security starts →</b><span>Current plan · 2033 · Age 67</span>Your information › Income</div>
 <details open style="margin:24px 0;background:var(--surface);border:1px solid var(--line);border-radius:12px">
@@ -117,7 +141,9 @@ const roles = {
   'positive-bg':'Funded panel', 'negative':'Shortfall', 'negative-bg':'Shortfall panel'
 }
 const pairs = [
-  ['Header','#ffffff','brand-header'],['Main button','#ffffff','primary'],['Setup and menu links','interactive','brand-tint'],
+  ['Header','#ffffff','brand-header'],['Main button and selected year view','#ffffff','primary'],['Setup and menu links','interactive','brand-tint'],
+  ['Other year views','interactive','surface'],
+  ['Annual deposits','positive','positive-bg'],
   ['Headline','ink','positive-bg'],['On track','positive','positive-bg'],['Shortfall','negative','negative-bg'],
   ['Search result','ink','brand-tint'],['Current setting','brand-header','brand-tint'],['More below','interactive','paper'],
   ['Portfolio line','chart-savings','paper',3],['Retirement line','chart-milestone','paper',3]
@@ -147,13 +173,13 @@ function render() {
   let count = 0
   for (const [name,fg,bg,min=4.5] of pairs) {
     const a = luminance(palette['--'+fg] || fg)
-    const b = luminance(palette['--'+bg])
+    const b = luminance(palette['--'+bg] || base.getPropertyValue('--'+bg).trim())
     const ratio = (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)
     const row = body.insertRow()
     if (ratio < min) count++
     for (const text of [name,ratio.toFixed(2),ratio < min ? 'Review' : 'Pass']) row.insertCell().textContent = text
   }
-  get('status').textContent = count ? count+' contrast checks need review.' : 'All eight sample pairs meet their contrast targets.'
+  get('status').textContent = count ? count+' contrast checks need review.' : 'All '+pairs.length+' sample pairs meet their contrast targets.'
 }
 function apply(colors) {
   for (const key of Object.keys(fields)) fields[key].value = colors[key]
