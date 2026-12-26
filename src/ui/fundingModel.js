@@ -1,4 +1,5 @@
 import { yearInText } from './yearLabels.js';
+import { accountLabel } from './accountPalette.js';
 const EPSILON = 0.01;
 const STRATEGIES = {
   cashFirst: 'Cash first before Social Security',
@@ -19,7 +20,11 @@ export function buildFundingExplanation(row) {
   const medical = trace.accounts.filter(a => a.restriction === 'medical').reduce((sum,a) => sum+a.used,0);
   const withdrawn = trace.accounts.reduce((sum,a) => sum+a.used,0);
   const gap = Math.max(0,cost-incomeTotal-required-scheduled-medical);
-  const labels = new Map(trace.accounts.map(a => [a.key,a.label]));
+  const labels = new Map(trace.accounts.map(({key,label}) => {
+    if (key !== 'cash' && key !== 'taxable') return [key,label];
+    const name = accountLabel(key);
+    return [key,trace.couple ? 'Shared '+name.toLowerCase() : name];
+  }));
   const accountOrder = [...trace.order.main,...trace.order.roth,...trace.order.tail];
   const accounts = [...trace.accounts].sort((a,b) => {
     const rank = key => accountOrder.includes(key) ? accountOrder.indexOf(key) : -1;
@@ -58,7 +63,7 @@ export function buildFundingExplanation(row) {
           const earlier = accountOrder.slice(0,position).map(key=>trace.accounts.find(a=>a.key===key));
           const earlierUsed = earlier.filter(a => a.used-Math.min(a.required,a.used) > EPSILON);
           reasons.push(earlierUsed.length
-            ? `Used after ${earlierUsed.map(a=>a.label).join(', ')} because those sources did not cover the remaining gap.`
+            ? `Used after ${earlierUsed.map(a=>labels.get(a.key)).join(', ')} because those sources did not cover the remaining gap.`
             : 'First available source in the preset order for the remaining gap.');
           if (account.used >= account.available-EPSILON && account.available>EPSILON) reasons.push('Its available balance is fully used this year.');
         }
@@ -89,7 +94,7 @@ export function buildFundingExplanation(row) {
     },0);
     const remainingBefore = trace.strategy !== 'proportional' && trace.order.main.includes(account.key) && additional > EPSILON && !(account.key==='cash' && row.reserveUsed>0)
       ? Math.max(0,gap-earlierAdditional) : null;
-    return {...account, category, mandatoryUsed, additional, reasons, remainingBefore};
+    return {...account, label:labels.get(account.key), category, mandatoryUsed, additional, reasons, remainingBefore};
   });
   const phase = trace.couple
     ? trace.preSs ? 'Neither spouse receives Social Security this year.' : 'At least one spouse receives Social Security this year.'

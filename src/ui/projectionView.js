@@ -17,7 +17,7 @@ export function periodView(rows,range,selectedYear) {
 export function portfolioItems(row) {
   return [
     ['cash','Cash',row.cash],
-    ['taxable','Taxable brokerage',row.taxable],
+    ['taxable',fieldLabel('balanceTaxable'),row.taxable],
     ['k401',fieldLabel('balance401k'),row.k401],
     ['tradIra','Traditional IRAs',row.tradIra],
     ['roth','Roth accounts',row.roth],

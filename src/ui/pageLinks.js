@@ -7,6 +7,7 @@ import { TIMELINE_SECTIONS, YEAR_TABS, YEAR_TABLES } from './navigation.js';
 // Conditional sections become available when a calculation or saved item exists.
 const anchors = entries => entries.map(([label,anchor,conditional=false])=>({label,anchor,conditional}));
 const choices = (key,entries) => Object.entries(entries).map(([value,label])=>({label,[key]:value}));
+export const planExport = {label:'Export this plan',anchor:'#settings-export',conditional:true};
 const accountLinks=['individual','shared','primary','spouse'].flatMap(owner=>typesFor(owner).map(type=>({
   label:({primary:'Primary · ',spouse:'Spouse · '}[owner] || '')+type.label,
   anchor:'[data-account-group="'+owner+'-'+type.field+'"]', couple:owner!=='individual',
@@ -16,10 +17,12 @@ const costs = (views,title) => [
   ...anchors([['Annual breakdown','.cost-ledger'],[title,'.cost-review']]),
 ];
 export const pageLinks = {
-  plan:anchors([['Your outlook','.outlook-main'],['Key figures','.outlook-metrics'],['Explore your portfolio','.projection-view'],
+  plan:[...anchors([['Your outlook','.outlook-main'],['Key figures','.outlook-metrics'],['Explore your portfolio','.projection-view'],
     ['Portfolio breakdown','.pv-breakdown'],
-    ['Portfolio over time','.dashboard-charts > div:first-child'],['Annual cash flow','.annual-flow-chart'],
-    ['How expenses are covered','.dashboard-charts .funding-explanation',true],['Withdrawal strategy','.plan-explanation'],['Plan notes','.report-notes']]),
+    ['Your retirement at a glance','.retirement-brief',true],['Spending and market tests','.dashboard-tests'],
+    ['Economic forecasts','.forecast-strip',true],['Portfolio over time','.dashboard-charts > div:first-child'],
+    ['Explore the details','.dashboard-charts .explore-details'],['Annual cash flow','.annual-flow-chart'],
+    ['How expenses are covered','.dashboard-charts .funding-explanation',true],['Withdrawal strategy','.plan-explanation'],['Plan notes','.report-notes']]),planExport],
   decisions:choices('mode',{review:'Your priorities',optimize:'Find the smallest changes',ideas:'Scenario ideas'}),
   timeline:anchors([[TIMELINE_SECTIONS.years,'.tl-strip'],[TIMELINE_SECTIONS.roadmap,'.retirement-roadmap'],
     [TIMELINE_SECTIONS.edit,'.tl-add'],[TIMELINE_SECTIONS.events,'.tl-events']]),
@@ -52,5 +55,10 @@ export const pageLinks = {
 };
 
 export function findPageAnchor(selector) {
-  return [...document.querySelectorAll('.workspace-content '+selector)].find(element=>!element.closest('[hidden], .planner-page[hidden]'));
+  return [...document.querySelectorAll('.workspace-content '+selector)].find(element=>!element.closest('[hidden], .settings-view.hidden, .plan-report.hidden'));
+}
+
+// Keep the selected year and total in view above an open account breakdown.
+export function pageAnchorStart(node) {
+  return node.matches('.pv-breakdown[open]') ? node.closest('.pv-panel') || node : node;
 }

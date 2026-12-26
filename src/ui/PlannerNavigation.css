@@ -1,4 +1,16 @@
 .planner-navigation .planner-menu-toggle { display:none; }
+.planner-navigation .planner-menu-pages { position:relative; }
+.workspace-nav.planner-navigation .menu-groups-toggle {
+  position:sticky;top:0;z-index:1;justify-content:flex-start;
+  width:100%;min-height:40px;margin:0;padding:6px 10px;
+  background:var(--canvas);border-radius:0;color:var(--interactive);font-size:14px;
+}
+.menu-groups-toggle svg,.planner-menu-toggle svg {flex:none}
+.menu-groups-toggle:hover {text-decoration:underline;text-underline-offset:3px}
+.planner-navigation :is(button,summary):focus-visible {outline-offset:-3px}
+.planner-navigation .workspace-nav-group:has([aria-current=page]) .workspace-nav-title:focus-visible {
+  outline-color:var(--focus-inverse);
+}
 .planner-navigation .workspace-nav-group { padding-top:14px; border-top:1px solid var(--line); }
 .planner-navigation .workspace-nav-group:first-child { padding-top:0; border-top:0; }
 .planner-navigation .workspace-nav-item { margin-left:0; }
@@ -49,7 +61,7 @@
 .planner-navigation .workspace-nav-group .workspace-subnav {margin-left:12px;border-left:2px solid var(--chart-milestone)}
 .planner-navigation .workspace-nav-tools {padding:12px 0;margin:0;border-top:1px solid var(--line-strong)}
 .planner-navigation .workspace-nav-tools button {display:block;white-space:normal;overflow-wrap:anywhere;background:var(--paper);border:1px solid var(--line)}
-.planner-workspace .quick-sidebar {scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.planner-workspace .quick-sidebar {padding-block:0;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
 .planner-navigation .workspace-nav-row > button:first-child { justify-content:flex-start; gap:10px; }
 .planner-navigation .workspace-nav-row svg { flex:none; color:var(--brand-header); }
 .planner-navigation .workspace-nav-row button.selected svg { color:inherit; }
@@ -58,6 +70,10 @@
   color:var(--brand-header); border:1px solid var(--line); border-radius:7px; background:var(--surface);
 }
 .workspace-nav.planner-navigation .workspace-nav-toggle[aria-expanded=true] {background:var(--nav-selected)}
+.workspace-nav.planner-navigation .workspace-nav-toggle:hover {border-color:var(--brand-header);background:var(--brand-tint)}
+.workspace-nav-toggle svg,.planner-menu-toggle svg {transition:transform .15s}
+.workspace-nav-toggle[aria-expanded=true] svg {transform:rotate(90deg)}
+.planner-menu-toggle[aria-expanded=true] svg {transform:rotate(180deg)}
 .workspace-nav.planner-navigation .workspace-nav-sections:not([hidden]) {
   display:block; width:auto; margin:3px 3px 10px 17px; padding:0 0 0 6px; border-left:2px solid var(--line-strong);
 }
@@ -66,11 +82,12 @@
   color:var(--ink); font-size:14px; font-weight:600; line-height:1.35; overflow-wrap:anywhere;
 }
 .workspace-nav.planner-navigation .workspace-nav-sections button:is(:hover,[aria-current]) {text-decoration:none}
-.workspace-nav.planner-navigation .workspace-nav-sections button:is(:hover,[aria-current]) > span {
+.workspace-nav.planner-navigation .workspace-nav-sections button:hover:not([aria-current]) {background:var(--surface-muted)}
+.workspace-nav.planner-navigation .workspace-nav-sections button[aria-current] > span {
   text-decoration:underline;text-underline-offset:3px;
 }
 .workspace-nav.planner-navigation .workspace-nav-sections button[aria-current] {
-  color:var(--interactive); background:var(--surface-muted); box-shadow:inset 3px 0 var(--interactive); font-weight:700;
+  color:var(--interactive); background:var(--brand-tint); box-shadow:inset 4px 0 var(--interactive); font-weight:700;
 }
 @media(max-width:760px){
   .workspace-nav.planner-navigation .workspace-nav-sections button,
@@ -117,19 +134,42 @@
 .plan-review .review-actions button::after { content:' →'; }
 
 @media (max-width:760px) {
+  .planner-app .planner-workspace > .quick-sidebar {
+    position:sticky;top:var(--workspace-actions-bottom,0px);z-index:32;
+    width:100%;min-width:0;background:var(--canvas);
+  }
+  .planner-app .planner-workspace > .quick-sidebar:has(.planner-menu-pages[data-above]) {z-index:36}
+  .planner-navigation .planner-menu-pages[data-above] {top:auto;bottom:100%;border-radius:8px 8px 0 0}
   .workspace-nav.planner-navigation { margin:0; display:block; }
-  .planner-navigation .planner-menu-toggle {
+  .workspace-nav.planner-navigation .planner-menu-toggle {
     display:flex;
     width:100%;
-    min-height:44px;
+    min-height:3.6em;
+    line-height:1.25;
+    scroll-margin-top:0;
+    margin:0;
+    padding:4px 10px;
     font-size:14px;
     border:1px solid var(--brand-border);
     border-radius:8px;
     color:var(--brand-header);
+    background:var(--nav-selected);
   }
-  .planner-navigation .planner-menu-toggle span + span { text-align:right; font-weight:500; }
+  .planner-menu-toggle span:first-child { flex:none;max-width:40%; }
+  html[data-reading] .planner-app .workspace-nav .planner-menu-toggle {min-height:calc(2lh + 18px)}
+  .planner-navigation .planner-menu-toggle span + span {
+    margin-left:auto;text-align:right;font-weight:500;overflow-wrap:anywhere;
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+  }
   .planner-menu-toggle[aria-expanded=false] + .planner-menu-pages { display:none; }
-  .planner-navigation .planner-menu-pages { padding-top:14px; }
+  .planner-navigation .planner-menu-pages {
+    position:absolute;top:100%;inset-inline:0;overflow-y:auto;overscroll-behavior:contain;
+    padding:0 8px 8px;background:var(--canvas);border:1px solid var(--line-strong);
+    border-radius:0 0 8px 8px;box-shadow:0 8px 24px var(--shadow-menu);
+  }
+  .workspace-nav.planner-navigation .menu-groups-toggle { min-height:44px; }
+  .planner-navigation .planner-menu-pages .workspace-nav-group {margin-bottom:8px}
+  .planner-navigation .workspace-nav-group .workspace-nav-title {display:flex}
   .planner-navigation .workspace-nav-group,
   .planner-navigation .workspace-nav-item,
   .planner-navigation .workspace-subnav:not([hidden]) { display:block; width:auto; }
@@ -147,4 +187,7 @@
   .planner-navigation .workspace-nav-row .workspace-nav-toggle { width:44px; }
   .planner-navigation .workspace-nav-tools button { flex:1; border-radius:7px; min-height:44px; }
   .plan-review .review-actions button { min-height:44px; }
+}
+@media (forced-colors:active) {
+  .planner-navigation button[aria-current] {border-inline-start:4px solid Highlight}
 }

@@ -1,4 +1,13 @@
-import { memo } from 'react';
+import { memo, useSyncExternalStore } from 'react';
+
+export function CurrentPage({ title, reading, detail }) {
+  const {section} = useSyncExternalStore(reading.subscribe, reading.getSnapshot);
+  const subtitle = detail || section;
+  return <span className="return-current" aria-current="page">
+    {title}
+    {subtitle && <span>{subtitle}</span>}
+  </span>;
+}
 
 // Keep nearby drafts mounted without feeding edits into hidden pages.
 const Content=memo(function Content({children}) { return children; },(_,next)=>!next.active);

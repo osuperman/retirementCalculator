@@ -6,7 +6,7 @@ import {fieldLabel} from './fieldLabels.js';
 // optional companion to each total and never a second source of assets.
 export const accountTypes = [
   {field:'balanceCash', label:'Cash and bank accounts', series:'cash', shared:true},
-  {field:'balanceTaxable', label:'Taxable brokerage', series:'taxable', shared:true,
+  {field:'balanceTaxable', label:fieldLabel('balanceTaxable'), series:'taxable', shared:true,
     hint:'The plan uses one combined cost basis percentage. Check it in Balances and contributions after changing the total.'},
   {field:'balance401k', label:fieldLabel('balance401k'), series:'k401',
     hint:'Include only pre-tax money. Employer status, withdrawal rules and investment assumptions apply to the whole group.'},

@@ -1,6 +1,7 @@
 import RothOptimizer from './ui/RothOptimizer.jsx';
 import PlanningPanel from './ui/PlanningPanel.jsx';
 import { PlannerSearch } from './ui/PlannerSearch.jsx';
+import { ScrollCue } from './ui/ScrollCue.jsx';
 import { BackupCenter, BackupReminder } from './ui/BackupCenter.jsx';
 import { RetirementBrief } from './ui/RetirementBrief.jsx';
 import { hasRetirementSpending } from './ui/planStories.js';
@@ -18,7 +19,7 @@ import { SavePrompt } from './ui/SavePrompt.jsx';
 import { PlannerPage } from './ui/PlannerPage.jsx';
 import { RetirementReports } from './ui/RetirementReports.jsx';
 import { ProjectionExplorer, YearControls } from './ui/ProjectionExplorer.jsx';
-import { findPageAnchor } from './ui/pageLinks.js';
+import { findPageAnchor, pageAnchorStart, planExport } from './ui/pageLinks.js';
 import { ageLabel,yearLabel,yearInText,yearTick } from './ui/yearLabels.js';
 import { EstatePlanner } from './ui/EstatePlanner.jsx';
 import { PropertyDebt } from './ui/PropertyDebt.jsx';
@@ -67,10 +68,10 @@ import { PlanSetup } from './ui/PlanSetup.jsx';
 import { PlanStart } from './ui/PlanStart.jsx';
 import { startPlan } from './ui/startPlan.js';
 import { MarketOutlook } from './ui/MarketOutlook.jsx';
-import { accountColor, accountLabel, incomeColor, GAP_FILL, GAP_LABEL } from './ui/accountPalette.js';
+import { accountColor, accountLabel, withdrawalLabel, incomeColor, GAP_FILL, GAP_LABEL } from './ui/accountPalette.js';
 import { moneyMetric } from './ui/metricPresentation.js';
 import { FundingExplanation } from './ui/FundingExplanation.jsx';
-import { NumericField, WorkspaceNav, ScenarioDialog, SettingsPage, SettingsWorkspace, BaselineControls, ExploreDetails, YearInspector, CompactMetric } from './ui/PlannerWorkspace.jsx';
+import { NumericField, PlanMenu, WorkspaceNav, ScenarioDialog, SettingsPage, SettingsWorkspace, BaselineControls, ExploreDetails, YearInspector, CompactMetric } from './ui/PlannerWorkspace.jsx';
 import { collapseSections, findSection, revealSection, scrollToWorkspaceElement } from './ui/revealSection.js';
 import { PAGE_TITLES, SETTINGS_PAGES, YEAR_TABLES, spendingSections } from './ui/navigation.js';
 import { captureBaseline, baselineSeries, compareBaseline } from './ui/planComparison.js';
@@ -230,13 +231,13 @@ function EditResult({before,now}) {
   </p>;
 }
 
-function NumberInput({ label, value, onChange, prefix, suffix, step = 1, hint, note = false, info, nullable = false, wholeRange, disabled = false, review }) {
+function NumberInput({ label, value, onChange, prefix, suffix, step = 1, hint, note = false, info, nullable = false, wholeRange, disabled = false, review, searchKey }) {
   const id = useId();
   const outcome=useContext(EditContext);
   const [before,remember]=useState(null);
   return (
     <div className="mb-3" data-review-field={review?.field} onFocus={event=>{if(event.target.id===id) remember({value,outcome});}} onBlur={()=>remember(null)}>
-      <label htmlFor={id} className="block text-xs font-medium text-slate-600 mb-1">
+      <label htmlFor={id} data-search-key={searchKey} className="block text-xs font-medium text-slate-600 mb-1">
         {info ? <TermLabel info={info}>{label}</TermLabel> : label}
       </label>
       <div className="relative">
@@ -382,6 +383,22 @@ function Spending({ planning, update, updateCouple, onTest }) {
   </div>;
 }
 
+// Two views of the same saved age. Use the plan calendar just as the timeline does.
+function SocialSecurityTiming({ person, start = PROJECTION_START_YEAR, onChange }) {
+  const birthYear = start - person.currentAge;
+  const hasCalendar = Number.isInteger(start) && Number.isInteger(person.currentAge);
+  return <div className="grid gap-x-4 sm:grid-cols-2">
+    <NumberInput label="Year you start Social Security" searchKey="ssYear"
+      value={hasCalendar && Number.isInteger(person.ssAge) ? birthYear + person.ssAge : null}
+      wholeRange={claimAgeRange.map(age=>birthYear + age)} disabled={!hasCalendar}
+      onChange={year=>onChange(year - birthYear)}
+      hint={hasCalendar ? "Change the year or the age. They update together." : "Check your age and the year your plan starts."} />
+    <NumberInput label="Age you start Social Security" searchKey="ssAge"
+      wholeRange={claimAgeRange} value={person.ssAge} onChange={onChange}
+      hint="From 62 to 70. Starting later means a bigger payment, but waiting past 70 adds nothing." />
+  </div>;
+}
+
 function WorkTiming({ person, change }) {
   return <>
     <NumberInput label="First month you are retired (1–12)" hint="We count your pay up to the month before." value={person.retirementMonth || 1}
@@ -433,6 +450,7 @@ function SelectInput({ label, value, onChange, options, hint, info }) {
 
 function Section({
   title,
+  owner,
   children,
   badge,
   info,
@@ -441,7 +459,7 @@ function Section({
   const [open, setOpen] = useState(false);
   const sectionId = useId();
   return (
-    <section id={sectionId} data-settings-title={title} className="settings-section">
+    <section id={sectionId} data-settings-title={title} data-search-owner={owner} className="settings-section">
       <button
         onClick={() => setOpen(!open)}
         data-section-toggle
@@ -1334,6 +1352,7 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
   return (
     <div className="mt-4 bg-white border border-slate-200 rounded-lg shadow-sm print-avoid-break">
       <button
+        data-collapse-on-visit
         aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="w-full flex justify-between items-center px-4 py-3 text-left hover:bg-slate-50 transition rounded-lg"
@@ -1539,8 +1558,8 @@ function getSpendableCashBreakdown(row) {
     ["Part-time after payroll tax", row.partTime || 0],
   ];
   const withdrawalItems = [
-    ["Shared Cash / HYSA withdrawal", row.fromCash || 0],
-    ["Taxable brokerage sale", row.fromTaxable || 0],
+    [withdrawalLabel('cash'), row.fromCash || 0],
+    [withdrawalLabel('taxable'), row.fromTaxable || 0],
     [`${primary.name || "Primary"} ${primaryPlan} withdrawal`, primary.from401k || 0],
     [`${spouse.name || "Spouse"} ${spousePlan} withdrawal`, spouse.from401k || 0],
     [`${primary.name || "Primary"} IRA withdrawal`, primary.fromIra || 0],
@@ -1936,13 +1955,13 @@ function EarlyAccessStrategyPanel({
 
   const accessRows = [
     {
-      name: "Cash / HYSA",
+      name: accountLabel('cash'),
       balance: displayInputs.balanceCash,
       status: "No penalty at any age. Interest is taxed as ordinary income.",
       tone: "good",
     },
     {
-      name: "Taxable brokerage",
+      name: accountLabel('taxable'),
       balance: displayInputs.balanceTaxable,
       status:
         "No penalty at any age. Only the gain portion of each sale is taxed — often at 0% capital-gains rates when your other income is low.",
@@ -2539,7 +2558,7 @@ function CouplePersonInputs({ title, person, onChange, shared }) {
   return (
     <>
       <SettingsPage id="taxes"><FinancialDetails values={person} onChange={onChange} personOnly scope={title} /></SettingsPage>
-      <SettingsPage id="basics"><Section title={`${who}: ages`}>
+      <SettingsPage id="basics"><Section owner={variant} title={`${who}: ages`}>
       <TextInput label="Name" value={person.name} onChange={onChange("name")} />
       <NumberInput
         label="Age now"
@@ -2557,7 +2576,7 @@ function CouplePersonInputs({ title, person, onChange, shared }) {
         onChange={onChange("planThroughAge")}
       />
       </Section></SettingsPage>
-      <SettingsPage id="savings"><Section title={`${who}: accounts and yearly contributions`}>
+      <SettingsPage id="savings"><Section owner={variant} title={`${who}: accounts and yearly contributions`}>
       <BalanceInstructions/>
       <TextInput
         label="Name of the work retirement account"
@@ -2629,7 +2648,7 @@ function CouplePersonInputs({ title, person, onChange, shared }) {
         step={500}
       />
       </Section></SettingsPage>
-      <SettingsPage id="income"><Section title={`${who}: income`}>
+      <SettingsPage id="income"><Section owner={variant} title={`${who}: income`}>
       <WorkTiming person={person} change={onChange} />
       <div data-review-owner={title.toLowerCase()}><div data-review-field="salaryIncome">
       <NumberInput
@@ -2663,13 +2682,7 @@ function CouplePersonInputs({ title, person, onChange, shared }) {
         step={1000}
         info={TERM_HELP.fra}
       />
-      <NumberInput
-        label="Age you start Social Security"
-        wholeRange={claimAgeRange}
-        value={person.ssAge}
-        onChange={onChange("ssAge")}
-        hint="From 62 to 70. Starting later means a bigger payment, but waiting past 70 adds nothing."
-      />
+      <SocialSecurityTiming person={person} start={shared.projectionStartYear} onChange={onChange("ssAge")} />
       <NumberInput
         label="Pension per year"
         value={person.pensionIncome}
@@ -2706,7 +2719,7 @@ function CouplePersonInputs({ title, person, onChange, shared }) {
         </label>
       </div>
       </Section></SettingsPage>
-      <SettingsPage id="taxes"><Section title={`${who}: required withdrawals and Roth conversions`}>
+      <SettingsPage id="taxes"><Section owner={variant} title={`${who}: required withdrawals and Roth conversions`}>
       <NumberInput
         label="Age required withdrawals start (RMD)"
         value={person.rmdStartAge}
@@ -3393,16 +3406,23 @@ export default function RetirementPlanner() {
     const app = document.querySelector('.planner-app');
     const navigation = app?.querySelector('.planner-header');
     const actions = app?.querySelector('.planner-actions');
+    const notices = app?.querySelector('.workspace-notices');
+    const menu = app?.querySelector('.planner-menu-toggle');
     if (!app || !navigation) return;
     const measure = () => {
-      const stickyHeader = ['sticky', 'fixed'].includes(getComputedStyle(navigation).position);
-      const toolbarHeight = stickyHeader ? navigation.getBoundingClientRect().height : 0;
+      const stickyHeight = element => element && ['sticky','fixed'].includes(getComputedStyle(element).position)
+        ? element.getBoundingClientRect().height : 0;
+      const toolbarHeight = stickyHeight(navigation);
+      const actionsBottom = toolbarHeight + stickyHeight(actions);
       app.style.setProperty('--workspace-toolbar-height', `${toolbarHeight}px`);
-      app.style.setProperty('--workspace-header-height', `${toolbarHeight + (actions?.getBoundingClientRect().height || 0)}px`);
+      app.style.setProperty('--workspace-actions-bottom', `${actionsBottom}px`);
+      app.style.setProperty('--workspace-header-height', `${actionsBottom + stickyHeight(notices) + (menu?.offsetHeight || 0)}px`);
     };
     const observer = new ResizeObserver(measure);
     observer.observe(navigation);
     if (actions) observer.observe(actions);
+    if (notices) observer.observe(notices);
+    if (menu) observer.observe(menu);
     window.addEventListener('resize',measure);
     measure();
     return () => {
@@ -4052,7 +4072,7 @@ export default function RetirementPlanner() {
   const pageHelp = <PageHelp key={visit} tab={activeTab} page={settingsPage} beginner={beginner} temporary={temporaryView} guided={guided}
     expanded={guideChoices[guideKey]} onToggle={openGuide} onView={changeView}
     onExplain={()=>explain()} onGlossary={openGlossary} onGo={openSearchResult}/>;
-  function openSearchResult({tab,page,section,field,kind,yearTab,view,mode,stress,actionYear,reportRange,reportSection:requestedReport,tool,term,question,anchor,title}) {
+  function openSearchResult({tab,page,section,field,kind,yearTab,projectedYear,view,mode,stress,actionYear,reportRange,reportSection:requestedReport,tool,term,question,anchor,title}) {
     if (anchor) return openMenuLink(tab,{anchor,label:title});
     if (requestedReport) return openMenuLink('reports',{reportSection:requestedReport});
     if (['questions','reading','backup'].includes(tool)) return setHelp({kind:tool,question});
@@ -4073,7 +4093,7 @@ export default function RetirementPlanner() {
       return;
     }
     if (yearTab) {
-      inspectYear(inspectedRow?.year,yearTab);
+      inspectYear(projectedYear ?? inspectedRow?.year,yearTab);
       setSearchTarget({yearTab});
       return;
     }
@@ -4142,12 +4162,17 @@ export default function RetirementPlanner() {
         return;
       }
       for(let parent=node;parent;parent=parent.parentElement) if(parent.tagName==='DETAILS') parent.open=true;
-      const account=node.querySelector(':scope > .accounts-toggle');
-      if(account?.getAttribute('aria-expanded')==='false') account.click();
-      const focus=account || (node.matches('details')?node.querySelector('summary'):node);
+      const disclosure=node.querySelector(link.anchor===planExport.anchor ? '[data-collapse-on-visit]' : ':scope > .accounts-toggle');
+      const folded=disclosure?.getAttribute('aria-expanded')==='false';
+      if(folded) disclosure.click();
+      const focus=disclosure || (node.matches('details')?node.querySelector('summary'):node);
       if(!focus.hasAttribute('tabindex') && !focus.matches('summary,button,input,textarea,select')) focus.tabIndex=-1;
       focus.focus({preventScroll:true});
-      scrollToWorkspaceElement(node.matches('.pv-breakdown') ? node.closest('.pv-panel') : node);
+      // Let an expanded panel at the end of a page create room for the jump.
+      if (folded) requestAnimationFrame(()=>{
+        if (request===jumpRequest.current && node.getClientRects().length) scrollToWorkspaceElement(node);
+      });
+      else scrollToWorkspaceElement(pageAnchorStart(node));
     }
     requestAnimationFrame(revealTarget);
   }
@@ -4253,7 +4278,7 @@ export default function RetirementPlanner() {
       {/* Header */}
       <header className="planner-header print:hidden">
         <h1>Retirement Planner</h1>
-        <PlannerSearch sections={menuSections} inputs={inputs} onPick={openSearchResult}/>
+        <PlannerSearch sections={menuSections} inputs={inputs} rows={results.yearlyData} onPick={openSearchResult}/>
         <div className="forecast-toolbar">
           <button onClick={()=>navigate('forecast')}>Forecast</button>
           <ForecastSelector value={forecast} onChange={setForecast}/>
@@ -4264,12 +4289,7 @@ export default function RetirementPlanner() {
             {(!hasSavedScenarios || !activeScenarioId) && <option value="">{scenarioLabel}</option>}
             {available.map(item => <option key={item.id} value={item.id}>{item.isBase ? 'Base · ' : ''}{item.name}</option>)}
           </select>
-          <details className="scenario-menu" onKeyDown={event=>{
-            if (event.key==='Escape' && event.currentTarget.open) {
-              event.currentTarget.open=false;
-              event.currentTarget.querySelector('summary').focus();
-            }
-          }}><summary>More <span aria-hidden="true">⌄</span></summary><div onClick={event => { if (event.target.closest('button')) event.currentTarget.parentElement.open = false; }}>
+          <PlanMenu>
             <button disabled={saveStatus==='saving'} onClick={async()=>{
               if ((isDirty || profiles) && !await confirmAction('Starting another plan will replace unsaved changes and forecast settings. Continue?')) return;
               setChangesOpen(false);
@@ -4287,17 +4307,11 @@ export default function RetirementPlanner() {
               if ((isDirty || profiles) && !await confirmAction('Opening an imported plan will replace unsaved changes and forecast settings. Continue?')) return;
               setShowImport(true);
             }}>Import a plan</button>
-            <button disabled={!!validationIssue} onClick={() => { navigate('plan'); requestAnimationFrame(() => {
-              const section = document.getElementById('settings-export');
-              const toggle = section?.querySelector('button');
-              if (toggle?.getAttribute('aria-expanded') === 'false') toggle.click();
-              section?.scrollIntoView({ block: 'start' });
-              toggle?.focus({ preventScroll: true });
-            }); }}>Export this plan</button>
+            <button disabled={!!validationIssue} onClick={()=>openMenuLink('plan',planExport)}>{planExport.label}</button>
             <button onClick={()=>navigate('reports')}>Customize report</button>
             {activeTab!=='reports' && <button onClick={printReport}>Save as PDF</button>}
             <button onClick={reset}>Start over with sample numbers</button>
-          </div></details>
+          </PlanMenu>
         </div>
       </header>
       <div className="planner-actions print:hidden">
@@ -4312,6 +4326,7 @@ export default function RetirementPlanner() {
             {saveLabel}
           </button>}
         </div>
+        <ScrollCue/>
       </div>
       <dialog ref={revertDialog} className="workspace-dialog save-question" aria-labelledby="revert-title" aria-describedby="revert-detail">
         <h2 id="revert-title">Revert changes?</h2>
@@ -4337,9 +4352,11 @@ export default function RetirementPlanner() {
         mcResults={mcStale || mcRunning || simulationError || s.blocked || validationIssue ? null : mcResults}
         onGo={openSearchResult} onYear={inspectYear} onClose={()=>setHelp(null)}/>}
       {scenarioRequest && <ScenarioDialog fromSample={isSample} request={scenarioRequest} error={saveError} onSubmit={submitScenarioName} onClose={() => setScenarioRequest(null)} />}
+      <div className="workspace-notices print:hidden">
       {saveStatus === 'copy' && <p role="status" className="copy-notice print:hidden">Copy saved. Your working plan is still open. <button onClick={()=>navigate('center')}>View scenarios →</button></p>}
       {draftMessage && <p role="status" className="copy-notice print:hidden">{draftMessage}</p>}
       {isSample && activeTab==='settings' && <p className="copy-notice print:hidden">This plan started with sample amounts. To start with empty balances and expenses, choose <strong>More → Set up a new plan</strong>.</p>}
+      </div>
       {saveError && <p role="alert" className="save-error">{saveError}</p>}
       {validationIssue && <p role="alert" className="save-error">{validationIssue} Correct the entry before calculating or saving.{' '}
         {conflict && <button className="underline" onClick={()=>conflict.page?openSettingsPage(conflict.page):navigate(conflict.tab)}>{conflict.label} →</button>}</p>}
@@ -4354,7 +4371,7 @@ export default function RetirementPlanner() {
       <div className={`planner-workspace workspace-${activeTab}${sidebarSize.collapsed ? ' sidebar-collapsed' : ''}${showChanges ? ' has-changes' : ''}`} style={{ '--sidebar-width': `${sidebarSize.width}px` }}>
         <aside id="planner-sidebar" className="quick-sidebar print:hidden">
           <WorkspaceNav beginner={beginner} active={activeTab} onNavigate={navigate} reviewCount={s.modelNotices?.length ?? 0} page={settingsPage} onPage={openSettingsPage} sections={menuSections} section={settingsTarget?.title} onSection={openSection}
-            onLink={openMenuLink} couple={isCouple} location={{visit,detail:!!searchTarget,anchor,reportSection,yearTab,table:showAllYears?(fullYearTable?'full':'compact'):null}}
+            reading={trail.reading} onLink={openMenuLink} couple={isCouple} location={{visit,detail:!!searchTarget,anchor,reportSection,yearTab,table:showAllYears?(fullYearTable?'full':'compact'):null}}
             assistantOpen={chatOpen} onAssistant={() => { setChatOpen(value => !value); setChangesOpen(false); }}
             changesOpen={showChanges} onChanges={toggleChanges} />
         </aside>
@@ -5077,13 +5094,7 @@ export default function RetirementPlanner() {
                 hint="Find this on your statement at ssa.gov. We adjust it for the age you choose to start."
                 info={TERM_HELP.fra}
               />
-              <NumberInput
-                label="Age you start Social Security"
-                wholeRange={claimAgeRange}
-                value={inputs.ssAge}
-                onChange={update("ssAge")}
-                hint="From 62 to 70. Starting later means a bigger payment, but waiting past 70 adds nothing."
-              />
+              <SocialSecurityTiming person={inputs} start={inputs.projectionStartYear} onChange={update("ssAge")} />
             </Section></SettingsPage>
 
             <SettingsPage id="income"><Section
@@ -5505,7 +5516,7 @@ export default function RetirementPlanner() {
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 xl:justify-end">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Withdrawals</span>
                   {['cash', 'taxable', ...((displayInputs.balanceInherited || 0) > 0 ? ['inherited'] : []), 'k401', 'tradIra', 'roth', 'hsa'].map((account) => (
-                    <span key={account} className="inline-flex items-center gap-1.5 whitespace-nowrap"><SeriesSwatch color={accountColor(account)} />{accountLabel(account, isCouple)}</span>
+                    <span key={account} className="inline-flex items-center gap-1.5"><SeriesSwatch color={accountColor(account)} />{withdrawalLabel(account, isCouple)}</span>
                   ))}
                 </div>
                 <span className="inline-flex items-center gap-1.5">
@@ -5563,8 +5574,8 @@ export default function RetirementPlanner() {
                 {displayInputs.pensionIncome > 0 && (
                   <Bar dataKey="Pension" stackId="sources" fill={incomeColor('pension')} />
                 )}
-                <Bar dataKey="Cash" stackId="sources" fill={accountColor('cash')} name={accountLabel('cash', isCouple)} />
-                <Bar dataKey="Taxable" stackId="sources" fill={accountColor('taxable')} name={accountLabel('taxable', isCouple)} />
+                <Bar dataKey="Cash" stackId="sources" fill={accountColor('cash')} name={withdrawalLabel('cash', isCouple)} />
+                <Bar dataKey="Taxable" stackId="sources" fill={accountColor('taxable')} name={withdrawalLabel('taxable', isCouple)} />
                 {(displayInputs.balanceInherited || 0) > 0 && (
                   <Bar
                     dataKey="Inherited"
@@ -5758,7 +5769,7 @@ export default function RetirementPlanner() {
           {inspectedRow ? <div className="year-workspace space-y-6">
           {!showAllYears && <InheritanceNotice deposit={deposits.get(inspectedRow.year)}/>}
           <YearInspector key={visit} tab={yearTab} setTab={setYearTab} row={inspectedRow} rows={results.yearlyData} years={yearChoices} inputs={inputs} hidden={showAllYears} couple={isCouple}
-            missingBudget={missingBudget} onSpending={reviewSpending}
+            missingBudget={missingBudget} onSpending={reviewSpending} onSetting={openSetting}
             onReport={year=>openSearchResult({tab:'reports',reportRange:{from:year,to:year,year,section:yearTab==='accounts'?'assets':yearTab==='taxes'?'taxes':'spending'}})}
             onSelect={setSelectedYear} onShowAll={() => { trail.remember(); setShowAllYears(true); window.scrollTo({top:0}); }}
             real={showRealDollars} inflation={displayInputs.inflation} firstYear={currentYear}
@@ -5898,7 +5909,7 @@ export default function RetirementPlanner() {
                       Cash
                     </th>
                     <th className="px-3 py-2 text-right font-semibold text-sky-700 bg-sky-50">
-                      Taxable
+                      {withdrawalLabel('taxable')}
                     </th>
                     {showInheritedCol && (
                       <th

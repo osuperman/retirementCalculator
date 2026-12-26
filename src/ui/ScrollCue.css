@@ -1,0 +1,44 @@
+html:has(.planner-workspace), .planner-search .search-results {
+  scrollbar-color:var(--primary) var(--surface-muted);
+  scrollbar-width:auto;
+}
+.scroll-cue:not([hidden]) {
+  display:flex;align-items:center;gap:8px;flex:none;color:var(--interactive);
+  font-size:14px;line-height:1.25;
+}
+.scroll-cue .scroll-track {
+  display:block;position:relative;width:clamp(52px,6vw,104px);height:7px;
+  border-radius:4px;background:var(--line);
+}
+.scroll-track::after {
+  content:'';position:absolute;inset-block:0;left:var(--thumb-start);width:var(--thumb-size);
+  border-radius:inherit;background:var(--primary);
+}
+.planner-app .scroll-cue button,.planner-search .scroll-cue button {
+  display:flex;align-items:center;justify-content:center;gap:5px;color:var(--interactive);background:transparent;
+  min-height:42px;font:inherit;font-weight:700;border:0;padding:4px 6px;border-radius:6px;
+}
+.scroll-cue button span {font-size:20px;line-height:1}
+.scroll-cue button.scroll-more {min-width:8em}
+.scroll-cue button:not([aria-disabled=true]):hover {text-decoration:underline;text-underline-offset:3px}
+.planner-app .scroll-cue button[aria-disabled=true],.planner-search .scroll-cue button[aria-disabled=true] {
+  color:var(--ink-tertiary);cursor:default;font-weight:500;
+}
+.planner-search .scroll-cue {justify-content:space-between}
+.planner-search .scroll-track {width:48px}
+@media(max-width:1250px) {
+  .planner-actions:has(.scroll-cue:not([hidden])) {flex-wrap:wrap;row-gap:0;padding-bottom:0}
+  .planner-actions:has(.scroll-cue:not([hidden])) .return-path {flex:0 1 auto;max-width:50%}
+  .planner-actions .scroll-cue {flex-basis:100%;justify-content:center}
+  .planner-actions .scroll-track {width:clamp(54px,24vw,200px)}
+  .planner-app .scroll-cue button {min-height:36px}
+}
+@media(max-width:760px) {
+  .planner-app .scroll-cue,.planner-search .scroll-cue {gap:4px}
+  .planner-app .scroll-track,.planner-search .scroll-track {flex:1;max-width:220px;min-width:16px}
+}
+@media (forced-colors:active) {
+  .scroll-track {outline:1px solid CanvasText}
+  .scroll-track::after {background:Highlight;forced-color-adjust:none}
+}
+@media print {.scroll-cue {display:none!important}}

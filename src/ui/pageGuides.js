@@ -29,9 +29,9 @@ const pages = {
     ],
     ['Claiming age','Cash flow','RMD'], 'See balances by year', 'years'),
   years: guide(
-    'Where could your money go in a given year, and how much might you have left?',
+    'Where would the money come from to pay your bills, and how much might you have left?',
     [
-      'Choose a year, such as the first year of retirement, and compare income with spending.',
+      'Choose a retirement year. “Where the money comes from” shows income and withdrawals, including any investments you’d sell in your brokerage account.',
       'Open “Account activity” to see which accounts paid the difference. Check “Income and taxes” for other costs.',
       'Select See all years to find jumps in spending or withdrawals. Choose a year to return to its details.',
     ],
@@ -51,7 +51,7 @@ const pages = {
         'Choose List accounts by name to split a total. For two equal accounts worth $10,000 together, enter $5,000 for each.',
         'Use Manage inheritances to check dates and payments in Special situations.',
     ],
-    ['Portfolio','401(k)','Taxable brokerage account'], 'Review yearly contributions', 'settings','savings'),
+    ['Portfolio','401(k)','Brokerage account'], 'Review yearly contributions', 'settings','savings'),
   taxReport: guide(
     'Which years have the highest tax bills? You can check what else changes in those years.',
     [
@@ -218,7 +218,7 @@ const settings = {
     [
       'Enter annual pay before tax and the first month of retirement. Add part-time work separately.',
       'Use the yearly Social Security estimate at full retirement age. For a monthly estimate of $2,000, enter $24,000.',
-      'Enter the age you expect to start benefits. Check any pension amount and start age separately.',
+      'Enter the year or age you expect to start Social Security. Changing one updates the other. Check your pension amount and start age separately.',
     ],
     ['Full retirement age','Claiming age','Pension'], 'Enter spending', 'settings','spending'),
   spending: guide(

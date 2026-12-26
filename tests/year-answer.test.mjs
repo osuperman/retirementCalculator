@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {simulatePlan,DEFAULT_INPUTS,isShortfallYear} from '../src/finance/engine.js';
 import {yearAnswer,yearFlow,roundingNote} from '../src/ui/yearAnswer.js';
+import {accountLabel} from '../src/ui/accountPalette.js';
 import {hasRetirementSpending} from '../src/ui/planStories.js';
 import {buildOutlook} from '../src/ui/outlookModel.js';
 import {forecastOutcome} from '../src/ui/forecasts.js';
@@ -82,8 +83,23 @@ test('a required withdrawal goes to taxes and a separate deposit, with precise t
 test('a funded year names each source and amount',()=>{
   const row=plan.yearlyData.find(item=>item.phase!=='accumulation');
   const {text,notes}=answer(row);
-  assert.equal(text,`You’d need ${money(row.spending+row.tax)} this year. Your plan uses ${money(row.fromCash)} from cash and ${money(row.fromTaxable)} from your brokerage account.`);
+  assert.equal(text,`You’d need ${money(row.spending+row.tax)} this year. Your plan uses ${money(row.fromCash)} in cash and ${money(row.fromTaxable)} from selling investments in your brokerage account.`);
   assert.deepEqual(notes,[]);
+});
+
+test('brokerage sales, remaining investments and taxes are distinct amounts',()=>{
+  const row={phase:'retired',spending:48000,tax:2000,fromCash:5000,fromTaxable:45000,realizedGain:7000,taxable:130000};
+  const {flow,text}=answer(row,{couple:true});
+  assert.match(text,/\$5,000 in cash and \$45,000 from selling investments in your shared brokerage account/);
+  assert.deepEqual(flow.withdrawals.map(item=>[item.label,item.amount]),[
+    ['Cash and savings accounts',5000],['Brokerage account sales',45000],
+  ]);
+  assert.equal(flow.out.find(item=>item.key==='tax').amount,2000);
+  assert.equal(accountLabel('taxable'),'Brokerage account');
+  assert.equal(flow.received,50000);
+  const noSales=answer({...row,fromTaxable:0,fromCash:50000});
+  assert.doesNotMatch(noSales.text,/brokerage|selling/);
+  assert.equal(noSales.flow.withdrawals.length,1);
 });
 
 test('a shortfall year states what can be paid and what is not covered',()=>{

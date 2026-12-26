@@ -1,5 +1,5 @@
 import { yearLabel } from './yearLabels.js';
-import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { fmtMoneyFull } from '../finance/engine.js';
 import { fieldLabel } from '../finance/fieldLabels.js';
 import { buildReviewItems } from './reviewModel.js';
@@ -8,9 +8,10 @@ import { ReviewContext } from './ReviewContext.js';
 import { coreMenu, extraMenu, isExtra } from './learningMode.js';
 import { navigationYears } from './yearNavigation.js';
 import { YearList } from './YearList.jsx';
-import { findPageAnchor, pageLinks } from './pageLinks.js';
+import { pageLinks } from './pageLinks.js';
 import { sectionHint } from './sectionHints.js';
 import { roundingNote, yearAnswer } from './yearAnswer.js';
+import { withdrawalLabel } from './accountPalette.js';
 import { yearFigures } from './projectionView.js';
 import { findSection, revealSection, scrollToWorkspaceElement } from './revealSection.js';
 import './PlannerNavigation.css';
@@ -51,12 +52,10 @@ export function NumericField({ value, onValue, nullable = false, emptyZero = fal
 }
 
 // Keep the page tree mounted so folding a group preserves its open submenus.
-function NavGroup({title,destination,children}) {
+function NavGroup({title,open,onToggle,children}) {
   const id = useId();
-  const [open,setOpen] = useState(true);
-  useEffect(() => { if (destination) setOpen(true); }, [destination]);
   return <div className="workspace-nav-group" role="group" aria-label={title}>
-    <button type="button" className="workspace-nav-title" aria-expanded={open} aria-controls={id} onClick={()=>setOpen(!open)}>
+    <button type="button" className="workspace-nav-title" aria-expanded={open} aria-controls={id} onClick={onToggle}>
       {title}
       <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 8l5 5 5-5"/></svg>
     </button>
@@ -64,11 +63,12 @@ function NavGroup({title,destination,children}) {
   </div>;
 }
 
-// Show the settings pages, but reveal their subsections only for a targeted visit.
-function NavPage({ pageKey, label, hint, current, sections, section, onOpen, onSection, className, icon, children, visit, targeted }) {
-  const reveal=current && Boolean(children || targeted);
-  const [open, setOpen] = useState(reveal);
-  useEffect(() => setOpen(reveal), [reveal,visit]);
+// Start folded on ordinary visits. An explicit toggle takes precedence over
+// automatic expansion for the remainder of this visit.
+function NavPage({ pageKey, label, hint, current, sections, section, onOpen, onSection, className, icon, children, visit, targeted, tracking }) {
+  const [expanded, setExpanded] = useState(null);
+  useLayoutEffect(() => setExpanded(null), [current,visit]);
+  const open = expanded ?? (current && Boolean(children || targeted || tracking));
   const id = useId();
   return <>
     <div className="workspace-nav-row">
@@ -77,7 +77,7 @@ function NavPage({ pageKey, label, hint, current, sections, section, onOpen, onS
         <span>{label}{hint && <small id={id+'-hint'}>{hint}</small>}</span>
       </button>
       {(sections.length > 0 || children) && <button className="workspace-nav-toggle" aria-expanded={open} aria-controls={id} aria-label={`${open ? 'Hide' : 'Show'} the parts of ${label}`} title={`${open ? 'Hide' : 'Show'} the parts of ${label}`}
-        onClick={() => setOpen(!open)}><span aria-hidden="true">›</span></button>}
+        onClick={() => setExpanded(!open)}><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><path d="M8 5l5 5-5 5"/></svg></button>}
     </div>
     {children && <div id={id} className="workspace-subnav" hidden={!open}>{children}</div>}
     {sections.length > 0 && <ul id={id} className="workspace-nav-sections" hidden={!open}>{sections.map((title,index) => {
@@ -120,47 +120,129 @@ const icons = {
   risk: 'M3 6l7 7 4-4 7 8 M15 17h6v-6',
 };
 
-export function WorkspaceNav({ beginner, active, onNavigate, onLink, location, couple, reviewCount = 0, page, sections = [], section, onSection, onPage, onAssistant, assistantOpen, onChanges, changesOpen }) {
-  const [expanded, setExpanded] = useState(false);
-  const [available,setAvailable]=useState([]);
-  const [view,setView]=useState('');
-  useEffect(()=>{
-    const root=document.querySelector('.workspace-content');
-    if (!root) return;
-    const conditional=(pageLinks[active] || []).filter(link=>link.conditional);
-    const sync=()=>{
-      const next=conditional.filter(link=>findPageAnchor(link.anchor)).map(link=>link.anchor);
-      setAvailable(old=>old.join()===next.join()?old:next);
-      setView(root.querySelector('.planner-page:not([hidden]) [data-page-view]')?.dataset.pageView || '');
+function useMenuDismissal(root, open, setOpen) {
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = event => {
+      if (!root.current?.contains(event.target)) setOpen(false);
     };
-    sync();
-    if(!conditional.length && !pageLinks[active]?.some(link=>link.mode || link.kind || link.view!=null)) return;
-    const observer=new MutationObserver(sync);
-    observer.observe(root,{subtree:true,childList:true,attributeFilter:['data-page-view']});
-    return ()=>observer.disconnect();
-  },[active]);
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+    };
+  }, [root, open, setOpen]);
+}
+
+export function PlanMenu({children}) {
+  const root = useRef(null);
+  const [open,setOpen] = useState(false);
+  useMenuDismissal(root, open, setOpen);
+  return <details className="scenario-menu" ref={root} open={open} onToggle={event=>setOpen(event.currentTarget.open)}
+    onKeyDown={event=>{
+      if (event.key==='Escape' && open) {
+        setOpen(false);
+        root.current.querySelector('summary').focus({preventScroll:true});
+      }
+    }}>
+    <summary>More <span aria-hidden="true">⌄</span></summary>
+    <div onClick={event=>{if (event.target.closest('button')) setOpen(false);}}>{children}</div>
+  </details>;
+}
+
+// Scroll only the menu's own viewport. Scrolling the window here would
+// change the section we're following, or displace a restored Back position.
+function followMenuLocation(pages, mobile) {
+  if (!pages.offsetWidth || pages.querySelector(':focus-visible')) return;
+  const scroller = mobile ? pages : pages.closest('.quick-sidebar');
+  const current = [...pages.querySelectorAll('[aria-current]')].findLast(node => node.offsetWidth);
+  if (!current) return;
+  const bounds = scroller.getBoundingClientRect();
+  const top = Math.max(bounds.top, 0) + pages.querySelector('.menu-groups-toggle').offsetHeight + 8;
+  const bottom = Math.min(bounds.bottom, window.innerHeight) - 8;
+  const rect = current.getBoundingClientRect();
+  if (rect.top < top || rect.bottom > bottom) {
+    const padding = Math.max(0, Math.min(70, (bottom - top - rect.height) / 2));
+    scroller.scrollTop += rect.top < top || rect.height > bottom - top
+      ? rect.top - top - padding : rect.bottom - bottom + padding;
+  }
+}
+
+export function WorkspaceNav({ beginner, active, onNavigate, onLink, location, reading, couple, reviewCount = 0, page, sections = [], section, onSection, onPage, onAssistant, assistantOpen, onChanges, changesOpen }) {
+  const [expanded, setExpanded] = useState(false);
+  const [folded, setFolded] = useState([]);
+  const {section:visible, first, available, view, scrolled} = useSyncExternalStore(reading.subscribe,reading.getSnapshot);
   const linksFor=key=>(pageLinks[key] || []).filter(link=>(link.kind!=='survivor'||couple)
     && (link.couple==null || link.couple===couple)
     && (!link.conditional || (active===key && available.includes(link.anchor))));
-  const currentLink=key=>linksFor(key).find(link=>location.anchor?link.anchor===location.anchor:
-    link.reportSection?link.reportSection===location.reportSection:
+  const currentSection = visible || linksFor(active).find(link=>link.reportSection?link.reportSection===location.reportSection:
     link.table?link.table===location.table:link.yearTab?(!location.table && link.yearTab===location.yearTab):
     String(link.view ?? link.mode ?? link.kind)===view)?.label;
+  const tracking = Boolean(currentSection && (visible || scrolled));
   const menu = useId();
+  const nav = useRef(null);
   const toggle = useRef(null);
+  const pages = useRef(null);
+  useMenuDismissal(nav, expanded, setExpanded);
   const choose = callback => (...args) => { setExpanded(false); callback(...args); };
   const destination = [active,location.visit,location.anchor,location.reportSection,location.yearTab,location.table,page,section].join('|');
-  const renderGroup = ([title,items]) => <NavGroup title={title} key={title} destination={items.some(([key])=>key===active) ? destination : null}>
+  const groups = beginner ? [...coreMenu, ...extraMenu] : NAV_GROUPS;
+  const activeGroup = groups.find(([,items])=>items.some(([key])=>key===active))?.[0];
+  const allFolded = groups.every(([title])=>folded.includes(title));
+  useLayoutEffect(() => {
+    setFolded(old=>old.includes(activeGroup) ? old.filter(title=>title!==activeGroup) : old);
+  },[activeGroup,destination]);
+  useLayoutEffect(() => {
+    const panel = pages.current;
+    const button = toggle.current;
+    const follow = () => followMenuLocation(panel, Boolean(button.offsetWidth));
+    const frame = requestAnimationFrame(follow);
+    const resize = new ResizeObserver(follow);
+    resize.observe(panel.closest('.quick-sidebar'));
+    return () => { cancelAnimationFrame(frame); resize.disconnect(); };
+  },[destination,currentSection,expanded,beginner]);
+  useLayoutEffect(() => {
+    if (!expanded) return;
+    const button = toggle.current;
+    const panel = pages.current;
+    const fit = () => {
+      if (!button.offsetWidth) return setExpanded(false);
+      const {top,bottom} = button.getBoundingClientRect();
+      const below = window.innerHeight - bottom;
+      // A tall header can leave little room below the button in landscape
+      // or at large text sizes. Open upward without scrolling the document.
+      const above = below < 260 && top > below;
+      panel.toggleAttribute('data-above', above);
+      panel.style.maxHeight = Math.max(0,(above ? top : below) - 8)+'px';
+    };
+    fit();
+    window.addEventListener('resize',fit);
+    window.addEventListener('scroll',fit,{passive:true});
+    return () => {
+      panel.style.removeProperty('max-height');
+      panel.removeAttribute('data-above');
+      window.removeEventListener('resize',fit);
+      window.removeEventListener('scroll',fit);
+    };
+  },[expanded]);
+  const toggleGroups = () => {
+    setFolded(allFolded ? [] : groups.map(([title])=>title));
+    const scroller = toggle.current.offsetWidth ? pages.current : pages.current.closest('.quick-sidebar');
+    scroller.scrollTop = 0;
+  };
+  const renderGroup = ([title,items]) => <NavGroup title={title} key={title} open={!folded.includes(title)}
+      onToggle={()=>setFolded(old=>old.includes(title) ? old.filter(item=>item!==title) : [...old,title])}>
       {items.map(([key, label]) => <div className="workspace-nav-item" key={key}>
         <NavPage pageKey={key} label={label} hint={PAGE_HINTS[key]} icon={icons[key]} current={active === key} className={active === key ? 'selected' : ''} onOpen={choose(() => onNavigate(key))}
           visit={location.visit} targeted={key==='budget' ? section : location.anchor || location.detail}
           sections={key === 'budget' ? COST_SECTIONS : linksFor(key).map(item=>item.label)}
-          section={key==='budget'?section:currentLink(key)}
+          section={currentSection || first} tracking={tracking}
           onSection={choose(title => key==='budget'?onSection(key,title):onLink(key,linksFor(key).find(item=>item.label===title)))}>
           {key === 'settings' && SETTINGS_PAGES.map(([id, name]) =>
             <NavPage pageKey={key} key={id} label={name} hint={SETTING_HINTS[id]} current={active === 'settings' && page === id} onOpen={choose(() => onPage(id))}
-              visit={location.visit} targeted={section}
-              sections={sections.filter(item => item.page === id).map(item => item.title)} section={section} onSection={choose(title => onSection(key, title))} />)}
+              visit={location.visit} targeted={section} tracking={tracking}
+              sections={sections.filter(item => item.page === id).map(item => item.title)} section={currentSection || first} onSection={choose(title => onSection(key, title))} />)}
         </NavPage>
         {key === 'settings' && reviewCount > 0 && <button className="nav-review-link" aria-label={'Things to check '+reviewCount} aria-describedby={menu+'-review'} onClick={choose(() => onNavigate('history'))}>
           <span>Things to check <span className="workspace-nav-badge">{reviewCount}</span></span>
@@ -168,16 +250,34 @@ export function WorkspaceNav({ beginner, active, onNavigate, onLink, location, c
         </button>}
       </div>)}
     </NavGroup>;
-  return <nav className="workspace-nav planner-navigation" aria-label="Planner pages" onKeyDown={event => {
+  const pageName = active === 'settings' ? SETTINGS_PAGES.find(([id])=>id===page)?.[1] : PAGE_TITLES[active];
+  return <nav ref={nav} className="workspace-nav planner-navigation" aria-label="Planner pages" onKeyDown={event => {
     if (event.key === 'Escape' && expanded && toggle.current.offsetWidth) {
       setExpanded(false);
-      toggle.current.focus();
+      toggle.current.focus({preventScroll:true});
+    } else if (event.key === 'Escape') {
+      if (event.target.matches('.workspace-nav-toggle[aria-expanded=true],.workspace-nav-title[aria-expanded=true]')) {
+        event.target.click();
+        return;
+      }
+      const list = event.target.closest('.workspace-nav-sections, .workspace-subnav, .workspace-nav-pages');
+      const control = list?.previousElementSibling;
+      const button = control?.matches('button') ? control : control?.querySelector('.workspace-nav-toggle');
+      button?.click();
+      button?.focus();
     }
   }}>
     <button ref={toggle} className="planner-menu-toggle" aria-expanded={expanded} aria-controls={menu} onClick={() => setExpanded(!expanded)}>
-      <span>Planner menu</span><span>{PAGE_TITLES[active]} <span aria-hidden="true">{expanded ? '⌃' : '⌄'}</span></span>
+      <span>Planner menu</span><span>{currentSection || pageName}</span>
+      <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 8l5 5 5-5"/></svg>
     </button>
-    <div id={menu} className="planner-menu-pages">
+    <div id={menu} ref={pages} className="planner-menu-pages">
+      <button type="button" className="menu-groups-toggle" onClick={toggleGroups}>
+        <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8">
+          <path d={allFolded ? 'M5 8l5-5 5 5M5 12l5 5 5-5' : 'M5 3l5 5 5-5M5 17l5-5 5 5'}/>
+        </svg>
+        {allFolded ? 'Expand groups' : 'Collapse groups'}
+      </button>
       {(beginner ? coreMenu : NAV_GROUPS).map(renderGroup)}
       {beginner && <details className="more-planner-tools" key={isExtra(active)?active:'essentials'} open={isExtra(active)}>
         <summary>More planning tools</summary>
@@ -316,22 +416,40 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
 
 const YEAR_GROUPS = [
   ['Income and spending', [['wagesAvailable','Salary allocated to the plan'],['partTimeGross','Part-time gross pay'],['partTime','Part-time spendable income'],['ss','Social Security'],['pension','Pension'],['spending','Spending'],['fullYearTax','Income taxes and penalties'],['ficaTax','Employee payroll tax'],['unmetCashFlow','Unfunded need']]],
-  ['Withdrawals and transfers', [['fromCash','Cash'],['fromTaxable','Taxable brokerage'],['from401k','Employer plan'],['fromIra','Traditional IRA (including SEPP)'],['fromRoth','Roth accounts'],['fromRoth401k','Included employer Roth'],['fromInherited','Inherited account'],['hsaWithdrawal','HSA'],['seppIncome','Included SEPP income'],['qcd','Direct charitable IRA gifts'],['debtPayment','Credit card payments'],['debtInterest','Credit card interest'],['conversion','Roth conversion (transfer)'],['surplusToCash','Surplus saved to cash'],['surplusToTaxable','Surplus invested'],['flexCut','Lifestyle reduction']]],
+  ['Withdrawals and transfers', [['fromCash',withdrawalLabel('cash')],['fromTaxable',withdrawalLabel('taxable')],['from401k','Employer plan'],['fromIra','Traditional IRA (including SEPP)'],['fromRoth','Roth accounts'],['fromRoth401k','Included employer Roth'],['fromInherited','Inherited account'],['hsaWithdrawal','HSA'],['seppIncome','Included SEPP income'],['qcd','Direct charitable IRA gifts'],['debtPayment','Credit card payments'],['debtInterest','Credit card interest'],['conversion','Roth conversion (transfer)'],['surplusToCash','Surplus saved to cash'],['surplusToTaxable','Added to brokerage account'],['flexCut','Lifestyle reduction']]],
   ['Tax detail', [['magi','Modified adjusted gross income'],['federalOrdinary','Federal ordinary income tax'],['federalGains','Federal capital gains tax'],['investmentTax','Net investment income tax'],['stateTax','State income tax'],['recaptureTax','SEPP recapture and interest'],['taxableSs','Taxable Social Security'],['realizedGain','Realized capital gains'],['rmdAmount','Required distributions'],['inheritedRmdAmount','Inherited required distribution'],['taxableHsaWithdrawal','Taxable HSA withdrawal'],['irmaaSurcharge','IRMAA surcharge'],['acaSubsidy','Marketplace premium assistance'],['earlyPenalty','Early withdrawal penalty']]],
-  ['End-of-year accounts', [['cash','Cash'],['taxable','Taxable brokerage'],['k401',fieldLabel('balance401k')],['tradIra','Traditional IRA (including SEPP)'],['roth','Roth accounts'],['roth401k','Included employer Roth'],['hsa','HSA'],['inherited','Inherited account'],['seppBalance','Included SEPP account'],['debtBalance','Remaining credit card debt'],['total','Year-end portfolio value']]],
+  ['End-of-year accounts', [['cash','Cash'],['taxable',fieldLabel('balanceTaxable')],['k401',fieldLabel('balance401k')],['tradIra','Traditional IRA (including SEPP)'],['roth','Roth accounts'],['roth401k','Included employer Roth'],['hsa','HSA'],['inherited','Inherited account'],['seppBalance','Included SEPP account'],['debtBalance','Remaining credit card debt'],['total','Year-end portfolio value']]],
 ];
 
 const yearTabs = Object.entries(YEAR_TABS);
 
-function FlowBar({ title, amount, items, scale, money }) {
+function FlowBar({ title, amount, items, scale, money, children }) {
   return <div className="year-flow">
     <h3>{title} <strong>{money(amount)}</strong></h3>
     <div className="year-flow-track" aria-hidden="true">{items.map(item => <span key={item.key} style={{ width: `${item.amount/scale*100}%`, background: item.color }} />)}</div>
-    <ul>{items.map(item => <li key={item.key} className={item.key === 'gap' ? 'is-gap' : ''}><i style={{ background: item.color }} aria-hidden="true" />{item.label} <strong>{money(item.amount)}</strong></li>)}</ul>
+    <ul>{items.map(item => <li key={item.key} className={item.key === 'gap' ? 'is-gap' : ''}><i style={{ background: item.color }} aria-hidden="true" /><span>{item.label}</span> <strong>{money(item.amount)}</strong></li>)}</ul>
+    {children}
   </div>;
 }
 
-export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, onSelect, onShowAll, onReport, missingBudget, onSpending, real, inflation, firstYear, couple, composition, children, fundingExplanation }) {
+function BrokerageSale({ row, inputs, money, onSetting }) {
+  const shared = inputs.mode === 'couple';
+  const accounts = (shared ? inputs.couple.shared : inputs).accountList?.balanceTaxable;
+  const available = row.fundingTrace?.accounts?.find(account => account.key === 'taxable')?.available;
+  return <div className="year-brokerage">
+    {row.phase === 'accumulation' && <p>You’d get <strong>{money(row.fromTaxable)}</strong> from selling investments in your brokerage account.</p>}
+    <p>{Number.isFinite(available)
+      ? <>Before the sale, your brokerage account would hold <strong>{money(available)}</strong> in investments outside your retirement accounts.</>
+      : 'Your brokerage account holds investments outside your retirement accounts.'}
+      {' '}You may owe tax on any profit from the sale.</p>
+    {accounts?.length > 1 && <p>We project sales for all your brokerage accounts together. You decide which investments to sell.</p>}
+    <button type="button" className="text-action print:hidden" onClick={() => onSetting({owner:shared ? 'shared' : 'individual',fields:['balanceTaxable']})}>
+      Review starting brokerage balance →
+    </button>
+  </div>;
+}
+
+export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, onSelect, onShowAll, onReport, onSetting, missingBudget, onSpending, real, inflation, firstYear, couple, composition, children, fundingExplanation }) {
   const [showZeros, setShowZeros] = useState(false);
   const id = useId();
   if (!row) return null;
@@ -345,6 +463,8 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
   const change = index > 0 ? balance - rows[index-1].total / factor : null;
   const answer = yearAnswer(row, { money, missingBudget, homeSale:choice?.homeSale, closingMoney: value => fmtMoneyFull(value/closingFactor), couple, short: choice?.short });
   const { income, withdrawals, gap, out, received, costs, saved } = answer.flow;
+  const brokerageNote = withdrawals.some(item => item.key === 'taxable') &&
+    <BrokerageSale row={row} inputs={inputs} money={money} onSetting={onSetting} />;
   const scale = Math.max(1, received+(row.unmetCashFlow || 0), costs, saved?.amount || 0);
   const rounding = roundingNote(answer.flow,factor);
   const missingCosts = row.phase !== 'accumulation' && missingBudget;
@@ -425,9 +545,11 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
     <div className="year-tabs" role="tablist" aria-label="Year details" onKeyDown={moveTab}>{yearTabs.map(([key, label]) =>
         <button type="button" role="tab" key={key} id={`${id}-${key}`} aria-controls={`${id}-${key}-panel`} aria-selected={tab === key} tabIndex={tab === key ? 0 : -1} onClick={() => setTab(key)}>{label}</button>)}</div>
       {panel('summary', <>
-        {row.phase !== 'accumulation' && <>
-          <FlowBar title="Money in" amount={received} items={[...income,...withdrawals,...gap]} scale={scale} money={money} />
-          <FlowBar title={gap.length ? 'Bills and taxes due' : 'Money out'} amount={costs} items={out} scale={scale} money={money} />
+        {row.phase === 'accumulation' ? brokerageNote : <>
+          <FlowBar title="Where the money comes from" amount={received} items={[...income,...withdrawals,...gap]} scale={scale} money={money}>
+            {brokerageNote}
+          </FlowBar>
+          <FlowBar title={gap.length ? 'Bills and taxes due' : 'Where the money goes'} amount={costs} items={out} scale={scale} money={money} />
           {saved && <FlowBar title="Kept in your portfolio" amount={saved.amount} items={[saved]} scale={scale} money={money} />}
           {rounding && <p className="help-note">{rounding}</p>}
         </>}

@@ -2,9 +2,12 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { PAGE_TITLES, SETTINGS_PAGES, YEAR_TABS, YEAR_TABLES } from './navigation.js';
 import { pageLinks } from './pageLinks.js';
 import { reportSections } from './retirementReport.js';
+import { usePageLocation } from './pageLocation.js';
+import { CurrentPage } from './PlannerPage.jsx';
 import './PlannerTrail.css';
 
 function sectionName(route) {
+  if (route.readingSection !== undefined) return route.readingSection;
   if (route.anchor) return pageLinks[route.activeTab]?.find(link=>link.anchor===route.anchor)?.label;
   if (route.activeTab==='reports') return reportSections[route.reportSection];
   if (route.activeTab==='years') return route.showAllYears
@@ -22,12 +25,14 @@ function label(route) {
 
 // Save screen context only. Browser history receives a session marker and
 // position, never the working plan, a saved plan ID, or a financial value.
-function capture(route) {
+function capture(route,reading) {
   const reviewOpen=route.activeTab==='settings' && document.querySelector('.plan-review')?.open;
-  return {...route,reviewOpen,top:window.scrollY,focus:window.WeakRef ? new window.WeakRef(document.activeElement || document.body) : null};
+  const readingSection = pageLinks[route.activeTab]?.some(link=>link.anchor) ? reading.getSnapshot().section : undefined;
+  return {...route,readingSection,reviewOpen,top:window.scrollY,focus:window.WeakRef ? new window.WeakRef(document.activeElement || document.body) : null};
 }
 
 export function usePlannerTrail(enabled,route,restore,heading) {
+  const reading = usePageLocation(enabled,route.activeTab,route.settingsPage);
   const [trail,setTrail]=useState({position:0,entries:[],native:false});
   const live=useRef(null);
   const [session]=useState(()=>Math.random().toString(36).slice(2));
@@ -55,17 +60,17 @@ export function usePlannerTrail(enabled,route,restore,heading) {
       const target=current.trail.entries[position];
       if (!target) return;
       const entries=current.trail.entries.slice();
-      entries[current.trail.position]=capture(current.route);
+      entries[current.trail.position]=capture(current.route,reading);
       setTrail({...current.trail,entries,position});
       current.restore(target);
       restoreLocation(target,heading);
     }
-  },[enabled,session,heading]);
+  },[enabled,session,heading,reading]);
 
   function remember() {
     if (!enabled) return;
     const entries=trail.entries.slice(0,trail.position);
-    entries.push(capture(route));
+    entries.push(capture(route,reading));
     const position=trail.position+1;
     let native=trail.native;
     if (native) {
@@ -80,7 +85,7 @@ export function usePlannerTrail(enabled,route,restore,heading) {
     if (!target) return;
     if (trail.native) return history.go(step);
     const entries=trail.entries.slice();
-    entries[trail.position]=capture(route);
+    entries[trail.position]=capture(route,reading);
     setTrail({...trail,entries,position});
     restore(target);
     restoreLocation(target,heading);
@@ -103,13 +108,11 @@ export function usePlannerTrail(enabled,route,restore,heading) {
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 4L3 10l6 6M3 10h11a6 6 0 0 1 6 6v4"/></svg>
       <span>Back to {destination(prev)}</span>
     </button>}
-    <span className="return-current" aria-current="page">
-      {PAGE_TITLES[route.activeTab]}
-      {currentSection && <span>{currentSection}</span>}
-    </span>
+    <CurrentPage title={PAGE_TITLES[route.activeTab]} reading={reading}
+      detail={pageLinks[route.activeTab]?.some(link=>link.anchor) ? null : currentSection}/>
     {next && <button className="return-forward" onClick={()=>go(1)} aria-label={'Forward to '+destination(next)} title={'Forward to '+destination(next)}><span>Forward</span> →</button>}
   </nav>;
-  return {remember,controls,keep};
+  return {remember,controls,keep,reading};
 }
 
 function restoreLocation(target,heading) {

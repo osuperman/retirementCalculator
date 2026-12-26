@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 
 async function check() {
-  const {zero}=await import('./fixtures.mjs');
+  const {zero,couple}=await import('./fixtures.mjs');
   const {normalizeInputs}=await import('../src/finance/engine.js');
   const {STORE_KEY}=await import('../src/ui/scenarioStore.js');
   const {readingKey}=await import('../src/ui/readingPreferences.js');
@@ -65,6 +65,34 @@ async function check() {
     await widths(later);
     await later.emulateMedia({media:'print'});
     assert.ok(await summary.getByText(/We round each amount/).isVisible());
+
+    const balances={balanceCash:55000,balanceTaxable:300000,baseExpenses:50000,inflation:.025,taxableBasisPct:.6};
+    const accountList={balanceTaxable:[{name:'First',institution:'',amount:200000},{name:'Second',institution:'',amount:100000}]};
+    for (const shared of [false,true]) {
+      const p=await openYear(shared ? {mode:'couple',couple:couple({planThroughAge:66},
+        {currentAge:58,retirementAge:58,planThroughAge:64},{...balances,accountList})} : balances);
+      const detail=p.locator('.year-detail');
+      const note=detail.locator('.year-brokerage');
+      assert.equal(await note.count(),0);
+      await detail.getByRole('button',{name:'Next year'}).press('Enter');
+      assert.match(await detail.locator('.year-answer').innerText(),/selling investments in your (shared )?brokerage account/);
+      assert.match(await note.innerText(),/\$300,000 in investments outside your retirement accounts/);
+      assert.equal((await note.innerText()).includes('together'),shared);
+      assert.match(await detail.locator('.composition-legend').innerText(),/Brokerage account/);
+      await widths(p);
+      await p.locator('.dollar-switch:visible button').last().click();
+      assert.match(await note.innerText(),/\$292,683/);
+      await note.getByRole('button').press('Enter');
+      const owner=shared?'shared':'individual';
+      await p.locator('[data-balance="'+owner+'-balanceTaxable"] :focus').waitFor();
+      await p.getByRole('button',{name:/Back to Year 2027/}).click();
+      await detail.getByRole('heading',{name:/in 2027/}).waitFor();
+      await detail.getByRole('tab',{name:'Year summary'}).press('ArrowRight');
+      const activity=detail.getByRole('tabpanel',{name:'Account activity'});
+      await activity.getByText('Brokerage account sales',{exact:true}).waitFor();
+      await activity.getByText('Brokerage account',{exact:true}).first().waitFor();
+      await p.close();
+    }
     assert.deepEqual(errors,[]);
   } finally {await browser.close();}
 }

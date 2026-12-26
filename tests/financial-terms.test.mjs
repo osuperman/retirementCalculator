@@ -39,6 +39,7 @@ test('Glossary matches planner vocabulary, abbreviations, partial names and cate
     ['RMDs','RMD'],['required minimum distributions','RMD'],['IRA','Traditional IRA'],['401k','401(k)'],
     ['health savings account','HSA'],['Magi','MAGI'],['retirement age','Full retirement age'],
     ['savings account','Cash'],['savings balance','Portfolio'],['from savings','Account withdrawals'],
+    ['taxable','Brokerage account'],['taxable brokerage account','Brokerage account'],['brokerage account sales','Brokerage account'],
     ['yearly savings','Contributions'],['after-tax savings','Estimated after-tax portfolio value'],
     ['SS','Social Security'],['conversion roth','Roth conversion'],['Part D','Medicare'],
     ["today's dollars",'Today’s dollars'],['sequence of returns risk','Sequence risk'],

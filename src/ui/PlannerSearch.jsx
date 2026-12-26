@@ -1,12 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { searchCatalog } from './searchCatalog.js';
-import { indexDestinations, searchDestinations } from './plannerSearch.js';
-import { withHelp } from './helpSearch.js';
+import { fieldLabels } from './searchFields.js';
+import { ScrollCue } from './ScrollCue.jsx';
+import { groupResults, predict, searchIndex } from './predictiveSearch.js';
 import { questionCatalog } from './retirementQuestions.js';
 import './PlannerSearch.css';
 
-const suggestions = ['Roth', 'Social Security', 'Medicare', 'RMD', 'Inflation', 'Withdrawal order'];
+const suggestions = ['Social Security', 'Retirement age', 'Roth', 'Medicare', 'Pension', 'Mortgage', 'Inheritance', 'Withdrawal order'];
 const apple = /Mac|iPhone|iPad/.test(navigator.platform);
 function Magnifier() {
   return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -14,33 +15,38 @@ function Magnifier() {
   </svg>;
 }
 
-// The settings pages stay mounted. Read only label copy, omitting form
-// contents, help popovers and select options. Do not index balances or notes.
-function fieldLabels() {
-  const labels = new Map();
-  for (const label of document.querySelectorAll('[data-settings-page] [data-settings-title] label')) {
-    if (!label.control || label.control.disabled) continue;
-    const title = label.closest('[data-settings-title]').dataset.settingsTitle;
-    const copy = label.cloneNode(true);
-    copy.querySelectorAll('input,select,textarea,button,svg,[role=tooltip],[aria-hidden=true]').forEach(node=>node.remove());
-    const text = copy.textContent.replace(/\s+/g,' ').trim();
-    if (!text || text.length>130) continue;
-    if (!labels.has(title)) labels.set(title,[]);
-    labels.get(title).push({label:text,element:label.contains(label.control) ? label : label.parentElement});
-  }
-  return labels;
+function SearchOption({item,active,id,choose,featured}) {
+  return <div role="option" id={id} aria-selected={active}
+    onMouseDown={e=>e.preventDefault()} onClick={()=>choose(item)}>
+    <div>
+      <strong>{item.who && <span className="search-person">{item.who} · </span>}{item.title}</strong>
+      {item.value && <p className="search-value">{featured && 'Current plan · '}{item.value}</p>}
+      {item.note ? <p>{item.note}</p> : (!item.key || !item.value) && <p>{item.field?.label || item.description}</p>}
+      <span className="search-path">{item.area}</span>
+    </div>
+    <span aria-hidden="true">→</span>
+  </div>;
 }
 
-function SearchDialog({index,query,changeQuery,close,onPick}) {
+function SearchDialog({index,rows,query,changeQuery,close,onPick}) {
   const id = useId();
   const modal = useRef(null);
   const input = useRef(null);
   const list = useRef(null);
-  const [active,setActive] = useState(0);
-  const {results,suggestion} = useMemo(()=>{
-    const matches=searchDestinations(index,query);
-    return {...matches,results:withHelp(matches.results,query)};
-  },[index,query]);
+  const [selected,select] = useState(null);
+  const [expanded,expand] = useState({});
+  const {results,suggestion} = useMemo(()=>predict(index,query,rows),[index,query,rows]);
+  const groups = groupResults(results).map(group=>{
+    const limit=group.id==='best' || results.length<=6 ? group.items.length
+      : group.id==='edit' ? 3 : group.id==='compare' ? 2 : 0;
+    const open=expanded[group.id] ?? (limit ? 'preview' : false);
+    const visible=open===true ? group.items : open ? group.items.slice(0,limit) : [];
+    return {...group,visible,open};
+  });
+  const visible=groups.flatMap(group=>group.visible);
+  const active=visible.find(item=>item.id===selected) || visible[0];
+  const activeGroup=groups.find(group=>group.visible.includes(active));
+  const optionId=item=>id+'-option-'+item.id;
   const typed = !!query.trim();
   useEffect(()=>{
     const dialog=modal.current;
@@ -50,10 +56,22 @@ function SearchDialog({index,query,changeQuery,close,onPick}) {
     return ()=>dialog.close();
   },[]);
   function update(text) {
-    setActive(0);
+    select(null);
+    expand({});
     changeQuery(text);
     if (list.current) list.current.scrollTop=0;
     input.current.focus();
+  }
+  function highlight(item) {
+    select(item.id);
+    input.current.focus({preventScroll:true});
+    requestAnimationFrame(()=>document.getElementById(optionId(item))?.scrollIntoView({block:'nearest'}));
+  }
+  function toggle(group,more=false) {
+    const open=more || !group.open;
+    expand(previous=>({...previous,[group.id]:open}));
+    if (open) highlight(group.items[more ? group.visible.length : 0]);
+    else if (group.items.includes(active)) select(null);
   }
   function choose(result) {
     modal.current.close();
@@ -64,12 +82,11 @@ function SearchDialog({index,query,changeQuery,close,onPick}) {
     if (event.nativeEvent.isComposing || !results.length) return;
     if (event.key==='Enter') {
       event.preventDefault();
-      choose(results[active]);
+      choose(active);
     } else if (['ArrowDown','ArrowUp'].includes(event.key)) {
       event.preventDefault();
-      const next=(active+(event.key==='ArrowDown'?1:-1)+results.length)%results.length;
-      setActive(next);
-      list.current.children[next]?.scrollIntoView({block:'nearest'});
+      const next=(visible.indexOf(active)+(event.key==='ArrowDown'?1:-1)+visible.length)%visible.length;
+      highlight(visible[next]);
     }
   }
   const count = results.length;
@@ -79,34 +96,50 @@ function SearchDialog({index,query,changeQuery,close,onPick}) {
       <div className="search-entry">
         <Magnifier/>
         <input type="text" role="combobox" autoComplete="off" spellCheck={false} maxLength={100}
-          aria-label="Search the planner" aria-expanded={typed} aria-controls={id} aria-autocomplete="list"
-          aria-activedescendant={count ? id+'-'+active : undefined} ref={input} value={query}
-          placeholder="Search topics, settings and tools" onChange={e=>update(e.target.value)} onKeyDown={keyDown}/>
+          aria-label="Search the planner" aria-expanded={!!count} aria-controls={activeGroup ? id+'-'+activeGroup.id : undefined} aria-autocomplete="list"
+          aria-activedescendant={active && optionId(active)} ref={input} value={query}
+          placeholder="What would you like to do?" onChange={e=>update(e.target.value)} onKeyDown={keyDown}/>
         {typed && <button onClick={()=>update('')}>Clear</button>}
         <button aria-label="Close search" className="search-close" onClick={close}>×</button>
       </div>
-      <p className="search-count" role="status">{typed ? count+' '+(count===1?'match':'matches')+' for “'+query.trim()+'”' : 'Common topics'}</p>
+      <p className={count?'sr-only':'search-count'} role="status">{typed ? count+' '+(count===1?'match':'matches')+' for “'+query.trim()+'”' : 'Common topics'}</p>
       {typed && !count && <p className="search-empty">{suggestion
         ? <>Did you mean <button onClick={()=>update(suggestion)}>{suggestion}</button>?</>
         : 'Try a shorter phrase, an account type or a financial term.'}</p>}
       {!count && <div className="search-topics">{suggestions.map(topic=>
         <button key={topic} onClick={()=>update(topic)}>{topic}</button>)}</div>}
-      <div id={id} role="listbox" aria-label="Matching areas" ref={list} hidden={!count}>
-        {results.map((result,i)=><div key={result.id} role="option" id={id+'-'+i} aria-selected={i===active}
-          onMouseDown={e=>e.preventDefault()} onClick={()=>choose(result)}>
-          <div><span>{result.area}</span>
-            <strong>{result.title}</strong>
-            <p>{result.field?.label || result.description}</p>
-          </div>
-          <span aria-hidden="true">→</span>
-        </div>)}
+      <div className="search-results" ref={list} hidden={!count}>
+        <div>
+        {groups.map(group=>{
+          const best=group.id==='best';
+          const groupId=id+'-'+group.id;
+          return <section className={'search-group search-'+group.id} key={group.id}>
+            {best ? <h3>{group.label}</h3> :
+              <h3><button type="button" aria-expanded={!!group.open} aria-controls={groupId} onClick={()=>toggle(group)}>
+                {group.label}<span className="search-total">{group.items.length}</span>
+                <span className="search-chevron" aria-hidden="true"/>
+              </button></h3>}
+            <div id={groupId} role="listbox" aria-label={group.label} hidden={!group.open}>
+              {group.visible.map(item=><SearchOption key={item.id} item={item} featured={best}
+                id={optionId(item)} active={item===active} choose={choose}/>)}
+            </div>
+            {group.open && group.visible.length<group.items.length && <button className="search-more"
+              aria-label={'Show all '+group.items.length+' results in '+group.label} onClick={()=>toggle(group,true)}>
+              Show {group.items.length-group.visible.length} more
+            </button>}
+          </section>;
+        })}
+        </div>
       </div>
-      <footer>{count>0 ? <span>↑ ↓ to move · Enter to open · Esc to close</span> : 'Search across the planner. Your search stays on this device.'}</footer>
+      <footer>{count>0 ? <>
+        <span>↑ ↓ Move · Enter Open · Tab Groups · Esc Close</span>
+        <ScrollCue panel={list}/>
+      </> : 'Your search stays on this device.'}</footer>
     </div>
   </dialog>;
 }
 
-export function PlannerSearch({sections,inputs,onPick}) {
+export function PlannerSearch({sections,inputs,rows,onPick}) {
   const [open,setOpen]=useState(false);
   const [query,changeQuery]=useState('');
   useEffect(()=>{
@@ -121,16 +154,16 @@ export function PlannerSearch({sections,inputs,onPick}) {
     document.addEventListener('keydown',shortcut);
     return ()=>document.removeEventListener('keydown',shortcut);
   },[]);
-  const index = useMemo(()=>open ? indexDestinations([
+  const index = useMemo(()=>open ? searchIndex([
     ...searchCatalog({sections,couple:inputs.mode==='couple',inputs}),
     ...questionCatalog(inputs.mode==='couple'),
-  ],fieldLabels()) : [],[open,sections,inputs]);
+  ],fieldLabels(),inputs) : [],[open,sections,inputs]);
   return <>
     <button type="button" className="search-launch" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /"
       aria-label="Search the planner" title="Search the planner" onClick={()=>setOpen(true)}>
       <Magnifier/><span>Search</span><kbd>{apple ? '⌘ K' : 'Ctrl K'}</kbd>
     </button>
-    {open && createPortal(<SearchDialog index={index} query={query} changeQuery={changeQuery}
+    {open && createPortal(<SearchDialog index={index} rows={rows} query={query} changeQuery={changeQuery}
       close={()=>setOpen(false)} onPick={onPick}/>,document.body)}
   </>;
 }

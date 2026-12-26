@@ -1,9 +1,6 @@
-const workspaceScrollOffset = () => {
-  const header = document.querySelector('.planner-header');
-  const stickyHeader = header && ['sticky', 'fixed'].includes(getComputedStyle(header).position);
-  return (stickyHeader ? header.getBoundingClientRect().height : 0)
-    + (document.querySelector('.planner-actions')?.getBoundingClientRect().height || 0) + 24;
-};
+// Use the same measured sticky stack for jumps, keyboard navigation and the menu.
+export const workspaceScrollOffset = () =>
+  (parseFloat(document.querySelector('.planner-app')?.style.getPropertyValue('--workspace-header-height')) || 0) + 24;
 export function scrollToWorkspaceElement(element) {
   window.scrollTo({ top: window.scrollY + element.getBoundingClientRect().top - workspaceScrollOffset() });
 }

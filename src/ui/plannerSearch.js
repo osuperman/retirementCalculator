@@ -52,7 +52,7 @@ function match(tokens,word) {
 export function indexDestinations(catalog, labels = new Map()) {
   return catalog.map(item=>{
     const fields=(labels.get(item.section) || []).map(field=>({...field,tokens:words(field.label)}));
-    const title=words(item.title), area=words(item.area);
+    const title=words(item.title), area=item.field ? [] : words(item.area);
     const context=words(item.description+' '+item.keywords+' '+(item.alias ?? ''));
     return {item,title,area,context,fields,tokens:[...title,...area,...context,...fields.flatMap(f=>f.tokens)]};
   });
@@ -72,7 +72,7 @@ function rank(index,query) {
     const titleHit=matches(title);
     const hits=fields.filter(f=>matches(f.tokens));
     const exactField=hits.find(f=>withoutFillers(f.tokens).join(' ')===query.join(' '));
-    const field=exactField || (hits.length===1 && !titleHit ? hits[0] : null);
+    const field=item.field || exactField || (hits.length===1 && !titleHit ? hits[0] : null);
     const exactTitle=query.join(' ')===withoutFillers(title).join(' ');
     const aliasHit=item.alias && query.join(' ')===withoutFillers(words(item.alias)).join(' ');
     const score=(exactTitle || aliasHit?120:0)

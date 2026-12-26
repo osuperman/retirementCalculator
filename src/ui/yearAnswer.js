@@ -1,7 +1,7 @@
-import { accountColor, accountLabel, INCOME_SERIES, GAP_LABEL, GAP_FILL } from './accountPalette.js';
+import { accountColor, withdrawalLabel, INCOME_SERIES, GAP_LABEL, GAP_FILL } from './accountPalette.js';
 
 const WITHDRAWALS = [['fromCash','cash'],['fromTaxable','taxable'],['fromInherited','inherited'],['from401k','k401'],['fromIra','tradIra'],['fromRoth','roth'],['hsaWithdrawal','hsa']];
-const SPOKEN = {wages:'salary', partTime:'part-time work', pension:'your pension', cash:'cash', taxable:'your brokerage account', inherited:'your inherited account',
+const SPOKEN = {wages:'salary', partTime:'part-time work', pension:'your pension', inherited:'your inherited account',
   k401:'your 401(k)', tradIra:'your traditional IRA', roth:'your Roth accounts', hsa:'your health savings account'};
 const total = items => items.reduce((sum, item) => sum + item.amount, 0);
 const join = parts => parts.length < 2 ? parts.join('') : `${parts.slice(0,-1).join(', ')} and ${parts.at(-1)}`;
@@ -10,7 +10,7 @@ const cents = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 // Splits one engine row into where the money came from and where it went.
 export function yearFlow(row, couple = false) {
   const income = INCOME_SERIES.map(({key,label,color}) => ({key, label, color, amount: row[key] || 0}));
-  const withdrawals = WITHDRAWALS.map(([field,key]) => ({key, label: accountLabel(key,couple), color: accountColor(key), amount: row[field] || 0}));
+  const withdrawals = WITHDRAWALS.map(([field,key]) => ({key, label: withdrawalLabel(key,couple), color: accountColor(key), amount: row[field] || 0}));
   const trace = row.fundingTrace;
   const healthcare = Math.min(row.spending || 0, trace?.healthcare ?? row.medicalCost ?? 0);
   const surplus = trace?.surplus ?? ((row.surplusToCash || 0)+(row.surplusToTaxable || 0));
@@ -74,8 +74,14 @@ export function yearAnswer(row, { money, closingMoney, couple = false, short = f
   const need = money(flow.costs);
   const sources = [...flow.income,...flow.withdrawals];
   // Long lists stop being readable, so group them.
-  const spoken = item => couple && item.key === 'k401' ? 'your employer plans' : SPOKEN[item.key] ?? item.label;
-  const parts = sources.length <= 4 ? sources.map(item => `${money(item.amount)} from ${spoken(item)}`)
+  const describeSource = item => {
+    const amount = money(item.amount);
+    if (item.key === 'cash') return `${amount} in cash`;
+    if (item.key === 'taxable') return `${amount} from selling investments in your ${couple ? 'shared ' : ''}brokerage account`;
+    const source = couple && item.key === 'k401' ? 'your employer plans' : SPOKEN[item.key] ?? item.label;
+    return `${amount} from ${source}`;
+  };
+  const parts = sources.length <= 4 ? sources.map(describeSource)
     : [...(flow.income.length ? [`${money(total(flow.income))} from income`] : []), `${money(drawn)} from your accounts`];
   if (flow.saved) highlight('Money left over','deposit',flow.saved.amount,'',` goes to ${flow.saved.destination} and stays in your portfolio.`);
   const taxLabel = row.tax === row.stateTax ? 'state income tax' : row.earlyPenalty > 0 ? 'taxes and penalties' : 'taxes';

@@ -18,6 +18,10 @@
 .return-back:hover {background:var(--chart-milestone);color:var(--paper)}
 .return-current {font-weight:700;min-width:0}
 .return-current span {display:block;font-size:.92em;font-weight:400;color:var(--ink-secondary)}
+/* Keep Back and Save in place as the section label changes while scrolling. */
+@media(min-width:761px) {
+  .return-current {width:clamp(148px,17vw,256px);text-align:center}
+}
 .planner-actions .return-forward {padding-inline:10px;border:1px solid var(--line-strong)}
 .return-forward:hover {background:var(--surface-muted)}
 .plan-save {padding-left:clamp(20px,4vw,72px);border-left:1px solid var(--line);flex-shrink:0;max-width:100%}
@@ -44,11 +48,14 @@
   .plan-save {padding-left:10px}
 }
 @media(max-width:760px) {
-  .return-path:has(button) .return-current,.return-forward span {display:none}
+  .return-path:has(button) .return-current,.return-current span,.return-forward span {display:none}
   .planner-actions {font-size:14px;padding:6px 10px}
   .planner-actions button {padding:7px 10px}
   .planner-actions .return-forward {min-width:40px;font-size:20px}
   .plan-save {max-width:45%;text-align:center}
+}
+@media(max-width:760px) and (max-height:520px) {
+  .planner-actions {position:relative;top:0}
 }
 @media(max-width:460px) {
   .planner-actions,.return-path {gap:6px}

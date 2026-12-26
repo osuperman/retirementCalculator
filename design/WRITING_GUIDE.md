@@ -34,7 +34,7 @@ Use the same name for a figure in navigation, forms, search results, chart keys,
 | --- | --- |
 | Cash and investments across the plan, less remaining credit card debt | **Portfolio value**. Use **starting portfolio value**, **year-end portfolio value** or **ending portfolio value** to identify the date. Home equity and separate loans are outside this figure. |
 | Bank balances and cash | **Cash** or **cash and savings accounts**. Keep the actual names **savings account**, **high-yield savings account** and **health savings account (HSA)**. Reserve **cash reserve** for money the user has chosen to set aside. |
-| Invested assets | **Investments**. Use **taxable brokerage** or a specific account type when that is all the number includes. |
+| Invested assets | **Investments**. Use **brokerage account** for investments held outside retirement accounts. Label money raised by selling those investments **brokerage account sales**. Explain that “taxable” refers to possible taxes on earnings or profits. Keep the sale amount, profit and estimated tax separate. |
 | New deposits for retirement or investing | **Contributions**. Identify the account, period, employer match and any additional contributions. A Roth conversion is a transfer. |
 | Money drawn from accounts during a period | **Account withdrawals**. Distinguish projected withdrawals from the amount needed after income, and show transfers separately. |
 | A projection that applies an assumed tax rate to remaining deferred balances | **Estimated after-tax portfolio value**. Name the assumption. The regular portfolio figure includes money that could be taxed later. |

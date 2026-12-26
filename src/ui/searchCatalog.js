@@ -4,6 +4,7 @@ import { stressOptions } from './stressModel.js';
 import { reportSections } from './retirementReport.js';
 import { pageLinks } from './pageLinks.js';
 import { sectionHint } from './sectionHints.js';
+import { fieldLabel } from '../finance/fieldLabels.js';
 
 // Search covers actions and reports as well as the places to change inputs.
 // The parent area explains why a term can lead to several different results.
@@ -75,10 +76,10 @@ const strategyTopics = {
 };
 
 const yearDetails = {
-  summary: [YEAR_TABS.summary, 'See money in, bills due and the closing portfolio value in a selected year.',
-    'annual cash flow income spending taxes shortfall gap unpaid bills balance portfolio composition cash inheritance'],
+  summary: [YEAR_TABS.summary, 'See where the money comes from, what it pays for and your year-end portfolio value.',
+    'money in money out annual cash flow income spending taxes shortfall gap unpaid bills balance portfolio composition cash HYSA savings withdrawals taxable brokerage account sales selling investments inheritance'],
   accounts: [YEAR_TABS.accounts, 'Trace withdrawals, Roth conversions and ending balances for a year.',
-    'funding order account transfers cash brokerage employer workplace 401k 403b traditional IRA Roth 401k HSA SEPP QCD charity credit card debt surplus investment spending cut'],
+    'funding order account transfers cash HYSA taxable brokerage sales selling investments employer workplace 401k 403b traditional IRA Roth 401k HSA SEPP QCD charity credit card debt surplus investment spending cut'],
   taxes: [YEAR_TABS.taxes, 'Check pay, benefits, taxes, penalties and Medicare charges for a year.',
     'salary wages part time pension Social Security spending payroll FICA federal state capital gains net investment income MAGI RMD required distributions ACA marketplace subsidy IRMAA Medicare surcharge HSA SEPP'],
 };
@@ -203,7 +204,8 @@ export function searchCatalog({sections=[],couple=false,inputs}={}) {
       if (!anchor || conditional || label===spendingSections[tab] || (joint!=null && joint!==couple) ||
         entries.some(item=>item.tab===tab && item.anchor===anchor)) return;
       entries.push({id:tab+'-link-'+index,tab,anchor,title:label,area:PAGE_TITLES[tab],
-        description:sectionHint(tab,label),keywords:label});
+        description:sectionHint(tab,label),keywords:label,
+        alias:tab==='accounts' && label===fieldLabel('balanceTaxable') ? 'Taxable brokerage' : undefined});
     });
   }
   for (const [reportSection,title] of Object.entries(reportSections)) {

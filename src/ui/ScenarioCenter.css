@@ -11,7 +11,9 @@
 .library-name strong { font-size:16px; }
 .library-name span { color:var(--brand-emphasis); margin-left:10px; font-size:12px; font-weight:650; }
 .library-name p { white-space:pre-line; }
-.copy-notice { position:sticky; top:var(--workspace-header-height,0px); z-index:34; }
+@media (min-width:761px) {
+  .workspace-notices { position:sticky; top:var(--workspace-actions-bottom,0px); z-index:34; }
+}
 .scenario-library dl { flex:none; gap:clamp(10px,4cqw,60px); }
 .scenario-library dd { font-weight:650; font-size:16px; font-variant-numeric:tabular-nums; }
 .library-actions { gap:0 20px; margin-top:8px; }

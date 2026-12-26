@@ -1,0 +1,152 @@
+// Exercise the production build using only local assets and fabricated plans.
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+
+async function run() {
+  const {startPlan}=await import('../src/ui/startPlan.js');
+  const {STORE_KEY}=await import('../src/ui/scenarioStore.js');
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  const problems=[];
+  const ages={currentAge:60,retirementAge:65,planThroughAge:95};
+  const joint=startPlan(ages,{...ages,currentAge:58});
+  Object.assign(joint.couple.primary,{name:'Sam',ssAge:67,ssIncome:24000});
+  Object.assign(joint.couple.spouse,{name:'Lee',ssAge:68,ssIncome:18000});
+  const start=joint.couple.shared.projectionStartYear;
+  try {
+    for(const [mode,inputs] of [['sample',null],['couple',joint],['new',startPlan(ages)]]) {
+      const p=await browser.newPage({viewport:{width:1366,height:850},reducedMotion:'reduce'});
+      p.setDefaultTimeout(7000);
+      p.on('pageerror',error=>problems.push(error.message));
+      await p.route('http://localhost/**',route=>{
+        const path=new URL(route.request().url()).pathname;
+        return route.fulfill({path:(process.env.SEARCH_BUILD || 'dist')+(path==='/'?'/index.html':path)});
+      });
+      if (inputs) await p.addInitScript(([key,plan])=>{
+        if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({
+          version:1,activeScenarioId:'example',scenarios:[{id:'example',name:'Example',inputs:plan,isBase:false}],
+        }));
+      },[STORE_KEY,inputs]);
+      await p.goto('http://localhost/');
+      if (!inputs) await p.getByText(/Explore the sample plan/).first().click();
+      const dialog=p.locator('.planner-search');
+      const search=dialog.getByRole('combobox');
+      const best=dialog.locator('.search-best [role=option]');
+      const launch=p.locator('.search-launch').first();
+      await launch.waitFor();
+      const saved=()=>p.evaluate(key=>localStorage.getItem(key),STORE_KEY);
+      const before=await saved();
+      if (mode==='sample') {
+        const cue=p.locator('.planner-actions .scroll-cue');
+        await cue.getByText('More below').click();
+        await p.waitForFunction(()=>window.scrollY>100);
+        await p.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+        await cue.getByText('End of page').waitFor();
+        await cue.getByRole('button',{name:'Back to top of page'}).click();
+        await p.waitForFunction(()=>window.scrollY===0);
+        await p.emulateMedia({media:'print'});
+        assert.equal(await cue.isVisible(),false);
+        await p.emulateMedia({media:'screen'});
+      }
+      const find=async q=>{
+        if(!await search.isVisible()) await p.keyboard.press('Control+k');
+        await search.fill(q);
+      };
+      const field=async (query,selector)=>{
+        await find(query);
+        await search.press('Enter');
+        const el=p.locator(selector+':focus');
+        await el.waitFor();
+        assert.ok(await el.evaluate(input=>{
+          const {x,y,width,height}=input.getBoundingClientRect();
+          return document.elementFromPoint(x+width/2,y+height/2)===input;
+        }),query+' focused field is obscured');
+      };
+      await find('soc');
+      assert.match(await best.first().innerText(),/Change when Social Security starts/);
+      await search.fill('Social Security');
+      if (mode==='sample') {
+        const position=await p.evaluate(()=>window.scrollY);
+        await dialog.getByText('More results',{exact:false}).click();
+        await p.waitForFunction(()=>document.querySelector('.search-results').scrollTop>0);
+        assert.equal(await p.evaluate(()=>window.scrollY),position);
+        await dialog.getByRole('button',{name:'Top of search results'}).click();
+        await p.waitForFunction(()=>document.querySelector('.search-results').scrollTop===0);
+        await search.fill('SS start year');
+        await dialog.locator('.scroll-cue').waitFor({state:'hidden'});
+        await search.fill('Social Security');
+      }
+      await search.press('ArrowDown');
+      const active=await search.getAttribute('aria-activedescendant');
+      assert.ok(await dialog.locator('[role=option][aria-selected=true]').evaluate((el,id)=>el.id===id,active));
+      await search.press('ArrowUp');
+      assert.equal(await best.first().getAttribute('aria-selected'),'true');
+      const review=dialog.getByRole('button',{name:/^Review your projections/});
+      await review.click();
+      assert.equal(await review.getAttribute('aria-expanded'),'true');
+      assert.ok(await dialog.locator('.search-review [aria-selected=true]').count());
+      await review.click();
+      assert.equal(await review.getAttribute('aria-expanded'),'false');
+      await dialog.getByRole('button',{name:/Show all .*Change your plan/}).click();
+      assert.ok(await dialog.locator('.search-edit [role=option]').count()>3);
+      await find('social securty');
+      await dialog.getByRole('button',{name:'social security',exact:true}).first().click();
+      assert.match(await best.first().innerText(),/Social Security starts/);
+      await search.press('Escape');
+      await dialog.waitFor({state:'hidden'});
+      assert.equal(await saved(),before);
+      for (const width of [375,320,680,1366]) {
+        await p.setViewportSize({width,height:width===680?425:820});
+        await find('Social Security');
+        assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1 &&
+          [...el.querySelectorAll('[role=option]')].every(row=>row.scrollWidth<=row.clientWidth+1)));
+        await search.press('Escape');
+      }
+      await p.setViewportSize({width:375,height:810});
+      const year='label[data-search-key=ssYear] + div input';
+      const age='label[data-search-key=ssAge] + div input';
+      if (mode==='couple') {
+        await find('Social Security');
+        assert.equal(await best.count(),2);
+        assert.match(await best.nth(0).innerText(),/Sam.*starts/);
+        assert.match(await best.nth(1).innerText(),/Lee.*starts/);
+        await field("wife's SS",'[data-search-owner=spouse] '+year);
+        assert.equal(await p.locator('input:focus').inputValue(),String(start+10));
+        await field('Sam Social Security age','[data-search-owner=primary] '+age);
+        await field('Lee Medicare year','[data-review-owner=spouse] [data-review-field=medicareStartYear] input');
+      } else {
+        await field('Social Security',year);
+        const originalYear=Number(await p.locator(year).inputValue());
+        const originalAge=Number(await p.locator(age).inputValue());
+        await p.locator(year).fill('20');
+        assert.equal(await p.locator(age).inputValue(),String(originalAge));
+        await p.locator(year).blur();
+        assert.equal(await p.locator(year).inputValue(),String(originalYear));
+        await p.locator(year).fill(String(originalYear-originalAge+66));
+        assert.equal(await p.locator(age).inputValue(),'66');
+        await field('SS age',age);
+        await p.locator(age).fill('');
+        await p.locator(age).fill('65');
+        assert.equal(await p.locator(year).inputValue(),String(originalYear-originalAge+65));
+        await find('Social Security');
+        assert.match(await best.innerText(),/age 65/i);
+        await field('SS start month','[data-review-field=ssClaimMonth] input');
+        await field('mortgage rate','[data-cost-field=mortgageApr] input');
+        await field('Social Security amount','[data-settings-title=Income] input');
+        assert.match(await p.locator('input:focus').evaluate(el=>el.labels[0].textContent),/Yearly Social Security/);
+        if (mode==='new') {
+          await p.locator('.plan-save').getByText('Save changes',{exact:true}).click();
+          await p.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).scenarios[0].inputs.ssAge===65,STORE_KEY);
+          assert.ok(!Object.hasOwn(JSON.parse(await saved()).scenarios[0].inputs,'ssYear'));
+          await p.reload();
+          await launch.waitFor();
+          await field('SS',year);
+          assert.equal(await p.locator(year).inputValue(),String(originalYear-originalAge+65));
+        }
+      }
+      console.log(mode+' search, keyboard, layout and field navigation passed');
+      await p.close();
+    }
+    assert.deepEqual(problems,[]);
+  } finally {await browser.close();}
+}
+run().catch(error=>{console.error(error);process.exitCode=1;});

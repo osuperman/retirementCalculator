@@ -4,10 +4,12 @@ import { useId, useState } from 'react';
 import { computeShortfallInfo, fmtMoneyFull, simulatePlan } from '../finance/engine.js';
 import { expectsInheritance, inheritanceScenario, inheritanceTypes, missingInheritanceAmount, newInheritance, pendingInheritance } from '../finance/inheritances.js';
 import { ageLabel, yearLabel } from './yearLabels.js';
+import { accountLabel } from './accountPalette.js';
 import './InheritanceList.css';
 import { continuationChoices, firstFundedRetirement } from './inheritance.js';
 
 const choices = labels=>Object.entries(labels).map(([value,label])=>({value,label}));
+const destinations = {cash:accountLabel('cash'),taxable:accountLabel('taxable')};
 
 export function InheritanceWarning({plan,onReview}) {
   const missing=plan.inheritances?.filter(missingInheritanceAmount);
@@ -84,7 +86,7 @@ function EventFields({entry:e,save,calendar,start,controls,issue,statusId}) {
     <div className="inherit-fields" data-review-owner={calendar.mode==='couple'?'shared':'individual'}>
       <TextInput label="Name (optional)" value={e.name} onChange={update('name')}/>
       {date('date','Date you receive it')}
-      {cash && select('destination','Where should the money go?',{cash:'Cash',taxable:'Taxable brokerage account'})}
+      {cash && select('destination','Where should the money go?',destinations)}
       {amount('amount',cash?'Cash after costs and taxes':past?'Value at the start of the plan':'Value when received','Enter the full amount before splitting it.')}
       {amount('share','Your share',undefined,true)}
       {!cash && date('death','Date the original owner died')}
@@ -101,7 +103,7 @@ function EventFields({entry:e,save,calendar,start,controls,issue,statusId}) {
         {date('sale','Planned sale date')}
         {amount('costs','Selling expenses','Enter costs for the whole sale. We apply your share.')}
       </>}
-      {sell && select('destination','Where should the money go?',{cash:'Cash',taxable:'Taxable brokerage account'})}
+      {sell && select('destination','Where should the money go?',destinations)}
       {retirement && <>
         {select('continuation','Beneficiary arrangement',continuationChoices,'Check your contract for fees and deadlines, including any BCO terms.')}
         {select('account','Type of account',{ira:'Traditional IRA','403b':'403(b)',workplace:'Other pre-tax workplace account',annuity:'Nonqualified annuity'})}
@@ -177,7 +179,7 @@ export function InheritanceList({plan,calendar,change,start,end,controls,Section
                 : e.date || 'Enter a date'}
                 {year>=start && <small>{ageLabel(year,calendar)}</small>}</span>
               {e.kind==='cash' && !issue && e.included && <span><small>Can pay bills from</small>Jan {available}
-                <small>{e.destination==='cash'?'Cash':'Taxable brokerage'}</small></span>}
+                <small>{destinations[e.destination]}</small></span>}
               <span className="inherit-toggle"><span>Edit</span><span>Close</span></span>
             </summary>
             <div className="inherit-editor">
