@@ -19,8 +19,7 @@
   :is(.settings-editor,.cost-sections) details[data-settings-title] > summary,
   .accounts-view .accounts-owner > .accounts-line,
   :is(.estate-view,.rx-view,.pd-panel,.dc-panel) > section > h3:first-child,
-  .rr-document > section > h3:first-child,
-  .projection-view > .pv-toolbar:first-child {
+  .rr-document > section > h3:first-child {
     padding: 16px var(--section-pad,20px);
     background: var(--surface);
     color: var(--ink);
@@ -62,12 +61,6 @@
     margin:calc(-1 * var(--section-pad,20px)) calc(-1 * var(--section-pad,20px)) 16px;
   }
   .rr-document > section > h3:first-child { margin-bottom:16px; border-radius:8px }
-  .retirement-outlook .projection-view { padding:var(--section-pad,20px); margin-block:var(--section-gap,24px) }
-  .projection-view > .pv-toolbar:first-child {
-    margin:calc(-1 * var(--section-pad,20px)) calc(-1 * var(--section-pad,20px)) 16px;
-    font-size:1rem; font-weight:400;
-  }
-  .projection-view > .pv-toolbar:first-child h3 { font-family:inherit; font-size:1.125rem; color:var(--ink) }
   @media (max-width:600px) {
     .settings-section > [data-section-toggle], :is(.settings-editor,.cost-sections) details[data-settings-title] > summary {
       padding:14px 12px; font-size:1rem;

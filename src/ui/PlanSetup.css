@@ -5,7 +5,7 @@
   border-radius: 8px;
   margin-bottom: 14px;
   padding: 0 12px;
-  font-size: 13px;
+  font-size: 14px;
 }
 .setup-bar, .setup-toggle, .setup-list li {
   display: flex;
@@ -38,7 +38,7 @@
 .setup-list strong { color: var(--interactive); margin-right: 8px; }
 .guided-setup {padding:6px 14px 12px;border:1px solid var(--brand-border)}
 .guided-setup .setup-toggle {font-size:16px}
-.guided-setup .setup-toggle span:last-child {font-size:13px}
+.guided-setup .setup-toggle span:last-child {font-size:14px}
 .setup-path {display:flex;gap:3px 7px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--brand-border)}
 .setup-path button {min-height:34px;padding:5px 8px;border-radius:6px;color:var(--brand-emphasis);font-weight:550}
 .setup-path button:hover {text-decoration:underline}
@@ -67,4 +67,43 @@
 @container(max-width:540px) {
   .coverage-review summary span {display:block;margin:2px 0 0 16px}
   .coverage-review select {width:100%}
+}
+
+@media screen {
+  .dashboard-overview:not(.is-secondary) .plan-setup {
+    display:grid;grid-template-columns:minmax(230px,1.1fr) minmax(196px,1fr) auto;
+    align-items:center;gap:12px 28px;background:var(--surface);border:0;margin:0;
+    border-radius:var(--radius-card);padding:18px 24px;font-size:15px;
+  }
+  .workspace-plan .dashboard-overview .plan-setup:has(.preview-note) {grid-template-columns:minmax(220px,1fr) minmax(184px,.8fr) minmax(230px,1.2fr) auto}
+  .workspace-plan .setup-bar {display:contents}
+  .workspace-plan .setup-bar > button:last-child:not(.setup-toggle) {
+    grid-column:-2;grid-row:1;min-height:48px;border-radius:var(--radius-control);margin:0;padding-inline:20px;font-size:16px;
+  }
+  .workspace-plan .setup-bar .setup-toggle {
+    grid-column:1;grid-row:1;display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;
+    font:600 16px/1.4 var(--body-font);color:var(--ink);
+  }
+  .setup-progress {grid-column:1/-1;grid-row:2;display:flex;gap:5px}
+  .setup-progress i {height:7px;border-radius:4px;background:var(--line);flex:1}
+  .setup-progress i[data-reviewed=true] {background:var(--primary)}
+  .workspace-plan .coverage-review {grid-row:1;grid-column:2;border:0;font-size:15px}
+  .workspace-plan .coverage-review summary {list-style:none;padding:0}
+  .workspace-plan .coverage-review summary:hover {text-decoration:underline}
+  .workspace-plan .coverage-review summary span {display:block;margin:0}
+  .workspace-plan .plan-setup > .preview-note {grid-column:3;grid-row:1;background:none;padding:0;gap:0;font-size:15px;color:var(--ink-tertiary)}
+  .workspace-plan .plan-setup > .preview-note button {color:var(--interactive);text-decoration:none}
+  .workspace-plan .plan-setup > .preview-note button:hover {text-decoration:underline}
+  .workspace-plan .plan-setup > :is(.setup-list,.setup-path,p,.coverage-review[open]) {grid-row:auto;grid-column:1/-1}
+  @container workspace (max-width:960px) {
+    .workspace-plan .dashboard-overview:not(.is-secondary) .plan-setup {grid-template-columns:1fr auto;gap:12px 18px}
+    .workspace-plan .plan-setup > :is(.coverage-review,.preview-note) {grid-column:1/-1;grid-row:auto}
+    .workspace-plan .coverage-review summary span {display:inline;margin-left:8px}
+  }
+  @container workspace (max-width:550px) {
+    .workspace-plan .dashboard-overview:not(.is-secondary) .plan-setup {display:flex;flex-direction:column;align-items:stretch;padding:18px}
+    .workspace-plan .setup-bar > button:not(.setup-toggle) {order:2}
+    .workspace-plan .setup-bar .setup-toggle {grid-template-columns:auto 1fr auto}
+    .workspace-plan .coverage-review summary span {display:block;margin:0}
+  }
 }

@@ -1,109 +1,148 @@
-.retirement-outlook { background:var(--paper); }
-.outlook-milestone { display:none; color:var(--ink-muted); font-size:12px; margin-top:8px; }
-@media (max-width:650px) {
-  .outlook-retirement-marker text { display:none; }
-  .outlook-milestone { display:block; }
+.outlook-milestone {display:none}
+.outlook-chart {height:245px}
+.outlook-chart-panel {min-width:0}
+.outlook-chart-caption {display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.outlook-chart-caption,.outlook-chart-footnote,.outlook-milestone {font-size:14px;color:var(--ink-muted)}
+.outlook-chart .outlook-endpoint text {paint-order:stroke;stroke:var(--paper);stroke-width:4px}
+.outlook-status {display:flex;align-items:center;gap:10px;font-weight:600}
+.outlook-status svg {flex:none}
+.outlook-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.outlook-notices {
+  display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;
+  padding:12px 24px;font-size:14px;color:var(--warning-ink);background:var(--warning-bg);
+  border-radius:var(--radius-card);margin-top:16px;
 }
-.outlook-main { display:grid; grid-template-columns:minmax(0,.95fr) minmax(0,1.2fr); gap:36px; padding:26px 28px 18px; align-items:center; }
-.outlook-status { display:flex; align-items:center; gap:8px; color:var(--positive); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.12em; margin-bottom:12px; }
-.outlook-status > span { width:6px; height:6px; background:currentColor; border-radius:50%; }
-.outlook-status.danger { color:var(--negative); }
-.outlook-status.caution { color:var(--warning-ink); }
-.outlook-story h3 { font-size:clamp(24px,2.4vw,36px); line-height:1.2; font-weight:700; letter-spacing:-1px; max-width:22ch; color:var(--ink); text-wrap:balance; }
-.outlook-shortfall-age { color:var(--negative); }
-.outlook-description { max-width:49ch; margin-top:12px; color:var(--ink-tertiary); font-size:14px; line-height:1.65; }
-.outlook-basis { color:var(--ink-muted); font-size:12px; margin-top:7px; }
-.outlook-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:20px; }
-.outlook-actions button { display:flex; align-items:center; gap:14px; min-height:38px; padding:8px 12px; border-radius:7px; font-size:12px; font-weight:600; transition:background .15s,color .15s; }
-.outlook-detail-action { color:var(--interactive); background:var(--brand-tint); }
-.outlook-detail-action:hover { background:var(--brand-tint-hover); }
-.outlook-chart-panel { min-width:0; }
-.outlook-chart-caption { display:flex; justify-content:space-between; gap:12px; font-size:12px; color:var(--ink-muted); }
-.outlook-chart-caption > :first-child { color:var(--ink-secondary); font-weight:600; }
-.outlook-chart { height:175px; margin-top:4px; }
-.outlook-chart-footnote { color:var(--ink-muted); text-align:right; font-size:12px; margin-top:4px; }
-.outlook-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border-top:1px solid var(--line-soft); padding:18px 28px; }
-.outlook-metrics .compact-metric { padding:0 22px; }
-.outlook-metrics .compact-metric:first-child { padding-left:0; }
-.outlook-metrics .compact-metric:last-child { padding-right:0; }
-.outlook-metrics .compact-metric > span { font-size:12px; }
-.outlook-metrics .compact-metric > strong { font-size:25px; font-weight:700; color:var(--ink); }
-.outlook-metrics .compact-metric.negative > strong { color:var(--negative); }
-.outlook-metrics .compact-metric summary { color:var(--ink-muted); }
-.outlook-metrics .compact-metric:last-child details[open] p { right:0; }
-.outlook-notices { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; border-top:1px solid var(--warning-border); padding:8px 28px; font-size:13px; color:var(--warning-ink); background:var(--warning-bg); border-radius:0 0 16px 16px; }
-.outlook-notices details { flex:1 1 240px; }
-.outlook-notices button { font-weight:650; padding:4px 0; }
-.outlook-notices button:hover, .metric-jump:hover { text-decoration:underline; text-underline-offset:3px; }
-.outlook-notices summary { width:fit-content; }
-.outlook-notices ul { list-style:disc; padding:8px 18px; line-height:1.7; }
-.dashboard-overview:has(.retirement-outlook) .overview-heading { margin-bottom:14px; }
-.dashboard-overview:has(.retirement-outlook) .overview-heading h2 { letter-spacing:-.5px; overflow-wrap:anywhere; }
-.summary-name { color:var(--ink-tertiary); font-size:16px; font-weight:500; letter-spacing:0; }
-.summary-name::before { content:'/'; margin:0 10px 0 4px; color:var(--line-strong); }
-.metric-jump { color:var(--interactive); font-size:13px; font-weight:600; padding:5px 0; text-align:left; }
-.outlook-metrics .compact-metric { display:flex; flex-direction:column; align-items:flex-start; }
-.outlook-metrics .metric-detail { margin-top:auto; }
-.dashboard-tests { display:grid; grid-template-columns:1.15fr 1fr; margin-top:16px; border:1px solid var(--line); border-radius:14px; background:var(--surface); }
-.dashboard-tests section { display:flex; flex-direction:column; align-items:flex-start; padding:16px 26px; color:var(--ink-tertiary); font-size:13px; line-height:1.55; }
-.dashboard-tests section + section { border-left:1px solid var(--line); }
-.dashboard-tests h3 { font-size:16px; color:var(--ink); font-weight:650; margin-bottom:4px; }
-.dashboard-tests strong { color:var(--ink); }
-.dashboard-tests .metric-jump { margin-top:auto; padding-top:10px; }
+.outlook-notices details {flex:1 1 240px}
+.outlook-notices button,.outlook-notices summary {font-weight:600;padding:10px 0}
+.outlook-notices ul {list-style:disc;padding:8px 18px;line-height:1.7}
+.summary-name::before {content:'/';margin:0 8px 0 4px;color:var(--line-strong)}
+.metric-jump {color:var(--interactive);font-size:15px;font-weight:600;text-align:left}
+.metric-jump:hover,.outlook-notices button:hover {text-decoration:underline;text-underline-offset:3px}
 @media screen {
-  .dashboard-overview { container-type:inline-size; }
-  .outlook-chart { height:clamp(215px,16vw,270px); }
-  .outlook-actions .outlook-detail-action { background:var(--primary); color:var(--surface); }
-  .outlook-actions .outlook-detail-action:hover { background:var(--interactive); }
-  .outlook-actions .metric-jump { padding-inline:0; }
-}
-@container (max-width:760px) {
-  .outlook-main, .dashboard-tests { grid-template-columns:1fr; gap:12px; }
-  .dashboard-tests { gap:0; }
-  .dashboard-tests section { padding:14px 18px; }
-  .dashboard-tests section + section { border-left:0; border-top:1px solid var(--line); }
-  .outlook-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:20px; }
-  .outlook-metrics .compact-metric:nth-child(3) { padding-left:0; }
-  .outlook-metrics .compact-metric:nth-child(2) { border:0; }
-  .outlook-retirement-marker text { display:none; }
-  .outlook-milestone { display:block; }
-}
-.dashboard-overview:has(.retirement-outlook) .dollar-switch { background:var(--brand-tint); border-color:var(--brand-border-soft); border-radius:8px; }
-.dashboard-overview:has(.retirement-outlook) .dollar-switch button { padding:5px 11px; border-radius:5px; font-size:12px; color:var(--ink-tertiary); transition:background .15s,color .15s; }
-.dashboard-overview:has(.retirement-outlook) .dollar-switch button[aria-pressed=true] { background:var(--surface); color:var(--brand-emphasis); box-shadow:0 1px 3px var(--shadow-control); }
-@media (max-width:1000px) { .outlook-main { gap:24px; padding:22px; }.outlook-story h3 { font-size:27px; }.outlook-metrics { padding:18px 22px; }.outlook-metrics .compact-metric { padding:0 14px; } }
-@media (max-width:650px) {
-  .outlook-main { grid-template-columns:1fr; gap:24px; padding:22px 18px 16px; }.outlook-story h3 { max-width:24ch; font-size:28px; }.outlook-description { margin-top:10px; }.outlook-actions { margin-top:16px; }.outlook-chart { height:155px; }.outlook-chart-footnote { text-align:left; font-size:12px; }
-  .outlook-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 0; padding:18px; }.outlook-metrics .compact-metric { padding:0 12px; }.outlook-metrics .compact-metric:nth-child(3) { padding-left:0; }.outlook-metrics .compact-metric:nth-child(2) { border:0; padding-right:0; }.outlook-metrics .compact-metric >strong { font-size:23px; }.outlook-metrics .compact-metric details[open] p { position:static; width:auto; padding:8px 0; border:0; box-shadow:none; }.outlook-notices { padding:12px 18px; }
-}
-@media (prefers-reduced-motion:reduce) { .outlook-actions button,.dashboard-overview:has(.retirement-outlook) .dollar-switch button { transition:none; } }
-
-@media screen {
-  .outlook-main { padding:10px 0 24px; gap:24px; }
-  .outlook-story { background:var(--positive-bg); padding:clamp(16px,1.6vw,26px); }
-  .outlook-story.danger { background:var(--negative-bg); }
-  .outlook-story.caution { background:var(--warning-bg); }
-  .outlook-story h3 { font:700 clamp(32px,3.1vw,52px)/1.08 var(--display-font); }
-  .outlook-status { font-size:14px; letter-spacing:.075em; }
-  .outlook-description { color:var(--ink-secondary); font: 18px/1.45 var(--display-font); }
-  .outlook-actions button { font-size:14px; gap:6px; }
-  .outlook-actions .metric-jump { text-decoration:underline; text-underline-offset:3px; }
-  .outlook-chart-caption { align-items:baseline; font-size:14px; }
-  .outlook-chart-caption > :first-child { font:700 clamp(20px,1.65vw,28px) var(--display-font); color:var(--brand-header); }
-  .outlook-chart-footnote { font-size:14px; }
-  .outlook-chart .recharts-reference-line text { font-weight:600; }
-  .outlook-chart .outlook-endpoint text { paint-order:stroke; stroke:var(--paper); stroke-width:4px; }
-  .outlook-metrics { border-block:1px solid var(--chart-milestone); padding:18px 12px; }
-  .outlook-metrics .compact-metric > span { font-size:14px; color:var(--ink-secondary); }
-  .outlook-metrics .compact-metric > strong { font:700 clamp(26px,2.3vw,38px)/1.2 var(--display-font); overflow-wrap:anywhere; }
-  .dashboard-overview:has(.retirement-outlook) .dollar-switch { background:var(--surface-muted); border-color:var(--line); }
-  .dashboard-overview:has(.retirement-outlook) .dollar-switch button[aria-pressed=true] { box-shadow:inset 0 -3px var(--chart-milestone); }
-}
-@container (max-width:760px) {
-  .outlook-chart .outlook-endpoint text { display:none; }
-}
-@container (max-width:540px) {
-  .outlook-metrics { padding:14px 4px; }
-  .outlook-story h3 { font-size:30px; }
-  .outlook-metrics .compact-metric > strong { font-size:23px; }
+  .workspace-content {container:workspace / inline-size}
+  /* Keep the same checklist mounted on Summary and the entry pages. */
+  .workspace-content > .dashboard-overview.is-secondary {display:contents}
+  .dashboard-overview.is-secondary > :not(.plan-setup) {display:none}
+  .dashboard-overview:not(.is-secondary) {display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+  .dashboard-overview .overview-heading {flex-wrap:wrap;gap:8px 14px;margin:0}
+  .planner-app .dashboard-overview .overview-heading h2 {
+    font:600 15px/1.4 var(--body-font);color:var(--ink);letter-spacing:0;margin-right:auto;overflow-wrap:anywhere;min-width:0;
+  }
+  .dashboard-overview .summary-name {font-size:15px}
+  .dashboard-overview .page-help,.dashboard-overview .help-row:not([hidden]) {display:contents}
+  .dashboard-overview .help-guide,.dashboard-overview .page-help > p:not(.sr-only) {order:1;flex-basis:100%}
+  .dashboard-overview .help-guide {border:0;border-radius:var(--radius-card)}
+  .dashboard-overview .help-actions {gap:0 14px;width:auto}
+  .dashboard-overview .help-actions button {font:500 14px/1.4 var(--body-font);padding:6px 0;margin:0}
+  .dashboard-overview .help-actions :is(svg,span),.dashboard-overview .help-mode > span {display:none}
+  .dashboard-overview .dollar-switch {flex-wrap:wrap;max-width:100%}
+  .dashboard-overview .overview-heading :is(.dollar-switch,.help-mode) button {padding-inline:10px;flex:auto}
+  .dashboard-overview .preview-note {margin:0}
+  .dashboard-overview .pv-update {margin:0;padding:12px 20px}
+  .outlook-hero {
+    --result-bg:var(--brand-header);
+    --result-link:var(--accent);
+    --result-pad:clamp(22px,3.85cqw,40px);
+    border-radius:var(--radius-panel);background:var(--result-bg);color:var(--hero-ink);
+    overflow-wrap:anywhere;font-variant-numeric:tabular-nums;
+  }
+  .outlook-hero.danger {
+    --result-bg:var(--hero-shortfall);
+    --hero-line:color-mix(in srgb,var(--result-bg),var(--hero-ink) 21%);
+    --hero-ink-soft:var(--negative-bg);
+    --result-link:var(--hero-ink);
+  }
+  .outlook-hero.caution {--result-link:var(--hero-ink)}
+  .outlook-hero :focus-visible {outline-color:var(--focus-inverse)}
+  .outlook-story {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:40px;
+    padding:var(--result-pad) var(--result-pad) clamp(22px,3.1cqw,32px);
+  }
+  .outlook-story > * {grid-column:1}
+  .outlook-status {color:var(--result-link);font-size:16px}
+  .outlook-story h3 {
+    margin:14px 0 12px;max-width:23ch;text-wrap:balance;
+    font:600 clamp(34px,5.35cqw,56px)/1.04 var(--display-font);letter-spacing:-.02em;
+  }
+  .outlook-description {max-width:56ch;font-size:18px;color:var(--hero-ink-soft)}
+  .outlook-gap,.outlook-basis {margin-top:8px;color:var(--hero-ink-soft)}
+  .outlook-gap {font-weight:600}
+  .outlook-actions {
+    grid-column:2;grid-row:1 / span 6;display:flex;flex-direction:column;gap:10px;
+    align-self:end;min-width:200px;max-width:28cqw;
+  }
+  .outlook-actions button {
+    display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 4px;
+    color:var(--hero-ink);font-size:16px;font-weight:600;text-align:center;
+  }
+  .outlook-actions button:first-child {
+    min-height:50px;padding:10px 20px;background:var(--accent);color:var(--accent-ink);font-weight:700;
+  }
+  .danger .outlook-actions button:first-child {background:var(--hero-ink);color:var(--result-bg)}
+  .outlook-actions button:hover {text-decoration:underline;text-underline-offset:3px}
+  .outlook-metrics {border-top:1px solid var(--hero-line)}
+  .outlook-metrics .compact-metric {
+    padding:22px clamp(14px,1.85cqw,24px) 14px;border:0;display:flex;flex-direction:column;align-items:flex-start;min-width:0;
+  }
+  .outlook-metrics .compact-metric + .compact-metric {border-left:1px solid var(--hero-line)}
+  .outlook-metrics .compact-metric:first-child {padding-left:var(--result-pad)}
+  .outlook-metrics .compact-metric > span {font-size:14px;color:var(--hero-ink-soft);padding-right:17px;line-height:1.5}
+  .outlook-hero .compact-metric > strong {
+    font:600 clamp(26px,3.35cqw,36px)/1.25 var(--display-font);letter-spacing:-.02em;color:var(--hero-ink);
+  }
+  .outlook-metrics .metric-basis {color:var(--hero-ink-soft);margin:0}
+  .outlook-metrics .metric-jump {color:var(--result-link);margin-top:auto}
+  .outlook-metrics .metric-detail {width:100%}
+  .metric-detail summary {
+    display:grid;place-items:center;position:absolute;top:10px;right:4px;min-width:44px;
+    list-style:none;color:var(--hero-ink-soft);margin:0;padding:0;
+  }
+  .metric-detail summary::-webkit-details-marker {display:none}
+  .metric-detail summary > span:first-child {
+    display:grid;place-items:center;border:1.5px solid;border-radius:50%;width:1.3em;height:1.3em;
+    font:600 14px/1 var(--body-font);
+  }
+  .metric-detail[open] summary > span:first-child,.metric-detail summary:hover > span:first-child {background:var(--hero-ink);color:var(--result-bg)}
+  .outlook-hero .outlook-chart-panel {margin:0 var(--result-pad) 24px;background:var(--paper);padding:16px;border-radius:var(--radius-card);color:var(--ink)}
+  .summary-review {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,4cqw,48px);padding:32px 8px 12px}
+  .summary-review:empty {display:none}
+  .summary-review .retirement-brief {padding:0;border:0}
+  .summary-review .retirement-brief h3 {font:600 clamp(25px,3.2cqw,34px)/1.15 var(--display-font);color:var(--ink)}
+  .summary-review .retirement-brief p {font-size:19px;line-height:1.55;margin:14px 0 18px}
+  .dashboard-tests {display:grid;gap:20px;color:var(--ink-secondary)}
+  .dashboard-tests:first-child {grid-column:1/-1}
+  .dashboard-tests section + section {padding-top:20px;border-top:1px solid var(--line)}
+  .dashboard-tests h3 {font-size:18px;line-height:1.3;color:var(--ink);margin-bottom:6px}
+  .dashboard-tests strong {color:var(--ink)}
+  .dashboard-tests section:first-child strong {font:600 1.25em/1.2 var(--display-font);color:var(--interactive)}
+  .dashboard-tests p + p {margin-top:6px}
+  .dashboard-overview .plan-setup {min-width:0}
+  .dashboard-overview .help-short {border:0}
+  @container workspace (max-width:850px) {
+    .outlook-story {display:block}
+    .outlook-actions {margin-top:18px;flex-direction:row;flex-wrap:wrap;max-width:none;min-width:0}
+    .outlook-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .outlook-metrics .compact-metric:nth-child(odd) {padding-left:var(--result-pad);border-left:0}
+    .outlook-metrics .compact-metric:nth-child(n+3) {border-top:1px solid var(--hero-line)}
+    .summary-review {grid-template-columns:minmax(0,1fr);padding:10px 4px}
+    .outlook-retirement-marker text,.outlook-endpoint text {display:none}
+    .outlook-milestone {display:block}
+  }
+  @container workspace (max-width:590px) {
+    .dashboard-overview:not(.is-secondary) {gap:16px}
+    .dashboard-overview .help-short,.dashboard-overview .dollar-switch {width:100%}
+    .dashboard-overview .help-actions {display:flex}
+    .dashboard-overview .help-mode {width:100%}
+    .outlook-actions {flex-direction:column;gap:4px}
+    .outlook-description {font-size:16px}
+    .outlook-metrics .compact-metric:nth-child(n) {padding:16px 14px 10px}
+    .outlook-metrics .compact-metric > span {font-size:14px;line-height:1.3}
+    .metric-detail summary {top:4px;right:0}
+    .outlook-hero .compact-metric > strong {font-size:24px}
+    .outlook-metrics .metric-jump {font-size:14px}
+  }
+  @container workspace (max-width:330px) {
+    .outlook-metrics {grid-template-columns:minmax(0,1fr)}
+    .outlook-metrics .compact-metric:nth-child(n) {border-left:0;border-top:1px solid var(--hero-line)}
+  }
 }

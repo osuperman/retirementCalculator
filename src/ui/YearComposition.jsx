@@ -39,7 +39,16 @@ export function YearComposition({ row, maximum, real, couple }) {
     const dismiss = () => setPosition(null);
     const escape = event => { if (event.key === 'Escape') dismiss(); };
     const outside = event => { if (!trigger.current?.contains(event.target) && !tooltip.current?.contains(event.target)) dismiss(); };
-    const scroll = event => { if (event.target !== tooltip.current) dismiss(); };
+    // Tabbing can scroll the newly focused bar into view. Keep the tooltip
+    // attached through that scroll and dismiss it once the bar leaves the screen.
+    const scroll = event => {
+      if (event.target === tooltip.current) return;
+      if (document.activeElement === trigger.current) {
+        const rect=trigger.current.getBoundingClientRect();
+        if (rect.bottom > 0 && rect.top < window.innerHeight) return open();
+      }
+      dismiss();
+    };
     window.addEventListener('scroll', scroll, true);
     window.addEventListener('resize', dismiss);
     document.addEventListener('keydown', escape);

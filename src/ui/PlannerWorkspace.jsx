@@ -588,7 +588,7 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
 export function CompactMetric({ label, value, detail, tone, basis, onOpen, action, onExplain }) {
   return <div className={`compact-metric ${tone || ''}`}><span>{label}</span><strong>{value}</strong>
     {basis && <small className="metric-basis">{basis}</small>}
-    <details className="metric-detail"><summary>How to read this<span className="sr-only"> for {label}</span></summary>
+    <details className="metric-detail"><summary title="How to read this"><span aria-hidden="true">i</span><span className="sr-only">How to read this for {label}</span></summary>
       <p>{detail}</p>
       {onExplain && <button type="button" className="metric-jump print:hidden" aria-haspopup="dialog" onClick={onExplain}>
         Show the numbers<span className="sr-only"> for {label}</span> →

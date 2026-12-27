@@ -57,3 +57,10 @@ button, a, input, select, summary, textarea { scroll-margin-top:80px }
     border:1px solid var(--line-strong); border-radius:var(--radius-control); box-shadow:none;
   }
 }
+
+.planner-loading,.planner-error {
+  margin:clamp(20px,12vh,120px) auto;padding:clamp(20px,4vw,40px);width:min(560px,94vw);
+  border-radius:var(--radius-panel);background:var(--surface);
+}
+.planner-error h1 {font:600 28px/1.2 var(--display-font);color:var(--negative-ink)}
+.planner-error button {min-height:44px;color:var(--interactive);font-weight:600}

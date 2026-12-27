@@ -46,15 +46,26 @@ function useStandardForecasts(inputs, custom) {
 
 export function ForecastStrip({inputs, custom, real, onOpen, value}) {
   const rows = useStandardForecasts(inputs, custom);
+  // Map only the displayed outcomes to lengths. Keep zero in the shared domain.
+  const amounts = rows.map(({result}) => result.issue ? null : real ? result.realEnding : result.ending);
+  const available = amounts.filter(Number.isFinite);
+  const min = Math.min(0, ...available);
+  const span = Math.max(0, ...available) - min || 1;
   return <section className="forecast-strip print:hidden" aria-label="Three economic forecasts">
     <div className="forecast-heading">
       <h3>Ending portfolio value under different assumptions</h3>
       <button className="metric-jump" onClick={onOpen}>Compare forecasts →</button>
     </div>
     <div className="forecast-cases">
-      {rows.map(({key, result}) => <div key={key} aria-current={value === key || undefined}>
+      {rows.map(({key, result},i) => <div key={key} aria-current={value === key || undefined}>
         <span>{forecastNames[key]}</span>
         <strong>{result.issue ? '—' : fmtMoney(real ? result.realEnding : result.ending)}</strong>
+        <span className="forecast-track" aria-hidden="true">
+          {Number.isFinite(amounts[i]) && <i style={{
+            left:100*(Math.min(0,amounts[i])-min)/span+'%',
+            width:100*Math.abs(amounts[i])/span+'%',
+          }}/>}
+        </span>
         <span>{shortfall(result)}</span>
       </div>)}
     </div>

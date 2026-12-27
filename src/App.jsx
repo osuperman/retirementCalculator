@@ -18,6 +18,7 @@ import { readDraft, writeDraft } from './ui/reloadDraft.js';
 import { SavePrompt } from './ui/SavePrompt.jsx';
 import { PlannerPage } from './ui/PlannerPage.jsx';
 import { RetirementReports } from './ui/RetirementReports.jsx';
+import { YearPlot } from './ui/YearPlot.jsx';
 import { ProjectionExplorer, YearControls } from './ui/ProjectionExplorer.jsx';
 import { findPageAnchor, pageAnchorStart, planExport } from './ui/pageLinks.js';
 import { ageLabel,yearLabel,yearInText,yearTick } from './ui/yearLabels.js';
@@ -1457,9 +1458,9 @@ function YearAgeAxisTick({ x, y, payload }) {
   const [topLabel, bottomLabel] = String(payload.value).split("\n");
   return (
     <g transform={`translate(${x},${y+6})`}>
-      <text textAnchor="middle" fill="var(--ink-secondary)" fontSize={12}>
+      <text textAnchor="middle" fill="var(--ink-secondary)" fontSize={14}>
         <tspan x="0" dy="0">{topLabel}</tspan>
-        {bottomLabel && <tspan x="0" dy="13">{bottomLabel}</tspan>}
+        {bottomLabel && <tspan x="0" dy="17">{bottomLabel}</tspan>}
       </text>
     </g>
   );
@@ -1601,6 +1602,37 @@ function SeriesSwatch({ color }) {
       aria-hidden="true"
     />
   );
+}
+
+// Use the same keys, colors and adjusted values as the plotted series.
+function SelectedAccounts({rows, year, onSelect, cashFlow, row, accounts, income, compare, gap}) {
+  const index=rows.findIndex(item=>item.year===year);
+  const label=cashFlow?'Cash flow chart legend':'Portfolio chart legend';
+  function item(key,name,color,dash) {
+    return <div key={key}>
+      <dt>{dash!=null ? <SeriesMark line color={color} dash={dash}/> : <SeriesSwatch color={color}/>}{name}</dt>
+      <dd>{Number.isFinite(row[key]) ? fmtMoneyFull(row[key]) : '—'}</dd>
+    </div>;
+  }
+  return <aside className="pv-panel selected-accounts" aria-label={label}>
+    <strong className="hidden print:block">{yearLabel(year,rows)}</strong>
+    <YearControls rows={rows} index={index} onSelect={onSelect}
+      label={cashFlow?'Annual cash flow year':'Portfolio over time year'}/>
+    {row && <div aria-live="polite" aria-atomic="true">
+      {cashFlow && <>
+        <h3>Income</h3>
+        <dl>{income.map(({key,color})=>item(key,key,color))}</dl>
+      </>}
+      <h3>{cashFlow?'Withdrawals':'Accounts'}</h3>
+      <dl>{accounts.map(({key,name,color})=>item(key,name,color))}</dl>
+      <dl>
+        {compare && item('Baseline','Before your changes','var(--chart-comparison)','4 4')}
+        {cashFlow ? item(NEED_KEY,NEED_KEY,'var(--chart-need)','')
+          : item('Annual Spending','Annual Spending','var(--chart-need)','6 4')}
+        {gap && item(GAP_LABEL,'Not covered: bills the plan cannot pay',GAP_FILL)}
+      </dl>
+    </div>}
+  </aside>;
 }
 
 // Chart hover tooltip, shared by the portfolio-composition and cash-flow
@@ -3803,7 +3835,6 @@ export default function RetirementPlanner() {
   const deposits = new Map(inheritancesFor(inputs,results,showRealDollars).map(d=>[d.year,d]));
   const retirementRows = results.yearlyData.filter(row => row.phase !== 'accumulation');
   const inspectedRow = results.yearlyData.find(row => row.year === selectedYear) ?? retirementRows[0] ?? results.yearlyData[0];
-  const fundingRow = retirementRows.find(row => row.year === selectedYear) ?? retirementRows[0];
   const openYear = year => {
     if (showAllYears) trail.remember();
     setSelectedYear(year);
@@ -3925,7 +3956,25 @@ export default function RetirementPlanner() {
   const axisForYear=year=>chartData.find(r=>r.year===year).axisLabel;
   const portfolioGifts=inheritanceMarkers(portfolioDeposits,axisForYear);
   const flowGifts=inheritanceMarkers(flowDeposits,axisForYear);
-  const hasInheritedBalance=chartData.some(row=>row.Inherited>0);
+  const selectedPortfolio=chartData.find(row=>row.year===inspectedRow?.year);
+  const selectedFlow=flowData.find(row=>row.year===inspectedRow?.year);
+  const selectChartPoint=point=>{
+    const year=point?.activePayload?.[0]?.payload?.year;
+    if (year!=null) setSelectedYear(year);
+  };
+  const accountSeries=(cashFlow,inherited)=>[
+    ['cash','Cash'],['taxable','Taxable'],...(inherited?[['inherited','Inherited']]:[]),
+    ['k401',employerPlanChartKey],['tradIra',cashFlow?'IRA':'Trad IRA'],['roth','Roth'],['hsa','HSA'],
+  ].map(([account,key])=>({key,color:accountColor(account),
+    name:(cashFlow?withdrawalLabel:accountLabel)(account,isCouple)}));
+  const balances=accountSeries(false,chartData.some(row=>row.Inherited>0));
+  const withdrawals=accountSeries(true,(displayInputs.balanceInherited || 0)>0);
+  const income=[
+    {key:'Salary',color:incomeColor('wages')},
+    {key:'Part-Time',color:incomeColor('partTime')},
+    {key:'Social Security',color:incomeColor('ss')},
+    ...(displayInputs.pensionIncome>0?[{key:'Pension',color:incomeColor('pension')}]:[]),
+  ];
   const adjustedSpendableRows = isCouple
     ? results.yearlyData
         .filter((d) => d.phase !== "accumulation")
@@ -4137,6 +4186,12 @@ export default function RetirementPlanner() {
     <span>Everyday retirement costs are missing. Add your expected spending to see how long your portfolio could last.</span>
     <button onClick={reviewSpending}>Review everyday costs →</button>
   </div>;
+  const spendingNotice = displayInputs.lifestyleBudget?.enabled && (
+    <div className="preview-note">
+      <span><strong>{displayInputs.lifestyleBudget.level==='essential' ? 'Essentials' : 'Desired spending'}</strong> · Your retirement budget sets everyday costs by age.</span>
+      <button className="print:hidden" onClick={()=>navigate('lifestyle')}>Edit in Spending</button>
+    </div>
+  );
   const overviewMetrics = <>
     <CompactMetric action="Retirement year" onOpen={inspectRetirement} onExplain={()=>explain('savings',firstRetired?.year)}
       label={`Portfolio value at age ${retirementDisplayAge}`} value={moneyMetric(Number.isFinite(s.portfolioAtRetirement) ? adjust(s.portfolioAtRetirement,currentYear+retirementDisplayAge-displayInputs.currentAge+1) : null)} basis={dollarBasis} tone="positive" detail={'This is what you would have at the end of your first year of retirement. You have '+fmtMoney(s.currentTotal)+' today.'} />
@@ -4157,7 +4212,7 @@ export default function RetirementPlanner() {
     {help?.kind==='questions' && <RetirementQuestions initial={help.question} inputs={inputs} results={results} real={showRealDollars}
       blocked={!!validationIssue || noExpenses} onClose={closeTool} onGo={route=>{closeTool();openSearchResult(route);}}/>}
   </>;
-  if (entry==='loading') return <p role="status">Opening Retirement Planner…</p>;
+  if (entry==='loading') return <p className="planner-loading" role="status">Opening Retirement Planner…</p>;
   if (entry!=='workspace') {
     const begin = next=>{
       resetForecast();
@@ -4326,11 +4381,7 @@ export default function RetirementPlanner() {
           if(anchor && event.target.closest('[data-page-view] button')) setAnchor(null);
         }}>
           {jumpNote && <p role="status" className="help-note print:hidden">{jumpNote}</p>}
-      {displayInputs.lifestyleBudget?.enabled && (activeTab==='settings' ? settingsPage!=='spending' : ['plan','compare','strategies'].includes(activeTab)) &&
-        <div className="preview-note">
-          <span><strong>{displayInputs.lifestyleBudget.level==='essential' ? 'Essentials' : 'Desired spending'}</strong> · Your retirement budget sets everyday costs by age.</span>
-          <button className="print:hidden" onClick={()=>navigate('lifestyle')}>Edit in Spending</button>
-        </div>}
+      {(activeTab==='settings' ? settingsPage!=='spending' : ['compare','strategies'].includes(activeTab)) && spendingNotice}
       {previewing && <div className="preview-note">
         <span><strong>{forecastNames[forecast]} preview</strong> · {activeTab === 'savedCompare' || activeTab === 'center'
           ? 'Saved plans use their own rates. The preview applies to the working plan only.'
@@ -4341,13 +4392,10 @@ export default function RetirementPlanner() {
         You’re testing a {fmtPct(displayInputs.retirementShockRate)} return in your first year of retirement. Market simulations use their own returns.
         <button className="print:hidden" onClick={()=>navigate('stress')}>Manage stress test</button>
       </div>}
-      <PlanSetup active={activeTab} page={settingsPage} onPage={openSettingsPage} guided={guided}
-        inputs={working} coverageRequest={coverageRequest} invalid={!!validationIssue || s.calculationValid===false}
-        onNavigate={navigate} scenarioId={activeScenarioId} mode={inputs.mode} draftKey={setupDraftKey} saved={savedScenarios} />
       <div className={`dashboard-overview${activeTab !== 'plan' ? ' is-secondary' : ''}`}>
         <div className="overview-heading"><h2 ref={activeTab === 'plan' ? workspaceRef : undefined} tabIndex={-1}>{PAGE_TITLES.plan} <span className="summary-name">{scenarioLabel}</span></h2>
+          {activeTab==='plan' && pageHelp}
           <div className="dollar-switch" role="group" aria-label="Display dollars"><button aria-pressed={!showRealDollars} onClick={() => setShowRealDollars(false)}>Future dollars</button><button aria-pressed={showRealDollars} onClick={() => setShowRealDollars(true)}>Today's dollars</button></div></div>
-        {activeTab==='plan' && pageHelp}
         {activeTab==='plan' && comparison?.changed && comparison.changes.length>0 &&
           <div className="pv-update print:hidden">
             <div role="status"><strong>{previewing?'Forecast preview':isDirty?'Unsaved edits':'Compared with your starting point'}</strong>
@@ -4366,27 +4414,33 @@ export default function RetirementPlanner() {
         {showCharts && noExpenses && spendingPrompt}
         {showCharts && !noExpenses && <RetirementOutlook rows={chartData} shortfall={shortfall} summary={s} retirementAge={retirementDisplayAge} isCouple={isCouple} real={showRealDollars} hasShock={hasShock}
           missingBudget={missingBudget} onSpending={reviewSpending}
-          explore={!printing && s.calculationValid && <ProjectionExplorer rows={chartData} raw={results.yearlyData}
+          explore={!printing && s.calculationValid}
+          onYears={() => inspectYear(shortfall.firstShortfallYear)} onReview={() => navigate('history')}
+          onCompare={() => navigate('compare')}>
+          {overviewMetrics}
+        </RetirementOutlook>}
+        <PlanSetup active={activeTab} page={settingsPage} onPage={openSettingsPage} guided={guided}
+          inputs={working} coverageRequest={coverageRequest} invalid={!!validationIssue || s.calculationValid===false}
+          onNavigate={navigate} scenarioId={activeScenarioId} mode={inputs.mode} draftKey={setupDraftKey} saved={savedScenarios} spending={activeTab==='plan' && spendingNotice} />
+        {showCharts && !noExpenses && !printing && s.calculationValid && <ProjectionExplorer rows={chartData} raw={results.yearlyData}
             view={savingsView} onView={setSavingsView}
             selectedYear={inspectedRow?.year} onSelect={setSelectedYear} onYear={inspectYear} onGo={openSearchResult}
             range={savingsPeriod?.key===editorKey?savingsPeriod:null} onRange={range=>setSavingsPeriod(range && {...range,key:editorKey})}
             real={showRealDollars} inflation={displayInputs.inflation} firstGap={shortfall.firstShortfallYear}
             retirementAge={retirementDisplayAge} compare={comparison?.changed && !comparison.provisional && baseline.inputs.mode===inputs.mode}/>}
-          onYears={() => inspectYear(shortfall.firstShortfallYear)} onReview={() => navigate('history')}
-          onCompare={() => navigate('compare')}>
-          {overviewMetrics}
-        </RetirementOutlook>}
-        {activeTab==='plan' && !validationIssue && !missingBudget && results.yearlyData.length>0 &&
-          <RetirementBrief inputs={inputs} results={results} rows={chartData} shortfall={shortfall} real={showRealDollars}
-            onGo={openSearchResult} onYear={inspectYear} onChanges={toggleChanges} changed={comparison?.changed && !showChanges}/>}
-        {activeTab==='plan' && <div className="dashboard-tests">
-          <SpendingEstimate rows={results.yearlyData} search={spendingResult} summary={s} age={displayInputs.planThroughAge} hasShock={hasShock}
-            detailed={displayInputs.lifestyleBudget?.enabled}
-            onSpending={() => displayInputs.lifestyleBudget?.enabled ? navigate('lifestyle') : openSettingsPage('spending')} onReview={() => navigate('history')} />
-          <MarketOutlook result={mcResults} running={mcRunning} stale={mcStale} error={simulationError}
-            blocked={!!validationIssue || s.blocked} missingBudget={missingBudget} flexible={displayInputs.flexibleSpending !== false}
-            age={displayInputs.planThroughAge} onRisk={() => navigate('risk')} onReview={() => navigate('history')} />
-        </div>}
+        <div className="summary-review">
+          {activeTab==='plan' && !validationIssue && !missingBudget && results.yearlyData.length>0 &&
+            <RetirementBrief inputs={inputs} results={results} rows={chartData} shortfall={shortfall} real={showRealDollars}
+              onGo={openSearchResult} onYear={inspectYear} onChanges={toggleChanges} changed={comparison?.changed && !showChanges}/>}
+          {activeTab==='plan' && <div className="dashboard-tests">
+            <SpendingEstimate rows={results.yearlyData} search={spendingResult} summary={s} age={displayInputs.planThroughAge} hasShock={hasShock}
+              detailed={displayInputs.lifestyleBudget?.enabled}
+              onSpending={() => displayInputs.lifestyleBudget?.enabled ? navigate('lifestyle') : openSettingsPage('spending')} onReview={() => navigate('history')} />
+            <MarketOutlook result={mcResults} running={mcRunning} stale={mcStale} error={simulationError}
+              blocked={!!validationIssue || s.blocked} missingBudget={missingBudget} flexible={displayInputs.flexibleSpending !== false}
+              age={displayInputs.planThroughAge} onRisk={() => navigate('risk')} onReview={() => navigate('history')} />
+          </div>}
+        </div>
         {activeTab === 'plan' && !validationIssue && <ForecastStrip inputs={working} custom={profiles} real={showRealDollars}
           value={forecast} onOpen={()=>navigate('forecast')}/>}
       </div>
@@ -5303,36 +5357,16 @@ export default function RetirementPlanner() {
           <div className="dashboard-charts space-y-6">
           {/* Portfolio composition chart */}
           <div className="bg-white rounded-lg border border-slate-200 p-5 shadow-sm print:shadow-none print:border-slate-300 print-avoid-break">
-            <div className="mb-4 flex flex-col gap-4 xl:flex-row xl:justify-between xl:items-start">
-              <div className="xl:max-w-[40%]">
-                <h2 className="text-lg font-bold text-slate-900">
-                  Portfolio over time
-                </h2><p className="metric-basis">{dollarBasis} · End-of-year balances</p>
-                <details className="chart-explainer"><summary>Where does the money go?</summary><p className="text-xs text-slate-500 mt-0.5">
-                  Follow each account as you save and then start taking money out.
-                  {isCouple && ' This chart adds your accounts together. Year by year shows each person’s share.'}
-                  {' '}If a required withdrawal is more than you need, your settings decide whether the extra money goes to cash or your brokerage account.
-                  {comparison?.changed && 'The dashed comparison line shows your earlier plan for the years both versions cover.'}
-                </p></details>
-              </div>
-              <div className="flex flex-col gap-2 text-xs text-slate-600 xl:items-end" aria-label="Portfolio chart legend">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 xl:justify-end">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Accounts</span>
-                  {['cash', 'taxable', ...(hasInheritedBalance ? ['inherited'] : []), 'k401', 'tradIra', 'roth', 'hsa'].map((account) => (
-                    <span key={account} className="inline-flex items-center gap-1.5 whitespace-nowrap"><SeriesSwatch color={accountColor(account)} />{accountLabel(account, isCouple)}</span>
-                  ))}
-                </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 xl:justify-end">
-                  {comparison?.changed && <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                    <svg width="24" height="10" aria-hidden="true"><line x1="0" y1="5" x2="24" y2="5" stroke="var(--chart-comparison)" strokeWidth="2" strokeDasharray="4 4" /></svg>
-                    Before your changes
-                  </span>}
-                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                    <svg width="24" height="10" aria-hidden="true"><line x1="0" y1="5" x2="24" y2="5" stroke="var(--chart-need)" strokeWidth="3" strokeDasharray="6 4" /></svg>
-                    Annual Spending
-                  </span>
-                </div>
-              </div>
+            <div className="chart-heading">
+              <h2 className="text-lg font-bold text-slate-900">
+                Portfolio over time
+              </h2><p className="metric-basis">{dollarBasis} · End-of-year balances</p>
+              <details className="chart-explainer"><summary>Where does the money go?</summary><p className="text-xs text-slate-500 mt-0.5">
+                Follow each account as you save and then start taking money out.
+                {isCouple && ' This chart adds your accounts together. Year by year shows each person’s share.'}
+                {' '}If a required withdrawal is more than you need, your settings decide whether the extra money goes to cash or your brokerage account.
+                {comparison?.changed && 'The dashed comparison line shows your earlier plan for the years both versions cover.'}
+              </p></details>
             </div>
             <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
               {portfolioMarkers.map(({row,label,color,dash})=><button type="button" className="underline" key={label} onClick={()=>inspectYear(row.year)}>
@@ -5342,99 +5376,59 @@ export default function RetirementPlanner() {
             </div>
             <SaleNotice sale={homeSale} onSelect={inspectYear}/>
             <InheritanceNotice deposit={portfolioDeposits} onSelect={inspectYear}/>
-            {showCharts && <ResponsiveContainer width="100%" height={360}>
-              <ComposedChart data={chartData} accessibilityLayer margin={{ top: 12+portfolioGifts.space, right: 16, bottom: 8, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--line-soft)" />
-                {comparison?.changed && <Line type="monotone" dataKey="Baseline" name="Before your changes" stroke="var(--chart-comparison)" strokeWidth={2} strokeDasharray="4 4" dot={false} connectNulls={false} isAnimationActive={false} />}
-                <XAxis
-                  dataKey="axisLabel"
-                  ticks={chartAxisTicks}
-                  tick={<YearAgeAxisTick />}
-                  height={50}
-                  interval="preserveStartEnd" minTickGap={8}
-                />
-                <YAxis
-                  tickFormatter={(v) => `$${(v / 1000000).toFixed(1)}M`}
-                  tick={{ fontSize: 12, fill: "var(--ink-muted)" }}
-                />
-                <Tooltip
-                  content={(props) => (
-                    <CashFlowTooltip {...props} isCouple={isCouple} basis={dollarBasis} />
-                  )}
-                />
-                {portfolioMarkers.map(({row,label,color,dash})=><ReferenceLine key={label} x={row.axisLabel}
-                  stroke={color} strokeDasharray={dash} strokeWidth={2}/>)}
-                {homeSale && saleMarker(homeSale,chartData.find(row=>row.homeSale).axisLabel)}
-                {portfolioGifts.lines}
-                <Area
-                  type="monotone"
-                  dataKey="Cash"
-                  stackId="1"
-                  stroke={accountColor('cash')}
-                  fill={accountColor('cash')}
-                name={accountLabel('cash', isCouple)} />
-                <Area
-                  type="monotone"
-                  dataKey="Taxable"
-                  stackId="1"
-                  stroke={accountColor('taxable')}
-                  fill={accountColor('taxable')}
-                name={accountLabel('taxable', isCouple)} />
-                {hasInheritedBalance && (
-                  <Area
-                    type="monotone"
-                    dataKey="Inherited"
-                    stackId="1"
-                    stroke={accountColor('inherited')}
-                    fill={accountColor('inherited')}
-                  name={accountLabel('inherited', isCouple)} />
-                )}
-                <Area
-                  type="monotone"
-                  dataKey={employerPlanChartKey}
-                  stackId="1"
-                  stroke={accountColor('k401')}
-                  fill={accountColor('k401')}
-                name={accountLabel('k401', isCouple)} />
-                <Area
-                  type="monotone"
-                  dataKey="Trad IRA"
-                  stackId="1"
-                  stroke={accountColor('tradIra')}
-                  fill={accountColor('tradIra')}
-                name={accountLabel('tradIra', isCouple)} />
-                <Area
-                  type="monotone"
-                  dataKey="Roth"
-                  stackId="1"
-                  stroke={accountColor('roth')}
-                  fill={accountColor('roth')}
-                name={accountLabel('roth', isCouple)} />
-                <Area
-                  type="monotone"
-                  dataKey="HSA"
-                  stackId="1"
-                  stroke={accountColor('hsa')}
-                  fill={accountColor('hsa')}
-                name={accountLabel('hsa', isCouple)} />
-                <Line
-                  type="monotone"
-                  dataKey="Annual Spending"
-                  stroke="var(--chart-need)"
-                  strokeWidth={3}
-                  strokeDasharray="6 4"
-                  dot={false}
-                  connectNulls={false}
-                />
-              </ComposedChart>
-            </ResponsiveContainer>}
+            {showCharts && inspectedRow && <div className="account-plot">
+              <YearPlot className="account-graph" rows={chartData} year={inspectedRow.year} onSelect={setSelectedYear} label="Portfolio over time">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                  <ComposedChart data={chartData} margin={{top:12+portfolioGifts.space,right:26,left:0,bottom:8}} onClick={selectChartPoint}>
+                    <CartesianGrid vertical={false} stroke="var(--line-soft)" />
+                    {comparison?.changed && <Line type="monotone" dataKey="Baseline" name="Before your changes" stroke="var(--chart-comparison)" strokeWidth={2} strokeDasharray="4 4" dot={false} connectNulls={false} isAnimationActive={false} />}
+                    <XAxis
+                      dataKey="axisLabel" axisLine={false} tickLine={false}
+                      ticks={chartAxisTicks}
+                      tick={<YearAgeAxisTick />}
+                      height={50}
+                      interval="preserveStartEnd" minTickGap={isCouple ? 68 : 40}
+                    />
+                    <YAxis axisLine={false} tickLine={false} width={72}
+                      tickFormatter={(v) => `$${(v / 1000000).toFixed(1)}M`}
+                      tick={{ fontSize: 14, fill: "var(--ink-muted)" }}
+                    />
+                    <Tooltip
+                      content={(props) => (
+                        <CashFlowTooltip {...props} isCouple={isCouple} basis={dollarBasis} />
+                      )}
+                    />
+                    {portfolioMarkers.map(({row,label,color,dash})=><ReferenceLine key={label} x={row.axisLabel}
+                      stroke={color} strokeDasharray={dash} strokeWidth={2}/>)}
+                    {homeSale && saleMarker(homeSale,chartData.find(row=>row.homeSale).axisLabel)}
+                    {portfolioGifts.lines}
+                    {balances.map(({key,color,name})=>
+                      <Area key={key} type="monotone" dataKey={key} stackId="1" name={name}
+                        stroke={color} fill={color} fillOpacity={1} isAnimationActive={false}/>)}
+                    <Line
+                      type="monotone"
+                      dataKey="Annual Spending"
+                      isAnimationActive={false}
+                      stroke="var(--chart-need)"
+                      strokeWidth={3}
+                      strokeDasharray="6 4"
+                      dot={false}
+                      connectNulls={false}
+                    />
+                    {selectedPortfolio && <ReferenceLine x={selectedPortfolio.axisLabel} isFront
+                      className="selected-year-line" stroke="var(--marker)" strokeWidth={2.5}/>}
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </YearPlot>
+              <SelectedAccounts rows={chartData} row={selectedPortfolio} year={inspectedRow.year} onSelect={setSelectedYear}
+                accounts={balances} compare={comparison?.changed}/>
+            </div>}
           </div>
 
           <ExploreDetails onNavigate={navigate} noticeCount={s.modelNotices?.length || 0} />
           {/* Annual cash flow chart */}
           <div className="annual-flow-chart bg-white rounded-lg border border-slate-200 p-5 shadow-sm print:shadow-none print:border-slate-300 print-avoid-break">
-            <div className="mb-4 flex flex-col gap-4 xl:flex-row xl:justify-between xl:items-start">
-              <div className="xl:max-w-[40%]">
+            <div className="chart-heading">
               <h2 className="text-lg font-bold text-slate-900">
                 Annual Cash Flow (Retirement Years)
               </h2>
@@ -5446,33 +5440,6 @@ export default function RetirementPlanner() {
                   : ""}
                 {" Select a year below or click a bar to see why those accounts were used."}
               </p>
-              </div>
-              <div className="flex flex-col gap-2 text-xs text-slate-600 xl:items-end" aria-label="Cash flow chart legend">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 xl:justify-end">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Income</span>
-                  {[
-                    { label: 'Salary', color: incomeColor('wages') },
-                    { label: 'Part-Time', color: incomeColor('partTime') },
-                    { label: 'Social Security', color: incomeColor('ss') },
-                    ...(displayInputs.pensionIncome > 0 ? [{ label: 'Pension', color: incomeColor('pension') }] : []),
-                  ].map(({ label, color }) => (
-                    <span key={label} className="inline-flex items-center gap-1.5 whitespace-nowrap"><SeriesSwatch color={color} />{label}</span>
-                  ))}
-                </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 xl:justify-end">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Withdrawals</span>
-                  {['cash', 'taxable', ...((displayInputs.balanceInherited || 0) > 0 ? ['inherited'] : []), 'k401', 'tradIra', 'roth', 'hsa'].map((account) => (
-                    <span key={account} className="inline-flex items-center gap-1.5"><SeriesSwatch color={accountColor(account)} />{withdrawalLabel(account, isCouple)}</span>
-                  ))}
-                </div>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-block w-5 border-t-[3px] border-[var(--chart-need)]" aria-hidden="true" />
-                  {NEED_KEY}
-                </span>
-                {flowData.some((row) => row[GAP_LABEL] > 0) && (
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-rose-700"><SeriesSwatch color={GAP_FILL} />Not covered: bills the plan cannot pay</span>
-                )}
-              </div>
             </div>
             <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
               {flowMarkers.map(({row,label,color,dash})=><button type="button" className="underline" key={label} onClick={()=>inspectYear(row.year)}>
@@ -5483,74 +5450,62 @@ export default function RetirementPlanner() {
             <SaleNotice sale={flowSale?.homeSale} onSelect={inspectYear}/>
             <InheritanceNotice deposit={flowDeposits} onSelect={inspectYear}/>
             {(flowSale || flowDeposits.length>0) && <p className="text-sm">The bars show income and account withdrawals. Deposits appear separately so you can see when they arrive.</p>}
-            {showCharts && <ResponsiveContainer width="100%" height={260}>
-              <ComposedChart data={flowData} margin={{top:5+flowGifts.space,right:16,left:0,bottom:5}} onClick={state => {
-                const year = state?.activePayload?.[0]?.payload?.year;
-                if (year != null) setSelectedYear(year);
-              }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--line-soft)" />
-                <XAxis
-                  dataKey="axisLabel"
-                  ticks={flowAxisTicks}
-                  tick={<YearAgeAxisTick />}
-                  height={50}
-                  interval="preserveStartEnd" minTickGap={8}
-                />
-                <YAxis
-                  tickFormatter={(v) => `$${(v / 1000).toFixed(0)}K`}
-                  tick={{ fontSize: 12, fill: "var(--ink-muted)" }}
-                />
-                <Tooltip
-                  content={(props) => (
-                    <CashFlowTooltip
-                      {...props}
-                      basis={dollarBasis}
-                      isCouple={isCouple}
-                      showNeedBreakdown
+            {showCharts && inspectedRow && <div className="account-plot">
+              <YearPlot className="account-graph" rows={chartData} year={inspectedRow.year} onSelect={setSelectedYear} label="Annual Cash Flow (Retirement Years)">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                  <ComposedChart data={flowData} margin={{top:12+flowGifts.space,right:26,left:0,bottom:8}} onClick={selectChartPoint}>
+                    <CartesianGrid vertical={false} stroke="var(--line-soft)" />
+                    <XAxis
+                      dataKey="axisLabel" axisLine={false} tickLine={false}
+                      ticks={flowAxisTicks}
+                      tick={<YearAgeAxisTick />}
+                      height={50}
+                      interval="preserveStartEnd" minTickGap={isCouple ? 68 : 40}
                     />
-                  )}
-                />
-                {flowSale && saleMarker(homeSale,flowSale.axisLabel)}
-                {flowGifts.lines}
-                {flowMarkers.map(({row,label,color,dash})=><ReferenceLine key={label} x={row.axisLabel}
-                  stroke={color} strokeDasharray={dash} strokeWidth={2}/>)}
-                <Bar dataKey="Salary" stackId="sources" fill={incomeColor('wages')} />
-                <Bar dataKey="Part-Time" stackId="sources" fill={incomeColor('partTime')} />
-                <Bar dataKey="Social Security" stackId="sources" fill={incomeColor('ss')} />
-                {displayInputs.pensionIncome > 0 && (
-                  <Bar dataKey="Pension" stackId="sources" fill={incomeColor('pension')} />
-                )}
-                <Bar dataKey="Cash" stackId="sources" fill={accountColor('cash')} name={withdrawalLabel('cash', isCouple)} />
-                <Bar dataKey="Taxable" stackId="sources" fill={accountColor('taxable')} name={withdrawalLabel('taxable', isCouple)} />
-                {(displayInputs.balanceInherited || 0) > 0 && (
-                  <Bar
-                    dataKey="Inherited"
-                    stackId="sources"
-                    fill={accountColor('inherited')}
-                  name={accountLabel('inherited', isCouple)} />
-                )}
-                <Bar dataKey={employerPlanChartKey} stackId="sources" fill={accountColor('k401')} name={accountLabel('k401', isCouple)} />
-                <Bar dataKey="IRA" stackId="sources" fill={accountColor('tradIra')} name={accountLabel('tradIra', isCouple)} />
-                <Bar dataKey="Roth" stackId="sources" fill={accountColor('roth')} name={accountLabel('roth', isCouple)} />
-                <Bar dataKey="HSA" stackId="sources" fill={accountColor('hsa')} name={accountLabel('hsa', isCouple)} />
-                <defs>
-                  <pattern id="gap-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                    <rect width="6" height="6" fill="var(--negative-bg)" />
-                    <rect width="2" height="6" fill="var(--negative)" />
-                  </pattern>
-                </defs>
-                <Bar dataKey={GAP_LABEL} stackId="sources" fill="url(#gap-hatch)" />
-                <Line
-                  type="monotone"
-                  dataKey={NEED_KEY}
-                  stroke="var(--chart-need)"
-                  strokeWidth={3}
-                  dot={false}
-                />
-                {fundingRow && <ReferenceLine x={formatAxisLabel(fundingRow,isCouple)} stroke="var(--interactive)" strokeDasharray="3 3" />}
-              </ComposedChart>
-            </ResponsiveContainer>}
-            <FundingExplanation row={fundingRow} rows={results.yearlyData} onSelect={setSelectedYear}
+                    <YAxis axisLine={false} tickLine={false} width={72}
+                      tickFormatter={(v) => `$${(v / 1000).toFixed(0)}K`}
+                      tick={{ fontSize: 14, fill: "var(--ink-muted)" }}
+                    />
+                    <Tooltip
+                      content={(props) => (
+                        <CashFlowTooltip
+                          {...props}
+                          basis={dollarBasis}
+                          isCouple={isCouple}
+                          showNeedBreakdown
+                        />
+                      )}
+                    />
+                    {flowSale && saleMarker(homeSale,flowSale.axisLabel)}
+                    {flowGifts.lines}
+                    {flowMarkers.map(({row,label,color,dash})=><ReferenceLine key={label} x={row.axisLabel}
+                      stroke={color} strokeDasharray={dash} strokeWidth={2}/>)}
+                    {[...income,...withdrawals].map(({key,color,name})=>
+                      <Bar key={key} dataKey={key} stackId="sources" fill={color} name={name ?? key} isAnimationActive={false}/>)}
+                    <defs>
+                      <pattern id="gap-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                        <rect width="6" height="6" fill="var(--negative-bg)" />
+                        <rect width="2" height="6" fill="var(--negative)" />
+                      </pattern>
+                    </defs>
+                    <Bar dataKey={GAP_LABEL} stackId="sources" fill="url(#gap-hatch)" isAnimationActive={false}/>
+                    <Line
+                      type="monotone"
+                      dataKey={NEED_KEY}
+                      isAnimationActive={false}
+                      stroke="var(--chart-need)"
+                      strokeWidth={3}
+                      dot={false}
+                    />
+                    {selectedFlow && <ReferenceLine x={selectedFlow.axisLabel} isFront
+                      className="selected-year-line" stroke="var(--marker)" strokeWidth={2.5}/>}
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </YearPlot>
+              <SelectedAccounts rows={chartData} row={selectedFlow} year={inspectedRow.year} onSelect={setSelectedYear}
+                cashFlow accounts={withdrawals} income={income} gap={flowData.some(row=>row[GAP_LABEL]>0)}/>
+            </div>}
+            <FundingExplanation row={inspectedRow} rows={results.yearlyData} onSelect={setSelectedYear}
               real={showRealDollars} inflation={displayInputs.inflation} firstYear={currentYear}
               onSettings={openWithdrawalSettings} provisional={s.calculationValid === false} />
             {isCouple && <SpendableCashLedger rows={adjustedSpendableRows} />}

@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Area, ComposedChart, CartesianGrid, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { SaleNotice } from './HomeSale.jsx';
@@ -9,6 +9,7 @@ import { fmtMoney, fmtMoneyFull } from '../finance/engine.js';
 import { periodView, portfolioItems, yearFigures } from './projectionView.js';
 import { accountColor } from './accountPalette.js';
 import { yearLabel,yearTick } from './yearLabels.js';
+import { YearPlot } from './YearPlot.jsx';
 import './ProjectionExplorer.css';
 
 const money=value=>Number.isFinite(value)?fmtMoneyFull(value):'—';
@@ -44,8 +45,10 @@ export function ProjectionExplorer({rows,raw,selectedYear,onSelect,onYear,onGo,r
   const {table=false,expanded=false}=view;
   const setTable=table=>onView({...view,table});
   const expand=expanded=>onView({...view,expanded});
-  const id=useId().replaceAll(':','');
-  const {rows:data,from,to,selected,index}=periodView(rows,range,selectedYear);
+  // A year chosen in another chart may be outside the last custom window.
+  const visibleRange=range && selectedYear!=null
+    ? {from:Math.min(range.from,selectedYear),to:Math.max(range.to,selectedYear)} : range;
+  const {rows:data,from,to,selected,index}=periodView(rows,visibleRange,selectedYear);
   const tableBox=useRef(null);
   const [graphWidth,setGraphWidth]=useState(0);
   useLayoutEffect(()=>{
@@ -103,29 +106,29 @@ export function ProjectionExplorer({rows,raw,selectedYear,onSelect,onYear,onGo,r
               {sale && <td>{r.homeSale?<strong>{money(sale.amount)}</strong>:'—'}</td>}
               <td>{money(r.total)}</td>{compare && <td>{money(r.Baseline)}</td>}
             </tr>)}</tbody></table></div>
-        : <div className="pv-graph" role="group" aria-label="Portfolio projection. Select a point or use the year picker for details.">
+        : <YearPlot className="pv-graph" rows={data} year={year} onSelect={onSelect} label="Portfolio projection. Select a point or use the year picker for details.">
           <ResponsiveContainer width="100%" height="100%" minWidth={0} onResize={setGraphWidth}>
-            <ComposedChart data={data} margin={{top:markerTop,left:0,right:14,bottom:4}} accessibilityLayer
+            <ComposedChart data={data} margin={{top:markerTop,left:0,right:14,bottom:4}}
               onMouseDown={(_,event)=>event.preventDefault()}
               onClick={point=>{if(point?.activeLabel!=null && data.some(r=>r.year===+point.activeLabel)) onSelect(+point.activeLabel);}}>
-              <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--chart-savings)" stopOpacity={0.26}/><stop offset="100%" stopColor="var(--chart-savings)" stopOpacity={0.03}/></linearGradient></defs>
-              <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="4 4"/>
-              <XAxis dataKey="year" tickFormatter={year=>yearTick(year,data)} axisLine={false} tickLine={false} minTickGap={22} interval="preserveStartEnd" tick={{fontSize:13,fill:'var(--ink-tertiary)'}}/>
-              <YAxis width={70} tickFormatter={fmtMoney} domain={['auto','auto']} tick={{fill:'var(--ink-tertiary)',fontSize:13}} axisLine={false} tickLine={false}/>
+              <CartesianGrid vertical={false} stroke="var(--line-soft)"/>
+              <XAxis dataKey="year" tickFormatter={year=>yearTick(year,data)} axisLine={false} tickLine={false} minTickGap={22} interval="preserveStartEnd" tick={{fontSize:14,fill:'var(--ink-tertiary)'}}/>
+              <YAxis width={70} tickFormatter={fmtMoney} domain={[min=>Math.min(0,min),'auto']} tick={{fill:'var(--ink-tertiary)',fontSize:14}} axisLine={false} tickLine={false}/>
               <Tooltip content={<ChartTooltip lines sales={[sale]} deposits={deposits}/>} isAnimationActive={false} formatter={money} labelFormatter={value=>(value===year?'Selected':'Preview')+' · '+yearLabel(value,data)+' · '+basis}/>
-              <Area dataKey="total" name="Year-end portfolio value" fill={'url(#'+id+')'} type="linear" stroke="var(--chart-savings)" strokeWidth={3} isAnimationActive={false}/>
+              <Area dataKey="total" name="Year-end portfolio value" fill="var(--chart-fill)" fillOpacity={1} type="linear" stroke="var(--chart-savings)" strokeWidth={3} isAnimationActive={false}/>
               {compare && <Line type="linear" dataKey="Baseline" name="Starting point" stroke="var(--chart-comparison)" strokeDasharray="6 4" dot={false} strokeWidth={2} isAnimationActive={false}/>}
               {markers.map(([y,name])=><ReferenceLine key={name} x={y} ifOverflow="visible" stroke={y===firstGap?'var(--negative)':'var(--chart-milestone)'} strokeDasharray="4 5"/>)}
-              <ReferenceLine x={year} stroke="var(--chart-milestone)" strokeWidth={2}/>
+              <ReferenceLine className="selected-year-line" x={year} stroke="var(--marker)" strokeWidth={2.5} isFront/>
               {gifts.lines}
               {saleMarker(sale,sale?.year,true)}
-              <ReferenceDot x={year} y={selected.total} r={6} stroke="var(--paper)" strokeWidth={2} fill="var(--chart-milestone)"/>
+              <ReferenceDot x={year} y={selected.total} r={7} stroke="var(--paper)" strokeWidth={3} fill="var(--marker)" isFront/>
             </ComposedChart>
           </ResponsiveContainer>
-        </div>}
-        <SaleNotice sale={sale} onSelect={onSelect}/>
-        <InheritanceNotice deposit={deposits} onSelect={onSelect}/>
-        <div className="pv-marks">{markers.map(([y,name])=><button key={name} aria-pressed={y===year} onClick={()=>onSelect(y)}>{name} · {yearLabel(y,data)}</button>)}</div>
+        </YearPlot>}
+        <div className="pv-marks">
+          <SaleNotice sale={sale} onSelect={onSelect}/>
+          <InheritanceNotice deposit={deposits} onSelect={onSelect}/>
+          {markers.map(([y,name])=><button key={name} aria-pressed={y===year} onClick={()=>onSelect(y)}>{name} · {yearLabel(y,data)}</button>)}</div>
       </div>
       <div className="pv-panel">
         <YearControls rows={data} index={index} onSelect={onSelect} label="Portfolio detail year"/>

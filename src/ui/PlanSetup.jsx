@@ -3,7 +3,7 @@ import { coverageKey, planCoverage, readCoverage } from './planCoverage.js';
 import { readChecks, savingDraft, setupKey, steps } from './planSetup.js';
 import './PlanSetup.css';
 
-export function PlanSetup({ active, page, onPage, onNavigate, scenarioId, mode, draftKey, saved, guided, inputs, invalid, coverageRequest }) {
+export function PlanSetup({ active, page, onPage, onNavigate, scenarioId, mode, draftKey, saved, guided, inputs, invalid, coverageRequest, spending }) {
   const id = useId();
   const [review, setReview] = useState(null);
   const [open, setOpen] = useState(false);
@@ -74,7 +74,9 @@ export function PlanSetup({ active, page, onPage, onNavigate, scenarioId, mode, 
     <div className="setup-bar">
       <button type="button" aria-expanded={open} aria-controls={id} className="setup-toggle" onClick={() => setOpen(!open)}>
         <span aria-hidden="true">›</span> Plan setup
-        <progress aria-hidden="true" value={checked.length} max={steps.length} />
+        {active==='plan' ? <span className="setup-progress" aria-hidden="true">
+          {steps.map(step=><i key={step.id} data-reviewed={checked.includes(step.id)}/>)}
+        </span> : <progress aria-hidden="true" value={checked.length} max={steps.length} />}
         <span aria-live="polite">{checked.length} of {steps.length} reviewed</span>
       </button>
       {current && !checked.includes(current.id)
@@ -119,5 +121,6 @@ export function PlanSetup({ active, page, onPage, onNavigate, scenarioId, mode, 
         </select>
       </li>)}</ul>
     </details>
+    {spending}
   </section>;
 }

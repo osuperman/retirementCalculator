@@ -1,5 +1,24 @@
 @media print {
+  :root {color:var(--print-ink);background:var(--print-paper)}
   .workspace-status { display:none!important; }
+  .dashboard-overview,.plan-report {color:var(--print-ink);background:var(--print-paper)}
+  :is(.dashboard-overview,.plan-report) :is(h2,h3,h4,p,li,th,td,summary,span,small,strong,dt,dd) {color:var(--print-ink)!important}
+  .outlook-hero,.outlook-notices,.selected-accounts {background:var(--print-paper);color:var(--print-ink)}
+  .outlook-main {display:grid;align-items:center}
+  .outlook-story h3 {font:600 24px/1.2 var(--display-font);margin-block:10px}
+  .outlook-metrics {border-top:1px solid var(--line);padding-top:12px}
+  .outlook-metrics .metric-detail summary {display:none}
+  .outlook-metrics .compact-metric details[open] p {font-size:10px}
+  .retirement-brief,.dashboard-tests {margin-top:16px}
+  .account-graph {height:260px}
+  .selected-accounts .pv-years {display:none}
+  .selected-accounts {font-size:10px}
+  .selected-accounts h3 {font-size:12px}
+  .selected-accounts dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 16px}
+  .selected-accounts dl > div {display:flex;justify-content:space-between;gap:6px}
+  .selected-accounts dt {display:flex;align-items:center;gap:4px}
+  .selected-accounts dd {font-weight:600}
+  .dashboard-charts > div {padding:0;border:0;box-shadow:none}
   .dashboard-overview.is-secondary { display:block; }
   .workspace-heading { display:none!important; }
   .year-table-scroll th, .year-table-scroll td, .year-table-scroll td span, .year-table-scroll button { font-size:9px!important; }

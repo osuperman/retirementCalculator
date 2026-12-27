@@ -19,7 +19,7 @@ export default class PlannerErrorBoundary extends Component {
   }
   render() {
     if (!this.state.failed) return this.props.children;
-    return <main className="m-8 max-w-xl space-y-3">
+    return <main className="planner-error space-y-3">
       <h1 className="text-2xl font-semibold">We couldn’t display your plan</h1>
       <p>Reloading will clear unsaved edits. Before you reload, download a recovery copy of your saved plans. Keep the file private because it contains your financial details.</p>
       <button className="mr-4 underline" onClick={()=>this.download()}>Download recovery copy</button>

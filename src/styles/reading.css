@@ -33,6 +33,11 @@
   html[data-space] :is(.workspace-nav-item,.settings-field,.help-row,.outlook-metrics,.question-links button) { margin-block:6px }
   html[data-space] :is(.planner-app,.planner-tool) :is(td,th) { padding-block:12px }
   html:is([data-space],[data-reading]) .planner-app .scenario-menu > div { width:min(300px,85vw) }
+  html[data-reading] .planner-app .compact-metric > span {padding-right:38px}
+  html[data-reading] .planner-app .compact-metric summary span:first-child {font-size:var(--read-size)}
+  html[data-reading] .planner-app .outlook-hero .compact-metric strong {font-size:max(1.5rem,1.25em)}
+  html[data-reading] .planner-app .forecast-cases > div {grid-template-columns:1fr auto}
+  html[data-reading] .planner-app .forecast-cases :is(.forecast-track,div > span:last-child) {grid-column:1/-1}
   html[data-reading] .workspace-content :is(.outlook-chart-caption,.help-mode) { flex-wrap:wrap }
   html[data-reading] :is(.planner-app,dialog) :is(.setup-toggle progress,.search-launch kbd) { display:none }
   html[data-reading] .planner-app .planner-header { position:relative; top:auto }
@@ -74,10 +79,21 @@
   }
   @media(max-width:760px) {
     html[data-reading] .planner-app :is(.overview-heading,.help-mode,.setup-bar,.scenario-toolbar,.forecast-toolbar,.scenario-menu) { width:100% }
-    html[data-reading] .planner-app .scenario-menu > div { left:0; right:auto; width:100% }
-    html[data-reading] .planner-app .scenario-toolbar select { max-width:100% }
+    html[data-reading] .planner-header .forecast-toolbar {grid-column:1/-1; grid-row:2}
+    html[data-reading] .planner-header .scenario-toolbar {grid-column:1/-1; grid-row:3; flex-wrap:nowrap}
+    html[data-reading] .planner-header .forecast-select {width:100%; max-width:none}
+    html[data-reading] .planner-app .scenario-menu {width:auto}
+    html[data-reading] .planner-app .scenario-menu > div {left:auto;right:0;width:min(310px,90vw)}
+    html[data-reading] .planner-app .scenario-toolbar select {width:0;flex:1;max-width:none}
+    html[data-reading] .planner-app .planner-header h1 {white-space:normal}
+    html[data-reading] .planner-app .planner-header .plan-save {justify-self:start;margin-left:0}
+    html[data-reading] .planner-app .pv-panel .pv-years {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+    html[data-reading] .planner-app .pv-panel .pv-years select {grid-column:1/-1;grid-row:1;width:100%}
+    html[data-reading] .planner-app .pv-period label {flex-basis:100%}
+    html[data-reading] .planner-app .setup-bar .setup-toggle {display:flex;flex-wrap:wrap}
+    html[data-reading] .planner-app .setup-progress {width:100%;order:1}
     html[data-reading] .planner-app .outlook-metrics { grid-template-columns:1fr }
-    html[data-reading] .planner-app .outlook-metrics .compact-metric { padding:0; border:0 }
+    html[data-reading] .planner-app .outlook-metrics .compact-metric {padding:20px;border:0;border-top:1px solid var(--hero-line)}
     html[data-reading] .planner-app .outlook-chart { height:210px }
     html[data-reading] .planner-app .help-actions { flex-wrap:wrap }
   }
