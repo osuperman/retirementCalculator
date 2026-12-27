@@ -4187,6 +4187,10 @@ export default function RetirementPlanner() {
         onClose={()=>{setShowImport(false);if (entry==='imported') {setEntry('workspace');openSettingsPage('basics');}}}/>
     </>;
   }
+  const quietSave = !showSave && !canRevert && !validationIssue && storeReady && saveStatus !== 'saving';
+  const status = <span ref={saveStateRef} className="save-state" role="status" tabIndex={-1} data-dirty={isDirty}>
+    {saveMessage()}
+  </span>;
   return (
     <div className="planner-app min-h-screen">
       <button className="skip-planner print:hidden" onClick={()=>{
@@ -4222,6 +4226,7 @@ export default function RetirementPlanner() {
       <header className="planner-header print:hidden">
         <h1>Retirement Planner</h1>
         <PlannerSearch sections={menuSections} inputs={inputs} rows={results.yearlyData} onPick={openSearchResult}/>
+        {quietSave && <div className="plan-save">{status}</div>}
         <div className="forecast-toolbar">
           <button onClick={()=>navigate('forecast')}>Forecast</button>
           <ForecastSelector value={forecast} onChange={setForecast}/>
@@ -4259,16 +4264,14 @@ export default function RetirementPlanner() {
       </header>
       <div className="planner-actions print:hidden">
         {trail.controls}
-        <div className="plan-save" data-dirty={isDirty}>
-          <span ref={saveStateRef} className="save-state" role="status" tabIndex={-1} data-dirty={isDirty}>
-            {saveMessage()}
-          </span>
+        {!quietSave && <div className="plan-save" data-dirty={isDirty}>
+          {status}
           {canRevert && <button type="button" className="revert-changes" aria-haspopup="dialog" disabled={saveStatus==='saving'} onClick={()=>revertDialog.current.showModal()}>Revert changes</button>}
           {showSave && <button type="button" onClick={()=>handleSaveScenario()} disabled={!canSave}>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3zM7 3v6h9V3M7 21v-8h10v8"/></svg>
             {saveLabel}
           </button>}
-        </div>
+        </div>}
         <ScrollCue/>
       </div>
       <dialog ref={revertDialog} className="workspace-dialog save-question" aria-labelledby="revert-title" aria-describedby="revert-detail">

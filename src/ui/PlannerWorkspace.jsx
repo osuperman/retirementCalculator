@@ -3,7 +3,7 @@ import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, us
 import { fmtMoneyFull } from '../finance/engine.js';
 import { fieldLabel } from '../finance/fieldLabels.js';
 import { buildReviewItems } from './reviewModel.js';
-import { NAV_GROUPS, PAGE_TITLES, SETTINGS_PAGES, COST_SECTIONS, PAGE_HINTS, SETTING_HINTS, YEAR_TABS, SettingsPageContext } from './navigation.js';
+import { PAGE_TITLES, SETTINGS_PAGES, COST_SECTIONS, PAGE_HINTS, SETTING_HINTS, YEAR_TABS, SettingsPageContext } from './navigation.js';
 import { ReviewContext } from './ReviewContext.js';
 import { coreMenu, extraMenu, isExtra } from './learningMode.js';
 import { navigationYears } from './yearNavigation.js';
@@ -187,7 +187,7 @@ export function WorkspaceNav({ beginner, active, onNavigate, onLink, location, r
   useMenuDismissal(nav, expanded, setExpanded);
   const choose = callback => (...args) => { setExpanded(false); callback(...args); };
   const destination = [active,location.visit,location.anchor,location.reportSection,location.yearTab,location.table,page,section].join('|');
-  const groups = beginner ? [...coreMenu, ...extraMenu] : NAV_GROUPS;
+  const groups = [...coreMenu, ...extraMenu];
   const activeGroup = groups.find(([,items])=>items.some(([key])=>key===active))?.[0];
   const allFolded = groups.every(([title])=>folded.includes(title));
   useLayoutEffect(() => {
@@ -278,11 +278,11 @@ export function WorkspaceNav({ beginner, active, onNavigate, onLink, location, r
         </svg>
         {allFolded ? 'Expand groups' : 'Collapse groups'}
       </button>
-      {(beginner ? coreMenu : NAV_GROUPS).map(renderGroup)}
-      {beginner && <details className="more-planner-tools" key={isExtra(active)?active:'essentials'} open={isExtra(active)}>
+      {coreMenu.map(renderGroup)}
+      <details className="more-planner-tools" key={beginner ? (isExtra(active)?active:'essentials') : 'advanced'} open={!beginner || isExtra(active)}>
         <summary>More planning tools</summary>
         {extraMenu.map(renderGroup)}
-      </details>}
+      </details>
       <div className="workspace-nav-tools">
         <button id="try-changes-button" className="assistant-launch" aria-label="Try changes" aria-describedby={menu+'-try'} aria-expanded={changesOpen} onClick={choose(onChanges)}>
           Try changes<small id={menu+'-try'}>What if I change a few numbers?</small>

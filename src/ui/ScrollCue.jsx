@@ -15,6 +15,11 @@ export function ScrollCue({panel}) {
     let frame;
     function measure() {
       frame=null;
+      if (!box) {
+        const rect=rail.current.getBoundingClientRect();
+        const space=rect.width>rect.height ? window.innerHeight-rect.top+6 : 0;
+        document.documentElement.style.setProperty('--cue-height',space+'px');
+      }
       const height=viewport.clientHeight;
       const distance=viewport.scrollHeight-height;
       const offset=box ? box.scrollTop : window.scrollY;
@@ -31,11 +36,13 @@ export function ScrollCue({panel}) {
     const observer=new ResizeObserver(schedule);
     observer.observe(content);
     if (box) observer.observe(box);
+    else observer.observe(rail.current);
     target.addEventListener('scroll',schedule,{passive:true});
     window.addEventListener('resize',schedule);
     measure();
     return ()=>{
       observer.disconnect();
+      if (!box) document.documentElement.style.removeProperty('--cue-height');
       target.removeEventListener('scroll',schedule);
       window.removeEventListener('resize',schedule);
       cancelAnimationFrame(frame);
@@ -44,7 +51,9 @@ export function ScrollCue({panel}) {
 
   function move(top) {
     const box=panel?.current;
-    const height=box ? box.clientHeight : window.innerHeight-workspaceScrollOffset();
+    const bottom=rail.current.getBoundingClientRect();
+    const reserved=!box && bottom.width>bottom.height ? window.innerHeight-bottom.top : 0;
+    const height=box ? box.clientHeight : window.innerHeight-workspaceScrollOffset()-reserved;
     const offset=box ? box.scrollTop : window.scrollY;
     const behavior=window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
     (box || window).scrollTo({top:top ? 0 : offset+Math.max(60,height-48),behavior});

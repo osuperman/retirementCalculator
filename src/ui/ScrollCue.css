@@ -26,16 +26,50 @@ html:has(.planner-workspace), .planner-search .search-results {
 }
 .planner-search .scroll-cue {justify-content:space-between}
 .planner-search .scroll-track {width:48px}
-@media(max-width:1250px) {
-  .planner-actions:has(.scroll-cue:not([hidden])) {flex-wrap:wrap;row-gap:0;padding-bottom:0}
-  .planner-actions:has(.scroll-cue:not([hidden])) .return-path {flex:0 1 auto;max-width:50%}
-  .planner-actions .scroll-cue {flex-basis:100%;justify-content:center}
-  .planner-actions .scroll-track {width:clamp(54px,24vw,200px)}
-  .planner-app .scroll-cue button {min-height:36px}
+/* Reserve a gutter for the floating page controls. The search dialog has its own rail. */
+@media screen {
+  .planner-actions .scroll-cue:not([hidden]) {
+    position:fixed; right:8px; bottom:16px; flex-direction:column; gap:4px;
+    width:56px; padding:6px 0; background:var(--surface);
+    border:1px solid var(--line); border-radius:28px;
+  }
+  .planner-actions .scroll-cue button {
+    flex-direction:column; padding:4px 0; min-height:44px; min-width:0; width:100%;
+    gap:2px; font-size:14px; font-weight:600; overflow-wrap:normal;
+  }
+  .planner-actions .scroll-track {width:5px;height:42px}
+  .planner-actions .scroll-track::after {inset:var(--thumb-start) 0 auto; width:100%; height:var(--thumb-size)}
+  .planner-actions .scroll-cue button:focus-visible {outline-offset:-2px}
 }
-@media(max-width:760px) {
-  .planner-app .scroll-cue,.planner-search .scroll-cue {gap:4px}
-  .planner-app .scroll-track,.planner-search .scroll-track {flex:1;max-width:220px;min-width:16px}
+@media screen {
+  /* On narrow screens delimit the scrolling area above the pill. Use the
+     same inset for keyboard and section navigation and the end of the page. */
+  html[data-reading] .planner-actions .scroll-cue::before {
+    content:"";position:fixed;inset:auto 0 0;height:var(--cue-height,68px);
+    background:var(--canvas);border-top:1px solid var(--line);z-index:-2;
+  }
+  html[data-reading] .planner-actions .scroll-cue:not([hidden]) {flex-direction:row;width:auto;max-width:calc(100% - 16px);padding:0 8px;bottom:6px}
+  html[data-reading] .planner-actions .scroll-cue button {flex-direction:row;width:auto}
+  html[data-reading] .planner-actions .scroll-track {width:36px;height:6px}
+  html[data-reading] .planner-actions .scroll-track::after {inset:0 auto 0 var(--thumb-start);height:100%;width:var(--thumb-size)}
+  html[data-reading] .planner-workspace {padding-bottom:var(--cue-height,110px)}
+  html[data-reading] {scroll-padding-bottom:var(--cue-height,110px)}
+  .planner-actions .scroll-cue {isolation:isolate}
+  .planner-actions .scroll-cue::after {content:"";position:absolute;inset:0;border-radius:inherit;background:var(--surface);border:1px solid var(--line);z-index:-1}
+}
+@media screen and (max-width:760px), screen and (max-height:430px) {
+  .planner-actions .scroll-cue:not([hidden]) {flex-direction:row;width:auto;padding:0 10px;bottom:max(6px,env(safe-area-inset-bottom))}
+  .planner-actions .scroll-cue button {flex-direction:row;padding-inline:4px;width:auto}
+  .planner-actions .scroll-track {width:48px;height:6px}
+  .planner-actions .scroll-track::after {inset:0 auto 0 var(--thumb-start);height:100%;width:var(--thumb-size)}
+  .planner-actions .scroll-cue::before {
+    content:"";position:fixed;inset:auto 0 0;height:var(--cue-height,60px);
+    background:var(--canvas);border-top:1px solid var(--line);z-index:-2;
+  }
+  .planner-app .planner-workspace:not(.has-changes) {padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+  html:has(.planner-workspace) {scroll-padding-bottom:80px}
+  .planner-search .scroll-cue {gap:4px}
+  .planner-search .scroll-track {flex:1;max-width:220px;min-width:16px}
 }
 @media (forced-colors:active) {
   .scroll-track {outline:1px solid CanvasText}
