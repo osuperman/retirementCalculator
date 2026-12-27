@@ -28,6 +28,25 @@ const assert=require('node:assert/strict');
     await page.setViewportSize({width:w,height:880});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'page overflow at '+w);
   };
+  // Measure the editable box, so the sign stays clear even when the value
+  // fills the field or the browser shows its number controls.
+  async function checkUnits(fields,sign,count) {
+    assert.equal(await fields.count(),count);
+    const gaps=await fields.evaluateAll((inputs,sign)=>inputs.map(input=>{
+      const symbol=[...input.parentElement.children].find(el=>el.textContent.trim()===sign);
+      const box=input.getBoundingClientRect(), unit=symbol.getBoundingClientRect();
+      const style=getComputedStyle(input);
+      return {
+        inside:unit.width>0 && unit.left>=box.left && unit.right<=box.right,
+        clearance:sign==='$' ? box.left+parseFloat(style.paddingLeft)-unit.right
+          : unit.left-(box.right-parseFloat(style.paddingRight))
+      };
+    }),sign);
+    for (const {inside,clearance} of gaps) {
+      assert.ok(inside,sign+' outside the input');
+      assert.ok(clearance>=4,sign+' too close to the editable area ('+clearance+'px)');
+    }
+  }
   try {
     const page=await open();
     const openSection=(page,name)=>page.locator('.spending-editor details[data-settings-title="'+name+'"] > summary').press('Enter');
@@ -85,6 +104,12 @@ const assert=require('node:assert/strict');
     await page.getByText(/Combined credit card balance ·/).click();
     await page.getByLabel('Credit card debt',{exact:true}).fill('3500');
     await page.keyboard.press('Tab');
+    for (const w of [1440,390]) {
+      await width(page,w);
+      await checkUnits(page.getByLabel('Credit card debt',{exact:true}),'$',1);
+      await checkUnits(page.getByLabel('Credit card interest rate',{exact:true}),'%',1);
+    }
+    await width(page,1440);
     await page.getByText('+ Add loan or card').click();
     assert.ok(await page.locator('dialog[open] option',{hasText:'Credit card'}).evaluate(el=>el.disabled));
     await page.keyboard.press('Escape');
@@ -107,6 +132,11 @@ const assert=require('node:assert/strict');
     await openSection(couple,'Healthcare in retirement');
     assert.equal(await couple.getByLabel('Yearly healthcare costs before Medicare').count(),2);
     assert.equal(await couple.getByLabel('Yearly healthcare costs from Medicare enrollment').count(),2);
+    const costs=couple.getByLabel('Yearly healthcare costs before Medicare');
+    await costs.first().fill('12000');
+    await costs.first().press('Tab');
+    assert.equal(await costs.first().inputValue(),'12000');
+    await checkUnits(costs,'$',2);
     for (const [field,count] of [['acaAnnualPremium',1],['acaBenchmarkPremium',1],['hsaQualifiedExpenses',2],['hsaQualifiedPremiums',2]]) {
       const entries=couple.locator('[data-review-field="'+field+'"] input');
       assert.equal(await entries.count(),count);
@@ -116,6 +146,7 @@ const assert=require('node:assert/strict');
     await couple.getByLabel('Add a survivor expense').selectOption('Groceries');
     await couple.locator('[data-review-field=survivorBaseExpenses] input').fill('6000');
     await width(couple,375);
+    await checkUnits(costs,'$',2);
     await width(couple,1440);
     await openSection(couple,'Everyday costs in retirement');
     assert.match(await couple.locator('[data-settings-title="Everyday costs in retirement"] summary').innerText(),/Not entered/);

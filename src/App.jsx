@@ -261,9 +261,9 @@ function NumberInput({ label, value, onChange, prefix, suffix, step = 1, hint, n
           onValue={onChange}
           step={step}
           className={`w-full rounded-md border border-slate-300 bg-white text-slate-900 text-sm py-1.5 ${
-            prefix ? "pl-7" : "pl-3"
+            prefix ? "has-prefix" : "pl-3"
           } ${
-            suffix ? "pr-8" : "pr-3"
+            suffix ? "has-suffix" : "pr-3"
           } focus:border-indigo-500 transition`}
         />
         {suffix && (
@@ -2743,7 +2743,7 @@ function LeverRow({ label, value, onChange, min, max, step, isPercent = false, p
             wholeRange={wholeRange}
             step={step}
             onValue={emit}
-            className={`w-24 text-right rounded border border-slate-300 bg-white text-slate-900 text-xs py-0.5 pr-1.5 ${prefix ? "pl-4" : "pl-1.5"} focus:ring-1`}
+            className={`w-24 text-right rounded border border-slate-300 bg-white text-slate-900 text-xs py-0.5 pr-1.5 ${prefix ? "has-prefix" : "pl-1.5"} focus:ring-1`}
           />
         </div>
       </div>
