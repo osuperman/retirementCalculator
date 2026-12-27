@@ -11,11 +11,16 @@
   white-space:normal;
   overflow-wrap:anywhere;
 }
+.chart-tooltip.account-tooltip {max-width:min(375px,80vw)}
+.account-tooltip table {font:inherit}
+.account-tooltip td + td {padding-left:4px;white-space:nowrap}
 .chart-tooltip-row { display:grid; grid-template-columns:24px minmax(0,1fr) auto; gap:6px; align-items:center; margin-top:4px; }
 .chart-tooltip-row strong { padding-left:4px; text-align:right; }
 .series-mark { display:inline-block; vertical-align:middle; flex:none; }
 /* On a phone a long list of series can cover the entire plot. */
 @media(max-width:520px) {
   .chart-tooltip {padding:7px;font-size:13px}
-  .recharts-tooltip-wrapper:has(.chart-tooltip) {transform:none!important;left:0!important;top:auto!important;bottom:100%}
+  .recharts-tooltip-wrapper:has(.chart-tooltip) {transform:none!important;transition:none!important;left:0!important;top:auto!important;bottom:100%}
+  .recharts-tooltip-wrapper:has(.account-tooltip) {bottom:65%}
+  .account-tooltip td:first-child {padding-inline:0 6px}
 }

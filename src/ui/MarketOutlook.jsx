@@ -25,7 +25,7 @@ export function MarketOutlook(props) {
       {result.isEstimate && ' Some inputs are estimates.'}
     </> : messages[state]}</p>
     <button className="metric-jump print:hidden" onClick={review ? onReview : onRisk}>
-      {review ? 'Check plan details' : state === 'idle' ? 'Explore 500 market tests' : 'Open market test'} <span aria-hidden="true">→</span>
+      {review ? 'Check plan details' : state === 'idle' ? 'Explore 500 market tests' : 'Open market test'}
     </button>
   </section>;
 }

@@ -26,7 +26,7 @@ const taxViews = [
 const healthViews = [
   {label:'Health and care costs',series:[['medical','Net medical costs'],['care','Long-term care']],total:['combinedCare','Health and care'],
     note:'Your retirement medical costs include estimated Medicare surcharges and Marketplace premium assistance. We show long-term care separately.'},
-  {label:'Before and after Medicare',series:[['pre','Before Medicare'],['post','After Medicare enrollment']],
+  {label:'Before and after Medicare',series:[['pre','Before Medicare'],['post','With Medicare']],
     note:'These costs are before credits and surcharges. If Medicare starts midyear, you’ll see costs in both groups. For couples, we use each person’s coverage dates.'},
   {label:'Credits and surcharges',lines:true,series:[['subsidy','Marketplace premium assistance'],['surcharge','Medicare surcharge'],['qualified','Qualified HSA withdrawals']],
     note:'Marketplace premium assistance reduces medical costs. Medicare surcharges raise them. Health savings account withdrawals pay part of the bill and do not reduce the expense itself.'},
@@ -122,7 +122,7 @@ function ReviewCosts({health,plan,couple,rows,totals,onYear,onSetting,onPage,onC
         {surcharges.length>0 && <> The plan normally uses income from two years earlier. Approved amounts or missing history can change the income used. <button onClick={()=>onYear(surcharges[0].year,'taxes')}>See {yearLabel(surcharges[0].year,rows)} →</button></>}
     </p>
     <div className="cost-links">
-      <button onClick={()=>onPage(health?'spending':'taxes')}>{health?'Edit health spending':'Review tax settings'} →</button>
+      <button onClick={()=>health ? onCost('Healthcare in retirement') : onPage('taxes')}>{health?'Edit health spending':'Review tax settings'} →</button>
       {health && <button onClick={()=>target('useAcaSubsidyEstimate')}>Marketplace coverage →</button>}
       <button onClick={()=>target('historicalMagi')}>Medicare income history →</button>
       <button onClick={()=>onCost(COST_SECTIONS[health?1:2])}>{health?'Health inflation and care':'State taxes and giving'} →</button>

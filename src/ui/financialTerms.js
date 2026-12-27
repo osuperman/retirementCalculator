@@ -155,7 +155,7 @@ export const financialTerms=[
     'MFJ means married filing jointly. A joint return combines income from both spouses.',['Marginal tax rate','MAGI']),
   care('Medicare',['Part B and Part D','Healthcare coverage'],health(1),
     'Federal health insurance generally available at 65, with earlier eligibility for some people. Budget for premiums and costs you pay yourself.',
-    'Someone retiring at 63 may need two years of other health coverage before Medicare.',['ACA','IRMAA']),
+    'If you’re retired all year and Medicare starts in July, the planner uses six months of your costs before Medicare and six months of your costs with Medicare.',['ACA','IRMAA']),
   care('IRMAA',['Income-related monthly adjustment amount','Medicare surcharge'],health(2),
     'An extra premium for Medicare Part B or Part D when income exceeds certain levels. Medicare generally uses tax information from two years earlier.',
     'A large conversion at 63 could raise premiums at 65. Check the years separately.',['MAGI','Medicare','Roth conversion']),

@@ -1,7 +1,11 @@
 import { fieldLabel } from '../finance/fieldLabels.js';
 import { PROJECTION_START_YEAR, fmtMoneyFull } from '../finance/engine.js';
 import { SETTINGS_PAGES } from './navigation.js';
+import { healthcareCaptions, healthcareDates, medicareDate, monthNames } from './healthcareDates.js';
 import { yearLabel } from './yearLabels.js';
+
+const healthCosts='health insurance coverage premium medical expenses monthly annual bills out of pocket copays deductibles prescriptions drugs';
+const medicareTiming='enrollment sign up date coverage start switch join';
 
 // Action, extra search terms, display unit. Untagged controls are still
 // searchable by their actual labels through the section catalog.
@@ -28,12 +32,17 @@ const fields = {
   pensionStartAge:['Change when your pension starts','start age date year collect begin','age'],
   pensionIncome:['Change your pension amount','income payment yearly annual benefit','annual'],
   pensionCola:['Adjust your yearly pension increase','cola inflation','percent'],
-  medicareStartYear:['Change when you join Medicare','start enrollment sign up date year age','year'],
-  medicareStartMonth:['Change your Medicare start month','enrollment sign up date','month'],
-  healthcarePre65:['Change healthcare costs before Medicare','insurance medical premium pre 65','annual'],
-  healthcarePost65:['Change healthcare costs after Medicare starts','insurance medical premium post 65','annual'],
-  acaAnnualPremium:['Change your Marketplace premium','insurance healthcare price','annual'],
-  acaBenchmarkPremium:['Change the Marketplace benchmark premium','silver insurance price','annual'],
+  medicareStartYear:['Change your Medicare start year',medicareTiming+' age','year'],
+  medicareStartMonth:['Change your Medicare start month',medicareTiming,'month'],
+  healthcarePre65:['Change yearly healthcare costs before Medicare',healthCosts+' pre under age 65 until start bridge gap private COBRA Marketplace','annual'],
+  healthcarePost65:['Change yearly healthcare costs with Medicare',healthCosts+' after post over age 65 start enrollment part B C D supplemental Medigap Advantage','annual'],
+  useAcaSubsidyEstimate:['Estimate Marketplace premium assistance','health insurance healthcare subsidy subsidies help paying credit tax household before 65','toggle'],
+  acaAnnualPremium:['Change your Marketplace premium','insurance healthcare yearly price of your health plan before any help full','annual'],
+  acaBenchmarkPremium:['Change the Marketplace benchmark premium','second cheapest Silver plan insurance price','annual'],
+  acaCoverageMonths:['Change months of Marketplace coverage','insurance','months'],
+  acaCoverageYear:['Change the year for partial Marketplace coverage','insurance','year'],
+  hsaQualifiedExpenses:['Change HSA payments for medical bills','qualified expenses eligible costs limits','annual'],
+  hsaQualifiedPremiums:['Change HSA payments for insurance premiums','qualified eligible costs limits','annual'],
   rmdStartAge:['Change when required withdrawals start','rmd start year date distribution','age'],
   contrib401k:['Change yearly workplace contributions','401k 403b contribution work retirement','annual'],
   contribMatch:['Change your employer match','401k company contribution','annual'],
@@ -115,7 +124,6 @@ export function fieldLabels() {
   return labels;
 }
 
-const months='January February March April May June July August September October November December'.split(' ');
 const pages=Object.fromEntries(SETTINGS_PAGES.map(([key,title])=>[key,title]));
 
 function fieldValue(field, format, person, inputs, start) {
@@ -124,8 +132,16 @@ function fieldValue(field, format, person, inputs, start) {
   if (format==='choice') return control?.selectedOptions[0]?.textContent;
   if (format==='date') return value ? yearLabel(Number(value.slice(0,4)),inputs) : 'Date not entered';
   if (key==='ssCola' && value==null) return 'Follows inflation';
-  if (key==='medicareStartYear' && value==null) return 'Default · Age 65';
+  if (key==='medicareStartYear') {
+    if (value==null && !Number.isInteger(person.currentAge)) return 'Default · Age 65';
+    const {year,month}=medicareDate(person,start);
+    if (monthNames[month-1] && Number.isInteger(year) && year>=1900) {
+      return monthNames[month-1]+' '+yearLabel(year,inputs)+(value==null?' (default year)':'');
+    }
+  }
+  if (format==='toggle') return value ? 'On' : 'Off';
   if (key==='salaryIncome' && !value && !person.salaryConfirmed) return 'Salary not entered';
+  if (field.page==='spending' && format==='annual' && value===0 && control?.value==='') return 'Not entered';
   if (format==='age' || format==='ssAge') {
     const age=format==='ssAge' ? person.ssAge : value;
     if (!Number.isInteger(age) || !Number.isInteger(person.currentAge)) return;
@@ -133,7 +149,7 @@ function fieldValue(field, format, person, inputs, start) {
   }
   if (value==null || value==='' || !Number.isFinite(Number(value))) return;
   if (format==='year') return value>=1900 ? yearLabel(value,inputs) : undefined;
-  if (format==='month') return months[value-1];
+  if (format==='month') return monthNames[value-1];
   if (format==='percent') return Number((value*100).toFixed(6))+'%';
   if (format==='months' || format==='years') return value+' '+(value===1?format.slice(0,-1):format);
   return fmtMoneyFull(Number(value))+(format==='annual'?' a year':format==='monthly'?' a month':'');
@@ -144,6 +160,7 @@ export function fieldDestinations(labels, inputs) {
   const shared=couple ? inputs.couple.shared : inputs;
   const start=shared.projectionStartYear ?? PROJECTION_START_YEAR;
   const actions=[];
+  const coverage=new Map();
   for (const [section,items] of labels) {
     for (const field of items) {
       const {key,page,entry}=field;
@@ -166,10 +183,13 @@ export function fieldDestinations(labels, inputs) {
         : fieldValue(field,format,person,inputs,start);
       const birthYear=Number.isInteger(person.currentAge) ? start-person.currentAge : null;
       const missingPension=key==='pensionIncome' && !items.some(f=>f.key==='pensionStartAge');
+      if ((key==='healthcarePre65' || key==='healthcarePost65') && !coverage.has(owner)) {
+        coverage.set(owner,healthcareCaptions(healthcareDates(inputs,person)));
+      }
       actions.push({id:'field-'+actions.length,tab:'settings',page,section,field,key,owner,who,
         title, area:path+suffix, value, description:field.label,birthYear,
         note:missingPension ? 'Enter a pension amount to set the start age.'
-          : key==='ssYear' && !person.ssIncome ? 'Enter a yearly benefit in Income to include payments in your plan.' : undefined,
+          : key==='ssYear' && !person.ssIncome ? 'Enter a yearly benefit in Income to include payments in your plan.' : coverage.get(owner)?.[key],
         keywords:[aliases,missingPension?'start age year date':'',fieldLabel(key),name,owner].join(' ')});
     }
   }

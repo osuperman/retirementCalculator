@@ -23,7 +23,6 @@ export function RetirementOutlook({ hasShock, rows, shortfall, summary, retireme
   const gradientId = useId().replaceAll(':', '');
   const outlook = buildOutlook(rows, shortfall, summary.calculationValid, missingBudget);
   const { first, last, shortfallRow, depleted, tone } = outlook;
-  const notices = summary.modelNotices ?? [];
   if (!first || !last) return null;
   const retirement = rows.find(row => row.age === retirementAge);
   const saleRow=rows.find(row=>row.homeSale);
@@ -50,8 +49,8 @@ export function RetirementOutlook({ hasShock, rows, shortfall, summary, retireme
           {summary.calculationValid === false && shortfallRow && <p className="outlook-basis">This estimate could change. Review the financial notes before relying on it.</p>}
           <div className="outlook-actions">
             {missingBudget && <button className="outlook-detail-action" onClick={onSpending}>Review everyday costs →</button>}
-            <button className="outlook-detail-action" onClick={onYears}>{shortfallRow ? `Review ${yearLabel(shortfallRow.year,shortfallRow)}` : 'Year-by-year detail'} <span aria-hidden="true">→</span></button>
-            {summary.calculationValid !== false && <button className="metric-jump" onClick={onCompare}>Compare age &amp; spending <span aria-hidden="true">→</span></button>}
+            <button className="outlook-detail-action" onClick={onYears}>{shortfallRow ? `Review ${yearLabel(shortfallRow.year,shortfallRow)}` : 'Year-by-year detail'}</button>
+            {summary.calculationValid !== false && <button className="metric-jump" onClick={onCompare}>Compare age &amp; spending</button>}
           </div>
         </div>
         {!explore && <div className="outlook-chart-panel">
@@ -92,11 +91,16 @@ export function RetirementOutlook({ hasShock, rows, shortfall, summary, retireme
       </div>
       <div className="outlook-metrics">{children}</div>
     </div>
-    {notices.length > 0 && <div className="outlook-notices">
+    {!explore && <OutlookNotices notices={summary.modelNotices} onReview={onReview}/>}
+  </section>;
+}
+
+export function OutlookNotices({notices, onReview}) {
+  if (!notices?.length) return null;
+  return <div className="outlook-notices">
       <details><summary>{notices.length} financial {notices.length === 1 ? 'note' : 'notes'} may affect this estimate</summary>
         <ul>{notices.map(notice => <li key={notice}>{notice}</li>)}</ul>
       </details>
-      <button className="print:hidden" onClick={onReview}>Review details <span aria-hidden="true">→</span></button>
-    </div>}
-  </section>;
+      <button className="print:hidden" onClick={onReview}>Review details</button>
+    </div>;
 }

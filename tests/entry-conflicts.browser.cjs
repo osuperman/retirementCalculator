@@ -131,7 +131,7 @@ const assert=require('node:assert/strict');
     assert.equal(await worker.locator('option',{hasText:'Healthcare while working'}).count(),0);
     await openSection(couple,'Healthcare in retirement');
     assert.equal(await couple.getByLabel('Yearly healthcare costs before Medicare').count(),2);
-    assert.equal(await couple.getByLabel('Yearly healthcare costs from Medicare enrollment').count(),2);
+    assert.equal(await couple.getByLabel('Yearly healthcare costs with Medicare').count(),2);
     const costs=couple.getByLabel('Yearly healthcare costs before Medicare');
     await costs.first().fill('12000');
     await costs.first().press('Tab');

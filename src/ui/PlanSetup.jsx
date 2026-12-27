@@ -3,7 +3,7 @@ import { coverageKey, planCoverage, readCoverage } from './planCoverage.js';
 import { readChecks, savingDraft, setupKey, steps } from './planSetup.js';
 import './PlanSetup.css';
 
-export function PlanSetup({ active, page, onPage, onNavigate, scenarioId, mode, draftKey, saved, guided, inputs, invalid, coverageRequest, spending }) {
+export function PlanSetup({ active, page, onPage, onNavigate, onCost, scenarioId, mode, draftKey, saved, guided, inputs, invalid, coverageRequest, spending }) {
   const id = useId();
   const [review, setReview] = useState(null);
   const [open, setOpen] = useState(false);
@@ -59,7 +59,8 @@ export function PlanSetup({ active, page, onPage, onNavigate, scenarioId, mode, 
   function visit(step) {
     setOpen(false);
     if (coverage.current) coverage.current.open=false;
-    onPage(step.id);
+    if (step.id==='healthcare') onCost('Healthcare in retirement');
+    else onPage(step.page ?? step.id);
   }
   function toggle(step) {
     const updated = checked.includes(step.id) ? checked.filter(item => item !== step.id) : [...checked, step.id];
@@ -110,7 +111,7 @@ export function PlanSetup({ active, page, onPage, onNavigate, scenarioId, mode, 
       <summary>How complete is my plan? <span>{warnings.length ? warnings.length+' '+(warnings.length===1?'item':'items')+' to check':'Review your estimates'}</span></summary>
       <p>Check the amounts you’ve entered and tell us which ones are estimates. Your answers here don’t change the numbers. {key?'These notes stay with this plan in your browser.':'Save this plan to keep your answers.'}</p>
       <ul>{checks.map(item=><li key={item.id}>
-        <div><button onClick={()=>visit({id:item.page})}>{item.name} →</button>
+        <div><button onClick={()=>visit(item)}>{item.name} →</button>
           <strong className={item.attention?'needs-check':''}>{item.status}</strong>
           <div>{item.detail}</div></div>
         <select aria-label={'Review '+item.name} value={!item.optional && review.notes[item.id]==='na'?'':review.notes[item.id] || ''} onChange={e=>mark(item.id,e.target.value)}>

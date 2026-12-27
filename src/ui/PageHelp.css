@@ -24,7 +24,7 @@
   border-radius:6px;
 }
 .help-actions {gap:4px 10px}
-.help-actions button {display:inline-flex;align-items:center;gap:7px;padding:6px 9px}
+.help-actions button {display:inline-flex;align-items:center;gap:7px;padding:6px 9px;text-decoration:underline;text-underline-offset:3px}
 .help-actions button:first-child {margin-left:-6px}
 .help-actions button:hover,.help-actions button[aria-expanded=true] {background:var(--brand-tint)}
 .help-actions button[aria-expanded=true] span {transform:rotate(180deg)}

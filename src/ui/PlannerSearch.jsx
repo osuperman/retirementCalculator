@@ -7,7 +7,7 @@ import { groupResults, predict, searchIndex } from './predictiveSearch.js';
 import { questionCatalog } from './retirementQuestions.js';
 import './PlannerSearch.css';
 
-const suggestions = ['Social Security', 'Retirement age', 'Roth', 'Medicare', 'Pension', 'Mortgage', 'Inheritance', 'Withdrawal order'];
+const suggestions = ['Social Security', 'Retirement age', 'Roth', 'Medicare', 'Healthcare costs', 'Pension', 'Mortgage', 'Inheritance', 'Withdrawal order'];
 const apple = /Mac|iPhone|iPad/.test(navigator.platform);
 function Magnifier() {
   return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -37,8 +37,10 @@ function SearchDialog({index,rows,query,changeQuery,close,onPick}) {
   const [expanded,expand] = useState({});
   const {results,suggestion} = useMemo(()=>predict(index,query,rows),[index,query,rows]);
   const groups = groupResults(results).map(group=>{
+    // Keep both periods visible for both people, even after the date shortcuts.
+    const costs = group.items.findLastIndex(item=>item.key==='healthcarePre65' || item.key==='healthcarePost65');
     const limit=group.id==='best' || results.length<=6 ? group.items.length
-      : group.id==='edit' ? 3 : group.id==='compare' ? 2 : 0;
+      : group.id==='edit' ? Math.max(3,Math.min(6,costs+1)) : group.id==='compare' ? 2 : 0;
     const open=expanded[group.id] ?? (limit ? 'preview' : false);
     const visible=open===true ? group.items : open ? group.items.slice(0,limit) : [];
     return {...group,visible,open};

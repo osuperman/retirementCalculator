@@ -98,8 +98,8 @@ export function RetirementQuestions({initial,inputs,results,real,blocked,onGo,on
 }
 
 export function NextSteps({tab,onGo,simple}) {
-  const actions=<div>{nextSteps(tab).map(({label,route})=><button key={label} onClick={()=>onGo(route)}>{label} →</button>)}
-      <button onClick={()=>onGo({tool:'questions'})}>Explore another question →</button>
+  const actions=<div className="next-actions">{nextSteps(tab).map(({label,route})=><button key={label} onClick={()=>onGo(route)}>{label}</button>)}
+      <button onClick={()=>onGo({tool:'questions'})}>Explore another question</button>
     </div>;
   return <nav className="next-steps print:hidden" aria-label="Next steps">
     {simple?<details><summary>Explore next steps</summary>{actions}</details>:<><h3>What would you like to do next?</h3>{actions}</>}

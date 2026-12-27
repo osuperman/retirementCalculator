@@ -48,3 +48,48 @@
   .tl-event .tl-change { margin-left:0; }
   .tl-event button { min-height:40px; }
 }
+@media screen {
+  .tl-view { container-type:inline-size; display:grid; gap:24px; overflow-wrap:anywhere }
+  .tl-strip,.retirement-roadmap,.tl-events {
+    min-width:0; margin:0; padding:clamp(18px,3.1cqw,32px);
+    background:var(--surface); border:0; border-radius:var(--radius-panel);
+  }
+  .tl-view h3 { font:600 clamp(23px,3cqw,28px)/1.15 var(--display-font); color:var(--ink); letter-spacing:-.02em }
+  .tl-view section > p:not([role=alert]) { color:var(--ink-muted); line-height:1.55; max-width:76ch }
+  .tl-dates { margin:24px 0 20px; row-gap:20px }
+  .tl-view .tl-dates button {
+    display:flex; flex-direction:column; align-items:flex-start;
+    border-radius:0 0 var(--radius-control) var(--radius-control);
+  }
+  .tl-dates [aria-pressed=true]::before { background:var(--primary) }
+  .tl-selected { border:0; border-radius:var(--radius-card); padding:10px 18px }
+  .tl-selected > strong:first-child { font:600 18px/1.35 var(--display-font); color:var(--ink) }
+  .tl-view :is(.tl-selected,.tl-shortcuts,.tl-add,.roadmap-year) button,
+  .tl-event .tl-change,.tl-year-link strong { text-decoration:underline; text-underline-offset:3px }
+  .tl-add { margin:0; padding:14px 22px; border-radius:var(--radius-card) }
+  .tl-add h3 { font-size:18px; margin:0 }
+  .roadmap-heading > div { margin:0; gap:2px; padding:3px; background:var(--brand-tint); border-radius:var(--radius-control) }
+  .tl-view .roadmap-heading button {
+    flex:auto; border:0; padding:8px 12px; border-radius:calc(var(--radius-control) * .75);
+    text-align:center; font-size:14px; font-weight:500; color:var(--ink-secondary); background:transparent;
+  }
+  .tl-view .roadmap-heading [aria-pressed=true] { background:var(--surface); color:var(--ink); font-weight:600 }
+  .roadmap-year { margin-top:16px; padding-top:16px }
+  .tl-caption,.tl-year-link > span,.tl-event .tl-change { font-size:14px }
+  .tl-view ol { border:0; margin-top:20px; padding:0 }
+  .tl-year { border-top:1px solid var(--line-soft) }
+  .tl-year-link strong { font:600 20px/1.35 var(--display-font) }
+  .tl-year-link > span:last-child:not(:first-of-type) { color:var(--ink); font-size:16px; font-weight:600 }
+  .tl-event > div > button:first-child { font-size:16px }
+  .tl-view .tl-editor { padding:12px 16px; margin-bottom:12px; background:var(--surface-muted); border-radius:var(--radius-control) }
+  @container (max-width:540px) {
+    .roadmap-year { grid-template-columns:1fr }
+    .roadmap-heading > div { width:100% }
+    .tl-view .roadmap-heading button { padding-inline:6px }
+    .tl-year { grid-template-columns:1fr }
+    .tl-view .tl-year-link { display:flex; flex-wrap:wrap; align-items:center; gap:2px 12px; padding-bottom:8px }
+    .tl-year > div { padding-left:14px; margin:0 0 12px 8px }
+    .tl-selected button { margin-left:0 }
+    .tl-event .tl-change { margin-left:0 }
+  }
+}

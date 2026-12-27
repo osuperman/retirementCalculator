@@ -1,7 +1,9 @@
 export function marketplaceStatus(plan) {
-  if (!plan.useAcaSubsidyEstimate) return 'Help paying for health insurance is off. Your plan counts none.';
-  if (!plan.acaEligible) return 'No help counted yet. Tick the box about having no other option.';
-  if (!(plan.acaAnnualPremium > 0 && plan.acaBenchmarkPremium > 0)) return 'No help counted yet. Enter both yearly prices.';
-  if ((plan.acaCoverageMonths ?? 12) <= 0) return 'No help counted, because the months of insurance are set to zero.';
-  return 'We estimate this help for each year. It may be $0, depending on income.';
+  if (!plan.useAcaSubsidyEstimate) return 'Marketplace premium assistance is off. We use your healthcare costs as entered before Medicare.';
+  if (!plan.acaEligible) return 'We haven’t counted assistance. Check whether another coverage option rules it out.';
+  if (!(plan.acaAnnualPremium > 0 && plan.acaBenchmarkPremium > 0)) return 'Enter both yearly premiums so we can estimate assistance.';
+  if ((plan.acaCoverageMonths ?? 12) <= 0) return plan.acaCoverageYear == null
+    ? 'Coverage months are set to zero. We won’t count any assistance.'
+    : 'Coverage months are set to zero for the year you entered. Other years can still include assistance.';
+  return 'We estimate assistance for covered months before Medicare. It may be $0, depending on income.';
 }

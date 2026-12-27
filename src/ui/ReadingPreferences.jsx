@@ -11,8 +11,10 @@ export function ReadingPreferences({value,change,temporary,onClose}) {
     <p>Try a setting here. It takes effect right away and leaves your plan figures alone.</p>
     <fieldset className="reading-options">
       <legend>Text size</legend>
-      {Object.entries({standard:'Standard',large:'Large',extra:'Extra large'}).map(([size,title])=>
-        <button key={size} aria-pressed={value.size===size} onClick={()=>change({...value,size})}>{title}</button>)}
+      <div className="reading-sizes">
+        {Object.entries({standard:'Standard',large:'Large',extra:'Extra large'}).map(([size,title])=>
+          <button key={size} aria-pressed={value.size===size} onClick={()=>change({...value,size})}>{title}</button>)}
+      </div>
     </fieldset>
     {options.map(([key,title,detail])=><label key={key} className="reading-option">
       <input type="checkbox" checked={value[key]} onChange={e=>change({...value,[key]:e.target.checked})}/>

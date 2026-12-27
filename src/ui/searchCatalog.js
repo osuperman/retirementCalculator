@@ -78,8 +78,8 @@ const strategyTopics = {
 const yearDetails = {
   summary: [YEAR_TABS.summary, 'See where the money comes from, what it pays for and your year-end portfolio value.',
     'money in money out annual cash flow income spending taxes shortfall gap unpaid bills balance portfolio composition cash HYSA savings withdrawals taxable brokerage account sales selling investments inheritance'],
-  accounts: [YEAR_TABS.accounts, 'Trace withdrawals, Roth conversions and ending balances for a year.',
-    'funding order account transfers cash HYSA taxable brokerage sales selling investments employer workplace 401k 403b traditional IRA Roth 401k HSA SEPP QCD charity credit card debt surplus investment spending cut'],
+  accounts: [YEAR_TABS.accounts, 'See projected withdrawals by account, Roth conversions and ending balances for a year.',
+    'funding order account transfers cash HYSA taxable brokerage sales selling investments employer workplace 401k 403b traditional IRA Roth 401k HSA SEPP QCD charity credit card debt surplus investment spending cut account decisions why these accounts how expenses are covered'],
   taxes: [YEAR_TABS.taxes, 'Check pay, benefits, taxes, penalties and Medicare charges for a year.',
     'salary wages part time pension Social Security spending payroll FICA federal state capital gains net investment income MAGI RMD required distributions ACA marketplace subsidy IRMAA Medicare surcharge HSA SEPP'],
 };
@@ -92,7 +92,7 @@ const reports = {
   ],
   healthReport: [
     ['Health and care costs', 'Review medical expenses and long-term care by year.', 'healthcare dashboard insurance premiums net medical bills LTC'],
-    ['Before and after Medicare', 'Compare scheduled healthcare costs around Medicare enrollment.', 'health insurance premiums age 65 pre Medicare post Medicare coverage'],
+    ['Before and after Medicare', 'Compare scheduled healthcare costs around Medicare enrollment.', 'health insurance premiums age 65 pre Medicare post Medicare coverage dashboard expenses'],
     ['Credits and surcharges', 'Check help with premiums, extra Medicare charges and HSA payments.', 'ACA Marketplace subsidy health insurance IRMAA surcharge HSA qualified withdrawals'],
   ],
 };
@@ -102,9 +102,9 @@ const pension = 'pension income annual increase COLA cost of living start age Ne
 const debt = 'cash HYSA taxable brokerage basis';
 const retirementAccounts = 'employer retirement account 401k 403b traditional IRA Roth IRA contributions basis HSA health savings account';
 const workplace = 'annual contributions yearly savings employer match 401k 403b HSA';
-const personalTax = 'Roth IRA first contribution year past conversions five year rule employer Roth 401k basis catch up HSA medical coverage insurance premiums payroll COBRA Medicare enrollment Social Security birth claim month earnings test withheld SEPP fixed early payments penalty 72t';
+const personalTax = 'Roth IRA first contribution year past conversions five year rule employer Roth 401k basis catch up HSA medical coverage payroll Social Security birth claim month earnings test withheld SEPP fixed early payments penalty 72t';
 const householdTax = 'IRMAA Medicare surcharge MAGI income history filing status adjustment dividends interest yield survivor spending';
-const health = 'healthcare medical expenses before after 65 Medicare insurance annual cost';
+const health = 'health insurance medical expenses pre post after age 65 enrollment date start month year annual premium out of pocket COBRA Medigap';
 
 // Named sections follow the person's current display name. Keep the suffix
 // separate so names containing punctuation still resolve to the right topic.
@@ -123,7 +123,7 @@ const individual = {
   'Pension (if you have one)': ['income', 'Set the amount, starting age and yearly increase.', pension],
   'Moving money to a Roth IRA': ['taxes', 'Set yearly Roth conversion amounts or compare strategies.', '401k traditional IRA transfer manual schedule automatic optimizer tax bracket retirement'],
   'Advanced tax settings': ['taxes', 'Review required withdrawals, household size and early payments.', 'RMD required minimum distribution start age dependents tax return SEPP 72t Medicare IRMAA MAGI'],
-  'Tax and account details': ['taxes', 'Review past Roth conversions, HSA eligibility and Medicare enrollment.', personalTax+' '+householdTax+' inherited New York'],
+  'Tax and account details': ['taxes', 'Review past Roth conversions, HSA eligibility and Medicare surcharges.', personalTax+' '+householdTax+' inherited New York'],
 };
 
 const joint = {
@@ -131,7 +131,7 @@ const joint = {
   'Your tax return': ['taxes', 'Enter how many people are on your joint return.', 'dependents household size Marketplace health insurance'],
   'Household: Tax and account details': ['taxes', 'Set the income history Medicare uses.', householdTax+' qualifying surviving spouse'],
   ...Object.fromEntries(['Primary','Spouse'].map(owner=>[owner+': Tax and account details',
-    ['taxes', 'Review past Roth conversions, HSA, Medicare and survivor benefits.', personalTax+' death year inheritance pension survivor benefits spouse']])),
+    ['taxes', 'Review past Roth conversions, HSA eligibility and survivor benefits.', personalTax+' death year inheritance pension survivor benefits spouse']])),
 };
 
 function settingsTopics(couple) {
@@ -141,8 +141,8 @@ function settingsTopics(couple) {
     'Growth and inflation': ['basics', 'Set investment returns, cash interest and inflation.', 'assumptions growth rate before after retirement rising prices'],
     'When to spend your cash': ['savings', 'Choose a withdrawal order. To set a cash reserve, choose any option except “Use cash first”.', 'cash you want to keep untouched minimum cash reserve strategy first last proportional floor emergency savings'],
     'Additional contributions and account rules': ['savings', 'Set annual Roth IRA, traditional IRA and brokerage contributions.', 'IRA eligibility after tax basis contribution growth limits reinvest surplus SEPP interest rate RMD pension tax exemption'+(couple?' step up beneficiary spouse inheritance':' inherited beneficiary')],
-    [workingSection]: ['spending', 'Enter everyday costs and healthcare until retirement.', 'working budget years salary leftover pay living costs savings medical expenses'],
-    'Healthcare in retirement': ['spending', 'Enter yearly medical costs, HSA payment limits and Marketplace prices.', health+' ACA Marketplace subsidy eligibility Silver plan benchmark premium HSA payments'+(couple?' primary spouse':'')],
+    [workingSection]: ['spending', 'Enter everyday costs and include insurance under “Healthcare while working”.', 'working budget years salary leftover pay living costs savings medical expenses pre retirement health insurance premiums'],
+    'Healthcare in retirement': ['spending', 'Set when Medicare starts and enter yearly costs before and with Medicare.', health+' ACA Marketplace assistance subsidy eligibility Silver plan benchmark HSA payments'+(couple?' primary spouse':'')],
     ...(couple ? {'Surviving spouse':['spending','Replace household expenses after one spouse dies.','retirement budget survivor everyday spending']} : {}),
     'Market ups and downs': ['special', 'Set volatility, brokerage tax drag and flexible spending.', 'investment swings risk market loss cut spending after bad year portfolio'],
     'Possible spending and Social Security cuts': ['special', 'Set spending cuts after losses or a reduction in benefits.', 'flexible spending guardrails trigger drop Social Security cut year'],
@@ -257,6 +257,12 @@ export function searchCatalog({sections=[],couple=false,inputs}={}) {
       entries.push({id:'settings-'+page+'-'+index,tab:'settings',page,section:title,title,
         area:title===area ? PAGE_TITLES.settings : area,description,keywords:keywords+owner,
         alias:title===workingSection?'Working budget':undefined});
+      if (title==='Healthcare in retirement') entries.push({
+        id:'healthcare-example',tab:'settings',page,section:title,anchor:'.healthcare-example',
+        title:'How do I estimate a full year?',area:area+' › '+title,
+        description:'See an example of yearly healthcare costs and how we split the year when Medicare starts.',
+        keywords:'example calculate include health insurance monthly premiums before after Medicare out of pocket copays deductible annual',
+      });
     });
   }
   entries.push({id:'history',tab:'history',title:'Things to check',area:PAGE_TITLES.settings,

@@ -4,9 +4,68 @@
     --section-pad: clamp(14px, 2vw, 24px);
     --section-gap: clamp(20px, 2.4vw, 32px);
   }
+  /* Match the white Summary panels, with quieter insets for selected years. */
+  .planner-workspace :is(
+    .accounts-view,.cp-view,.dc-panel,.estate-view,.forecast-view,.rx-view,.rr-panel,.rr-document,
+    .scenario-library,.scenario-grid-panel,.sg-view,.tracking-panel,.stress-results,.stress-lab form,
+    section.planning-study,.cost-report,section.risk-analysis,div.risk-analysis > .bg-white
+  ) {
+    border:0;
+    border-radius:var(--radius-panel);
+    background:var(--surface);
+  }
+  .workspace-content :is(
+    .accounts-view,.cp-view,.dc-panel,.forecast-view,.rx-view,.rr-panel,.scenario-library,
+    .scenario-grid-panel,.tracking-panel,section.planning-study,.stress-results,.estate-view,div.risk-analysis > .bg-white
+  ) { padding:clamp(18px,3.1cqw,32px) }
+  .planner-workspace :is(
+    .accounts-view > .accounts-line:first-child,.library-heading,.dc-head,.rx-guide,
+    .sg-view > section:first-child .sg-line,.forecast-view > .forecast-heading,.track-checklist
+  ) h3,
+  .planner-workspace :is(.cp-view,.forecast-view,.scenario-grid-panel,.stress-results) > h3:first-child,
+  .planner-workspace :is(.planning-study,.scenario-grid-panel,div.risk-analysis > .bg-white:first-child) > h2:first-child,
+  .planner-workspace .estate-view > section:first-child > h3:first-child,
+  .planner-workspace .tracking-panel .track-snapshots {
+    font:600 clamp(23px,3cqw,28px)/1.2 var(--display-font);
+    letter-spacing:-.02em;
+    color:var(--ink);
+  }
+  .planner-workspace :is(.accounts-view,.cp-view,.dc-panel,.estate-view,.forecast-view,.rx-view,
+    .scenario-library,.scenario-grid-panel,.sg-view,.tracking-panel,.stress-results,section.planning-study) p {
+    font-size:var(--read-size,15px);
+    line-height:1.5;
+  }
+  .planner-workspace :is(.myp-detail,.rr-inspect,.option-inspect,.rx-guide,.dc-head,.comparison-story,.stress-first) {
+    background:var(--surface-muted); border:0; border-radius:var(--radius-card);
+    padding:clamp(16px,2cqw,22px);
+  }
+  .planner-workspace :is(.myp-controls,.rr-inspect .rr-pick,.option-years) button {
+    background:var(--surface); color:var(--interactive); border:0;
+    min-width:38px; min-height:44px; border-radius:var(--radius-control);
+  }
+  .planner-workspace :is(.myp-controls,.rr-inspect .rr-pick,.option-years) select {
+    border-radius:var(--radius-control); border-color:var(--line);
+  }
+  .planner-workspace :is(.myp-amount,.rr-inspect dl div,.option-chart .option-value) {
+    border-bottom:1px solid var(--line); padding-block:8px;
+  }
+  .planner-workspace :is(.dc-link,.dc-head button,.decision-jump,.library-actions button,.myp-jump,
+    .option-jumps button,.rr-inspect > button,.track-list li button,.track-progress button,
+    .accounts-view button:not(.primary-action,.accounts-toggle),.sg-actions button:not(.primary-action)) {
+    text-decoration:underline;
+    text-underline-offset:3px;
+  }
+  .planner-workspace .stress-choices { border-radius:var(--radius-panel) var(--radius-panel) 0 0; overflow:clip }
+  .planner-workspace :is(.rr-metrics,.rr-settings) div {
+    border:0; padding:12px 14px; background:var(--surface-muted); border-radius:var(--radius-control);
+  }
+  .planner-workspace :is(.rr-insight,.rr-empty,.rr-notes,.forecast-impact,.scenario-focus,.rx-example) {
+    border:0; background:var(--brand-tint); border-radius:var(--radius-control);
+  }
+  .planner-workspace :is(.track-privacy,.track-progress,.sg-numbers > div) { border-radius:var(--radius-control) }
   .settings-section, :is(.settings-editor,.cost-sections) [data-settings-title],
   .accounts-view .accounts-owner,
-  :is(.estate-view,.rx-view,.pd-panel,.dc-panel) > section:has(> h3:first-child) {
+  :is(.rx-view,.pd-panel,.dc-panel) > section:has(> h3:first-child) {
     margin-block: var(--section-gap,24px);
     border: 0;
     border-radius: var(--radius-card);
@@ -18,7 +77,7 @@
   .settings-section > [data-section-toggle],
   :is(.settings-editor,.cost-sections) details[data-settings-title] > summary,
   .accounts-view .accounts-owner > .accounts-line,
-  :is(.estate-view,.rx-view,.pd-panel,.dc-panel) > section > h3:first-child,
+  :is(.rx-view,.pd-panel,.dc-panel) > section > h3:first-child,
   .rr-document > section > h3:first-child {
     padding: 16px var(--section-pad,20px);
     background: var(--surface);
@@ -56,8 +115,10 @@
   :is(.settings-editor,.cost-sections) :is(input,select).border-slate-300:not([aria-invalid=true]):not([data-needs-review=true]) {border-color:var(--line-strong)}
   :is(.settings-editor,.cost-sections) label { color:var(--ink-secondary); font-weight:600 }
   :is(.settings-editor,.cost-sections) input[type=checkbox] { accent-color:var(--primary) }
-  :is(.estate-view,.rx-view,.pd-panel,.dc-panel) > section:has(> h3:first-child) { padding:var(--section-pad,20px) }
-  :is(.estate-view,.rx-view,.pd-panel,.dc-panel) > section > h3:first-child {
+  .estate-view > section:first-child { padding-top:0 }
+  .estate-view > section:last-child { padding-bottom:0 }
+  :is(.rx-view,.pd-panel,.dc-panel) > section:has(> h3:first-child) { padding:var(--section-pad,20px) }
+  :is(.rx-view,.pd-panel,.dc-panel) > section > h3:first-child {
     margin:calc(-1 * var(--section-pad,20px)) calc(-1 * var(--section-pad,20px)) 16px;
   }
   .rr-document > section > h3:first-child { margin-bottom:16px; border-radius:8px }
@@ -70,21 +131,22 @@
 }
 
 @media screen {
-  .planner-app :is(.dollar-switch,.help-mode,.pv-selector,.year-view-switch,.year-filter,.year-tabs,.dc-switch,.cost-switch,.stress-modes) {
+  :is(.planner-app,.start-page,.planner-tool) :is(
+    .dollar-switch,.help-mode,.pv-selector,.year-view-switch,.year-filter,.year-tabs,
+    .dc-switch,.cost-switch,.stress-modes,.rr-switch,.start-options,.reading-sizes
+  ) {
     gap:2px; padding:3px; background:var(--brand-tint); border:0; border-radius:var(--radius-control);
-  }
-  .planner-app :is(.dollar-switch,.help-mode,.pv-selector,.year-view-switch,.year-filter,.year-tabs,.dc-switch,.cost-switch,.stress-modes) button {
-    padding:8px 12px; min-height:44px; border:0; border-radius:calc(var(--radius-control) * .75);
-    font-size:14px; color:var(--ink-secondary); background:transparent; font-weight:500; box-shadow:none;
-  }
-  .planner-app :is(.dollar-switch,.help-mode,.pv-selector,.year-view-switch,.year-filter,.year-tabs,.dc-switch,.cost-switch,.stress-modes) button:is([aria-selected=true],[aria-pressed=true]) {
-    color:var(--ink); background:var(--surface); font-weight:600; box-shadow:none;
-  }
-  .planner-app :is(.dollar-switch,.help-mode,.pv-selector,.year-view-switch,.year-filter,.year-tabs,.dc-switch,.cost-switch,.stress-modes) button:hover {
-    text-decoration:underline; text-underline-offset:3px;
+    & button {
+      padding:8px 12px; min-height:44px; border:0; border-radius:calc(var(--radius-control) * .75);
+      font-size:14px; color:var(--ink-secondary); background:transparent; font-weight:500; box-shadow:none;
+    }
+    & button:is([aria-selected=true],[aria-pressed=true]) {
+      color:var(--ink); background:var(--surface); font-weight:600;
+    }
+    & button:hover { text-decoration:underline; text-underline-offset:3px }
   }
   .planner-app .year-filter button:focus-visible { outline-color:var(--focus) }
-  html[data-contrast] [role=group] button[aria-pressed=true], html[data-contrast] .year-tabs [aria-selected=true] {
+  html[data-contrast] :is([role=group],.reading-sizes) button[aria-pressed=true], html[data-contrast] .year-tabs [aria-selected=true] {
     border:2px solid var(--ink); text-decoration:underline;
   }
 }

@@ -2,6 +2,53 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
+async function checkExplanations(page) {
+  const { zero }=await import('./fixtures.mjs');
+  const { STORE_KEY }=await import('../src/ui/scenarioStore.js');
+  const inputs={...zero,projectionStartYear:2027,currentAge:55,retirementAge:55,planThroughAge:90,
+    balanceCash:300000,balanceTaxable:150000,balance401k:400000,balanceTradIra:800000,
+    ssAge:62,ssIncome:24000,baseExpenses:50000,postReturn:.055,inflation:.03,
+    cashReserveFloor:80000,cashStrategy:'preserveReserve',allowReserveAsLastResort:false};
+  const load=async plan=>{
+    await page.evaluate(([key,inputs])=>localStorage.setItem(key,JSON.stringify({version:1,
+      activeScenarioId:'test',scenarios:[{id:'test',name:'Test',inputs}]})),[STORE_KEY,plan]);
+    await page.reload();
+    await page.locator('.dashboard-charts .funding-order').waitFor();
+  };
+  await page.setViewportSize({width:1440,height:960});
+  await load(inputs);
+  const funding=page.locator('.dashboard-charts .funding-explanation');
+  const items=funding.locator('.funding-order li');
+  assert.deepEqual(await items.allTextContents(),['1. Cash','2. Brokerage account','3. Inherited account','4. 401k','5. Traditional IRA']);
+  const fills=()=>items.evaluateAll(steps=>steps.map(step=>getComputedStyle(step).backgroundColor));
+  const [first,...rest]=await fills();
+  assert.ok(rest.every(fill=>fill!==first && fill===rest[0]));
+  assert.ok(await funding.locator('.funding-ledger dl > div').evaluateAll(rows=>rows.every(row=>
+    getComputedStyle(row).borderTopWidth===(row.classList.contains('funding-total')?'2px':'1px'))));
+  const policy=funding.locator('.funding-policy > section');
+  const aligned=locator=>locator.evaluateAll(nodes=>nodes.every(el=>el.offsetTop===nodes[0].offsetTop));
+  assert.ok(await aligned(policy));
+  const used=await funding.locator('.funding-account').count();
+  await funding.getByLabel('Show unused accounts').check();
+  assert.ok(await funding.locator('.funding-account').count()>used);
+  await funding.getByLabel('Explain year').selectOption('2040');
+  assert.doesNotMatch(await items.first().innerText(),/Cash/);
+  const figures=page.locator('.portfolio-figure');
+  assert.equal(await figures.count(),3);
+  assert.ok(await aligned(figures));
+  assert.ok(await page.locator('.portfolio-explanation').evaluate(el=>
+    getComputedStyle(el).backgroundColor===getComputedStyle(el.closest('.planner-app')).backgroundColor));
+  assert.ok(await page.locator('.portfolio-factors > div').evaluateAll(blocks=>blocks.every(block=>
+    getComputedStyle(block).backgroundColor==='rgba(0, 0, 0, 0)' && !parseFloat(getComputedStyle(block).borderTopWidth))));
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(!(await aligned(policy)) && !(await aligned(figures)));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await load({...inputs,cashStrategy:'proportional'});
+  assert.equal(await funding.locator('ul.funding-order').count(),1);
+  assert.equal(new Set(await fills()).size,1);
+  assert.doesNotMatch(await items.first().innerText(),/^\d+\./);
+}
+
 async function check() {
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
@@ -73,8 +120,9 @@ async function check() {
       await verify(Number(await funding.inputValue()));
     }
     assert.equal(await page.locator('#settings-export-textarea').inputValue(),original);
+    await checkExplanations(page);
     assert.deepEqual(errors,[]);
-    console.log('Summary selection, graph clicks, year controls, range, dollar mode, table, expansion and export passed.');
+    console.log('Summary charts, year controls, dollar mode, export, funding order, ruled totals and portfolio explanation passed.');
   } finally {await browser.close();}
 }
 check().catch(error=>{console.error(error);process.exitCode=1;});

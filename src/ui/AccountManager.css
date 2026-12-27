@@ -29,7 +29,8 @@
 .accounts-group .accounts-toggle i {margin:0;flex:none}
 .accounts-toggle span {font-size:21px;line-height:1;width:12px;flex:none}
 .accounts-view .accounts-change {margin-top:10px}
-.accounts-view > .accounts-change > div {border-left:2px solid var(--line);padding-left:14px}
+.accounts-view > .accounts-change > div {background:var(--surface-muted);border-radius:var(--radius-control);padding:14px 16px}
+.accounts-view > .accounts-change > div:last-child {background:var(--brand-tint)}
 .accounts-view > .accounts-change strong {font-family:var(--display-font);color:var(--brand-header);font-size:clamp(21px,2.8cqw,30px)}
 .accounts-view p,.accounts-view li,.accounts-change,.accounts-view button:not(.primary-action) {font-size:14px}
 .accounts-view .accounts-saved {padding:8px 14px;background:var(--positive-bg);color:var(--positive-ink)}
@@ -48,6 +49,8 @@
   .accounts-group > button:not(.accounts-toggle) {grid-column:1/-1;justify-self:end}
   .accounts-group > strong { max-width:36cqw; }
   .accounts-view button:not(.primary-action) { min-height:42px; }
-  .accounts-change { grid-template-columns:1fr; gap:5px; }
-  .accounts-change > div { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+  .accounts-change { grid-template-columns:minmax(0,1fr); gap:0; }
+  .accounts-view > .accounts-change > div { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 8px; background:none; border-radius:0; padding:10px 0; border-top:1px solid var(--line-soft) }
+  .accounts-view > .accounts-change > div:last-child { background:none; border-top:2px solid var(--ink); color:var(--ink); font-weight:700 }
+  .accounts-change strong { margin-left:auto }
 }

@@ -51,25 +51,31 @@ export function ForecastStrip({inputs, custom, real, onOpen, value}) {
   const available = amounts.filter(Number.isFinite);
   const min = Math.min(0, ...available);
   const span = Math.max(0, ...available) - min || 1;
+  const through = rows[0].result.through;
+  const allCovered = available.length === rows.length && rows.every(({result}) =>
+    !result.missingBudget && result.gap == null && result.through === through);
   return <section className="forecast-strip print:hidden" aria-label="Three economic forecasts">
     <div className="forecast-heading">
       <h3>Ending portfolio value under different assumptions</h3>
-      <button className="metric-jump" onClick={onOpen}>Compare forecasts →</button>
+      <button className="metric-jump" onClick={onOpen}>Compare forecasts</button>
     </div>
-    <div className="forecast-cases">
+    <p>Projected returns, {real ? 'today’s dollars' : 'future dollars'}.
+      {allCovered && ` All three forecasts cover your expenses through ${through}.`}
+      {inputs.mode === 'couple' && ' Ages are shown for the primary person first, then the spouse.'}</p>
+    <div className={allCovered ? 'forecast-cases' : 'forecast-cases forecast-mixed'}>
       {rows.map(({key, result},i) => <div key={key} aria-current={value === key || undefined}>
         <span>{forecastNames[key]}</span>
-        <strong>{result.issue ? '—' : fmtMoney(real ? result.realEnding : result.ending)}</strong>
+        <strong>{Number.isFinite(amounts[i]) ? fmtMoney(amounts[i]) : '—'}</strong>
         <span className="forecast-track" aria-hidden="true">
-          {Number.isFinite(amounts[i]) && <i style={{
+          {min < 0 && <span className="forecast-zero" style={{left:-100*min/span+'%'}}/>}
+          {Number.isFinite(amounts[i]) && amounts[i] !== 0 && <i style={{
             left:100*(Math.min(0,amounts[i])-min)/span+'%',
             width:100*Math.abs(amounts[i])/span+'%',
           }}/>}
         </span>
-        <span>{shortfall(result)}</span>
+        {!allCovered && <span className="forecast-status">{Number.isFinite(amounts[i]) ? shortfall(result) : 'Unavailable'}</span>}
       </div>)}
     </div>
-    <p>Projected returns · {real ? 'Today’s dollars' : 'Future dollars'}{inputs.mode === 'couple' && ' · Primary person’s ages'}</p>
   </section>;
 }
 

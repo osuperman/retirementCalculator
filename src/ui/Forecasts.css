@@ -25,19 +25,21 @@
 .forecast-strip p,.forecast-view p,.forecast-actions span { font-size:13px; color:var(--ink-tertiary); margin-top:8px; line-height:1.55; }
 .dashboard-overview .forecast-strip {border:0;border-radius:var(--radius-panel);padding:clamp(18px,3.1cqw,32px);margin:0}
 .forecast-strip .forecast-heading h3 {font:600 clamp(23px,3cqw,28px)/1.15 var(--display-font)}
-.forecast-strip > p {font-size:15px;margin-top:18px}
-.forecast-cases {display:grid;gap:16px;margin-top:22px;font-size:16px}
-.forecast-cases > div {display:grid;grid-template-columns:7em 6.5em minmax(0,1fr) minmax(13em,25%);gap:6px 20px;align-items:center}
+.forecast-strip > p {font-size:15px;margin-top:6px;color:var(--ink-muted)}
+.forecast-cases {display:grid;gap:22px;margin-top:24px;font-size:16px}
+.forecast-cases > div {display:grid;grid-template-columns:7em 6em minmax(0,1fr);gap:6px 20px;align-items:center}
+.forecast-mixed > div {grid-template-columns:7em 6em minmax(0,1fr) minmax(13em,25%)}
 .forecast-cases strong {font:600 21px/1.2 var(--display-font);letter-spacing:-.02em;overflow-wrap:anywhere;text-align:right}
-.forecast-cases div > span:last-child {font-size:14px;color:var(--ink-tertiary)}
-.forecast-track {height:16px;position:relative;border-radius:6px;background:var(--surface-muted)}
-.forecast-track i {position:absolute;top:0;height:100%;border-radius:inherit;background:var(--line-strong)}
+.forecast-status {font-size:14px;color:var(--ink-tertiary)}
+.forecast-track {height:26px;position:relative;border-radius:6px}
+.forecast-track i {position:absolute;top:0;height:100%;border-radius:inherit;background:color-mix(in srgb,var(--primary) 30%,var(--canvas))}
+.forecast-zero {position:absolute;top:0;height:100%;border-left:1px solid var(--ink-muted)}
 .forecast-cases [aria-current] {font-weight:700;color:var(--brand-header)}
 .forecast-cases [aria-current] i {background:var(--primary)}
-.forecast-cases > :last-child:not([aria-current]) i {background:var(--account-roth)}
+html[data-contrast] .forecast-track i {outline:1px solid var(--ink)}
 @container (max-width:740px) {
-  .forecast-cases > div {grid-template-columns:1fr auto}
-  .forecast-track,.forecast-cases div > span:last-child {grid-column:1/-1}
+  .forecast-cases > div {grid-template-columns:auto minmax(0,1fr)}
+  .forecast-track,.forecast-status {grid-column:1/-1}
 }
 .forecast-grid { margin:18px 0 12px; }
 .forecast-row { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; align-items:center; gap:8px 16px; padding:14px; border-bottom:1px solid var(--line); }

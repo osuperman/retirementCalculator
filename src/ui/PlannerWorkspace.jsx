@@ -40,13 +40,13 @@ export function NumericField({ value, onValue, nullable = false, emptyZero = fal
       if (text !== '' && Number.isFinite(Number(text))) onValue(Number(text));
     }}
     onBlur={event => {
-      if (wholeRange) setRejected(draft === '' || !event.target.validity.valid);
+      if (wholeRange) setRejected((draft === '' && !nullable) || !event.target.validity.valid);
       if (draft === '' && !event.target.validity.badInput && nullable && value!=null) onValue(null);
       else if (draft === '' && !event.target.validity.badInput && emptyZero && value) onValue(0);
       else setDraft(display);
     }} />
     {rejected && <span className="block text-xs text-amber-800 mt-1" role="status">
-        Please enter a whole number from {min} to {max}. We’ve kept {value} for now.
+        Please enter a whole number from {min} to {max}. {value == null ? 'We’ve kept the default for now.' : 'We’ve kept '+value+' for now.'}
     </span>}
   </>;
 }
@@ -330,7 +330,7 @@ export function ExploreDetails({ onNavigate, noticeCount }) {
       ['history', 'Things to check', noticeCount ? `${noticeCount} details may change your results` : 'Your information has nothing left to check'],
       ['risk', PAGE_TITLES.risk, 'Test your plan against 500 possible futures'],
     ].map(([key, label, description]) => <button key={key} aria-label={label} onClick={() => onNavigate(key)}>
-      <span><strong>{label}</strong><small>{description}</small></span><span aria-hidden="true">→</span>
+      <span><strong>{label}</strong><small>{description}</small></span>
     </button>)}
   </section>;
 }
@@ -573,7 +573,7 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
         {zeroToggle}
         <div className="year-groups">{group(1)}{group(3)}</div>
         {children}
-        {fundingExplanation && <details className="year-why"><summary>How the planner chose these accounts</summary>{fundingExplanation}</details>}
+        {fundingExplanation && <details className="year-why"><summary>How the planner calculated withdrawals by account</summary>{fundingExplanation}</details>}
         <p className="muted">Roth conversions transfer assets between accounts; they are not spending withdrawals. Employer Roth is included in the Roth total, and SEPP is included in the traditional IRA total.</p>
       </>)}
       {panel('taxes', <>
@@ -594,6 +594,6 @@ export function CompactMetric({ label, value, detail, tone, basis, onOpen, actio
         Show the numbers<span className="sr-only"> for {label}</span> →
       </button>}
     </details>
-    {onOpen && action && <button type="button" className="metric-jump print:hidden" onClick={onOpen}>{action} <span aria-hidden="true">→</span></button>}
+    {onOpen && action && <button type="button" className="metric-jump print:hidden" onClick={onOpen}>{action}</button>}
   </div>;
 }

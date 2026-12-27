@@ -1,14 +1,44 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {simulate, simulateCouple, simulatePlan, doWithdrawalWaterfall, doCoupleWithdrawalWaterfall} from '../src/finance/engine.js';
+import {simulate, simulateCouple, simulatePlan, doWithdrawalWaterfall, doCoupleWithdrawalWaterfall, fmtMoneyFull} from '../src/finance/engine.js';
 import {fundingOrder} from '../src/finance/fundingTrace.js';
-import {buildFundingExplanation} from '../src/ui/fundingModel.js';
+import {buildFundingExplanation, withdrawalSummary} from '../src/ui/fundingModel.js';
 import {zero,couple} from './fixtures.mjs';
 import {fundingCases} from './funding-fixtures.mjs';
 
 const near = (actual,expected,tolerance=1) => assert.ok(Math.abs(actual-expected)<=tolerance,`${actual} != ${expected}`);
 const explain = input => simulate(input,{explainFunding:true}).yearlyData[0];
 const account = (row,key) => buildFundingExplanation(row).accounts.find(a=>a.key===key);
+
+test('the amount needed before a cash withdrawal is distinct from the final shortfall',()=>{
+  const plan={...zero,balanceCash:125000,baseExpenses:75000,cashStrategy:'cashFirst'};
+  const row=explain(plan);
+  const cash=account(row,'cash');
+  assert.equal(cash.remainingBefore,75000);
+  assert.equal(cash.available-cash.used,50000);
+  assert.equal(row.unmetCashFlow,0);
+  assert.match(withdrawalSummary(cash,fmtMoneyFull,true),/withdraw \$75,000 from Cash to cover the rest/);
+  assert.doesNotMatch(withdrawalSummary(cash,fmtMoneyFull,false),/cover the rest/);
+  assert.equal(cash.reasons.join(' '),'Cash is the first available account in your withdrawal order.');
+
+  const short=explain({...plan,balanceCash:40000});
+  assert.equal(buildFundingExplanation(short).shortfall,35000);
+  assert.match(withdrawalSummary(account(short,'cash'),fmtMoneyFull,false),/\$75,000 needed, \$40,000 would come from Cash/);
+
+  const split=explain({...plan,balanceCash:40000,balanceRoth:100000});
+  assert.equal(split.unmetCashFlow,0);
+  assert.doesNotMatch(withdrawalSummary(account(split,'cash'),fmtMoneyFull,true),/cover the rest/);
+  assert.match(account(split,'roth').reasons.join(' '),/uses Roth IRA after Cash/);
+});
+
+test('an additional withdrawal excludes what the required distribution already covered',()=>{
+  const row=explain({...zero,currentAge:75,retirementAge:75,planThroughAge:75,
+    balance401k:200000,baseExpenses:60000});
+  const plan=account(row,'k401');
+  assert.ok(plan.mandatoryUsed>0);
+  near(plan.additional,plan.remainingBefore,.01);
+  assert.ok(withdrawalSummary(plan,fmtMoneyFull,true).includes('an additional '+fmtMoneyFull(plan.additional)));
+});
 
 test('explanations leave all financial outputs unchanged and reconcile funding without duplicate withdrawals',()=>{
   for (const [name,input] of fundingCases) {
@@ -20,7 +50,10 @@ test('explanations leave all financial outputs unchanged and reconcile funding w
         assert.ok(model, name);
         near(model.reconciliation,0,1);
         near(model.withdrawn,row.grossWithdrawal,1);
-        for (const a of model.accounts) assert.ok(a.mandatoryUsed<=a.used);
+        for (const a of model.accounts) {
+          assert.ok(a.mandatoryUsed<=a.used);
+          assert.doesNotMatch(a.reasons.join(' '),/remaining gap|this account|this decision|this is the first/i);
+        }
       }
       delete row.fundingTrace;
     }
@@ -55,7 +88,8 @@ test('proportional explanation reflects the remaining balances after required di
   near(plan.required,200000/24.6,.0001);
   near(ira.required,100000/24.6,.0001);
   near(cash.additional/cash.available,plan.additional/(plan.available-plan.required),.00001);
-  assert.match(plan.reasons.join(' '),/balance-weighted/);
+  assert.match(plan.reasons.join(' '),/share withdrawn from 401k.*available balance after required distributions/);
+  assert.equal(withdrawalSummary(plan,fmtMoneyFull,true),'');
   assert.ok(model.gap>0);
 });
 
@@ -85,6 +119,9 @@ test('reserve floor, last-resort access and ignored reserve have distinct reason
   const override=explain({...base,cashStrategy:'preserveReserve',allowReserveAsLastResort:true});
   near(override.reserveUsed,20000);
   assert.match(account(override,'cash').reasons.join(' '),/last-resort/);
+  const rothFirst=explain({...base,cashStrategy:'preserveReserve',allowReserveAsLastResort:true,balanceRoth:5000});
+  assert.ok(rothFirst.reserveUsed>0);
+  assert.match(account(rothFirst,'roth').reasons.join(' '),/Roth IRA is the first available account/);
   const ignored=explain({...base,cashStrategy:'cashFirst'});
   near(ignored.fundingTrace.reserve,0);
   near(ignored.fundingTrace.configuredReserve,100000);
@@ -112,9 +149,12 @@ test('still-working spouse plan is unavailable, while names and owner amounts ar
   const spouse=account(row,'spouse401k');
   near(spouse.available,0);
   near(spouse.used,0);
-  assert.match(spouse.reasons.join(' '),/Still working/);
+  assert.match(spouse.reasons.join(' '),/Spouse \(Alex\).*still working/);
   assert.match(spouse.label,/Spouse \(Alex\)/);
-  assert.match(account(row,'primary401k').label,/Primary \(Alex\)/);
+  const primary=account(row,'primary401k');
+  assert.match(primary.label,/Primary \(Alex\)/);
+  assert.ok(primary.reasons.join(' ').includes(primary.label));
+  assert.ok(withdrawalSummary(primary,fmtMoneyFull,true).includes(primary.label));
 });
 
 test('conversion allocations affect available balances without becoming spendable income',()=>{

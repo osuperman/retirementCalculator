@@ -46,8 +46,8 @@ export const SETTING_HINTS = {
   basics:'Who’s retiring and when?',
   savings:'What do I have and what do I add?',
   income:'What income can I count on?',
-  spending:'Where do I enter my expenses?',
-  taxes:'Where do I enter tax and Medicare details?',
+  spending:'Where do I enter expenses and my Medicare start date?',
+  taxes:'Where do I enter tax details and HSA eligibility?',
   special:'What if my circumstances change?',
 };
 export const TIMELINE_SECTIONS = {
@@ -60,8 +60,8 @@ export const SETTINGS_PAGES = [
   ['basics', 'Basics', 'Who the plan is for, your ages, and how fast money grows.'],
   ['savings', 'Balances and contributions', 'What you have now, what you add each year, and when to use your cash.'],
   ['income', 'Income', 'Pay, Social Security and pensions.'],
-  ['spending', 'Spending', 'Enter all your expenses here. Choose a section to see or change an amount.'],
-  ['taxes', 'Taxes and health', 'Enter tax details, HSA eligibility and Medicare dates. Enter your healthcare costs in Spending.'],
+  ['spending', 'Spending', 'Enter your expenses here. Open Healthcare in retirement to check when Medicare starts and what you’ll pay.'],
+  ['taxes', 'Taxes and health', 'Enter tax details, HSA eligibility and past income for Medicare surcharges. Your Medicare start date and healthcare costs are in Spending.'],
   ['special', 'Special situations', 'Inheritances, bad markets and possible benefit cuts. Skip anything that doesn’t apply to you.'],
 ];
 // Scheduled costs and cash flow within Spending.

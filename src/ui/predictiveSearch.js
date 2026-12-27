@@ -88,13 +88,26 @@ function request(text) {
   const topic=raw.replace(/\b(?:my|our|the|set|change|edit|enter|show|review|update|open)\b/g,' ').replace(/\s+/g,' ').trim();
   const destination=commonDestinations.find(([pattern])=>pattern.test(topic))?.[1];
   let phrase=raw
-    .replace(/\b(?:collecting|collect|claiming|draw|drawing|begin|beginning|starts|starting|started|take|receive)\b/g,'start')
+    .replace(/\b(?:collecting|collect|claiming|draw|drawing|begins?|beginning|starts|starting|started|take|receive)\b/g,'start')
     .replace(/\bages\b/g,'age')
     .replace(/\b(?:cost|price) of living\b/g,'inflation')
     .replace(/\b(?:compare|comparison|should|better|best|versus|vs|delay|wait|until|earlier|later|try|test|review|projected|adjust|modify|choose|input|like|need)\b/g,' ')
     .replace(/\b(?:19|20|21|22|23|24)\d\d\b/g,'year')
     .replace(/\b(?:why|paying|owe|pay)\b/g,word=>raw.includes('tax') ? ' ' : word)
     .replace(/\s+/g,' ').trim();
+  if (/\b(?:medicare|healthcare|health insurance|turn(?:ing)? 65)\b/.test(raw)) {
+    phrase=phrase.replace(/\b(?:takes over|start over|kicks? in)\b/g,'start')
+      .replace(/\bturn(?:ing)? 65\b/g,'age 65')
+      .replace(/\b(?:after|in|during|while) (?:i |we |you )?retirement(?: but)?\b/g,'')
+      .replace(/\b(?:between retirement and|retirement before) medicare\b/g,'before medicare')
+      .replace(/\bdifference between\b/g,'')
+      .replace(/\b(?:budget|pay|how much|put in)\b/g,'cost')
+      .replace(/\bput\b/g,'enter')
+      .replace(/\bper year\b/g,'yearly').trim();
+    // Marketplace assistance can apply before Medicare. A request for help
+    // with Medicare premiums alone should not suggest the Marketplace switch.
+    if (/\b(?:assistance|subsidy|help)\b/.test(raw)) phrase=phrase.replace(/\bbefore medicare\b/g,'');
+  }
   // "When should I collect?" is a common way to ask about claiming benefits.
   if (!social.test(raw) && /\b(?:collect|collecting|claim)\b/.test(raw) && !/\b(?:pension|insurance|inherited|tax|rent)\b/.test(raw)) {
     phrase+=' social security';
@@ -110,6 +123,11 @@ function priority(item, {raw,topic,phrase,intent,destination}) {
   const group=category(item);
   const exact=words(item.title).join(' ')===raw;
   if (intent==='help' && item.term) return 1000;
+  if (item.id==='healthReport-1' && /\b(?:medicare|healthcare)\b/.test(raw) &&
+      /\b(?:compare|comparison|vs|versus)\b/.test(raw)) return 850;
+  if (item.id==='healthcare-example' && /\b(?:example|estimate|include|calculate)\b/.test(raw)) return 850;
+  if (!item.field && item.title==='Healthcare in retirement' && intent!=='review' &&
+      /^(?:retirement )?(?:healthcare|health insurance)(?: cost| spending)?(?:(?: in| for| while| after)? retirement)?$/.test(topic.replace(/\b(?:i|we) retirement\b/g,'retirement'))) return 850;
   if (item.key==='creditCardDebt' && /^credit cards?( debt| balance)?$/.test(topic)) return 900;
   if (topic==='tax' && intent==='edit' && item.page==='taxes' && !item.section) return 900;
   if (item.id===destination) return 850;
@@ -136,6 +154,12 @@ function priority(item, {raw,topic,phrase,intent,destination}) {
     if (item.key==='ssClaimMonth' && /\bmonth\b/.test(raw)) score+=95;
     if (item.key==='ssIncome' && /\b(?:benefit|amount|income|payment|estimate|how much)\b/.test(raw)) score+=130;
     if (item.key==='ssAge' && /\bage\b/.test(phrase)) score+=160;
+    if (item.key==='medicareStartYear' && /\bwhen\b.*\b(?:go on|join|enroll in|get) medicare\b/.test(raw)) score+=150;
+    // “With” and “on” are normally filler words. Here they choose a cost period.
+    if (item.key==='healthcarePost65' && !/\b(?:before|until|pre|under)\b/.test(raw) &&
+        (/\b(?:on|with|from|at) (?:age )?(?:medicare|65)\b/.test(raw) ||
+         (/\bmedicare\b/.test(raw) && /\b(?:premium|healthcare|insurance|spending|cost|out of pocket|how much)\b/.test(raw)))) score+=95;
+    if (item.key.startsWith('hsaQualified') && !/\bhsa\b/.test(raw)) score-=80;
   }
   return score;
 }

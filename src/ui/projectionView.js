@@ -1,5 +1,25 @@
 import {fieldLabel} from '../finance/fieldLabels.js';
 
+// Keep both endpoints when thinning the calendar for a short plot.
+export function chartYears(rows) {
+  const step=Math.max(1,Math.ceil((rows.length-1)/(rows[0]?.spouseAge!=null ? 6 : 8)));
+  return rows.filter((_,i)=>i%step===0 || i===rows.length-1).map(row=>row.year);
+}
+
+const millions=new Intl.NumberFormat('en-US',{minimumFractionDigits:1,maximumFractionDigits:6});
+const thousands=new Intl.NumberFormat('en-US',{maximumFractionDigits:3});
+
+// Use a common unit for every plotted series and keep fractional ticks exact.
+export function chartDollars(rows,lines=['total'],stack=[]) {
+  const max=rows.reduce((peak,row)=>Math.max(peak,
+    ...lines.map(key=>Math.abs(row[key] || 0)),
+    stack.reduce((sum,key)=>sum+Math.abs(row[key] || 0),0)
+  ),0);
+  if (max>=1_000_000) return value=>'$'+millions.format(value/1_000_000)+'M';
+  if (max>=10_000) return value=>'$'+thousands.format(value/1_000)+'K';
+  return value=>'$'+value.toLocaleString('en-US');
+}
+
 // Views share the projection calendar. Never carry a stale year into another plan.
 export function periodView(rows,range,selectedYear) {
   const first=rows[0]?.year, last=rows.at(-1)?.year;

@@ -27,6 +27,10 @@ export function yearLabel(year,source) {
 export function yearTick(year,source) {
   return yearLabel(year,source).replace(' / ','/');
 }
+export function yearWithAge(year,source) {
+  const age=ageLabel(year,source);
+  return age ? year+', '+age.toLowerCase() : String(year ?? '—');
+}
 export function yearInText(year,source) {
   const age=ageLabel(year,source);
   return age ? year+' ('+age.toLowerCase()+')' : String(year ?? '—');

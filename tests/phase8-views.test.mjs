@@ -1,14 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getDisplayInputs, simulatePlan } from '../src/finance/engine.js';
-import { periodView, portfolioItems, yearFigures, groupActions, largestChange, costDates } from '../src/ui/projectionView.js';
+import { chartDollars, periodView, portfolioItems, yearFigures, groupActions, largestChange, costDates } from '../src/ui/projectionView.js';
 import { indexDestinations, searchDestinations } from '../src/ui/plannerSearch.js';
 import { PAGE_TITLES } from '../src/ui/navigation.js';
 import { pageLinks } from '../src/ui/pageLinks.js';
 import { reportSections, retirementReport } from '../src/ui/retirementReport.js';
 import { searchCatalog } from '../src/ui/searchCatalog.js';
 import { zero, couple } from './fixtures.mjs';
-import { ageLabel, yearLabel, yearInText, yearTick, yearSpan } from '../src/ui/yearLabels.js';
+import { ageLabel, yearLabel, yearInText, yearTick, yearSpan, yearWithAge } from '../src/ui/yearLabels.js';
+
+test('Summary labels keep both ages and exact fractional ticks for a shared axis',()=>{
+  assert.equal(yearWithAge(2027,{year:2027,age:52,spouseAge:51}),'2027, ages 52 / 51');
+  assert.equal(yearWithAge(2027,{year:2027,age:52}),'2027, age 52');
+  const money=chartDollars([{total:500000,Baseline:1e6}],['total','Baseline']);
+  assert.equal(money(250000),'$0.25M');
+  assert.equal(money(750000),'$0.75M');
+  assert.equal(chartDollars([{wages:9000,ss:8000}],[],['wages','ss'])(1250),'$1.25K');
+});
 
 test('Summary separates pre-tax 401(k) money from traditional IRAs and groups Roth balances once',()=>{
   const {yearlyData:[row]}=simulatePlan({...zero,balance401k:45000,balanceTradIra:10000,balanceRoth:1200,balanceRoth401k:3400});

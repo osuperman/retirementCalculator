@@ -27,6 +27,7 @@ const terms = [
   [/\b(?:income related monthly adjustment amounts?|irmaa)\b/g,'irmaa'],
   [/\b(?:long term care|ltc)\b/g,'longtermcare'],
   [/\b(?:health care|healthcare|medical)\b/g,'healthcare'],
+  [/\b(pre|post)(medicare|65)\b/g,'$1 $2'],
   [/\b(?:qualified charitable distributions?|qcds?)\b/g,'qcd'],
   [/\b(?:husband|wife|partner|spouse)\b/g,'spouse'],
   [/\b(?:paycheck|paychecks|wages?|salary)\b/g,'salary'],
@@ -51,7 +52,7 @@ function match(tokens,word) {
 // dozens of repeated links to the same form.
 export function indexDestinations(catalog, labels = new Map()) {
   return catalog.map(item=>{
-    const fields=(labels.get(item.section) || []).map(field=>({...field,tokens:words(field.label)}));
+    const fields=item.anchor ? [] : (labels.get(item.section) || []).map(field=>({...field,tokens:words(field.label)}));
     const title=words(item.title), area=item.field ? [] : words(item.area);
     const context=words(item.description+' '+item.keywords+' '+(item.alias ?? ''));
     return {item,title,area,context,fields,tokens:[...title,...area,...context,...fields.flatMap(f=>f.tokens)]};

@@ -15,9 +15,9 @@ export function planBlockers(inputs, rows) {
     p.currentAge<p.retirementAge || (p.currentAge===p.retirementAge && p.retirementMonth>1)))
     add(household,'workingBudgetVersion','This saved plan uses an old rule for your pay. Open Spending and press “Update my working budget”.');
   if (shared.useAcaSubsidyEstimate && people.some(({p}) => p.retirementAge<65 && p.currentAge<65 && p.healthcarePre65>0)) {
-    if (!shared.acaEligible) add(household,'acaEligible','Help paying for health insurance is on, but you have not confirmed that no other coverage rules it out. Confirm it, or turn off “Estimate help paying for health insurance”.');
-    if (!(shared.acaAnnualPremium>0)) add(household,'acaAnnualPremium','Your health insurance plan’s yearly price is missing. Enter it, or turn off “Estimate help paying for health insurance”.');
-    if (!(shared.acaBenchmarkPremium>0)) add(household,'acaBenchmarkPremium','The yearly price of the second-cheapest Silver plan in your area is missing. Enter it, or turn off “Estimate help paying for health insurance”.');
+    if (!shared.acaEligible) add(household,'acaEligible','Check whether other coverage rules out assistance. Confirm if eligible, or turn off “Estimate Marketplace premium assistance”.');
+    if (!(shared.acaAnnualPremium>0)) add(household,'acaAnnualPremium','Enter your yearly Marketplace premium before assistance, or turn off “Estimate Marketplace premium assistance”.');
+    if (!(shared.acaBenchmarkPremium>0)) add(household,'acaBenchmarkPremium','Enter the yearly premium for the second-cheapest Silver plan in your area, or turn off “Estimate Marketplace premium assistance”.');
   }
   // Use the balances actually excluded after the first death. A later death
   // after the horizon cannot change funding, and new savings can create a

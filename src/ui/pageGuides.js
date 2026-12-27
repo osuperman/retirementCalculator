@@ -225,7 +225,7 @@ const settings = {
     'How much do you spend now? Think about which costs you expect to change when you retire.',
     [
       'Before retirement, enter yearly everyday costs and healthcare. Without an estimate, we assume you spend your remaining pay.',
-      'In retirement, apply your everyday budget and enter healthcare separately for the months before and after Medicare starts.',
+      'Keep healthcare separate from your everyday retirement budget. In Healthcare in retirement, check your Medicare start month. Enter a full year of costs for each type of coverage you’ll use.',
       'Enter housing, loans, care and one-time bills once. The dates you choose can cover both periods.',
     ],
     ['Today’s dollars','Essential spending','Medicare'], 'Review taxes and health', 'settings','taxes'),
@@ -233,7 +233,7 @@ const settings = {
     'Your tax and healthcare estimates depend on your past contributions, income and coverage. Check those details here.',
     [
       'Review which accounts have money you already paid tax on. Check each owner’s details for a couple.',
-      'Check coverage dates and prior income where available. Review any missing information flagged by the planner.',
+      'Check HSA eligibility and past income for Medicare surcharges. To change when Medicare starts, open Healthcare in retirement under Spending.',
       'Look at required withdrawals and planned Roth transfers. To try a different schedule first, use Roth explorer.',
     ],
     ['Cost basis','RMD','IRMAA'], 'Review special situations', 'settings','special'),

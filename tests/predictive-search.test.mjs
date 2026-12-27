@@ -1,15 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DEFAULT_INPUTS } from '../src/finance/engine.js';
+import { fieldLabel } from '../src/finance/fieldLabels.js';
+import { workingSection } from '../src/ui/navigation.js';
 import { searchCatalog } from '../src/ui/searchCatalog.js';
 import { questionCatalog } from '../src/ui/retirementQuestions.js';
 import { predict, searchIndex, groupResults } from '../src/ui/predictiveSearch.js';
 
 function fixture(couple=false) {
-  const a={...DEFAULT_INPUTS,currentAge:60,ssIncome:21600,ssAge:67,projectionStartYear:2027,name:'Jo'};
-  const b={...a,currentAge:59,ssAge:69,name:'Robin'};
+  const a={...DEFAULT_INPUTS,currentAge:60,ssIncome:21600,ssAge:67,projectionStartYear:2027,name:'Jo',
+    healthcarePre65:0,healthcarePost65:5200,medicareStartMonth:7};
+  const b={...a,currentAge:59,ssAge:69,name:'Robin',medicareStartYear:2034,medicareStartMonth:9,healthcarePost65:6800};
   const inputs=couple?{mode:'couple',couple:{primary:a,spouse:b,shared:a}}:a;
   const labels=new Map();
+  const medical=[];
+  const healthField=(key,owner)=>medical.push({key,owner,page:'spending',label:fieldLabel(key),
+    control:{closest:()=>null,value:key==='healthcarePre65'?'':undefined}});
   for(const owner of couple?['primary','spouse']:['individual']) {
     const title=couple?inputs.couple[owner].name+': income':'Income';
     const fields=[
@@ -22,10 +28,14 @@ function fixture(couple=false) {
       {page:'basics',owner,key:'retirementAge',label:'Age you retire'},
     ]);
     labels.set((couple?(owner==='primary'?'Primary: ':'Spouse: '):'')+'Tax and account details',[
-      {page:'taxes',owner,key:'medicareStartYear',label:'Year you join Medicare'},
       {page:'taxes',owner,key:'ssClaimMonth',label:'Month your Social Security starts'},
     ]);
+    for (const key of ['medicareStartYear','medicareStartMonth','healthcarePre65','healthcarePost65',
+      'hsaQualifiedExpenses','hsaQualifiedPremiums']) healthField(key,owner);
   }
+  for (const key of ['useAcaSubsidyEstimate','acaAnnualPremium','acaBenchmarkPremium','acaCoverageMonths',
+    'acaCoverageYear']) healthField(key,couple?'shared':'individual');
+  labels.set('Healthcare in retirement',medical);
   labels.set('Your home',[{page:'spending',key:'mortgageBalance',label:'What you still owe'}]);
   const catalog=[...searchCatalog({couple,inputs}),...questionCatalog(couple)];
   const index=searchIndex(catalog,labels,inputs);
@@ -52,6 +62,12 @@ test('predict common edits from partial words, everyday wording and dates',()=>{
   assert.ok(!find('zzzzzz').results.length);
   assert.equal(find('social securty').suggestion,'social security');
 });
+test('find projected withdrawals by account under the current and previous headings',()=>{
+  const find=fixture();
+  for (const query of ['projected withdrawals by account','how expenses are covered','account decisions','why these accounts']) {
+    assert.equal(find(query).results[0]?.yearTab,'accounts',query);
+  }
+});
 test('recognize comparison, glossary, tax, stress and navigation requests',()=>{
   const find=fixture();
   for(const query of ['when should I collect?','compare SS ages','should I wait until 70 to claim Social Security?']){
@@ -76,6 +92,57 @@ test('recognize comparison, glossary, tax, stress and navigation requests',()=>{
   assert.equal(groups[0].items[0].key,'ssYear');
   assert.equal(new Set(groups.flatMap(g=>g.items.map(i=>i.id))).size,matches.length);
   assert.ok(groups.length>=5);
+});
+test('distinguish retired months before and with Medicare, working costs and projected costs',()=>{
+  const find=fixture();
+  for (const [key,queries] of Object.entries({
+    healthcarePre65:['pre-Medicare','premedicare','COBRA premiums','insurance before I turn 65','before Medicare starts','where do I put my pre-Medicare costs',
+      'out of pocket costs before Medicare','insurance between retirement and Medicare'],
+    healthcarePost65:['post medicare','healthcare after 65','with Medicare','costs on Medicare','Medicare monthly premiums',
+      'Part B premiums','Medigap','Yearly healthcare costs from Medicare enrollment','yearly healthcare costs from 65'],
+    medicareStartYear:['when does Medicare take over','when does Medicare coverage start','Medicare enrollment year','when do I go on Medicare'],
+    medicareStartMonth:['Medicare enrollment month','change my Medicare start month'],
+    useAcaSubsidyEstimate:['help paying for Marketplace insurance','Marketplace premium assistance before Medicare','ACA subsidy'],
+    acaAnnualPremium:['ACA premium','Yearly price of your health plan'],
+    acaBenchmarkPremium:['second cheapest Silver plan','Marketplace benchmark premium'],
+    hsaQualifiedExpenses:['HSA payments','HSA medical bills'],
+    hsaQualifiedPremiums:['HSA insurance premiums'],
+  })) {
+    for(const q of queries) {
+      const first=find(q).results[0];
+      assert.equal(first?.key,key,q);
+      assert.equal(first.page,'spending',q);
+      assert.equal(first.section,'Healthcare in retirement',q);
+    }
+  }
+  assert.equal(find('health insurance before retirement').results[0].section,workingSection);
+  assert.equal(find('healthcare after I retire').results[0].title,'Healthcare in retirement');
+  assert.equal(find('how do I estimate healthcare costs').results[0].id,'healthcare-example');
+  assert.equal(find('health insurance example').results[0].id,'healthcare-example');
+  const results=find('health insurance in retirement').results;
+  assert.equal(results[0].section,'Healthcare in retirement');
+  assert.deepEqual(results.slice(1,3).map(r=>r.key),['healthcarePre65','healthcarePost65']);
+  assert.equal(results[1].value,'Not entered');
+  assert.match(results[1].note,/through June 2032/);
+  assert.match(results[2].note,/Starting July 2032/);
+  assert.ok(!find('Medicare premium assistance').results.some(r=>r.key==='useAcaSubsidyEstimate'));
+  assert.equal(find('compare Medicare costs').results[0].id,'healthReport-1');
+  assert.equal(find('review healthcare costs').results[0].tab,'healthReport');
+  assert.equal(find('Medicare surcharge').results[0].id,'healthReport-2');
+  assert.equal(find('what is Medicare').results[0].term,'Medicare');
+});
+test('Medicare previews use each person’s start date, retirement costs and the shared calendar',()=>{
+  const find=fixture(true);
+  const dates=groupResults(find('Medicare').results)[0].items;
+  assert.deepEqual(dates.map(i=>i.owner),['primary','spouse']);
+  assert.match(dates[0].value,/July 2032.*65.*64.*default/);
+  assert.match(dates[1].value,/September 2034.*67.*66/);
+  const spouse=find("Robin's Medicare premiums").results[0];
+  assert.match(spouse.value,/6,800/);
+  assert.match(spouse.note,/September 2034.*67.*66/);
+  assert.equal(find('wife’s pre-Medicare costs').results[0].owner,'spouse');
+  assert.equal(find('Jo Medicare month').results[0].value,'July');
+  assert.equal(find('ACA premium').results[0].owner,'shared');
 });
 test('route both people by role or name and keep ages tied to their own calendars',()=>{
   const find=fixture(true);

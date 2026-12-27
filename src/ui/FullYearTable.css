@@ -119,6 +119,19 @@
 .separate-sources .projection-draws + .projection-draws,.separate-sources .projection-income + .projection-income { border-left:0 }
 @media screen {
   .print-only-owners { display:none }
+  .planner-app .year-workspace .year-detail-table { border-radius:var(--radius-panel); --gutter:clamp(16px,3cqw,32px) }
+  .all-years-heading { padding-top:var(--gutter) }
+  .all-years-heading h2 { font:600 clamp(23px,3cqw,28px)/1.15 var(--display-font); color:var(--ink); letter-spacing:-.02em }
+  .compact-year-view > p { padding-inline:var(--gutter); font-size:15px }
+  .projection [data-phase] { padding-inline:10px; border-radius:999px }
+  /* Keep the selected year and shortfalls visible when hovering over any part of the row. */
+  .planner-app .projection tbody tr:hover { background:var(--stripe) }
+  .planner-app .compact-year-table tr[data-selected=true] { background:var(--brand-tint); box-shadow:inset 4px 0 var(--interactive) }
+  .planner-app .compact-year-table tr[data-shortfall=true] { background:var(--negative-bg) }
+  @container all-years (min-width:740px) {
+    .year-detail-table .compact-year-table tr:first-child th:first-child { padding-left:var(--gutter) }
+    .year-detail-table .compact-year-table tr:first-child :is(th,td):last-child { padding-right:var(--gutter) }
+  }
   .year-detail-table :is(button,summary,input) { scroll-margin-top:calc(var(--workspace-header-height,0px) + 12px) }
   .year-detail-table .grouped-sources button { scroll-margin-top:calc(var(--workspace-header-height,0px) + 6em) }
   .year-detail-table .separate-sources button { scroll-margin:0 }

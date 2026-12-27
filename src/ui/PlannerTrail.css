@@ -57,6 +57,9 @@
   .plan-save {padding-left:10px}
 }
 @media(max-width:760px) {
+  .planner-actions {flex-wrap:nowrap}
+  .return-path {max-width:100%}
+  .return-back span {min-width:0;text-wrap:balance}
   .return-path:has(button) .return-current,.return-current span,.return-forward span {display:none}
   .planner-actions {font-size:14px;padding:6px 10px}
   .planner-actions button {padding:7px 10px}

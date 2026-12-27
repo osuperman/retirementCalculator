@@ -11,8 +11,9 @@ export function SpendingEstimate({search, rows, summary, age, onSpending, onRevi
     <h3>{hasShock ? 'Spending after the market shock' : 'Spending with steady returns'}</h3>
     {!search ? <p>Checking spending levels…</p> : search.error ? <p>We couldn’t estimate your spending limit. Check your spending details and try again.</p> : review ?
       <p>Some details are missing. Fill them in to see this number.</p> : <>
-      <p>{amount!=null ? detailed ? <>The highest annual budget that covered your bills in this test was <strong>{money(amount)} a year</strong> before phase adjustments. Each category changes by the same percentage.</> :
-        <>You could spend up to about <strong>{money(amount)} a year</strong>{search.status==='capped'?' or more':''} and still cover your bills through age {age} in this test.</> :
+      {amount!=null && <strong className="spending-estimate">{money(amount)} a year{search.status==='capped'?' or more':''}</strong>}
+      <p>{amount!=null ? detailed ? 'The highest annual budget that covered your bills in this test, before phase adjustments. Each category changes by the same percentage.' :
+        `At this spending level, you could cover your bills through age ${age} in this test.` :
         'We couldn’t find a yearly amount that works.'}
         {search.unresolved>0 && ' We couldn’t work out some amounts, so the real limit may be different.'}
         {search.zeroFailed && ' Even with everyday spending set to $0, your plan still shows a shortfall.'}</p>
@@ -21,7 +22,7 @@ export function SpendingEstimate({search, rows, summary, age, onSpending, onRevi
     {summary.calculationValid===false && <p className="mt-1 text-amber-800">Check this detail before relying on the estimate. {summary.modelNotices?.[0]}</p>}
     {summary.fullRetirementYear && <p className="mt-1 text-xs">{summary.fullWithdrawalRate==null ? `Your plan shows no portfolio value at the start of ${yearLabel(summary.fullRetirementYear,rows)}, your first full year of retirement.` : `In ${yearLabel(summary.fullRetirementYear,rows)}, your first full year of retirement, you’d withdraw ${percent(summary.fullWithdrawalRate)} of your starting portfolio.`}</p>}
     <button className="metric-jump print:hidden" onClick={review ? onReview : onSpending}>
-      {review ? 'Check missing details' : 'Edit spending'} <span aria-hidden="true">→</span>
+      {review ? 'Check missing details' : 'Edit spending'}
     </button>
   </section>;
 }

@@ -1,4 +1,5 @@
 import { marketplaceStatus } from './finance/marketplaceStatus.js';
+import { fieldLabel } from './finance/fieldLabels.js';
 import { NumericField } from './ui/PlannerWorkspace.jsx';
 import { useContext, useId } from 'react';
 import { ReviewContext } from './ui/ReviewContext.js';
@@ -29,7 +30,15 @@ function useDetailFields(values,onChange,owner) {
       <option value="1">Single or qualifying survivor</option>
     </select>
   </label>);
-  const number=(key,label,nullable=false)=> <label data-review-field={key} className="block text-xs text-slate-700" key={key}>{label}<NumericField {...attributes(key, nullable && values[key] == null)} className={inputClass} min="0" step="any" nullable={nullable} emptyZero={!nullable && label.includes('($)')} data-unconfirmed={nullable && values[key] == null} placeholder={nullable ? 'Not entered' : undefined} value={values[key]} onValue={onChange(key)}/>{marker(key, nullable && values[key] == null)}</label>;
+  const number=(key,label,nullable=false,placeholder)=> {
+    const unconfirmed=nullable && values[key] == null && !placeholder;
+    return <label data-review-field={key} className="block text-xs text-slate-700" key={key}>{label}
+      <NumericField {...attributes(key,unconfirmed)} className={inputClass} min="0" step="any" nullable={nullable}
+        emptyZero={!nullable && label.includes('($)')} data-unconfirmed={unconfirmed}
+        placeholder={placeholder ?? (nullable ? 'Not entered' : undefined)} value={values[key]} onValue={onChange(key)}/>
+      {marker(key,unconfirmed)}
+    </label>;
+  };
   const select=(key,label,options)=><label data-review-field={key} className="block text-xs text-slate-700" key={key}>{label}<select {...attributes(key, (values[key] ?? options[0][0]) === 'unknown')} className={inputClass} data-unconfirmed={(values[key] ?? options[0][0]) === "unknown"} value={values[key] ?? options[0][0]} onChange={e=>onChange(key)(e.target.value)}>{options.map(([value,text])=><option key={value} value={value}>{text}</option>)}</select>{marker(key, (values[key] ?? options[0][0]) === 'unknown')}</label>;
   const check=(key,label)=><label data-review-field={key} className="flex gap-2 text-xs text-slate-700" key={key}><input {...attributes(key)} type="checkbox" checked={values[key]===true} onChange={e=>onChange(key)(e.target.checked)}/><span>{label}{marker(key)}</span></label>;
   const date=(key,label)=><label data-review-field={key} className="block text-xs text-slate-700" key={key}>{label}<input {...attributes(key)} className={inputClass} type="date" value={values[key] || ''} onChange={e=>onChange(key)(e.target.value)}/>{marker(key)}</label>;
@@ -55,12 +64,13 @@ function useDetailFields(values,onChange,owner) {
 export function HsaPayments({values,onChange,owner}) {
   const {number,select}=useDetailFields(values,onChange,owner);
   return <details className="my-3">
-    <summary>How much can your HSA pay?</summary>
+    <summary>Paying bills from a health savings account (HSA) · Optional</summary>
     <div className="financial-group">
-        <p className="help-note">These limits set how much of the healthcare costs above can come from your HSA. They add no new bills.</p>
-        {number('hsaQualifiedExpenses','Yearly medical bills your HSA can pay, not counting insurance ($)')}
-        {number('hsaQualifiedPremiums','Yearly insurance costs your HSA can pay ($)')}
-        {select('hsaPremiumType','What kind of insurance is that?',[['none','Regular insurance or Medigap (an HSA can’t pay for this)'],['cobra','COBRA from a past job'],['unemployment','Insurance while getting unemployment pay'],['medicare','Medicare (you are 65 or older)']])}
+        <p className="help-note">Keep the full cost in your yearly estimates above. These limits tell us how much your HSA can pay toward those same bills.</p>
+        {number('hsaQualifiedExpenses','Yearly medical bills your HSA can pay, excluding premiums ($)')}
+        {number('hsaQualifiedPremiums','Yearly insurance premiums your HSA can pay ($)')}
+        {select('hsaPremiumType','Which premiums would your HSA pay?',[['none','None'],['cobra','COBRA'],['unemployment','Unemployment'],['medicare','Medicare (65+)']])}
+        <p>Choose “None” for regular insurance or Medigap. Choose “Unemployment” for health coverage while you receive unemployment benefits.</p>
     </div>
   </details>;
 }
@@ -69,25 +79,26 @@ export function MarketplaceAssistance({values,onChange,household}) {
   const owner=household?'shared':'individual';
   const {check,number}=useDetailFields(values,onChange,owner);
   return <details className="my-3" data-review-owner={owner}>
-    <summary>Help paying for Marketplace insurance{household?' for your household':''}</summary>
+    <summary>Marketplace premium assistance before Medicare{household?' for your household':''} · Optional</summary>
     <div className="financial-group">
-      {check('useAcaSubsidyEstimate','Estimate help paying for health insurance (before 65)')}
-      {check('acaEligible','I don’t have another option that rules out this help, such as an affordable health plan from an employer')}
-      <p className="help-note">We use these prices to estimate financial assistance. They add no new bills. The yearly costs above should include the full premium before assistance.</p>
-      {number('acaAnnualPremium','Yearly price of your health plan, before any help ($)')}
-      {number('acaBenchmarkPremium','Yearly price of the second-cheapest Silver plan in your area ($)')}
-      {number('acaCoverageMonths','Months a year you have this insurance (0–12)')}
-      {number('acaCoverageYear','Use that number of months only in this year (blank means every year)',true)}
+      <p className="help-note">If you want us to estimate help with Marketplace insurance, include the full premium in your yearly costs before Medicare. The prices below help us calculate the discount. They don’t add another bill.</p>
+      {check('useAcaSubsidyEstimate',fieldLabel('useAcaSubsidyEstimate'))}
+      {check('acaEligible','I have no other coverage option that rules out assistance, such as an affordable employer plan')}
+      {number('acaAnnualPremium',fieldLabel('acaAnnualPremium')+' ($)')}
+      {number('acaBenchmarkPremium',fieldLabel('acaBenchmarkPremium')+' ($)')}
+      {number('acaCoverageMonths','Months of Marketplace coverage per year (0–12)')}
+      {number('acaCoverageYear','Apply this month limit only in this year (optional)',true,'Every year')}
+      <p className="col-span-full">We count only retired months before Medicare. If you enter a year, other years can include up to 12 months of coverage.</p>
       {household && <>
-        {number('primaryPremiumShare','Primary person’s share of the price (0–1)')}
-        <p className="help-note">Enter 0.5 to split the price evenly. Each person’s share stops when they join Medicare.</p>
+        {number('primaryPremiumShare','Primary person’s share of the premium (0–1)')}
+        <p className="help-note">Enter 0.5 for an even split. We stop counting each person’s share in the month their Medicare starts.</p>
       </>}
       <p role="status" className="help-note">{marketplaceStatus(values)}</p>
     </div>
   </details>;
 }
 
-export default function FinancialDetails({values,onChange,household=false,personOnly=false,scope=''}) {
+export default function FinancialDetails({values,onChange,household=false,personOnly=false,scope='',onSetting}) {
   const owner = household ? 'shared' : personOnly ? scope.toLowerCase() : 'individual';
   const {date,check,history,marker,number,percent,select,startYear,taxStatus}=useDetailFields(values,onChange,owner);
   const title = `${scope || (household ? 'Household' : personOnly ? values.name || 'Owner' : '')}${scope || household || personOnly ? ': ' : ''}Tax and account details`;
@@ -104,12 +115,12 @@ export default function FinancialDetails({values,onChange,household=false,person
         {check('rothCatchupAvailable','My work plan lets me make additional Roth contributions after age 50')}
         {check('currentEmployerPlan','My 401k (or similar) is with my current employer')}
         {check('fivePercentOwner','I own more than 5% of the company I work for')}
-        </fieldset><fieldset className="financial-group"><legend>HSA eligibility and Medicare dates</legend>
+        </fieldset><fieldset className="financial-group"><legend>HSA eligibility and Medicare</legend>
         {select('hsaCoverage','What kind of HSA health plan do you have?',[['unknown','Not entered'],['none','None, I can’t add to an HSA'],['self','High-deductible plan, just me'],['family','High-deductible plan, family']])}
         {number('hsaEligibleMonths','Months a year you can add to an HSA (0–12)')}
-        {number('medicareStartYear','Year you join Medicare',true)}
-        {number('medicareStartMonth','Month you join Medicare (1–12)')}
-        <p className="help-note">Leave the year blank if you will join at 65. If Medicare covers you for earlier months, use the first covered month. You can’t add to an HSA once you join Medicare, and the plan stops adding when you retire.</p>
+        <p className="help-note">The plan stops HSA contributions when you retire or Medicare starts, whichever comes first.{' '}
+          <button type="button" className="text-action" onClick={()=>onSetting({owner,fields:['medicareStartYear']})}>Change {personOnly ? (values.name || scope)+'’s' : 'your'} Medicare start date in Spending</button>
+        </p>
         {check('hsaPayroll','My HSA contributions come out of my paycheck before tax')}
         </fieldset><fieldset className="financial-group"><legend>Social Security, and if one person dies</legend>
         {number('ssBirthMonth','Birth month (1–12)')}

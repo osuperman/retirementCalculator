@@ -14,10 +14,14 @@
 }
 .outlook-notices details {flex:1 1 240px}
 .outlook-notices button,.outlook-notices summary {font-weight:600;padding:10px 0}
+.projection-view .outlook-notices {padding:4px 18px;font-size:16px;border-radius:var(--radius-control)}
+.projection-view .outlook-notices button {color:inherit}
+.projection-view .outlook-notices summary {font-weight:500}
 .outlook-notices ul {list-style:disc;padding:8px 18px;line-height:1.7}
 .summary-name::before {content:'/';margin:0 8px 0 4px;color:var(--line-strong)}
 .metric-jump {color:var(--interactive);font-size:15px;font-weight:600;text-align:left}
-.metric-jump:hover,.outlook-notices button:hover {text-decoration:underline;text-underline-offset:3px}
+.metric-jump,.outlook-notices button {text-decoration:underline;text-underline-offset:3px}
+.metric-jump:hover,.outlook-notices button:hover {text-decoration-thickness:2px}
 @media screen {
   .workspace-content {container:workspace / inline-size}
   /* Keep the same checklist mounted on Summary and the entry pages. */
@@ -107,14 +111,14 @@
   .summary-review {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,4cqw,48px);padding:32px 8px 12px}
   .summary-review:empty {display:none}
   .summary-review .retirement-brief {padding:0;border:0}
-  .summary-review .retirement-brief h3 {font:600 clamp(25px,3.2cqw,34px)/1.15 var(--display-font);color:var(--ink)}
+  .summary-review .retirement-brief h3 {font:600 clamp(23px,3cqw,28px)/1.15 var(--display-font);color:var(--ink)}
   .summary-review .retirement-brief p {font-size:19px;line-height:1.55;margin:14px 0 18px}
-  .dashboard-tests {display:grid;gap:20px;color:var(--ink-secondary)}
+  .dashboard-tests {display:grid;gap:20px;color:var(--ink-tertiary);font-size:15px}
   .dashboard-tests:first-child {grid-column:1/-1}
   .dashboard-tests section + section {padding-top:20px;border-top:1px solid var(--line)}
   .dashboard-tests h3 {font-size:18px;line-height:1.3;color:var(--ink);margin-bottom:6px}
   .dashboard-tests strong {color:var(--ink)}
-  .dashboard-tests section:first-child strong {font:600 1.25em/1.2 var(--display-font);color:var(--interactive)}
+  .dashboard-tests .spending-estimate {display:block;font:600 clamp(26px,3cqw,32px)/1.2 var(--display-font);letter-spacing:-.02em;margin-bottom:4px}
   .dashboard-tests p + p {margin-top:6px}
   .dashboard-overview .plan-setup {min-width:0}
   .dashboard-overview .help-short {border:0}

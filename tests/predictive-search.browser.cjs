@@ -113,6 +113,13 @@ async function run() {
         assert.equal(await p.locator('input:focus').inputValue(),String(start+10));
         await field('Sam Social Security age','[data-search-owner=primary] '+age);
         await field('Lee Medicare year','[data-review-owner=spouse] [data-review-field=medicareStartYear] input');
+        await find('health insurance');
+        assert.equal(await dialog.locator('.search-edit [role=option] strong').filter({hasText:'healthcare costs'}).count(),4);
+        await field('Sam pre-Medicare','.retirement-healthcare [data-review-owner=primary] [data-review-field=healthcarePre65] input');
+        await field('Lee Medicare premiums','.retirement-healthcare [data-review-owner=spouse] [data-review-field=healthcarePost65] input');
+        await field('Lee HSA payments','[data-review-owner=spouse] [data-review-field=hsaQualifiedExpenses] input');
+        await field('ACA subsidy','[data-review-owner=shared] [data-review-field=useAcaSubsidyEstimate] input');
+        assert.equal(await saved(),before);
       } else {
         await field('Social Security',year);
         const originalYear=Number(await p.locator(year).inputValue());
@@ -134,6 +141,36 @@ async function run() {
         await field('Social Security amount','[data-settings-title=Income] input');
         assert.match(await p.locator('input:focus').evaluate(el=>el.labels[0].textContent),/Yearly Social Security/);
         if (mode==='new') {
+          const health=p.locator('.retirement-healthcare');
+          await find('how do I estimate healthcare costs');
+          await search.press('Enter');
+          await health.locator('.healthcare-example[open] > summary:focus').waitFor();
+          const cost=key=>'.retirement-healthcare [data-review-field='+key+'] input';
+          const pre=cost('healthcarePre65'),post=cost('healthcarePost65');
+          const date=cost('medicareStartYear');
+          const month='.retirement-healthcare [data-review-field=medicareStartMonth] select';
+          await field('pre-Medicare healthcare costs',pre);
+          assert.equal(await p.locator(pre).inputValue(),'');
+          assert.match(await health.innerText(),/You can skip this amount/);
+          await field('when does Medicare take over',date);
+          await p.locator(date).fill('20');
+          await p.locator(date).press('Tab');
+          assert.equal(await p.locator(date).inputValue(),'');
+          await p.locator(date).fill(String(start+6));
+          await field('Medicare start month',month);
+          await p.locator(month).selectOption({label:'July'});
+          const split='6 months before Medicare and 6 months with Medicare';
+          await health.getByText(split,{exact:false}).waitFor();
+          assert.doesNotMatch(await health.innerText(),/You can skip this amount/);
+          await field('COBRA premiums',pre);
+          await p.locator(pre).fill('12000');
+          await field('Yearly healthcare costs from Medicare enrollment',post);
+          await p.locator(post).fill('6000');
+          await p.locator(post).press('Tab');
+          await find('Medicare premiums');
+          assert.match(await best.innerText(),/6,000 a year/);
+          assert.ok((await best.innerText()).includes('July '+(start+6)));
+          await search.press('Escape');
           await p.locator('.plan-save').getByText('Save changes',{exact:true}).click();
           await p.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).scenarios[0].inputs.ssAge===65,STORE_KEY);
           assert.ok(!Object.hasOwn(JSON.parse(await saved()).scenarios[0].inputs,'ssYear'));
@@ -141,6 +178,15 @@ async function run() {
           await launch.waitFor();
           await field('SS',year);
           assert.equal(await p.locator(year).inputValue(),String(originalYear-originalAge+65));
+          await field('Medicare start month',month);
+          assert.equal(await p.locator(month).inputValue(),'7');
+          assert.equal(await p.locator(date).inputValue(),String(start+6));
+          assert.equal(await p.locator(pre).inputValue(),'12000');
+          assert.equal(await p.locator(post).inputValue(),'6000');
+          await p.locator(date).fill('');
+          await p.locator(date).press('Tab');
+          assert.ok((await health.innerText()).includes('July '+(start+5)));
+          assert.equal(await health.getByText(/Please enter a whole number/).count(),0);
         }
       }
       console.log(mode+' search, keyboard, layout and field navigation passed');

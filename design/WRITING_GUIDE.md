@@ -1,6 +1,6 @@
 # How Retirement Planner talks to people
 
-Use this guide alongside [Heritage](STYLE_GUIDE.md) when writing a page, field label, error, search answer or report. Picture someone at the kitchen table with a statement in one hand. What do they want to know? What can they do with the answer?
+Use this guide alongside the [project style guide](STYLE_GUIDE.md) when writing a page, field label, error, search answer or report. Picture someone at the kitchen table with a statement in one hand. What do they want to know? What can they do with the answer?
 
 ## Start with the person’s question
 
@@ -9,6 +9,12 @@ Use this guide alongside [Heritage](STYLE_GUIDE.md) when writing a page, field l
 3. **Offer a useful next step.** “See what happens in 2072” takes the reader to the year the gap appears. Put the full calculation in **Explain my numbers** or the relevant detail view.
 
 Use **you** and **your** for the person and their plan. Use **we** for a specific calculation the planner performs. Keep sentences short. Read them aloud. Use contractions when they sound natural. Avoid exaggerated reassurance, scolding, slogans and sales language. Especially around illness, loss or running short, state the facts with care and give the reader a choice.
+
+## Make the result explicit
+
+- Name the account, person, setting or calculation in the explanation. A reader should understand a sentence even when the heading has scrolled out of view. Write “Cash is the first available account in your withdrawal order.” Keep account labels and owner names consistent with the figures.
+- Give a calculated result a descriptive heading such as **Projected withdrawals by account**. Say what the planner has already calculated. Use “choose”, “decide” or “review” when the reader actually has a choice or a task. Keep optional changes separate from the result.
+- Show what a figure measures and when. Explain how much the plan would withdraw, what the withdrawal covers and how much would remain available before growth. Reserve **gap**, **shortfall** and **still needed** for projected costs left uncovered after income and all permitted withdrawals.
 
 ## Words to use
 

@@ -7892,12 +7892,12 @@ const SETTINGS_IMPORT_SPECS = [
   {
     field: "healthcarePre65",
     kind: "money",
-    labels: ["healthcare pre-65", "healthcare before 65", "healthcare pre 65"],
+    labels: ["yearly healthcare costs before medicare", "healthcare pre-65", "healthcare before 65", "healthcare pre 65"],
   },
   {
     field: "healthcarePost65",
     kind: "money",
-    labels: ["healthcare post-65", "healthcare 65+", "healthcare post 65"],
+    labels: ["yearly healthcare costs with medicare", "yearly healthcare costs from medicare enrollment", "healthcare post-65", "healthcare 65+", "healthcare post 65"],
   },
   // --- Income
   {
@@ -8309,8 +8309,8 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
     factors.push({
       impact: "negative",
       severity: "low",
-      title: "Healthcare before 65 costs a lot",
-      detail: `$${inputs.healthcarePre65.toLocaleString()} a year for healthcare until 65 takes a lot from your portfolio. You may get help paying for Marketplace health insurance if your income is low enough.`,
+      title: "Healthcare before Medicare",
+      detail: `Your estimate for healthcare before Medicare is $${inputs.healthcarePre65.toLocaleString()} a year. You may qualify for Marketplace premium assistance depending on your income and coverage.`,
       fix: "Check HealthCare.gov or your state’s Marketplace to see if you could get help with the cost.",
     });
   }
