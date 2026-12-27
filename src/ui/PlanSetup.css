@@ -15,7 +15,7 @@
 .setup-bar { justify-content: space-between; flex-wrap: wrap; row-gap: 0; }
 .setup-bar button { color: var(--interactive); font-weight: 600; min-height: 40px; text-align: left; }
 .setup-bar .setup-toggle { color: var(--brand-emphasis); font: bold 18px var(--display-font); }
-.setup-bar .setup-toggle span:last-child { font: 500 14px system-ui, sans-serif; }
+.setup-bar .setup-toggle span:last-child { font: 500 14px var(--body-font); }
 .setup-bar > button:not(.setup-toggle) {
   background:var(--primary);
   color:var(--surface);
@@ -42,7 +42,7 @@
 .setup-path {display:flex;gap:3px 7px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--brand-border)}
 .setup-path button {min-height:34px;padding:5px 8px;border-radius:6px;color:var(--brand-emphasis);font-weight:550}
 .setup-path button:hover {text-decoration:underline}
-.setup-path [aria-current=step] {color:white;background:var(--interactive)}
+.setup-path [aria-current=step] {color:var(--ink-inverse);background:var(--interactive)}
 @container(max-width:540px) {
   .setup-path button:not([aria-current=step]) {display:none}
 }

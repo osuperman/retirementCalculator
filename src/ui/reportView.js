@@ -66,21 +66,21 @@ export function presetName(sections) {
 }
 
 const green='var(--chart-savings)';
-const navy='var(--chart-comparison)';
+const comparison='var(--chart-comparison)';
 const blue='var(--chart-range)';
-const copper='var(--chart-milestone)';
+const milestone='var(--chart-milestone)';
 const line=(field,color,dashed=false)=>({field,type:'line',color,dashed});
 const bar=(field,color)=>({field,type:'bar',color});
 const charts={
   outlook:[{field:'Year-end portfolio value',type:'area',color:green}],
-  spending:[bar('Income',green),bar('Withdrawals',blue),line('Spending',copper,true)],
+  spending:[bar('Income',green),bar('Withdrawals',blue),line('Spending',milestone,true)],
   assets:['cash','taxable','k401','tradIra','roth','hsa','inherited'].map((key,i)=>({
     field:['Cash','Brokerage',fieldLabel('balance401k'),'Traditional IRAs','Roth','HSA','Inherited'][i],
     type:'area',color:accountColor(key),
   })),
-  taxes:[bar('Income tax',green),bar('Payroll tax',blue),line('Roth conversions',copper,true)],
+  taxes:[bar('Income tax',green),bar('Payroll tax',blue),line('Roth conversions',milestone,true)],
   health:[bar('Net medical',green),bar('Long-term care',blue)],
-  property:[line('Property value',green),line('Mortgages',copper,true),line('Other loans',navy),line('Net equity',blue,true)],
+  property:[line('Property value',green),line('Mortgages',milestone,true),line('Other loans',comparison),line('Net equity',blue,true)],
 };
 
 // Bind graph values to the exact fields used for the table and CSV. Keep

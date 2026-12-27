@@ -110,7 +110,7 @@ function Annual({current,choice,couple,real,selectedYear,onSelectYear,onYear,hom
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
         <LineChart data={data} margin={{top:10+gifts.space,right:24,left:0,bottom:0}} accessibilityLayer
           onClick={point=>{if (point?.activeLabel!=null) onSelectYear(Number(point.activeLabel));}}>
-          <CartesianGrid vertical={false} stroke="#dce0eb"/>
+          <CartesianGrid vertical={false} stroke="var(--line-soft)"/>
           <XAxis dataKey="year" tickFormatter={year=>yearTick(year,data)} interval="preserveStartEnd" minTickGap={22} tick={{fontSize:12}}/>
           <YAxis width={64} tickFormatter={v=>compact.format(v)} tick={{fontSize:12}}/>
           <Tooltip content={<ChartTooltip lines deposits={deposits} sales={[sale]}/>} formatter={money} labelFormatter={year=>yearLabel(year,data)+' · '+(real?'Today’s dollars':'Future dollars')} isAnimationActive={false}/>

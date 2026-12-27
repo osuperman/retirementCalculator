@@ -41,7 +41,7 @@
 }
 .planner-navigation .workspace-nav-title:hover {text-decoration:underline;text-underline-offset:3px}
 .planner-navigation small {
-  display:block;margin-top:2px;font:400 13px/1.35 'Segoe UI',system-ui,sans-serif;color:var(--ink-secondary);
+  display:block;margin-top:2px;font:400 13px/1.35 var(--body-font);color:var(--ink-secondary);
 }
 .planner-navigation .workspace-nav-group:has([aria-current=page]) .workspace-nav-title {
   background:var(--brand-header);
@@ -52,7 +52,7 @@
   padding-top:2px;
 }
 .planner-navigation .workspace-nav-pages > .workspace-nav-item > .workspace-nav-row > button:first-child {
-  font:500 15px/1.35 'Segoe UI',system-ui,sans-serif;
+  font:500 15px/1.35 var(--body-font);
   padding:10px 8px;
   min-height:43px;
   overflow-wrap:anywhere;

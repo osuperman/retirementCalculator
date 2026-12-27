@@ -5,7 +5,7 @@
 .planning-study label { display: grid; min-width: 0; max-width: 100%; gap: .3rem; font-size: .82rem; }
 .planning-study :is(select, input, button) { border: 1px solid var(--line-strong); border-radius: 6px; padding: .5rem .7rem; min-height: 44px; min-width: 0; max-width: 100%; }
 .planning-study input { width: 10rem; }
-.planning-study button { background: var(--interactive); border-color: var(--interactive); color: white; cursor: pointer; }
+.planning-study button { background: var(--interactive); border-color: var(--interactive); color:var(--ink-inverse); cursor: pointer; }
 .planning-study button:disabled { opacity: .65; }
 .planning-scroll { overflow: auto; max-height: 26rem; }
 .planning-scroll table { width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }

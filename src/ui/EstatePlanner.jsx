@@ -32,13 +32,13 @@ function Projection({rows,onPick,row,setYear,real,sale,deposits}) {
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
         <LineChart data={rows} margin={{top:8+gifts.space,right:22,left:0,bottom:0}} accessibilityLayer
           onClick={point=>{if (point?.activeLabel!=null) setYear(Number(point.activeLabel));}}>
-          <CartesianGrid vertical={false} stroke="#dce0eb"/>
+          <CartesianGrid vertical={false} stroke="var(--line-soft)"/>
           <XAxis dataKey="year" minTickGap={22} interval="preserveStartEnd" tickFormatter={year=>yearTick(year,rows)} tick={{fontSize:12}}/>
           <YAxis width={68} tickFormatter={value=>compact.format(value)} tick={{fontSize:12}}/>
           <Tooltip content={<ChartTooltip lines deposits={deposits} sales={[sale]}/>} formatter={money} labelFormatter={year=>yearLabel(year,rows)+' · '+(real?'Today’s dollars':'Future dollars')} isAnimationActive={false}/>
           <Line dataKey="available" name="For beneficiaries" stroke="var(--chart-comparison)" dot={rows.length===1} strokeWidth={2.5} isAnimationActive={false}/>
-          <Line dataKey="downside" name="After a decline" stroke="#b65517" dot={rows.length===1} strokeDasharray="5 3" strokeWidth={2} isAnimationActive={false}/>
-          <Line dataKey="target" name="Goal" stroke="#067262" dot={rows.length===1} strokeDasharray="3 4" strokeWidth={2} isAnimationActive={false}/>
+          <Line dataKey="downside" name="After a decline" stroke="var(--warning)" dot={rows.length===1} strokeDasharray="5 3" strokeWidth={2} isAnimationActive={false}/>
+          <Line dataKey="target" name="Goal" stroke="var(--interactive)" dot={rows.length===1} strokeDasharray="3 4" strokeWidth={2} isAnimationActive={false}/>
           <ReferenceLine x={row.year} stroke="var(--chart-milestone)" strokeWidth={2} strokeDasharray="4 3" isFront/>
           {saleMarker(sale)}
             {gifts.lines}

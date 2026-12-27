@@ -19,10 +19,10 @@ export function withdrawalLabel(key, couple = false) {
   return accountLabel(key, couple);
 }
 export const INCOME_SERIES = [
-  { key: 'wages', label: 'Salary', color: '#047857' },
-  { key: 'partTime', label: 'Part-time work', color: '#059669' },
-  { key: 'ss', label: 'Social Security', color: '#1e3a8a' },
-  { key: 'pension', label: 'Pension', color: '#0f766e' },
+  { key: 'wages', label: 'Salary', color: 'var(--income-wages)' },
+  { key: 'partTime', label: 'Part-time work', color: 'var(--income-part-time)' },
+  { key: 'ss', label: 'Social Security', color: 'var(--income-social)' },
+  { key: 'pension', label: 'Pension', color: 'var(--income-pension)' },
 ];
 export const incomeColor = key => INCOME_SERIES.find(source => source.key === key)?.color;
 // The projected total is rounded to whole dollars, while the IRA portion can include cents.
@@ -31,4 +31,4 @@ export function conversionSource(total, ira, plan) {
   return Math.round(ira) >= Math.round(total) ? 'IRA' : plan + ' + IRA';
 }
 export const GAP_LABEL = 'Not covered';
-export const GAP_FILL = 'repeating-linear-gradient(45deg, #dc2626 0 2px, #fee2e2 2px 4px)';
+export const GAP_FILL = 'repeating-linear-gradient(45deg, var(--negative) 0 2px, var(--negative-bg) 2px 4px)';

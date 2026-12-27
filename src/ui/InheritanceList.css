@@ -34,7 +34,7 @@
 .inherit-date { font-size:.9rem; font-weight:500; color:var(--ink-secondary); }
 .inherit-date input { display:block; margin-top:.25rem; border:1px solid var(--line); border-radius:6px; padding:.4rem; width:100%; min-width:0; background:var(--surface); color:var(--ink); }
 .inherit-list :is(input,select) { font-size:1rem; }
-.inherit-list button:not([aria-label]) { background:var(--primary); color:white; border-radius:6px; padding:.6rem 1rem; font-weight:600; justify-self:start; }
+.inherit-list button:not([aria-label]) { background:var(--primary); color:var(--ink-inverse); border-radius:6px; padding:.6rem 1rem; font-weight:600; justify-self:start; }
 .inherit-list .inherit-add button { align-self:end; margin-bottom:.75rem; background:var(--surface); color:var(--interactive); border:1px solid var(--line-strong) }
 .inherit-list button.inherit-remove { background:var(--surface); color:var(--negative); border:1px solid currentColor; }
 .inherit-list button:not([aria-label]):hover {text-decoration:underline; text-underline-offset:3px}

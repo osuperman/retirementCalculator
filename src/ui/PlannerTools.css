@@ -9,10 +9,10 @@
 }
 .tool-heading {
   justify-content:space-between; position:sticky; top:0; padding:12px 20px;
-  background:var(--brand-header); color:white; z-index:1;
+  background:var(--brand-header); color:var(--ink-inverse); z-index:1;
 }
 .tool-heading h2 { font:700 24px/1.2 var(--display-font); flex:1 }
-.tool-heading button { color:white; padding:6px 12px; border:1px solid currentColor; border-radius:6px }
+.tool-heading button { color:var(--ink-inverse); padding:6px 12px; border:1px solid currentColor; border-radius:6px }
 .tool-heading button:focus-visible { outline-color:var(--focus-inverse) }
 .tool-content { padding:20px }
 .tool-content button:not(.primary-action),.next-steps button,.next-steps summary {

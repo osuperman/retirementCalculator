@@ -3,15 +3,16 @@
   html[data-reading=large] { --read-size:18px; --read-heading:23px; --read-chart:15px }
   html[data-reading=extra] { --read-size:21px; --read-heading:26px; --read-chart:17px }
   html[data-contrast] {
-    --ink:#091b14; --ink-secondary:#10271b; --ink-tertiary:#122d20; --ink-muted:#1e342c;
-    --brand-header:#062d1e; --brand-tint:#e5f1ff; --primary:#002e62; --interactive:#002e62;
-    --line:#807869; --line-strong:#544f48; --line-soft:#958975;
-    --chart-savings:#003e20; --chart-milestone:#6f2700; --focus:#8b2500;
-    --positive:#06351d; --warning-ink:#612300; --negative:#88091e;
+    --ink:var(--contrast-ink); --ink-secondary:var(--ink); --ink-tertiary:var(--ink); --ink-muted:var(--ink);
+    --brand-header:var(--contrast-primary); --primary:var(--brand-header); --interactive:var(--contrast-link);
+    --surface:var(--print-paper); --paper:var(--surface); --canvas:var(--surface);
+    --line:var(--contrast-line); --line-strong:var(--ink); --line-soft:var(--line);
+    --chart-savings:var(--contrast-primary); --chart-milestone:var(--ink); --marker:var(--contrast-marker);
+    --focus:var(--contrast-focus); --positive:var(--contrast-primary); --warning-ink:var(--contrast-warning);
+    --negative:var(--contrast-danger); --negative-ink:var(--negative); --hero-ink-soft:var(--hero-ink);
   }
   html[data-contrast] :is(input,select,textarea,button):not(:disabled) { border-color:currentColor }
   html[data-contrast] :is(.recharts-cartesian-axis text,.recharts-cartesian-axis-tick-value) { fill:var(--ink) }
-  html[data-contrast] .planner-app { --color-slate-400:#30433a; --color-slate-500:#27382f; --color-slate-600:#16261c }
   html[data-reading] body :is(.planner-app,.start-page,dialog,.planner-search) :is(
     p,li,small,button,summary,label,legend,input,select,textarea,td,th,dt,dd,caption,kbd,
     .summary-name,.workspace-nav-title,.workspace-status,.metric-basis,.help-mode,.outlook-chart-caption,.save-state,

@@ -44,7 +44,7 @@
 .cp-view tbody tr:hover { background:var(--canvas); }
 .cp-view .cp-highlight > * { background:var(--brand-surface); font-weight:700; font-size:16px; color:var(--ink); }
 .cp-view .cp-highlight td:nth-child(2) { color:var(--interactive); }
-.cp-view .cp-highlight td:nth-child(3) { color:#04766a; }
+.cp-view .cp-highlight td:nth-child(3) { color:var(--interactive); }
 .cp-view summary { cursor:pointer; padding:7px 0; color:var(--interactive); font-weight:600; }
 .cp-view summary:hover { text-decoration:underline; }
 .cp-view ul { padding-left:20px; list-style:disc; }

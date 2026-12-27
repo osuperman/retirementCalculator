@@ -5,7 +5,7 @@
   border:1px solid var(--line-strong);
   border-radius:8px;
   box-shadow:0 4px 12px var(--shadow-panel);
-  font:14px/1.35 'Segoe UI',system-ui,sans-serif;
+  font:14px/1.35 var(--body-font);
   font-variant-numeric:tabular-nums;
   max-width:min(285px,72vw);
   white-space:normal;

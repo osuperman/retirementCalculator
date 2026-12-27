@@ -44,7 +44,7 @@
 .pd-panel th {font-weight:600;background:var(--surface);position:sticky;left:0}
 .pd-panel thead th {top:0;left:auto;background:var(--surface-muted);z-index:1}
 .pd-panel thead th:first-child {left:0;z-index:2}
-.pd-dialog {width:min(660px,95vw);margin:auto;max-height:92dvh;box-shadow:0 12px 50px #13265a24}
+.pd-dialog {width:min(660px,95vw);margin:auto;max-height:92dvh;box-shadow:0 12px 50px var(--shadow-popup)}
 .pd-dialog::backdrop {background:var(--backdrop)}
 .pd-dialog h4 {font-size:15px;font-weight:700;margin-top:14px}
 .pd-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;align-items:end}

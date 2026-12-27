@@ -40,8 +40,8 @@
 .estate-actions,.estate-key {display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-top:12px}
 .estate-key {font-size:13px;color:var(--ink-tertiary)}
 .estate-key span::before {content:"";display:inline-block;vertical-align:middle;border-top:3px solid var(--chart-comparison);width:20px;margin-right:5px}
-.estate-key span:nth-child(2)::before {border-top:2px dashed #b65517}
-.estate-key span:nth-child(3)::before {border-top:2px dotted #067262}
+.estate-key span:nth-child(2)::before {border-top:2px dashed var(--warning)}
+.estate-key span:nth-child(3)::before {border-top:2px dotted var(--interactive)}
 .estate-chart {height:230px}
 .estate-scroll {overflow:auto;max-height:360px}
 .estate-scroll table {width:100%;font-size:13px;text-align:right;white-space:nowrap}

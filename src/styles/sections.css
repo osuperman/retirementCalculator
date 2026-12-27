@@ -8,8 +8,8 @@
   .accounts-view .accounts-owner,
   :is(.estate-view,.rx-view,.pd-panel,.dc-panel) > section:has(> h3:first-child) {
     margin-block: var(--section-gap,24px);
-    border: 1px solid var(--line);
-    border-radius: 12px;
+    border: 0;
+    border-radius: var(--radius-card);
     background: var(--surface);
     box-shadow: none;
     min-width: 0;
@@ -22,9 +22,9 @@
   .rr-document > section > h3:first-child,
   .projection-view > .pv-toolbar:first-child {
     padding: 16px var(--section-pad,20px);
-    background: var(--surface-muted);
+    background: var(--surface);
     color: var(--ink);
-    border-radius: 12px 12px 0 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
     font-size: 1.125rem;
     font-weight: 700;
     line-height: 1.35;
@@ -41,7 +41,7 @@
     cursor: pointer;
   }
   .settings-section > [aria-expanded=false],
-  :is(.settings-editor,.cost-sections) details[data-settings-title]:not([open]) > summary { border-radius: 12px }
+  :is(.settings-editor,.cost-sections) details[data-settings-title]:not([open]) > summary { border-radius: var(--radius-card) }
   .settings-section > [data-section-toggle]:hover,
   :is(.settings-editor,.cost-sections) details[data-settings-title] > summary:hover { background: var(--nav-selected) }
   .settings-section > [data-section-toggle] > svg { color: var(--interactive) }
@@ -52,7 +52,7 @@
   .settings-editor .settings-section .section-body { padding:var(--section-pad,20px); gap:16px 24px }
   .settings-editor .section-body > * { min-width:0 }
   :is(.settings-editor,.cost-sections) :is(input:not([type=checkbox],[type=radio],[type=range]),select) {
-    min-height:40px; max-width:100%; font-size:1rem; border-radius:7px; font-weight:400;
+    min-height:44px; max-width:100%; font-size:1rem; border-radius:var(--radius-control); font-weight:400;
   }
   :is(.settings-editor,.cost-sections) :is(input,select).border-slate-300:not([aria-invalid=true]):not([data-needs-review=true]) {border-color:var(--line-strong)}
   :is(.settings-editor,.cost-sections) label { color:var(--ink-secondary); font-weight:600 }
@@ -73,5 +73,25 @@
       padding:14px 12px; font-size:1rem;
     }
     .section-badge { font-size:.875rem }
+  }
+}
+
+@media screen {
+  .planner-app :is(.dollar-switch,.help-mode,.pv-selector,.year-view-switch,.year-filter,.year-tabs,.dc-switch,.cost-switch,.stress-modes) {
+    gap:2px; padding:3px; background:var(--brand-tint); border:0; border-radius:var(--radius-control);
+  }
+  .planner-app :is(.dollar-switch,.help-mode,.pv-selector,.year-view-switch,.year-filter,.year-tabs,.dc-switch,.cost-switch,.stress-modes) button {
+    padding:8px 12px; min-height:44px; border:0; border-radius:calc(var(--radius-control) * .75);
+    font-size:14px; color:var(--ink-secondary); background:transparent; font-weight:500; box-shadow:none;
+  }
+  .planner-app :is(.dollar-switch,.help-mode,.pv-selector,.year-view-switch,.year-filter,.year-tabs,.dc-switch,.cost-switch,.stress-modes) button:is([aria-selected=true],[aria-pressed=true]) {
+    color:var(--ink); background:var(--surface); font-weight:600; box-shadow:none;
+  }
+  .planner-app :is(.dollar-switch,.help-mode,.pv-selector,.year-view-switch,.year-filter,.year-tabs,.dc-switch,.cost-switch,.stress-modes) button:hover {
+    text-decoration:underline; text-underline-offset:3px;
+  }
+  .planner-app .year-filter button:focus-visible { outline-color:var(--focus) }
+  html[data-contrast] [role=group] button[aria-pressed=true], html[data-contrast] .year-tabs [aria-selected=true] {
+    border:2px solid var(--ink); text-decoration:underline;
   }
 }

@@ -7,7 +7,7 @@
   max-height:calc(100dvh - 24px);
   border:1px solid var(--line-strong);
   border-radius:15px;
-  box-shadow:0 18px 75px #14103842;
+  box-shadow:0 18px 75px var(--shadow-popup);
   color:var(--ink);
   background:var(--surface);
   font-size:14px;
@@ -16,7 +16,7 @@
   overscroll-behavior:contain;
   overflow-wrap:anywhere;
 }
-.explain-numbers::backdrop {background:rgba(14,14,45,.44)}
+.explain-numbers::backdrop {background:var(--backdrop)}
 .explain-numbers h2 {font-size:20px;font-weight:700}
 .explain-numbers .explain-title {
   display:flex;align-items:center;justify-content:space-between;gap:12px;

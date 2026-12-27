@@ -10,7 +10,7 @@
   .has-explorer .outlook-story > * {grid-column:1;margin:0;max-width:none}
   .has-explorer .outlook-story h3 {font-size:clamp(28px,2.4vw,40px)}
   .has-explorer .outlook-story .outlook-actions {grid-column:2;grid-row:1 / 5;flex-direction:column;gap:4px}
-  .has-explorer .outlook-description {font:16px/1.45 'Segoe UI',system-ui,sans-serif}
+  .has-explorer .outlook-description {font:16px/1.45 var(--body-font)}
   .outlook-gap {font-size:15px;font-weight:600;color:var(--negative-ink)}
   .retirement-outlook.has-explorer .outlook-metrics {padding-block:14px;background:var(--surface);border-top-color:var(--line)}
   .has-explorer .outlook-metrics .compact-metric > strong {font-size:clamp(23px,2vw,31px)}

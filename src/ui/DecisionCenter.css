@@ -18,7 +18,7 @@
 .dc-head h3 {font-size:clamp(19px,2.6cqw,25px)}
 .dc-switch {margin:20px 0;gap:4px;padding:4px;background:var(--surface-muted);border-radius:10px;width:fit-content}
 .dc-switch button {border-radius:7px;padding:9px 15px;font-size:14px;font-weight:600;color:var(--ink-tertiary)}
-.dc-switch button[aria-pressed=true] {background:white;color:var(--brand-emphasis);box-shadow:0 1px 4px #29224821}
+.dc-switch button[aria-pressed=true] {background:var(--surface);color:var(--brand-emphasis);box-shadow:none}
 .dc-panel ol {margin-top:14px}
 .dc-panel li {display:grid;grid-template-columns:30px minmax(0,1fr) minmax(135px,25%);gap:14px;padding:18px 0;border-top:1px solid var(--line);align-items:center}
 .dc-panel li>span {align-self:start;background:var(--surface-muted);color:var(--ink-secondary);font-weight:650;text-align:center;line-height:30px;border-radius:50%}

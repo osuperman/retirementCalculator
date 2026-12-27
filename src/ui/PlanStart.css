@@ -1,8 +1,8 @@
 .start-page {min-height:100dvh;color:var(--ink);background:var(--canvas);font-size:15px;line-height:1.55}
-.start-page header {background:var(--brand-header);padding:15px 28px;color:white;font-weight:700;font-size:28px;letter-spacing:-.6px}
+.start-page header {background:var(--brand-header);padding:15px 28px;color:var(--ink-inverse);font-weight:700;font-size:28px;letter-spacing:-.6px}
 .start-page :is(header,h1,h2) {font-family:var(--display-font)}
 .start-page header {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
-.start-page header button {font:600 15px system-ui;padding:8px;border:1px solid var(--brand-border-onfill);border-radius:6px}
+.start-page header button {font:600 15px var(--body-font);padding:8px;border:1px solid var(--brand-border-onfill);border-radius:6px}
 .start-page header button:focus-visible {outline-color:var(--focus-inverse)}
 .start-page main {width:min(100%,1010px);padding:clamp(28px,6vh,68px) 28px;margin:auto}
 .start-intro {margin-bottom:26px}
@@ -11,7 +11,7 @@
 .start-page h2 {font-size:19px;font-weight:650}
 .start-page p,.start-page ul {color:var(--ink-tertiary)}
 .start-layout {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(255px,1fr);align-items:start;gap:26px}
-.start-layout form,.start-layout aside {padding:clamp(20px,3vw,32px);border:1px solid var(--line);border-radius:14px;background:white}
+.start-layout form,.start-layout aside {padding:clamp(20px,3vw,32px);border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .start-layout form {background:var(--paper);box-shadow:0 6px 22px var(--shadow-panel)}
 .start-layout aside {background:var(--brand-surface);border-color:var(--brand-border)}
 .start-options,.start-ages {display:grid;gap:12px;margin:12px 0;grid-template-columns:1fr 1fr}

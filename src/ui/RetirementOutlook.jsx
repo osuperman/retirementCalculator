@@ -77,7 +77,7 @@ export function RetirementOutlook({ hasShock, rows, shortfall, summary, retireme
               })}
               {shortfallRow && <ReferenceLine x={shortfallRow.age} stroke="var(--negative)" strokeDasharray="4 4"
                 label={marker(shortfallRow.age, `Runs ${depleted ? 'out' : 'short'} at ${shortfallRow.age}`, 'var(--negative-ink)')} />}
-              {shortfallRow && <ReferenceDot x={shortfallRow.age} y={shortfallRow.total} r={4} fill="var(--negative)" stroke="white" strokeWidth={2} />}
+              {shortfallRow && <ReferenceDot x={shortfallRow.age} y={shortfallRow.total} r={4} fill="var(--negative)" stroke="var(--surface)" strokeWidth={2} />}
             </AreaChart>
           </ResponsiveContainer>
         </div>

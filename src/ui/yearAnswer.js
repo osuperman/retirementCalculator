@@ -31,8 +31,8 @@ export function yearFlow(row, couple = false) {
     gap: shown([{key:'gap', label:GAP_LABEL, color:GAP_FILL, amount:row.unmetCashFlow || 0}]),
     out: shown([
       {key:'living', label:'Living and other costs', color:'var(--ink-tertiary)', amount:(row.spending || 0)-healthcare},
-      {key:'healthcare', label:'Healthcare', color:'#0e7490', amount:healthcare},
-      {key:'tax', label:'Taxes and penalties', color:'#a16207', amount:row.tax || 0},
+      {key:'healthcare', label:'Healthcare', color:'var(--chart-healthcare)', amount:healthcare},
+      {key:'tax', label:'Taxes and penalties', color:'var(--chart-tax)', amount:row.tax || 0},
     ]),
   };
 }

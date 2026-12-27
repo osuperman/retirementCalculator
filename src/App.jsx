@@ -1613,7 +1613,7 @@ function CashFlowTooltip({ active, payload, isCouple, basis, showNeedBreakdown =
   const visiblePayload = payload.filter(
     (item) => item.value != null && item.value !== 0,
   );
-  const seriesColor = (item) => item.color || item.fill || "#64748b";
+  const seriesColor = (item) => item.color || item.fill || "var(--ink-muted)";
   const INCOME_NAMES = new Set(["Salary", "Part-Time", "Social Security", "Pension"]);
 
   const incomeItems = [];
@@ -1702,7 +1702,7 @@ function CashFlowTooltip({ active, payload, isCouple, basis, showNeedBreakdown =
             <tr>
               <td className="pt-1.5 pr-4 pb-0.5">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
-                  <SeriesMark line color={needItem ? seriesColor(needItem) : "#ef4444"}/>
+                  <SeriesMark line color={needItem ? seriesColor(needItem) : "var(--chart-need)"}/>
                   {NEED_KEY}
                 </span>
               </td>
@@ -1757,7 +1757,7 @@ function CashFlowTooltip({ active, payload, isCouple, basis, showNeedBreakdown =
               <tr>
                 <td className="py-0.5 pr-4 text-slate-600">
                   <span className="inline-flex items-center gap-1.5">
-                    <SeriesSwatch color="#64748b" />
+                    <SeriesSwatch color={accountColor('cash')} />
                     Excess over need — saved to Cash
                   </span>
                 </td>
@@ -5325,7 +5325,7 @@ export default function RetirementPlanner() {
                     Before your changes
                   </span>}
                   <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                    <svg width="24" height="10" aria-hidden="true"><line x1="0" y1="5" x2="24" y2="5" stroke="#dc2626" strokeWidth="3" strokeDasharray="6 4" /></svg>
+                    <svg width="24" height="10" aria-hidden="true"><line x1="0" y1="5" x2="24" y2="5" stroke="var(--chart-need)" strokeWidth="3" strokeDasharray="6 4" /></svg>
                     Annual Spending
                   </span>
                 </div>
@@ -5341,7 +5341,7 @@ export default function RetirementPlanner() {
             <InheritanceNotice deposit={portfolioDeposits} onSelect={inspectYear}/>
             {showCharts && <ResponsiveContainer width="100%" height={360}>
               <ComposedChart data={chartData} accessibilityLayer margin={{ top: 12+portfolioGifts.space, right: 16, bottom: 8, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--line-soft)" />
                 {comparison?.changed && <Line type="monotone" dataKey="Baseline" name="Before your changes" stroke="var(--chart-comparison)" strokeWidth={2} strokeDasharray="4 4" dot={false} connectNulls={false} isAnimationActive={false} />}
                 <XAxis
                   dataKey="axisLabel"
@@ -5352,7 +5352,7 @@ export default function RetirementPlanner() {
                 />
                 <YAxis
                   tickFormatter={(v) => `$${(v / 1000000).toFixed(1)}M`}
-                  tick={{ fontSize: 12, fill: "#64748b" }}
+                  tick={{ fontSize: 12, fill: "var(--ink-muted)" }}
                 />
                 <Tooltip
                   content={(props) => (
@@ -5417,7 +5417,7 @@ export default function RetirementPlanner() {
                 <Line
                   type="monotone"
                   dataKey="Annual Spending"
-                  stroke="#dc2626"
+                  stroke="var(--chart-need)"
                   strokeWidth={3}
                   strokeDasharray="6 4"
                   dot={false}
@@ -5463,7 +5463,7 @@ export default function RetirementPlanner() {
                   ))}
                 </div>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-block w-5 border-t-[3px] border-[#ef4444]" aria-hidden="true" />
+                  <span className="inline-block w-5 border-t-[3px] border-[var(--chart-need)]" aria-hidden="true" />
                   {NEED_KEY}
                 </span>
                 {flowData.some((row) => row[GAP_LABEL] > 0) && (
@@ -5485,7 +5485,7 @@ export default function RetirementPlanner() {
                 const year = state?.activePayload?.[0]?.payload?.year;
                 if (year != null) setSelectedYear(year);
               }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--line-soft)" />
                 <XAxis
                   dataKey="axisLabel"
                   ticks={flowAxisTicks}
@@ -5495,7 +5495,7 @@ export default function RetirementPlanner() {
                 />
                 <YAxis
                   tickFormatter={(v) => `$${(v / 1000).toFixed(0)}K`}
-                  tick={{ fontSize: 12, fill: "#64748b" }}
+                  tick={{ fontSize: 12, fill: "var(--ink-muted)" }}
                 />
                 <Tooltip
                   content={(props) => (
@@ -5532,15 +5532,15 @@ export default function RetirementPlanner() {
                 <Bar dataKey="HSA" stackId="sources" fill={accountColor('hsa')} name={accountLabel('hsa', isCouple)} />
                 <defs>
                   <pattern id="gap-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                    <rect width="6" height="6" fill="#fee2e2" />
-                    <rect width="2" height="6" fill="#dc2626" />
+                    <rect width="6" height="6" fill="var(--negative-bg)" />
+                    <rect width="2" height="6" fill="var(--negative)" />
                   </pattern>
                 </defs>
                 <Bar dataKey={GAP_LABEL} stackId="sources" fill="url(#gap-hatch)" />
                 <Line
                   type="monotone"
                   dataKey={NEED_KEY}
-                  stroke="#ef4444"
+                  stroke="var(--chart-need)"
                   strokeWidth={3}
                   dot={false}
                 />

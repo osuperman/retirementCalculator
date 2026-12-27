@@ -20,7 +20,7 @@
 .library-actions button, .scenario-library summary { color:var(--interactive); font-weight:600; font-size:13px; padding:9px 0; }
 .library-actions button:hover { text-decoration:underline; }
 .scenario-library form { padding:14px; background:var(--brand-surface); }
-.scenario-library form input, .scenario-library textarea { display:block; background:white; border:1px solid var(--line-strong); padding:8px; border-radius:6px; width:100%; margin:4px 0 12px; }
+.scenario-library form input, .scenario-library textarea { display:block; background:var(--surface); border:1px solid var(--line-strong); padding:8px; border-radius:6px; width:100%; margin:4px 0 12px; }
 .scenario-library {overflow-wrap:anywhere}
 .scenario-library h3 {font:700 22px/1.3 var(--display-font);color:var(--brand-header)}
 .scenario-library > h3 {margin-top:20px;border-top:1px solid var(--line);padding-top:18px}
