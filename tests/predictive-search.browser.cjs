@@ -37,12 +37,29 @@ async function run() {
       const before=await saved();
       if (mode==='sample') {
         const cue=p.locator('.planner-actions .scroll-cue');
-        await cue.getByText('More below').click();
+        await cue.waitFor();
+        await p.evaluate(()=>document.fonts.ready);
+        const start=await cue.boundingBox();
+        const toolbar=await p.locator('.planner-actions').boundingBox();
+        const content=await p.locator('.workspace-content').boundingBox();
+        assert.ok(start.x>=content.x+content.width && start.x+start.width<=p.viewportSize().width);
+        assert.ok(Math.abs(start.y+start.height/2-(toolbar.y+toolbar.height+p.viewportSize().height)/2)<1,
+          'Page controls should be centered below the sticky toolbar in the right margin');
+        await cue.getByText('Scroll down').click();
         await p.waitForFunction(()=>window.scrollY>100);
         await p.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
         await cue.getByText('End of page').waitFor();
-        await cue.getByRole('button',{name:'Back to top of page'}).click();
+        assert.ok(Math.abs((await cue.boundingBox()).y-start.y)<1,'Top should stay in place at the end of the page');
+        await cue.getByRole('button',{name:'Back to top of page'}).press('Enter');
         await p.waitForFunction(()=>window.scrollY===0);
+        for (const [width,height] of [[375,812],[800,480]]) {
+          await p.setViewportSize({width,height});
+          const mobile=await cue.boundingBox();
+          const inset=height-mobile.y-mobile.height;
+          assert.ok(Math.abs(mobile.x+mobile.width/2-width/2)<1 && inset>=0 && inset<=16,
+            'Page controls should be centered at the bottom on narrow or short screens');
+        }
+        await p.setViewportSize({width:1366,height:850});
         await p.emulateMedia({media:'print'});
         assert.equal(await cue.isVisible(),false);
         await p.emulateMedia({media:'screen'});

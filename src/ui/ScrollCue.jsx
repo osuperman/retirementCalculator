@@ -68,7 +68,7 @@ export function ScrollCue({panel}) {
     </button>
     <span className="scroll-track" aria-hidden="true"/>
     <button type="button" className="scroll-more" aria-disabled={end} onClick={()=>!end && move(false)}>
-      {end ? (panel?'End of results':'End of page') : <>{panel?'More results':'More below'} <span aria-hidden="true">↓</span></>}
+      {end ? (panel?'End of results':'End of page') : <>{panel?'More results':'Scroll down'} <span aria-hidden="true">↓</span></>}
     </button>
   </div>;
 }

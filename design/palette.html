@@ -52,7 +52,7 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 .action-sample.saved span {font-weight:600}
 .action-sample .save,.cta,.menu-sample div:first-child {color:var(--ink-inverse);background:var(--primary);border-color:var(--primary)}
 .action-sample[hidden] {display:none}
-.scroll-sample { display:flex;align-items:center;justify-content:center;gap:10px;color:var(--interactive);font-size:14px;font-weight:600;border-radius:999px;width:min(100%,320px);margin-left:auto;padding:10px;background:var(--surface) }
+.scroll-sample { display:flex;align-items:center;justify-content:center;gap:10px;color:var(--interactive);font-size:14px;font-weight:600;border-radius:999px;width:min(100%,320px);margin-inline:auto;padding:10px;background:var(--surface) }
 .scroll-sample i { width:25%;height:7px;border-radius:5px;background:linear-gradient(to right,var(--primary) 25%,var(--line) 25%) }
 .result { background:var(--brand-header); padding:clamp(18px,5cqw,32px); color:var(--hero-ink); border-radius:var(--radius-panel) }
 .result strong { color:var(--accent) }
@@ -128,7 +128,6 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
 <div class="masthead">Retirement Planner</div>
 <div id="saved-plan" class="action-sample saved"><span>↶ Back to plan summary</span>All changes saved</div>
 <div id="edited-plan" class="action-sample" hidden><span>↶ Back to plan summary</span>Unsaved changes<span style="color:var(--brand-header)">Revert changes</span><span class="save">Save changes</span></div>
-<div class="scroll-sample">↑ Top <i></i> More below ↓</div>
 <div class="result">
   <strong>Steady returns · On track</strong>
   <h3>Your plan could cover expenses through age 90</h3>
@@ -195,6 +194,7 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
 </details>
 <div class="figures"><div class="marker">Retirement · 2027 · Age 52</div><b class="amount">$1.65M</b> Projected portfolio value in future dollars</div>
 <div class="short">Alternate example · Shortfall at age 84</div>
+<div class="scroll-sample">↑ Top <i></i> Scroll down ↓</div>
 </section>
 </div></main>
 <script>
@@ -215,7 +215,7 @@ const pairs = [
   ['Headline on sage','ink','canvas'],['Account labels','ink','brand-tint'],
   ['Annual deposits','positive','positive-bg'],
   ['Headline on deposit highlight','ink','positive-bg'],['Shortfall','negative','negative-bg'],
-  ['Search result','ink','brand-tint'],['Current setting','brand-header','brand-tint'],['More below','interactive','paper'],
+  ['Search result','ink','brand-tint'],['Current setting','brand-header','brand-tint'],['Scroll down','interactive','paper'],
   ['Portfolio line','chart-savings','paper',3],['Retirement line','chart-milestone','paper',3]
 ]
 const base = getComputedStyle(document.documentElement)
