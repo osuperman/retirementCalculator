@@ -1,4 +1,5 @@
 const {chromium}=require('playwright');
+const {openPlannerPage}=require('./menu-helpers.cjs');
 const assert=require('node:assert/strict');
 
 (async()=>{
@@ -23,7 +24,6 @@ const assert=require('node:assert/strict');
     if (!inputs) await page.getByText(/Explore the sample plan/).first().click();
     return page;
   }
-  const nav=(page,name)=>page.locator('#planner-sidebar').getByRole('button',{name,exact:true}).first().click();
   const width=async(page,w)=>{
     await page.setViewportSize({width:w,height:880});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'page overflow at '+w);
@@ -50,8 +50,7 @@ const assert=require('node:assert/strict');
   try {
     const page=await open();
     const openSection=(page,name)=>page.locator('.spending-editor details[data-settings-title="'+name+'"] > summary').press('Enter');
-    await nav(page,'Your information');
-    await nav(page,'Spending');
+    await openPlannerPage(page,'Spending','Edit my plan');
     assert.equal(await page.locator('#planner-sidebar button[aria-label="Retirement budget"]').count(),0);
     await openSection(page,'Everyday costs in retirement');
     assert.equal(await page.locator('.rb-editor').count(),1);
@@ -122,8 +121,7 @@ const assert=require('node:assert/strict');
     const person={currentAge:51,retirementAge:62,planThroughAge:85};
     const joint=startPlan(person,{...person,currentAge:49});
     const couple=await open(joint);
-    await nav(couple,'Your information');
-    await nav(couple,'Spending');
+    await openPlannerPage(couple,'Spending','Edit my plan');
     await openSection(couple,'Everyday costs and healthcare before retirement');
     const worker=couple.getByLabel('Add an expense before retirement');
     await worker.selectOption('Healthcare while working');
@@ -156,8 +154,7 @@ const assert=require('node:assert/strict');
 
     const single={...startPlan(person),baseExpenses:58000};
     const stored=await open(single);
-    await nav(stored,'Your information');
-    await nav(stored,'Spending');
+    await openPlannerPage(stored,'Spending','Edit my plan');
     assert.doesNotMatch(await stored.locator('.spending-editor').innerText(),/58,000/);
     await stored.keyboard.press('Control+k');
     const find=stored.getByRole('combobox',{name:'Search the planner'});

@@ -1,5 +1,6 @@
 // Run against the production build with Playwright on NODE_PATH.
 const {chromium}=require('playwright');
+const {openPlannerPage}=require('./menu-helpers.cjs');
 const assert=require('node:assert/strict');
 
 async function check() {
@@ -34,7 +35,6 @@ async function check() {
         localStorage.setItem(readingKey,JSON.stringify({size:'large',contrast:true,space:true}));
       },[STORE_KEY,data,readingKey]);
       await p.goto('http://localhost/');
-      const nav=name=>p.locator('#planner-sidebar').getByRole('button',{name}).first().click();
       async function layouts(area) {
         for (const width of [320,720,1440]) {
           await p.setViewportSize({width,height:900});
@@ -64,12 +64,12 @@ async function check() {
       await amount.fill('12000');
       await amount.blur();
       if (household) {
-        await nav(/^Things to check/);
+        await openPlannerPage(p,/^Things to check/,'Edit my plan');
         await p.locator('.review-actions').getByRole('button',{name:/Review inheritance/}).click();
         await p.locator('[data-inheritance-index="2"] input[data-needs-review=true]:focus').waitFor();
         await p.getByRole('checkbox',{name:/Include in calculations.*BCO/}).press('Space');
       }
-      await nav(/^Summary$/);
+      await openPlannerPage(p,'Summary');
       await p.locator('.projection-view .pv-inheritance-marker[data-year="2029"]').first().waitFor();
       assert.equal(await warning.count(),0);
       await p.keyboard.press('Control+k');

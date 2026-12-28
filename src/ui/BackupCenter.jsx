@@ -146,7 +146,7 @@ function RestoreBackup({busy,run,dirty}) {
       <h3>Backup from {new Date(preview.createdAt).toLocaleString()}</h3>
       <p role="status">{counts.plans} saved {counts.plans===1?'plan':'plans'} ({counts.archived} archived) · {counts.balances} balance {counts.balances===1?'entry':'entries'} · {counts.snapshots} {counts.snapshots===1?'snapshot':'snapshots'} · {counts.years} annual {counts.years===1?'checklist':'checklists'}</p>
       <ul>{preview.library.scenarios.map(plan=><li key={plan.id}>{plan.name}{plan.archived?' (archived)':''}</li>)}</ul>
-      <p>Your current plans stay here. You’ll find the new copies in Scenario center. We’ll label duplicate names “restored” and keep your current base plan if you have one.</p>
+      <p>Your current plans stay here. You’ll find the new copies in Manage plans. We’ll label duplicate names “restored” and keep your current base plan if you have one.</p>
       <label className="backup-check"><input type="checkbox" checked={prefs} disabled={busy} onChange={e=>setPrefs(e.target.checked)}/>
         Use the display, report and reminder preferences from the backup</label>
       <p className="backup-warning">Restoring will reload the planner. {dirty?'You have changes or a preview open. Save anything you want to keep before continuing.':'Any unsaved work will be lost.'} Close other planner tabs first.</p>

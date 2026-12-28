@@ -3,15 +3,21 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceDot, ReferenceL
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { getDisplayInputs } from '../finance/engine.js';
 import { marketplaceStatus } from '../finance/marketplaceStatus.js';
-import { COST_SECTIONS } from './navigation.js';
+import { COST_SECTIONS, healthcareSection } from './navigation.js';
 import { costRows, costSeries, costSummary, periodRows } from './costModel.js';
 import { MoneyYearPanel } from './MoneyYearPanel.jsx';
+import { fieldMoneyRole, moneyRole } from './moneyRoles.js';
 import { yearLabel, yearSpan, yearTick } from './yearLabels.js';
 import './CostDashboards.css';
 
 const dollar = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
 const compact = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:1});
 const money = value => Number.isFinite(value) ? dollar.format(value) : '—';
+// These are tax and healthcare components specific to costRows. Income
+// measures used for tax calculations and premium assistance stay neutral.
+const costs = new Set(['payroll','combinedTax','ordinary','gains','investment','state','penalties','care','combinedCare','pre','post']);
+const costRole = (key,value) => costs.has(key) ? moneyRole(value,'out')
+  : fieldMoneyRole(key==='qualified'?'hsaWithdrawal':key,value);
 const palette = ['var(--chart-savings)','var(--chart-range)','var(--chart-milestone)','var(--chart-comparison)','var(--negative)'];
 const strokes = [undefined,'8 4','3 3','12 3 2 3','5 3 2 3'];
 const periods = {all:'Whole plan',working:'Before retirement',retirement:'In retirement',decade:'First 10 retirement years'};
@@ -62,7 +68,7 @@ function History({rows,view,onYear,real,selectedYear,onSelectYear}) {
   </>;
   return <>
     <MoneyYearPanel title={view.label} rows={rows} year={selected.year} pick={pick} legend={legend}
-      fields={fields.map(([key,label])=>[label,money(selected[key])])} real={real} onYear={onYear}>
+      fields={fields.map(([key,label])=>[label,money(selected[key]),costRole(key,selected[key])])} real={real} onYear={onYear}>
     {empty?<p className="cost-empty" role="status">{solo?visible[0].label:view.label} · $0 in {rows.length===1?yearLabel(first,rows):'every year in this period'}. {solo?'Choose '+showAll+' to see the other amounts.':'Try a different period to see other years.'}</p>:
     <div className="cost-chart" role="group" aria-label={(solo?visible[0].label:view.label)+' by year. Pick a year for its breakdown.'}>
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -94,10 +100,10 @@ function History({rows,view,onYear,real,selectedYear,onSelectYear}) {
             {fields.map(([key,label])=><th scope="col" key={key}>{label}</th>)}</tr></thead>
           <tbody>{rows.map(row=><tr key={row.year} aria-current={selected.year===row.year?'true':undefined}>
             <th scope="row"><button type="button" onClick={()=>onYear(row.year)}>{yearLabel(row.year,row)} →</button></th>
-            {fields.map(([key])=><td key={key}>{money(row[key])}</td>)}
+            {fields.map(([key])=><td key={key} data-money={costRole(key,row[key])}>{money(row[key])}</td>)}
           </tr>)}</tbody>
           <tfoot><tr><th scope="row">Total</th>
-            {fields.map(([key])=><td key={key}>{money(totals[key])}</td>)}</tr></tfoot>
+            {fields.map(([key])=><td key={key} data-money={costRole(key,totals[key])}>{money(totals[key])}</td>)}</tr></tfoot>
         </table>
       </div>
     </details>
@@ -112,17 +118,17 @@ function ReviewCosts({health,plan,couple,rows,totals,onYear,onSetting,onPage,onC
     {health ? <>
       <h3>How you’d pay for care</h3>
       <p>{marketplaceStatus(plan)} Estimated Marketplace premium assistance for this period is <strong>{money(totals.subsidy)}</strong>.</p>
-      <p>Qualified HSA withdrawals cover <strong>{money(totals.qualified)}</strong> of your estimated medical costs. This leaves out taxable HSA withdrawals.</p>
+      <p>Qualified HSA withdrawals cover <strong data-money={costRole('qualified',totals.qualified)}>{money(totals.qualified)}</strong> of your estimated medical costs. This leaves out taxable HSA withdrawals.</p>
     </> : <>
       <h3>Income that can affect taxes</h3>
-      <p>Roth conversions total <strong>{money(totals.conversion)}</strong>. The taxable portion depends on your plan’s account details.</p>
-      <p>{required ? <>Projected required withdrawals total <strong>{money(totals.rmd + totals.inheritedRmd)}</strong>, including {money(totals.inheritedRmd)} from inherited accounts. <button onClick={()=>onYear(required.year)}>Review {yearLabel(required.year,rows)} →</button></> : 'No required withdrawals appear in this period.'}</p>
+      <p>Roth conversions total <strong data-money={costRole('conversion',totals.conversion)}>{money(totals.conversion)}</strong>. The taxable portion depends on your plan’s account details.</p>
+      <p>{required ? <>Projected required withdrawals total <strong data-money={moneyRole(totals.rmd + totals.inheritedRmd,'transfer')}>{money(totals.rmd + totals.inheritedRmd)}</strong>, including <span data-money={costRole('inheritedRmd',totals.inheritedRmd)}>{money(totals.inheritedRmd)}</span> from inherited accounts. <button onClick={()=>onYear(required.year)}>Review {yearLabel(required.year,rows)} →</button></> : 'No required withdrawals appear in this period.'}</p>
     </>}
-    <p>Extra Medicare charges (IRMAA) total <strong>{money(totals.surcharge)}</strong> across {surcharges.length} {surcharges.length===1?'year':'years'}.
+    <p>Extra Medicare charges (IRMAA) total <strong data-money={costRole('surcharge',totals.surcharge)}>{money(totals.surcharge)}</strong> across {surcharges.length} {surcharges.length===1?'year':'years'}.
         {surcharges.length>0 && <> The plan normally uses income from two years earlier. Approved amounts or missing history can change the income used. <button onClick={()=>onYear(surcharges[0].year,'taxes')}>See {yearLabel(surcharges[0].year,rows)} →</button></>}
     </p>
     <div className="cost-links">
-      <button onClick={()=>health ? onCost('Healthcare in retirement') : onPage('taxes')}>{health?'Edit health spending':'Review tax settings'} →</button>
+      <button onClick={()=>health ? onCost(healthcareSection) : onPage('taxes')}>{health?'Edit healthcare costs and Medicare start date':'Review tax settings'} →</button>
       {health && <button onClick={()=>target('useAcaSubsidyEstimate')}>Marketplace coverage →</button>}
       <button onClick={()=>target('historicalMagi')}>Medicare income history →</button>
       <button onClick={()=>onCost(COST_SECTIONS[health?1:2])}>{health?'Health inflation and care':'State taxes and giving'} →</button>
@@ -147,7 +153,7 @@ function CostDashboard({health=false,inputs,results,real,onPage,onYear,onSetting
   const notices = results.summary.modelNotices ?? [];
   if (!rows.length || !results.summary.calculationValid || !Number.isFinite(totals[totalKey])) return <section className="cost-report">
     <p role="status">We need a few more details before we can show your costs. {results.summary.blockers?.[0]?.message ?? notices[0]}</p>
-    <button onClick={()=>onPage('taxes')}>Review tax and health settings →</button>
+    <button onClick={()=>onPage('taxes')}>Review tax & HSA settings →</button>
   </section>;
   const metrics = health ? [['combinedCare','Health and care'],['medical','Net medical costs'],['care','Long-term care']]
     : [['combinedTax','Total taxes'],['tax','Income tax and penalties'],['payroll','Employee payroll tax']];
@@ -163,8 +169,8 @@ function CostDashboard({health=false,inputs,results,real,onPage,onYear,onSetting
         </select>
       </div>
       <dl className="cost-metrics">
-        {metrics.map(([key,label])=><div key={key}><dt>{label}</dt><dd>{money(totals[key])}</dd></div>)}
-        <div><dt>Highest year</dt><dd>{peak ? <button onClick={()=>inspect(peak.year)}>{money(peak[totalKey])} <span>in {yearLabel(peak.year,rows)} →</span></button> : 'None'}</dd></div>
+        {metrics.map(([key,label])=><div key={key}><dt>{label}</dt><dd data-money={costRole(key,totals[key])}>{money(totals[key])}</dd></div>)}
+        <div><dt>Highest year</dt><dd>{peak ? <button onClick={()=>inspect(peak.year)}><b data-money={costRole(totalKey,peak[totalKey])}>{money(peak[totalKey])}</b> <span>in {yearLabel(peak.year,rows)} →</span></button> : 'None'}</dd></div>
       </dl>
       <div role="group" data-page-view={views.indexOf(view)} className="cost-switch" aria-label="Breakdown">
         {views.map((v,i)=><button type="button" key={v.label} disabled={v.retired && !rows.some(row=>row.retired)}

@@ -25,8 +25,8 @@
   .pv-key {color:var(--ink-muted);font-size:14px;margin-bottom:5px}
   .pv-key span:where(:not(:only-child))::before {content:'';display:inline-block;width:22px;border-top:3px solid var(--chart-savings);margin:0 6px 4px 0}
   .pv-key span + span::before {border-top:2px dashed var(--chart-comparison)}
-  .pv-graph {height:385px;cursor:pointer}
-  .pv-large .pv-graph {height:clamp(300px,50vh,520px)}
+  .pv-graph {height:calc(385px + var(--milestone-space,0px));cursor:pointer}
+  .pv-large .pv-graph {height:calc(clamp(300px,50vh,520px) + var(--milestone-space,0px))}
   .pv-table {position:relative;overflow:auto;max-height:390px}
   .pv-large .pv-table {max-height:60vh}
   .pv-table table {width:100%;text-align:right;white-space:nowrap}
@@ -69,7 +69,7 @@
   .pv-period,.pv-period label {display:flex;gap:6px}
   .pv-period label {flex-direction:column}
   .planner-app .pv-period select {margin:0}
-  .pv-graph {height:265px}
+  .pv-graph {height:calc(265px + var(--milestone-space,0px))}
   .pv-panel {padding:16px}
   .pv-years button {padding:7px}
   .pv-toolbar h3 {font-size:22px}
@@ -119,21 +119,23 @@
   .chart-heading p {font-size:16px;color:var(--ink-muted);margin-top:6px}
   .chart-heading summary {padding-block:10px;color:var(--interactive);font-size:15px;font-weight:600}
   .account-plot {margin-top:12px;row-gap:0;align-content:start}
-  .account-graph {height:410px;grid-column:1}
+  .account-graph {height:calc(410px + var(--milestone-space,0px));grid-column:1}
   .account-graph .recharts-area-curve {stroke:var(--surface)}
-  .plot-milestones {display:flex;gap:4px 16px;flex-wrap:wrap;position:relative;align-items:center;font-size:13px;font-weight:600;color:var(--ink-tertiary)}
-  .plot-milestones > * > span:first-child {display:inline-block;white-space:nowrap}
-  .plot-milestones button {text-align:left;color:var(--interactive);text-decoration:underline;text-underline-offset:3px}
-  .plot-milestones.is-spaced {min-height:2em}
-  .plot-milestones.is-spaced:has(button) {min-height:46px}
-  .plot-milestones.is-spaced > * {position:absolute}
-  .plot-milestones.is-spaced button {color:var(--ink-tertiary);text-decoration:none}
-  .plot-milestones.is-spaced button:hover {text-decoration:underline}
-  .plot-milestones.is-spaced .milestone-date {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-  .plot-milestones[aria-hidden=true]:not(.is-spaced) {height:0;overflow:hidden}
+  .plot-milestones {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));
+    gap:0 14px; margin-top:10px; padding-top:8px; border-top:1px solid var(--line);
+  }
+  .plot-milestones button {
+    display:flex; align-items:center; gap:6px; min-height:44px; padding:6px 0;
+    text-align:left; font-size:14px; font-weight:600; line-height:1.4;
+    color:var(--interactive); overflow-wrap:anywhere;
+  }
+  .plot-milestones .milestone-date {display:block;font-weight:500}
+  .plot-milestones button:hover,.plot-milestones .milestone-date {text-decoration:underline;text-underline-offset:3px}
+  .plot-milestones .milestone-icon {flex:none}
   @container (min-width:781px) {
     .selected-accounts {grid-column:2;grid-row:1/3;align-self:start;margin-top:28px}
-    .account-plot {grid-template-rows:auto 1fr}
+    .account-plot {grid-template-rows:auto auto}
   }
   .selected-accounts h3 {font:600 16px var(--body-font)}
   .selected-accounts dl {margin:0}
@@ -173,7 +175,7 @@
     .portfolio-questions,.estimate-columns {grid-template-columns:minmax(0,1fr)}
     .portfolio-roth {padding:16px}
   }
-  @container (max-width:780px) { .account-plot {grid-template-columns:minmax(0,1fr)} .account-graph {height:310px} }
+  @container (max-width:780px) { .account-plot {grid-template-columns:minmax(0,1fr)} .account-graph {height:calc(310px + var(--milestone-space,0px))} }
 }
 @media print {
   .plot-milestones button {display:block;text-align:left}
@@ -184,3 +186,9 @@
   .portfolio-roth,.estimate-notes > p {margin-top:8px}
   .estimate-notes li {margin-top:6px;break-inside:avoid}
 }
+strong > .milestone-icon,.outlook-chart-panel p .milestone-icon,.plot-milestones .milestone-icon {
+  display:inline-block; vertical-align:middle; width:22px; height:22px;
+}
+strong > .milestone-icon {margin-right:6px}
+.pv-marks strong {overflow-wrap:anywhere}
+.pv-marks strong .milestone-date {display:inline-block;color:inherit;font:inherit}

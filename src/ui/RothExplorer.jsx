@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { MoneyYearPanel } from './MoneyYearPanel.jsx';
+import { fieldMoneyRole, moneyRole } from './moneyRoles.js';
 import { homeSaleFor } from './homeSale.js';
 import { SaleNotice, SaleAmount } from './HomeSale.jsx';
 import { saleMarker, inheritanceMarkers } from './saleMarker.jsx';
@@ -18,6 +19,7 @@ import './RothExplorer.css';
 const money = value => Number.isFinite(value) ? fmtMoneyFull(value) : '—';
 const compact = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:1});
 const delta = value => (Math.round(value)>0?'+':'')+money(value);
+const annualRole = (measure,value) => fieldMoneyRole(measure==='primary' || measure==='spouse' ? 'conversion' : measure,value);
 const charts = {conversion:'Moved to Roth',tax:'Income tax and penalties',medical:'Healthcare',surcharge:'Medicare surcharges',
   subsidy:'Marketplace premium assistance',rmd:'Required withdrawals',deferred:'Traditional balances',roth:'Roth balances',wealth:'Estimated after-tax portfolio value',unpaid:'Amount still needed for expenses'};
 const createWorker = () => new Worker(new URL('./rothExplorer.worker.js',import.meta.url),{type:'module'});
@@ -104,7 +106,8 @@ function Annual({current,choice,couple,real,selectedYear,onSelectYear,onYear,hom
     <p><span className="rx-open">━━ Current plan</span> · <strong className="rx-proposal">– – {choice.name}</strong></p>
     <MoneyYearPanel title={columns[measure]} rows={data} year={selected.year} pick={onSelectYear} real={real}
       legend={<><SaleNotice sale={sale} onSelect={onSelectYear}/><InheritanceNotice deposit={deposits} onSelect={onSelectYear}/></>}
-      fields={[[current.name,money(selected.now)],[choice.name,money(selected.proposed)],['Change',delta(selected.proposed-selected.now)]]}
+      fields={[[current.name,money(selected.now),annualRole(measure,selected.now)],
+        [choice.name,money(selected.proposed),annualRole(measure,selected.proposed)],['Change',delta(selected.proposed-selected.now)]]}
       onYear={year=>onYear(year,'taxes')} link={'Current plan taxes in '+yearLabel(selected.year,current.series)}>
     <div className="rx-chart">
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -128,9 +131,13 @@ function Annual({current,choice,couple,real,selectedYear,onSelectYear,onYear,hom
       <div className="rx-scroll rx-years" tabIndex={0} role="region" aria-label="Annual conversion comparison">
         <table><thead><tr><th>Year</th><th>Open plan<br/>{columns[measure]}</th><th>Selected<br/>{columns[measure]}</th>
           <th>Change</th><th>Moved to Roth</th>{couple && <><th>Primary</th><th>Spouse</th></>}</tr></thead>
-          <tbody>{data.map(({year,now,proposed},i)=><tr key={year}><th>{yearLabel(year,data[i])}{sale?.year===year && <SaleAmount sale={sale}/>}</th><td>{money(now)}</td><td>{money(proposed)}</td>
-            <td>{delta(proposed-now)}</td><td>{money(choice.series[i].conversion)}</td>
-            {couple && <><td>{money(choice.series[i].primary)}</td><td>{money(choice.series[i].spouse)}</td></>}</tr>)}</tbody>
+          <tbody>{data.map(({year,now,proposed},i)=><tr key={year}><th>{yearLabel(year,data[i])}{sale?.year===year && <SaleAmount sale={sale}/>}</th>
+            <td data-money={annualRole(measure,now)}>{money(now)}</td>
+            <td data-money={annualRole(measure,proposed)}>{money(proposed)}</td>
+            <td>{delta(proposed-now)}</td>
+            <td data-money={moneyRole(choice.series[i].conversion,'transfer')}>{money(choice.series[i].conversion)}</td>
+            {couple && <><td data-money={moneyRole(choice.series[i].primary,'transfer')}>{money(choice.series[i].primary)}</td>
+              <td data-money={moneyRole(choice.series[i].spouse,'transfer')}>{money(choice.series[i].spouse)}</td></>}</tr>)}</tbody>
         </table>
       </div>
     </details>
@@ -177,7 +184,7 @@ function Comparison({choices,goal,onGoal,custom,real,onApply,onSave,selectedYear
       {loading && <button className="metric-jump" onClick={()=>onGoal('wealth')}>Stop spending search</button>}
     </div>
     <p role="status" className="rx-outcome">{loading ? failure || 'We’re checking how much you could spend each year with each schedule. This can take a minute.' :
-      best ? <>Best match for your goal · <strong>{best.name}</strong> · {spending ? limitText(best) : money(best[goal])}</> :
+      best ? <>Best match for your goal · <strong>{best.name}</strong> · {spending ? limitText(best) : <span data-money={fieldMoneyRole(goal,best[goal])}>{money(best[goal])}</span>}</> :
         'Each schedule needs a closer look. Check when your income and portfolio might fall short and review the reasons in the table.'}</p>
     <p>{real?'Today’s':'Future'} dollars · Figures cover the full plan. Choose a strategy to compare it with your current plan. SS means Social Security.</p>
     {spending && <p>We test annual spending in $500 steps up to $250,000, in today’s dollars, with healthcare counted separately. A “+” means we reached the test limit. We leave out incomplete results. A plan that falls short today may still qualify at a lower budget.</p>}
@@ -188,7 +195,7 @@ function Comparison({choices,goal,onGoal,custom,real,onApply,onSave,selectedYear
       <button className="metric-jump" onClick={()=>select('')}>Reset selection</button>
     </div>
     {choice.valid && <RothSideBySide current={current} choice={choice} real={real}/>}
-    {choice.issues.length>0 && <p className="rx-caution" role="status">{choice.issues.join(' · ')}{choice.unpaid>0 && ' · '+money(choice.unpaid)+' still needed to cover expenses'}</p>}
+    {choice.issues.length>0 && <p className="rx-caution" role="status">{choice.issues.join(' · ')}{choice.unpaid>0 && <> · <span data-money={moneyRole(choice.unpaid,'gap')}>{money(choice.unpaid)}</span> still needed to cover expenses</>}</p>}
     <details className="rx-all">
     <summary>Compare all {choices.length} options and see what needs attention</summary>
     <div className="rx-scroll" tabIndex={0} role="region" aria-label="Roth strategy results">
@@ -196,7 +203,8 @@ function Comparison({choices,goal,onGoal,custom,real,onApply,onSave,selectedYear
         <tbody>{choices.map(c=><tr key={c.name} className={c===choice?'rx-selected':''}>
           <th scope="row">{c===current?'Open plan':<button aria-pressed={c===choice} onClick={()=>select(c.name)}>{c.name}</button>}</th>
           {spending && <td>{limitText(c)}</td>}
-          {[c.conversion,c.wealth,c.tax,c.medical,c.rmd,c.surcharge,c.subsidy].map((value,i)=><td key={i}>{c.valid?money(value):'—'}</td>)}
+          {['conversion','wealth','tax','medical','rmd','surcharge','subsidy'].map(key=>
+            <td key={key} data-money={c.valid ? fieldMoneyRole(key,c[key]) : undefined}>{c.valid?money(c[key]):'—'}</td>)}
           <td>{c.issues.join(' · ') || 'Clear'}</td>
         </tr>)}</tbody>
       </table>

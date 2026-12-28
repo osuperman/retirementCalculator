@@ -100,7 +100,7 @@ export function comparePlans(inputs, options) {
   if (kind === 'harvest') {
     const result = simulatePlan(inputs)
     if (!result.yearlyData.length || result.yearlyData.some(row => row.calculationValid === false)) {
-      throw new Error('Your plan has a problem that must be fixed first. Open “Your information” to see what to fix.')
+      throw new Error('Your plan has a problem that must be fixed first. Open “Edit my plan” to see what to fix.')
     }
     if (spouse && (primary.deathYear != null || spouse.deathYear != null)) {
       throw new Error('This comparison does not work when your plan includes a year of death. Remove it, then try again.')

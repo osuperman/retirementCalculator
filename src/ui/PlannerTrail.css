@@ -21,8 +21,8 @@
   position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
 }
 .planner-header .plan-save { margin-left:auto; color:var(--ink-tertiary); border:0; padding:0; max-width:100% }
-.planner-header .plan-save + .forecast-toolbar { margin-left:0 }
-.planner-header .save-state:focus { outline:3px solid var(--focus); outline-offset:3px }
+.planner-header .plan-save + .plan-selectors .forecast-toolbar { margin-left:0 }
+.plan-save .save-state:focus { outline:3px solid var(--focus); outline-offset:3px }
 .return-back {color:var(--interactive);background:var(--paper);text-align:left}
 .return-back:hover {background:var(--primary);color:var(--paper)}
 .return-current {font-weight:700;min-width:0}
@@ -63,8 +63,13 @@
   .return-path:has(button) .return-current,.return-current span,.return-forward span {display:none}
   .planner-actions {font-size:14px;padding:6px 10px}
   .planner-actions button {padding:7px 10px}
-  .planner-actions .return-forward {min-width:40px;font-size:20px}
+  .planner-actions .return-forward {min-width:44px;font-size:20px}
   .plan-save {max-width:45%;text-align:center}
+  /* Menu already names the current page. Leave room for the first result. */
+  .return-path:not(:has(button)) {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .return-path:not(:has(button)) + .plan-save {
+    max-width:100%; flex-flow:row wrap; justify-content:center; gap:4px 12px; padding:0; border:0;
+  }
 }
 @media(max-width:760px) and (max-height:520px) {
   .planner-actions {position:relative;top:0}

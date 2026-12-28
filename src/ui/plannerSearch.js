@@ -13,7 +13,7 @@ const roots = {
   claiming:'claim', deductions:'deduction', penalties:'penalty', stocks:'stock', bonds:'bond',
   scenarios:'scenario', years:'year', strategies:'strategy', premiums:'premium', surcharges:'surcharge',
   inheritance:'inherited', inheritances:'inherited', inherit:'inherited', beneficiaries:'beneficiary', gifts:'gift', rates:'rate',
-  projections:'projection', '401ks':'401k', '403bs':'403b', cuts:'cut', guardrail:'guardrails',
+  projections:'projection', '401ks':'401k', '403bs':'403b', cuts:'cut', guardrail:'guardrails', markets:'market',
 };
 const terms = [
   [/\b(401|403)\s*\(?\s*([kb])\s*\)?/g,'$1$2 '],
@@ -54,7 +54,7 @@ export function indexDestinations(catalog, labels = new Map()) {
   return catalog.map(item=>{
     const fields=item.anchor ? [] : (labels.get(item.section) || []).map(field=>({...field,tokens:words(field.label)}));
     const title=words(item.title), area=item.field ? [] : words(item.area);
-    const context=words(item.description+' '+item.keywords+' '+(item.alias ?? ''));
+    const context=words([item.description,item.keywords,item.alias,...(item.formerNames ?? [])].join(' '));
     return {item,title,area,context,fields,tokens:[...title,...area,...context,...fields.flatMap(f=>f.tokens)]};
   });
 }

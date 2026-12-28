@@ -1,5 +1,6 @@
 // After npm run build, run with Playwright on NODE_PATH.
 const { chromium } = require('playwright');
+const { openPlannerPage, openPageSection } = require('./menu-helpers.cjs');
 const assert = require('node:assert/strict');
 
 async function checkAllYears() {
@@ -23,8 +24,8 @@ async function checkAllYears() {
       return route.fulfill({path:'dist'+(path==='/'?'/index.html':path)});
     });
     await page.goto('http://localhost/');
-    await page.getByRole('button',{name:'Show the parts of Year by year'}).click();
-    await page.getByRole('button',{name:/All years .* Full detail/}).first().click();
+    await openPlannerPage(page,'Year by year','Timeline & results');
+    await openPageSection(page,'All years · Full detail');
     await page.locator('.year-table-scroll').waitFor();
     return page;
   }

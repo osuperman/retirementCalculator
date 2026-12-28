@@ -6,9 +6,11 @@ import { inputError } from '../finance/inputValidation.js';
 import { rateLabel } from './useSpendingSearch.js';
 import { confirmAction } from './confirmAction.js';
 import { yearSpan } from './yearLabels.js';
+import { moneyRole } from './moneyRoles.js';
 import './RetirementBudget.css';
 
 const cents = n => Math.round(n*100)/100;
+const annualCost = value => <span data-money={moneyRole(value,'out')}>{money(value)}</span>;
 const blankItem = () => ({label:'',essential:0,extra:0,from:null,to:null});
 function initialBudget(plan) {
   const saved = plan.lifestyleBudget;
@@ -64,7 +66,7 @@ function Schedule({plan,budget,inputs}) {
     {bands.map(b=><div className="rb-band" key={b.from}>
       <div><b>{yearSpan(year(b.from),year(b.to),inputs)}</b> · {b.phase?.label || 'Base'} ({b.phase?.percent ?? 100}%)</div>
       <div className="rb-track" aria-hidden="true"><i style={{width:b.essential/peak*100+'%'}}/><i style={{width:(b.desired-b.essential)/peak*100+'%'}}/></div>
-      <div>{money(b.essential)} essential · <b>{money(b.desired)} total</b></div>
+      <div>{annualCost(b.essential)} essential · <b>{annualCost(b.desired)} total</b></div>
     </div>)}
   </section>;
 }
@@ -79,17 +81,18 @@ function BudgetPreview({budget,plan,inputs}) {
   const total=draft?.amount;
   const change=cents((total-first)/12);
   const monthly=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2});
+  const monthlyCost=value=><span data-money={moneyRole(value*100,'out')}>{monthly(value)}</span>;
   return <div className="rb-preview" role="status">
       <p>{yearSpan(year,year,inputs)} · Full-year amounts at today’s prices</p>
       <div className="rb-overview">
-        <div>Current plan{first || plan.lifestyleBudget?.enabled ? <><strong>{monthly(first/12)}/mo</strong>{money(first)} a year</> : <strong>Not entered</strong>}</div>
-        <div>Draft · {budget.level==='essential'?'Essentials only':'Desired total'}<strong>{monthly(total/12)}/mo</strong>{money(total)} a year</div>
+        <div>Current plan{first || plan.lifestyleBudget?.enabled ? <><strong>{monthlyCost(first/12)}/mo</strong>{annualCost(first)} a year</> : <strong>Not entered</strong>}</div>
+        <div>Draft · {budget.level==='essential'?'Essentials only':'Desired total'}<strong>{monthlyCost(total/12)}/mo</strong>{annualCost(total)} a year</div>
         {(first>0 || plan.lifestyleBudget?.enabled) && <div>Monthly difference<strong>{change?monthly(Math.abs(change))+(change>0?' more':' less'):'No change'}</strong>Everyday costs only</div>}
       </div>
       <div className="rb-track" aria-hidden="true"><i style={{width:(desired?essential/desired*100:0)+'%'}}/><i style={{width:(desired?(desired-essential)/desired*100:0)+'%'}}/></div>
       <div className="rb-line">
         <div className="rb-legend"><i/>{monthly(essential)} essential<i/>{monthly(desired-essential)} extras</div>
-        <span>Full desired budget · {monthly(desired)} a month</span>
+        <span>Full desired budget · {monthlyCost(desired)} a month</span>
       </div>
   </div>;
 }
@@ -158,7 +161,7 @@ function Editor({plan,inputs,onApply,onSave,message,notify,sample}) {
   return <div className="rb-editor">
     <section data-jump="categories">
       {annualOnly && <div className="rb-source">
-        <strong>{sample ? 'Sample plan' : 'Annual amount in this plan'} · {money(plan.baseExpenses)} a year</strong>
+        <strong>{sample ? 'Sample plan' : 'Annual amount in this plan'} · {annualCost(plan.baseExpenses)} a year</strong>
         <p>{sample ? 'This example uses a single amount for everyday costs.' : 'This plan has one annual amount for everyday costs and no category breakdown. Its original source wasn’t recorded.'} Applying categories replaces that amount.</p>
         {emptyRow===0 && draft.items.length===1 && <button type="button" onClick={removeAmount}>Remove annual amount</button>}
       </div>}

@@ -2,6 +2,7 @@ import { yearWithAge, yearLabel } from './yearLabels.js';
 import { useId, useState } from 'react';
 import { fmtMoneyFull } from '../finance/engine.js';
 import { buildFundingExplanation, withdrawalSummary } from './fundingModel.js';
+import { moneyRole } from './moneyRoles.js';
 import './FundingExplanation.css';
 
 const accountList = new Intl.ListFormat('en-US');
@@ -32,6 +33,7 @@ export function FundingExplanation({ row, rows, onSelect, real, inflation, first
   const {trace} = model;
   const factor = real ? Math.pow(1+inflation,row.year-firstYear) : 1;
   const money = value => fmtMoneyFull(value/factor);
+  const amount = (value,role) => <span data-money={moneyRole(value/factor,role)}>{money(value)}</span>;
   const basis = real ? 'Today’s dollars' : 'Future dollars';
   const yearRows = rows?.filter(item => item.phase !== 'accumulation') ?? [];
   const visibleAccounts = model.accounts.filter(a => showUnused || a.used > 0.01);
@@ -53,28 +55,28 @@ export function FundingExplanation({ row, rows, onSelect, real, inflation, first
         {yearRows.map(item => <option key={item.year} value={item.year}>{yearWithAge(item.year,item)}</option>)}
       </select></label>}
     </header>
-    {row.schedule?.proceeds>0 && <p className="funding-method">Your home sale added {money(row.schedule.proceeds)} to cash in January. The amounts below show how much you draw from your accounts to cover expenses.</p>}
+    {row.schedule?.proceeds>0 && <p className="funding-method">Your home sale added {amount(row.schedule.proceeds,'in')} to cash in January. The amounts below show how much you draw from your accounts to cover expenses.</p>}
     {(provisional || model.provisional) && <p className="funding-notice">These figures could change. Please check your plan details{row.calculationNotice ? `: ${row.calculationNotice}` : '.'}</p>}
     <div className="funding-ledger">
       <section><h4>Costs to fund</h4><dl>
-        <div><dt>Lifestyle and other spending</dt><dd>{money(trace.spending-trace.healthcare)}</dd></div>
-        <div><dt>Healthcare after adjustments</dt><dd>{money(trace.healthcare)}</dd></div>
-        <div><dt>Income taxes and penalties</dt><dd>{money(trace.tax)}</dd></div>
-        <div className="funding-total"><dt>Total need</dt><dd>{money(model.cost)}</dd></div>
+        <div><dt>Lifestyle and other spending</dt><dd>{amount(trace.spending-trace.healthcare,'out')}</dd></div>
+        <div><dt>Healthcare after adjustments</dt><dd>{amount(trace.healthcare,'out')}</dd></div>
+        <div><dt>Income taxes and penalties</dt><dd>{amount(trace.tax,'out')}</dd></div>
+        <div className="funding-total"><dt>Total need</dt><dd>{amount(model.cost,'out')}</dd></div>
       </dl></section>
       <section><h4>Income and account withdrawals</h4><dl>
-        {model.income.map(([label,amount]) => <div key={label}><dt>{label}</dt><dd>{money(amount)}</dd></div>)}
+        {model.income.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{amount(value,'in')}</dd></div>)}
         {!model.income.length && <div><dt>Income</dt><dd>{money(0)}</dd></div>}
-        <div><dt>Account withdrawals</dt><dd>{money(model.withdrawn)}</dd></div>
+        <div><dt>Account withdrawals</dt><dd>{amount(model.withdrawn,'transfer')}</dd></div>
         <div className="funding-total"><dt>Total funding</dt><dd>{money(model.incomeTotal+model.withdrawn)}</dd></div>
       </dl></section>
     </div>
-    {model.surplus > 0 && <p className="funding-outcome">After spending and taxes, your plan would add <strong>{money(model.surplus)}</strong> to {model.surplusDestination === 'brokerage' ? 'your brokerage account' : 'Cash'}.</p>}
-    {model.shortfall > 0 && <p className="funding-notice">After income and all withdrawals your plan allows, <strong>you’d still need {money(model.shortfall)}</strong> to cover this year’s costs.</p>}
+    {model.surplus > 0 && <p className="funding-outcome">After spending and taxes, your plan would add <strong>{amount(model.surplus,'transfer')}</strong> to {model.surplusDestination === 'brokerage' ? 'your brokerage account' : 'Cash'}.</p>}
+    {model.shortfall > 0 && <p className="funding-notice">After income and all withdrawals your plan allows, <strong>you’d still need {amount(model.shortfall,'gap')}</strong> to cover this year’s costs.</p>}
     {Math.abs(model.reconciliation) > 2 && <p className="funding-notice">The amounts available and the costs differ by {money(Math.abs(model.reconciliation))}, more than rounding can explain. Check the figures for this year.</p>}
     <section className="funding-priority">
       <h4>{trace.strategy === 'proportional' ? 'How your plan splits withdrawals' : 'Your plan’s withdrawal order'}</h4>
-      <p>{model.phase} {(trace.strategy === 'cashFirst' || trace.strategy === 'preserveReserve') && !trace.preSs && 'Your plan now uses tax-deferred accounts before brokerage funds and cash. '}After counting {accountList.format(['income', ...counted.map(([label]) => label)])}, the planner applies your withdrawal settings to <strong>{money(model.gap)}</strong> in projected costs.</p>
+      <p>{model.phase} {(trace.strategy === 'cashFirst' || trace.strategy === 'preserveReserve') && !trace.preSs && 'Your plan now uses tax-deferred accounts before brokerage funds and cash. '}After counting {accountList.format(['income', ...counted.map(([label]) => label)])}, the planner applies your withdrawal settings to <strong>{amount(model.gap,'out')}</strong> in projected costs.</p>
       <WithdrawalOrder model={model} />
     </section>
     <div className="funding-policy">
@@ -83,13 +85,14 @@ export function FundingExplanation({ row, rows, onSelect, real, inflation, first
       <p><strong>{model.strategy}.</strong> {trace.strategy === 'cashFirst'
         ? `Your plan doesn’t protect a cash reserve${trace.configuredReserve > 0 ? `, including your ${money(trace.configuredReserve)} inflation-adjusted reserve` : ''}.`
         : trace.reserve > 0 ? `${money(trace.reserve)} is the inflation-adjusted reserve target. ${money(Math.min(trace.cashBefore,trace.reserve))} of cash is protected before withdrawals. ${trace.reserveAllowed ? 'Your plan can use the cash reserve as a last resort.' : 'Your plan protects the cash reserve even if your other funds can’t cover all your expenses.'}` : 'You haven’t set a minimum cash reserve.'}</p>
-      {(row.reserveUsed || 0) > 0 && <p><strong>{money(row.reserveUsed)} of the reserve was used this year.</strong></p>}
+      {(row.reserveUsed || 0) > 0 && <p><strong>{amount(row.reserveUsed,'transfer')} of the reserve was used this year.</strong></p>}
       <button type="button" onClick={onSettings}>Change withdrawal settings</button>
       </section>
       <section>
       <h4>Withdrawals already included</h4>
       <p>{counted.length
-        ? `The total for account withdrawals already includes ${accountList.format(counted.map(([label,amount]) => money(amount)+' in '+label))}.`
+        ? <>The total for account withdrawals already includes {accountList.formatToParts(counted.map((_,i)=>String(i))).map(({type,value}) =>
+          type === 'literal' ? value : <span key={value}>{amount(counted[value][1],'transfer')} in {counted[value][0]}</span>)}.</>
         : 'Your plan has no required or scheduled withdrawals for the year.'}</p>
       {row.inheritedFinalDistributionRequired && <p className="funding-deadline"><strong>Your inherited account has a deadline in {yearLabel(row.inheritedFinalDistributionYear,row)}.</strong> Under the payout rules in your plan, you’d withdraw the remaining balance even if you don’t need it all for expenses.</p>}
       </section>
@@ -103,8 +106,8 @@ export function FundingExplanation({ row, rows, onSelect, real, inflation, first
         <div><h5>{a.label}</h5><small>{a.category}</small></div>
         <dl>
           <div><dt>Available</dt><dd>{money(a.available)}</dd></div>
-          <div><dt>{a.restriction === 'medical' ? 'For eligible healthcare' : a.restriction === 'scheduled' ? 'Scheduled payment' : 'Required withdrawal'}</dt><dd>{money(a.mandatoryUsed)}</dd></div>
-          <div><dt>Projected withdrawal</dt><dd>{money(a.used)}</dd></div>
+          <div><dt>{a.restriction === 'medical' ? 'For eligible healthcare' : a.restriction === 'scheduled' ? 'Scheduled payment' : 'Required withdrawal'}</dt><dd>{amount(a.mandatoryUsed,'transfer')}</dd></div>
+          <div><dt>Projected withdrawal</dt><dd>{amount(a.used,'transfer')}</dd></div>
         </dl>
         <p>{a.remainingBefore != null && <strong>{withdrawalSummary(a, money, costsCovered)} </strong>}{a.reasons.join(' ')}
           {a.remainingBefore != null && a.available - a.used > 0.01 && <> After the withdrawal, {money(a.available - a.used)} would remain available in {a.label} before growth.</>}
@@ -112,7 +115,7 @@ export function FundingExplanation({ row, rows, onSelect, real, inflation, first
       </section>) : <p>Your plan projects no account withdrawals for the year.</p>}
       <p className="funding-table-note">{basis}. “Available” shows the balance after Roth conversions and before withdrawals and growth, excluding your protected cash reserve. “Projected withdrawal” includes any required withdrawal or scheduled payment. We round each amount separately.</p>
     </section>
-    {(row.conversion || 0) > 0 && <p className="funding-transfer"><strong>{money(row.conversion)} converted to Roth.</strong> The money moves between accounts, so it doesn’t pay any bills. We’ve included the effect on your taxes.</p>}
-    {(row.earlyPenalty || 0) > 0 && <p className="funding-notice">With this withdrawal order, you could pay {money(row.earlyPenalty)} in early-withdrawal penalties. We’ve included them in taxes above. Your withdrawal order stays the same.</p>}
+    {(row.conversion || 0) > 0 && <p className="funding-transfer"><strong>{amount(row.conversion,'transfer')} converted to Roth.</strong> The money moves between accounts, so it doesn’t pay any bills. We’ve included the effect on your taxes.</p>}
+    {(row.earlyPenalty || 0) > 0 && <p className="funding-notice">With this withdrawal order, you could pay {amount(row.earlyPenalty,'out')} in early-withdrawal penalties. We’ve included them in taxes above. Your withdrawal order stays the same.</p>}
   </section>;
 }

@@ -30,7 +30,7 @@
   html[data-reading] :is(.page-help,.planner-app,.planner-tool) .dollar-switch { flex-shrink:1; min-width:0 }
   html[data-space] :is(.planner-app,.start-page,dialog) :is(button,summary,select,input:not([type=checkbox],[type=radio],[type=range])) { min-height:46px; padding-block:8px }
   html[data-space] :is(.planner-app,.start-page,dialog) :is(input[type=checkbox],input[type=radio]) { min-width:21px; min-height:21px }
-  html[data-space] :is(.workspace-nav-item,.settings-field,.help-row,.outlook-metrics,.question-links button) { margin-block:6px }
+  html[data-space] :is(.workspace-nav-row,.settings-field,.help-row,.outlook-metrics,.question-links button) { margin-block:6px }
   html[data-space] :is(.planner-app,.planner-tool) :is(td,th) { padding-block:12px }
   html:is([data-space],[data-reading]) .planner-app .scenario-menu > div { width:min(300px,85vw) }
   html[data-reading] .planner-app .compact-metric > span {padding-right:38px}
@@ -78,13 +78,17 @@
     html[data-reading] .compact-year-table td::before { content:attr(data-label); text-align:left; font-weight:400; color:var(--ink-secondary) }
   }
   @media(max-width:760px) {
-    html[data-reading] .planner-app :is(.overview-heading,.help-mode,.setup-bar,.scenario-toolbar,.forecast-toolbar,.scenario-menu) { width:100% }
-    html[data-reading] .planner-header .forecast-toolbar {grid-column:1/-1; grid-row:2}
-    html[data-reading] .planner-header .scenario-toolbar {grid-column:1/-1; grid-row:3; flex-wrap:nowrap}
+    html[data-reading] .planner-app :is(.overview-heading,.setup-bar,.scenario-toolbar,.forecast-toolbar,.scenario-menu) { width:100% }
+    html[data-reading] .planner-app .planner-header {grid-template-columns:minmax(0,1fr) auto}
+    html[data-reading] .planner-app .planner-header h1 {grid-column:1/-1;grid-row:1}
+    html[data-reading] .planner-app .planner-header .search-launch {grid-column:1;grid-row:2;justify-self:stretch}
+    html[data-reading] .planner-app .planner-header .planner-help-menu {grid-column:2;grid-row:2}
+    html[data-reading] .planner-app .planner-header .plan-selectors {grid-row:3;grid-template-columns:repeat(2,minmax(0,1fr))}
+    html[data-reading] .planner-app .plan-selectors .scenario-menu {grid-row:3;grid-column:1/-1}
     html[data-reading] .planner-header .forecast-select {width:100%; max-width:none}
     html[data-reading] .planner-app .scenario-menu {width:auto}
     html[data-reading] .planner-app .scenario-menu > div {left:auto;right:0;width:min(310px,90vw)}
-    html[data-reading] .planner-app .scenario-toolbar select {width:0;flex:1;max-width:none}
+    html[data-reading] .planner-app .scenario-toolbar select {width:100%;max-width:none}
     html[data-reading] .planner-app .planner-header h1 {white-space:normal}
     html[data-reading] .planner-app .planner-header .plan-save {justify-self:start;margin-left:0}
     html[data-reading] .planner-app .pv-panel .pv-years {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -98,7 +102,9 @@
     html[data-reading] .planner-app .help-actions { flex-wrap:wrap }
   }
   @media(max-width:375px) {
-    html[data-reading] .planner-app .help-mode span { flex-basis:100% }
-    html[data-reading] .planner-app .help-actions { grid-template-columns:minmax(0,1fr) }
+    html[data-reading] .planner-app .planner-header .plan-selectors {grid-template-columns:auto minmax(0,1fr);align-items:center}
+    html[data-reading] .planner-header .plan-selectors label {grid-column:1}
+    html[data-reading] .planner-header .plan-selectors .active-plan-label {grid-row:2}
+    html[data-reading] .planner-header .plan-selectors .forecast-select {grid-column:2;grid-row:1}
   }
 }

@@ -1,13 +1,14 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { searchCatalog } from './searchCatalog.js';
+import { findPageAnchor } from './pageLinks.js';
 import { fieldLabels } from './searchFields.js';
 import { ScrollCue } from './ScrollCue.jsx';
-import { groupResults, predict, searchIndex } from './predictiveSearch.js';
+import { groupResults, predict, searchAction, searchIndex } from './predictiveSearch.js';
 import { questionCatalog } from './retirementQuestions.js';
 import './PlannerSearch.css';
 
-const suggestions = ['Social Security', 'Retirement age', 'Roth', 'Medicare', 'Healthcare costs', 'Pension', 'Mortgage', 'Inheritance', 'Withdrawal order'];
+const suggestions = ['Social Security', 'Retirement age', 'Roth', 'Medicare', 'Healthcare costs', 'Pension', 'Mortgage', 'Inheritance', 'Withdrawal order', 'Market crash'];
 const apple = /Mac|iPhone|iPad/.test(navigator.platform);
 function Magnifier() {
   return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -22,7 +23,7 @@ function SearchOption({item,active,id,choose,featured}) {
       <strong>{item.who && <span className="search-person">{item.who} · </span>}{item.title}</strong>
       {item.value && <p className="search-value">{featured && 'Current plan · '}{item.value}</p>}
       {item.note ? <p>{item.note}</p> : (!item.key || !item.value) && <p>{item.field?.label || item.description}</p>}
-      <span className="search-path">{item.area}</span>
+      <span className="search-path">{item.area==='Help' ? 'Help' : searchAction(item)+' · '+item.area}</span>
     </div>
     <span aria-hidden="true">→</span>
   </div>;
@@ -157,7 +158,7 @@ export function PlannerSearch({sections,inputs,rows,onPick}) {
     return ()=>document.removeEventListener('keydown',shortcut);
   },[]);
   const index = useMemo(()=>open ? searchIndex([
-    ...searchCatalog({sections,couple:inputs.mode==='couple',inputs}),
+    ...searchCatalog({sections,couple:inputs.mode==='couple',inputs,hasAnchor:findPageAnchor}),
     ...questionCatalog(inputs.mode==='couple'),
   ],fieldLabels(),inputs) : [],[open,sections,inputs]);
   return <>

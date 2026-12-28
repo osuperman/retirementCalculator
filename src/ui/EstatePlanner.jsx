@@ -12,6 +12,7 @@ import { yearLabel, yearTick } from './yearLabels.js';
 import { estateSteps } from './estateSteps.js';
 import { estateDefaults, estateError, estateReport, setEstate } from '../finance/estate.js';
 import { COST_SECTIONS } from './navigation.js';
+import { EditSummary } from './EditSummary.jsx';
 import './EstatePlanner.css';
 
 const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
@@ -164,7 +165,7 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
       </div>
       <p>Enter amounts in today’s dollars. The goal is the total for all beneficiaries after the charitable gift.</p>
       <details>
-        <summary>Home value, estimated taxes, settlement costs and investment decline</summary>
+        <EditSummary>Home value, estimated taxes, settlement costs and investment decline</EditSummary>
         <div className="estate-fields">
         {field('homeValue','Main home value today ($)')}
         {field('homeGrowth','Annual home growth (%)',100,-100)}
@@ -198,7 +199,7 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
     }}/>}
     <section>
       <h3>What this estimate assumes</h3>
-      <p>You can adjust the estimated tax rate. As in Roth explorer, it applies to pre-tax workplace balances and the amounts in traditional IRAs and inherited accounts above the after-tax contributions you’ve recorded. HSA, brokerage and Roth balances use their projected values. Separate estate taxes, sales costs and beneficiary-specific taxes are excluded unless you allow for them in costs.</p>
+      <p>You can adjust the estimated tax rate. As in Roth conversions, it applies to pre-tax workplace balances and the amounts in traditional IRAs and inherited accounts above the after-tax contributions you’ve recorded. HSA, brokerage and Roth balances use their projected values. Separate estate taxes, sales costs and beneficiary-specific taxes are excluded unless you allow for them in costs.</p>
       <p>Main home growth here estimates unsold equity only. After a planned sale, the projection already includes net proceeds. Add the value of the main home only once. Additional properties and loans use their projected balances.</p>
       {inputs.mode==='couple' && <p>Figures cover the remaining household assets together. Transfers already modeled between spouses are reflected in the balances. Assets excluded from the household after a death stay excluded.</p>}
       <p>This estimate assumes your assets could pass to others at year-end. It’s for planning only. It won’t create a will or change any instructions on your accounts.</p>

@@ -1,4 +1,5 @@
 import {fieldLabel} from '../finance/fieldLabels.js';
+import { healthcareHeading, healthcareHint, healthcareSection } from './navigation.js';
 
 // The same title can mean different things on different pages. Keep the
 // question independent of the link's accessible name and navigation target.
@@ -146,7 +147,7 @@ const hints = {
     Assumptions:'What rates should I try?',
   },
   stress: {
-    Setbacks:'What if something goes wrong?',
+    Setbacks:'What would one market crash or several setbacks do to my plan?',
     'Test a range':'How big a setback could I handle?',
     'Return order':'What if the bad years come first?',
   },
@@ -173,7 +174,7 @@ const hints = {
     'If one of you dies':'How would the survivor manage financially?',
   },
   risk: {
-    'Market tests':'Could my plan handle market swings?',
+    'Market tests':'How often could my money last across many different markets?',
     'How this test works':'How are different markets simulated?',
     Results:'How often did my money last?',
     'Portfolio range':'How high or low could my balance go?',
@@ -203,7 +204,7 @@ const hints = {
     'Pay available for household bills':'How much pay goes toward household bills?',
     'Everyday costs and healthcare before retirement':'What do I spend while working?',
     'Everyday costs in retirement':'How much will I need to live on?',
-    'Healthcare in retirement':'When does Medicare start and what will I pay before and after?',
+    [healthcareSection]:healthcareHint,
     'Surviving spouse':'How would expenses change for one person?',
     'Debts & Loans':'What do I owe on loans and credit cards?',
     'Additional properties':'Where do I enter a second home or rental?',
@@ -226,6 +227,7 @@ const hints = {
 };
 
 export function sectionHint(page,title) {
+  if (page==='settings' && title===healthcareHeading) title=healthcareSection;
   if (page==='settings' && Object.hasOwn(hints.budget,title)) return hints.budget[title];
   if (page==='accounts') title=title.replace(/^Primary · /,'');
   // A person's name can itself contain punctuation, including a colon.

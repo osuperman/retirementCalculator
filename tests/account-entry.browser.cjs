@@ -1,4 +1,5 @@
 const {chromium}=require('playwright');
+const {openPlannerPage}=require('./menu-helpers.cjs');
 const assert=require('node:assert/strict');
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -14,13 +15,13 @@ const assert=require('node:assert/strict');
     });
     await page.goto('http://localhost/');
     await page.getByText(/Explore the sample plan/).first().click();
-    const accounts=page.locator('#planner-sidebar').getByRole('button',{name:/^Accounts\b/}).first();
+    const accounts=()=>openPlannerPage(page,'Accounts & contributions','Edit my plan');
     const group=id=>page.locator('[data-account-group="'+id+'"]');
     const balance=id=>page.locator('[data-balance="'+id+'"]');
     const cash='individual-balanceCash';
     async function edit(id){
-      await accounts.click();
-      await group(id).locator('button:not(.accounts-toggle)').click();
+      await accounts();
+      await group(id).locator(':scope > button:not(.accounts-toggle)').click();
       await balance(id).waitFor();
       assert.equal(await page.locator('dialog[open]').count(),0);
     }
@@ -59,9 +60,14 @@ const assert=require('node:assert/strict');
     await box.locator('input[type=number]').last().fill('1000');
     await box.locator('input[type=number]').last().blur();
     assert.match(await box.innerText(),/13,345.67/);
-    await accounts.click();
+    await accounts();
     assert.match(await group(cash).innerText(),/13,345.67/);
-    await group('individual-balanceInherited').getByText(/Review inheritance/).click();
+    await group(cash).locator('.accounts-toggle').click();
+    await group(cash).getByRole('button',{name:/Edit Second bank/}).press('Enter');
+    await box.locator('[data-account-index="1"] input:focus').waitFor();
+    assert.equal(await box.locator('input:focus').inputValue(),'Second bank');
+    await accounts();
+    await group('individual-balanceInherited').getByRole('button',{name:/Add or edit/}).click();
     await page.getByText('+ Add inherited retirement account / BCO').waitFor();
     assert.equal(await page.locator('dialog[open]').count(),0);
     await page.reload();

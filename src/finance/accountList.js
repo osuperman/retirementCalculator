@@ -11,14 +11,14 @@ export const accountTypes = [
   {field:'balance401k', label:fieldLabel('balance401k'), series:'k401',
     hint:'Include only pre-tax money. Employer status, withdrawal rules and investment assumptions apply to the whole group.'},
   {field:'balanceRoth401k', label:fieldLabel('balanceRoth401k'), series:'roth',
-    hint:'Check the Roth workplace contribution basis and first year in Taxes and health. Keep Roth IRA money separate.'},
+    hint:'Check the Roth workplace contribution basis and first year in Tax & HSA settings. Keep Roth IRA money separate.'},
   {field:'balanceTradIra', label:'Traditional IRA', series:'tradIra',
     hint:'Review the combined after-tax basis and any early-payment allocation after changing IRA balances.'},
   {field:'balanceRoth', label:'Roth IRA', series:'roth',
     hint:'The combined contribution basis and first contribution year stay unchanged. Review those details after changing the balance.'},
   {field:'balanceHsa', label:'Health savings account', series:'hsa'},
   {field:'balanceInherited', label:'Inherited account', series:'inherited', singleOnly:true,
-    hint:'Manage inherited accounts and payment dates in Special situations.'},
+    hint:'Manage inherited accounts and payment dates in Inheritances & other changes.'},
 ];
 
 export function typesFor(owner) {
@@ -106,6 +106,7 @@ export function accountGroups(inputs) {
       for (const kind of ['stocks','retirement']) {
         const rows=holdings.filter(e=>e.kind===kind).map(e=>({
           name:e.name || inheritanceTypes[e.kind],amount:e.amount*e.share/100,
+          inheritanceIndex:plan.inheritances.indexOf(e),
         }));
         if (!rows.length) continue;
         const retirement=kind==='retirement';

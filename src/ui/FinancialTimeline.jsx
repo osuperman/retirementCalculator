@@ -3,8 +3,18 @@ import { useState } from 'react';
 import { fmtMoneyFull, getDisplayInputs } from '../finance/engine.js';
 import { COST_SECTIONS, TIMELINE_SECTIONS } from './navigation.js';
 import { moveEvent, timelineEvents } from './timelineModel.js';
+import { MilestoneIcon } from './MilestoneIcon.jsx';
 import { RetirementRoadmap } from './RetirementRoadmap.jsx';
 import './FinancialTimeline.css';
+
+const isDeposit = event => event.type==='inheritance' || event.type==='sale';
+
+function EventLabel({event,children}) {
+  return <span className="tl-milestone">
+    <MilestoneIcon type={event.type}/>
+    <span>{event.label}{children}</span>
+  </span>;
+}
 
 function DateEditor({event, inputs, start, end, onApply, close}) {
   const [error, setError] = useState('');
@@ -52,16 +62,21 @@ export function FinancialTimeline({inputs, results, real, onYear, onPage, onSect
       <p>Choose a year to see what happens together. Select an event below to review the details.</p>
       <div className="tl-dates">{groups.map(group=><button key={group.row.year} aria-pressed={current===group}
         onClick={()=>onSelectYear(group.row.year)}>
-        <strong>{group.row.year}</strong><span className="block">{ageLabel(group.row.year,group.row)}</span>{group.events.find(e=>e.edit?.field==='saleYear')?.label ?? group.events[0].label}{group.events.length>1 && ' +'+(group.events.length-1)}
+        <span><strong>{group.row.year}</strong>{ageLabel(group.row.year,group.row)}</span>
+        <span className="tl-milestones">
+          {group.events.map((event,i)=><EventLabel key={i} event={event}/>)}
+        </span>
       </button>)}</div>
       <div className="tl-selected" aria-live="polite">
         <strong>{current.row.year} · {current.row.spouseAge!=null?'Ages '+current.row.age+' / '+current.row.spouseAge:'Age '+current.row.age}</strong>
         {results.summary.calculationValid && <span>Year-end portfolio value · {closing(current.row)} in {real?'today’s':'future'} dollars</span>}
-        {current.events.filter(e=>e.detail && (e.label==='Inheritance' || e.edit?.field==='saleYear')).map(e=><strong className="cash-deposit" key={e.label}>{e.label} · {e.detail}</strong>)}
+        {current.events.filter(e=>e.detail && isDeposit(e)).map((event,i)=><strong className="cash-deposit" key={i}>
+          <EventLabel event={event}> · {event.detail}</EventLabel>
+        </strong>)}
         <button onClick={()=>onYear(current.row.year)}>Review {yearLabel(current.row.year,current.row)} →</button>
       </div>
       <div className="tl-shortcuts">{current.events.map((event,i)=><button key={i}
-        onClick={()=>event.target.year?onYear(current.row.year):open(event.target)}>{event.label} →</button>)}</div>
+        onClick={()=>event.target.year?onYear(current.row.year):open(event.target)}><EventLabel event={event}> →</EventLabel></button>)}</div>
     </section>}
     {results.summary.calculationValid && <RetirementRoadmap {...{inputs,results,real,onGo,scenarioId,draftKey}}/>}
     <section className="tl-add"><h3>{TIMELINE_SECTIONS.edit}</h3>
@@ -87,9 +102,9 @@ export function FinancialTimeline({inputs, results, real, onYear, onPage, onSect
         return <div key={id} className="tl-event">
           <div>
             <button className={event.target.year ? 'tl-alert' : ''} onClick={() => event.target.year ? onYear(row.year) : open(event.target)}>
-              {event.label} <span aria-hidden="true">›</span>
+              <EventLabel event={event}> <span aria-hidden="true">›</span></EventLabel>
             </button>
-            {event.detail && <span className={event.label==='Inheritance' || event.edit?.field==='saleYear'?'cash-deposit':undefined}>{event.detail}</span>}
+            {event.detail && <span className={isDeposit(event)?'cash-deposit':undefined}>{event.detail}</span>}
             {event.edit && event.target.cost ? <button className="tl-change" onClick={()=>open(event.target)}>Edit in Spending</button> : event.edit && <button className="tl-change" aria-expanded={active} aria-label={'Change year for ' + event.label}
               onClick={() => setEditing(active ? null : {inputs,id})}>Change year</button>}
           </div>

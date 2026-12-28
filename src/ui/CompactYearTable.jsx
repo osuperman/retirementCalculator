@@ -1,6 +1,7 @@
 import { SaleAmount } from './HomeSale.jsx';
 import { ageLabel, yearLabel } from './yearLabels.js';
 import { fmtMoneyFull, isShortfallYear } from '../finance/engine.js';
+import { moneyRole } from './moneyRoles.js';
 
 export function CompactYearTable({ rows, adjustRow, summary, selectedYear, onSelect }) {
   return <div className="compact-year-view">
@@ -16,7 +17,14 @@ export function CompactYearTable({ rows, adjustRow, summary, selectedYear, onSel
           <tr data-shortfall={shortfall} data-selected={selectedYear === row.year}>
             <th scope="rowgroup"><button aria-label={`See details for ${yearLabel(row.year,row)}`} onClick={() => onSelect(row.year)}>{row.year}<small>{ageLabel(row.year,row)}</small></button>
               {shortfall && <span className="compact-year-warning">Shortfall</span>}</th>
-            {[['Income', income], ['Account withdrawals', withdrawals], ['Spending + tax', (row.spending || 0) + (row.tax || 0)], ['Year-end portfolio value', row.total]].map(([label, value]) => <td key={label} data-label={label}>{fmtMoneyFull(value)}</td>)}
+            {[
+              ['Income', income, 'in'],
+              ['Account withdrawals', withdrawals, 'transfer'],
+              ['Spending + tax', (row.spending || 0) + (row.tax || 0), 'out'],
+              ['Year-end portfolio value', row.total],
+            ].map(([label,value,role]) => <td key={label} data-label={label}>
+              <span data-money={moneyRole(value,role)}>{fmtMoneyFull(value)}</span>
+            </td>)}
           </tr>
           {(row.homeSale || row.inheritanceDeposit) && <tr className="compact-year-events"><td colSpan={5}>
             {row.homeSale && <SaleAmount sale={row.homeSale}/>}

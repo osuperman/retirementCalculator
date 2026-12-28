@@ -8,7 +8,7 @@ const descriptions = {
   retirement: 'We compare retirement ages up to 75. We show the fewest years of work that could still cover your bills first. For a couple, we count both people’s years of work together. Pension dates stay the same.',
   social: 'We try starting Social Security at each age from 62 to 70. The choice that leaves you the most money comes first. If you already started, your start age stays the same.',
   roth: 'A Roth conversion moves money from a 401(k) or traditional IRA to a Roth account. You generally pay tax on the untaxed amount now. We compare yearly conversions from retirement until Social Security starts and show the option with the highest estimated after-tax portfolio value first.',
-  cash: 'We try using your portfolio in a different order. The choice that leaves you the most money comes first. “Keep some cash untouched” uses the cash amount you set under Your information.',
+  cash: 'We try using your portfolio in a different order. The choice that leaves you the most money comes first. “Keep some cash untouched” uses the cash amount you set under Edit my plan.',
   spending: 'See what happens if you spend less. The “Big loss” rows show your investments dropping 30% in the first year of retirement.',
   pension: 'Compare getting your pension every year with taking one payment today and putting it all in a traditional IRA. Your employer can tell you the payment amount.',
   harvest: 'If you sell an investment for less than you paid, the loss can lower your taxes. Enter only losses on investments you owned for more than a year, outside retirement accounts.',
@@ -119,8 +119,9 @@ export default function PlanningPanel({ inputs, initialKind='retirement' }) {
     const names = couple ? [inputs.couple.primary.name, inputs.couple.spouse.name] : []
   const best = active && output?.rows ? bestChoice(kind, output.rows, display.planThroughAge) : null
   return (
-    <section className="planning-study" data-page-view={kind} aria-label="Ways to improve your plan">
+    <section className="planning-study" data-page-view={kind} aria-label="Compare strategies">
       <h2>Pick one thing to compare</h2>
+      <p>Comparing these options leaves your open plan unchanged.</p>
       <form onSubmit={run} onChange={() => setJob(null)}>
         <label>What do you want to compare?
           <select value={kind} onChange={event => setSelection(event.target.value)}>

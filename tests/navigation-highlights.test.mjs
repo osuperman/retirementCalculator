@@ -2,8 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {simulatePlan,fmtMoneyFull} from '../src/finance/engine.js';
 import {zero,couple} from './fixtures.mjs';
-import {coreMenu} from '../src/ui/learningMode.js';
-import {COST_SECTIONS,NAV_GROUPS,PAGE_TITLES,PAGE_HINTS,SETTING_HINTS,SETTINGS_PAGES,TIMELINE_SECTIONS,YEAR_TABS} from '../src/ui/navigation.js';
+import {COST_SECTIONS,PLANNER_MENU,PAGE_TITLES,PAGE_HINTS,SETTING_HINTS,SETTINGS_PAGES,TIMELINE_SECTIONS,YEAR_TABS} from '../src/ui/navigation.js';
 import {pageLinks} from '../src/ui/pageLinks.js';
 import {sectionHint} from '../src/ui/sectionHints.js';
 import {searchCatalog} from '../src/ui/searchCatalog.js';
@@ -13,13 +12,12 @@ import {timelineEvents} from '../src/ui/timelineModel.js';
 import {retirementReport,reportCsv} from '../src/ui/retirementReport.js';
 import {inheritanceFor} from '../src/ui/inheritance.js';
 
-test('Every page has a purpose and both menus put the results in the same order',()=>{
+test('Every page has a purpose with Summary and Reports direct and yearly results together',()=>{
   assert.deepEqual(Object.keys(PAGE_HINTS).sort(),Object.keys(PAGE_TITLES).sort());
   assert.deepEqual(Object.keys(SETTING_HINTS),SETTINGS_PAGES.map(([id])=>id));
   for (const hint of [...Object.values(PAGE_HINTS),...Object.values(SETTING_HINTS)]) assert.match(hint,/\?$/);
-  for (const group of [NAV_GROUPS[0],coreMenu[1]]) {
-    assert.deepEqual(group[1].slice(0,4).map(([key])=>key),['plan','timeline','years','decisions']);
-  }
+  assert.deepEqual(PLANNER_MENU.filter(([,pages])=>pages.length===1).map(([,pages])=>pages[0].tab),['plan','reports']);
+  assert.deepEqual(PLANNER_MENU.find(([title])=>title==='Timeline & results')[1].map(item=>item.tab),['timeline','years','annual','estate']);
   assert.deepEqual(pageLinks.timeline.map(link=>link.label),Object.values(TIMELINE_SECTIONS));
   for(const link of pageLinks.timeline) {
     const result=searchCatalog().find(r=>r.tab==='timeline' && r.anchor===link.anchor);

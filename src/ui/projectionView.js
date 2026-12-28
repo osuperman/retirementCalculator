@@ -52,11 +52,11 @@ export function portfolioItems(row) {
 export function yearFigures(row,firstYear,inflation,real) {
   const factor=real ? (1+inflation)**(row.year-firstYear) : 1;
   return [
-    ['Income',(row.wagesAvailable+row.partTime+row.pension+row.ss)/factor],
-    ['Account withdrawals',row.grossWithdrawal/factor],
-    ['Living expenses',row.spending/factor],
-    ['Taxes',(row.fullYearTax??row.tax)/factor],
-    ['Amount still needed',row.unmetCashFlow/factor],
+    ['Income',(row.wagesAvailable+row.partTime+row.pension+row.ss)/factor,'in'],
+    ['Account withdrawals',row.grossWithdrawal/factor,'transfer'],
+    ['Living expenses',row.spending/factor,'out'],
+    ['Taxes',(row.fullYearTax??row.tax)/factor,'out'],
+    ['Amount still needed',row.unmetCashFlow/factor,'gap'],
   ];
 }
 

@@ -1,6 +1,7 @@
 // Run after npm run build with Playwright on NODE_PATH. All requests stay local.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+const { openPlannerPage, openPageSection } = require('./menu-helpers.cjs');
 
 async function check() {
   const browser = await chromium.launch({ executablePath:process.env.CHROMIUM_PATH });
@@ -18,22 +19,47 @@ async function check() {
     const sidebar = p.locator('#planner-sidebar');
     const button = name => sidebar.getByRole('button',{ name, exact:true });
     const toggle = sidebar.locator('.planner-menu-toggle');
-    const current = sidebar.locator('[aria-current=location]');
+    const local = p.getByRole('navigation',{name:'On this page'});
+    const parts = local.getByRole('button',{name:'On this page'});
+    const activePage = sidebar.locator('[aria-current=page]');
     const scroll = selector => p.locator(selector).first().evaluate(node => {
       const header = parseFloat(document.querySelector('.planner-app').style.getPropertyValue('--workspace-header-height'));
       window.scrollBy(0,node.getBoundingClientRect().top-header-28);
     });
     const expectLocation = async name => {
-      await p.waitForFunction(label => {
-        const nodes = document.querySelectorAll('#planner-sidebar [aria-current=location]');
-        if (nodes.length !== 1 || nodes[0].ariaLabel !== label) return false;
-        const {x,y,width,height} = nodes[0].getBoundingClientRect();
-        return nodes[0].contains(document.elementFromPoint(x+width/2,y+height/2));
-      },name);
-      assert.ok(await current.getAttribute('aria-describedby'));
+      const [page, section] = name.split(' · ');
+      await p.waitForFunction(label => document.querySelector('.return-current span')?.textContent===label, section);
+      assert.equal(await activePage.getAttribute('aria-label'), page);
+      assert.ok(await activePage.getAttribute('aria-describedby'));
     };
     const position = () => p.evaluate(()=>window.scrollY);
-    await button('Show the parts of Summary').waitFor();
+    await button('Summary').waitFor();
+    const resize = p.getByRole('separator',{name:'Resize sidebar'});
+    const collapse = p.getByRole('button',{name:'Collapse sidebar'});
+    for (const control of [resize,collapse]) {
+      const {width,height} = await control.boundingBox();
+      assert.ok(width>=24 && height>=24);
+    }
+    const width = Number(await resize.getAttribute('aria-valuenow'));
+    await resize.press('ArrowRight');
+    assert.equal(await resize.getAttribute('aria-valuenow'),String(width+10));
+    await resize.press('ArrowLeft');
+    await collapse.press('Space');
+    assert.ok(await sidebar.isHidden());
+    await p.getByRole('button',{name:'Expand sidebar'}).press('Space');
+    assert.deepEqual(await sidebar.locator('.workspace-nav-title').allTextContents(),
+      ['Edit my plan','Timeline & results','What if?','Tax & healthcare projections','Saved plans']);
+    assert.equal(await sidebar.locator('.workspace-nav-title[aria-expanded=true]').count(),0);
+    assert.equal(await sidebar.locator('.planner-destination:visible').count(),2);
+    assert.equal(await sidebar.locator('.planner-destination').count(),28);
+    assert.equal(await sidebar.locator('.workspace-nav-pages .workspace-nav-pages').count(),0);
+    assert.ok(await button('Reports').isVisible());
+    await button('Edit my plan').press('Enter');
+    await button('Quick edits').waitFor();
+    await button('Spending').press('Escape');
+    assert.equal(await button('Edit my plan').getAttribute('aria-expanded'),'false');
+    assert.ok(await button('Edit my plan').evaluate(el=>el===document.activeElement));
+    await button('Summary').click();
     const history = await p.evaluate(()=>window.history.length);
     const exportText = await p.locator('#settings-export-textarea').inputValue();
     const more = p.locator('.scenario-menu');
@@ -55,70 +81,95 @@ async function check() {
     assert.equal(await p.evaluate(()=>window.history.length),history);
     assert.ok(await p.locator('.overview-heading h2:focus').count());
 
-    // Escape leaves focus at the disclosure, and explicit folding survives scroll.
-    await current.press('Escape');
-    assert.ok(await button('Show the parts of Summary').evaluate(el=>el===document.activeElement));
+    // The local section list leaves the global menu intact.
+    await parts.click();
+    assert.equal(await local.locator('li button').count(),14);
+    assert.equal(await local.locator('[aria-current=location]').count(),1);
+    assert.ok(await local.locator('[aria-current=location]').getAttribute('aria-describedby'));
+    await local.locator('[aria-current=location]').press('Escape');
+    assert.ok(await parts.evaluate(el=>el===document.activeElement));
     await scroll('.annual-flow-chart');
     await p.locator('.return-current span').filter({hasText:'Annual cash flow'}).waitFor();
-    assert.ok(await button('Show the parts of Summary').isVisible());
-    await button('Show the parts of Summary').click();
-    await button('Summary · Annual cash flow').click();
+    assert.equal(await parts.getAttribute('aria-expanded'),'false');
+    await openPageSection(p,'Annual cash flow');
     await expectLocation('Summary · Annual cash flow');
     await scroll('.dashboard-charts .explore-details');
     await expectLocation('Summary · Explore the details');
+    await button('Expand groups').click();
+    assert.equal(await sidebar.locator('.planner-destination:visible').count(),28);
     await button('Collapse groups').click();
     assert.equal(await sidebar.locator('.workspace-nav-title[aria-expanded=true]').count(),0);
     await button('Expand groups').click();
 
-    await button('Roth explorer').click();
+    await button('Roth conversions').click();
     const settings = p.getByRole('button',{name:/Open Roth settings/}).first();
     await settings.waitFor();
     await scroll('.rx-guide > details');
-    await expectLocation('Roth explorer · Quick guide');
+    await expectLocation('Roth conversions · Quick guide');
     const prior = await position();
     await settings.click();
-    await expectLocation('Taxes and health · Moving money to a Roth IRA');
+    await expectLocation('Tax & HSA settings · Moving money to a Roth IRA');
     await p.locator('.return-back').click();
-    await expectLocation('Roth explorer · Quick guide');
+    await expectLocation('Roth conversions · Quick guide');
     assert.ok(Math.abs(await position()-prior)<2);
     assert.ok(await settings.evaluate(el=>el===document.activeElement));
     await p.goForward();
-    await expectLocation('Taxes and health · Moving money to a Roth IRA');
+    await expectLocation('Tax & HSA settings · Moving money to a Roth IRA');
     await button('Spending').click();
     await scroll('[data-settings-title="Your home"]');
     await expectLocation('Spending · Your home');
     await p.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
     await expectLocation('Spending · Your budget month by month');
+    await button('Collapse groups').click();
     await button('Summary').click();
 
-    for (const [width,height] of [[390,844],[320,680],[683,384]]) {
+    for (const [width,height] of [[375,812],[320,680],[683,384]]) {
       await p.setViewportSize({width,height});
+      await toggle.waitFor();
       await scroll('.annual-flow-chart');
-      await toggle.filter({hasText:'Annual cash flow'}).waitFor();
+      await expectLocation('Summary · Annual cash flow');
+      assert.equal(await toggle.locator('span').last().innerText(),'Summary');
       const before = await position();
       await toggle.press('Enter');
-      await expectLocation('Summary · Annual cash flow');
+      const dialog = sidebar.getByRole('dialog',{name:'Planner menu'});
+      await dialog.waitFor();
+      const close = button('Close menu');
+      assert.ok(await close.evaluate(el=>el===document.activeElement));
+      await p.keyboard.press('Shift+Tab');
+      assert.ok(await button('Reports').evaluate(el=>el===document.activeElement));
+      await p.keyboard.press('Tab');
+      assert.ok(await close.evaluate(el=>el===document.activeElement));
+      await button('What if?').press('Space');
+      assert.ok(await button('Market crash & other setbacks').isVisible());
+      assert.ok(await dialog.locator('button:visible').evaluateAll(controls=>controls.every(el=>
+        el.offsetHeight>=44 && el.offsetWidth>=44 && el.scrollWidth<=el.clientWidth+1)));
+      await button('What if?').press('Space');
       await p.keyboard.press('Escape');
+      await dialog.waitFor({state:'hidden'});
       assert.equal(await toggle.getAttribute('aria-expanded'),'false');
       assert.ok(await toggle.evaluate(el=>el===document.activeElement));
       assert.ok(Math.abs(await position()-before)<2);
-      await toggle.click();
-      await button('Summary · Portfolio over time').click();
-      await toggle.filter({hasText:'Portfolio over time'}).waitFor();
+      await openPageSection(p,'Portfolio over time');
+      await expectLocation('Summary · Portfolio over time');
       assert.equal(await toggle.getAttribute('aria-expanded'),'false');
       assert.ok(await p.locator('.dashboard-charts > div:first-child').evaluate(el=>
         el.getBoundingClientRect().top>=document.querySelector('.planner-menu-toggle').getBoundingClientRect().bottom));
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
-      await toggle.click();
-      await button('Summary · Portfolio breakdown').click();
-      await toggle.filter({hasText:'Portfolio breakdown'}).waitFor();
+      await openPageSection(p,'Portfolio breakdown');
+      await expectLocation('Summary · Portfolio breakdown');
       await p.locator('.pv-breakdown[open] > summary:focus').waitFor();
     }
-    await p.setViewportSize({width:390,height:844});
+    await p.setViewportSize({width:375,height:812});
+    await openPlannerPage(p,'Spending','Edit my plan');
+    await toggle.filter({hasText:'Spending'}).waitFor();
+    await openPageSection(p,'Everyday costs in retirement');
+    await p.locator('.spending-editor details[open] > summary:focus').waitFor();
+    assert.equal(await toggle.locator('span').last().innerText(),'Spending');
+    await openPlannerPage(p,'Summary');
     await p.evaluate(()=>window.scrollTo(0,0));
     await more.locator('summary').click();
     await more.getByRole('button',{ name:'Export this plan' }).click();
-    await toggle.filter({hasText:'Export this plan'}).waitFor();
+    await expectLocation('Summary · Export this plan');
     const exportButton = p.locator('#settings-export button[aria-expanded=true]:focus');
     await exportButton.waitFor();
     assert.ok(await exportButton.evaluate(el=>el.getBoundingClientRect().top >= document.querySelector('.planner-menu-toggle').getBoundingClientRect().bottom));
@@ -132,7 +183,13 @@ async function check() {
     });
     await toggle.click();
     const panel = await sidebar.locator('.planner-menu-pages').boundingBox();
-    assert.ok(panel.height > 160 && panel.y >= 0 && panel.y + panel.height <= 384);
+    assert.ok(panel.width>=680 && panel.height > 160 && panel.y >= 0 && panel.y + panel.height <= 384);
+    await button('Expand groups').click();
+    assert.ok(await sidebar.locator('.planner-menu-pages').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await p.setViewportSize({width:1366,height:800});
+    await toggle.waitFor({state:'hidden'});
+    await button('Summary').waitFor();
+    assert.equal(await p.locator('dialog[open]').count(),0);
     assert.deepEqual(errors,[]);
   } finally {
     await browser.close();

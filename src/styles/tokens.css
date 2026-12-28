@@ -54,6 +54,13 @@
   --negative-ink: #8E2032;
   --negative-bg: #FBE4E8;
 
+  /* Cash flow text, independent of chart series and account swatches. */
+  --money-in: #08623F;
+  --money-out: #9A3B12;
+  --money-transfer: #175184;
+  --money-transfer-inverse: #AFDAFF;
+  --money-gap: var(--negative-ink);
+
   --marker: #E4572E;
   --chart-need: #B3261E;
   --chart-fill: #DDEBDD;

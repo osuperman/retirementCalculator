@@ -113,7 +113,7 @@ export function retirementReport(props,options,storage) {
       ['Financial assets',round(e.portfolio)],['Deferred tax estimate',round(e.deferredTax)],['Home equity',round(e.homeEquity)],
       ['Other property equity',round(e.otherEquity)],['Other debt',round(e.otherDebt)],['Settlement costs',round(e.costs)],
       ['Giving',round(e.charity)],['Available for beneficiaries',round(e.available)],['Target',round(e.target)],['After a downside shock',round(e.downside)]],
-      estate?.configured?'Illustration using saved assumptions, excluding beneficiary names.':'Apply your estate assumptions in Estate and legacy to include this estimate.');
+      estate?.configured?'Illustration using saved assumptions, excluding beneficiary names.':'Apply your estate assumptions in Estate & beneficiaries to include this estimate.');
   }
   const deposits=inheritancesFor(inputs,results,real).filter(d=>d.year>=from && d.year<=to);
   if (deposits.length) {

@@ -1,6 +1,6 @@
 import { fieldLabel } from '../finance/fieldLabels.js';
 import { PROJECTION_START_YEAR, fmtMoneyFull } from '../finance/engine.js';
-import { SETTINGS_PAGES } from './navigation.js';
+import { PAGE_TITLES, SETTINGS_PAGES, healthcareSection, healthcareHeading } from './navigation.js';
 import { healthcareCaptions, healthcareDates, medicareDate, monthNames } from './healthcareDates.js';
 import { yearLabel } from './yearLabels.js';
 
@@ -35,7 +35,7 @@ const fields = {
   medicareStartYear:['Change your Medicare start year',medicareTiming+' age','year'],
   medicareStartMonth:['Change your Medicare start month',medicareTiming,'month'],
   healthcarePre65:['Change yearly healthcare costs before Medicare',healthCosts+' pre under age 65 until start bridge gap private COBRA Marketplace','annual'],
-  healthcarePost65:['Change yearly healthcare costs with Medicare',healthCosts+' after post over age 65 start enrollment part B C D supplemental Medigap Advantage','annual'],
+  healthcarePost65:['Change yearly healthcare costs after Medicare starts',healthCosts+' with post over age 65 start enrollment part B C D supplemental Medigap Advantage','annual'],
   useAcaSubsidyEstimate:['Estimate Marketplace premium assistance','health insurance healthcare subsidy subsidies help paying credit tax household before 65','toggle'],
   acaAnnualPremium:['Change your Marketplace premium','insurance healthcare yearly price of your health plan before any help full','annual'],
   acaBenchmarkPremium:['Change the Marketplace benchmark premium','second cheapest Silver plan insurance price','annual'],
@@ -174,7 +174,8 @@ export function fieldDestinations(labels, inputs) {
       const same=named && inputs.couple.primary.name===inputs.couple.spouse.name;
       const who=same && person.name ? name+' ('+role+')' : name;
       const [action,aliases,format]=fields[key];
-      const path=pages[page]===section || section.startsWith(name+': ') ? 'Your information › '+pages[page] : pages[page]+' › '+section;
+      const heading=section===healthcareSection ? healthcareHeading : section;
+      const path=pages[page]===section || section.startsWith(name+': ') ? PAGE_TITLES.settings+' › '+pages[page] : pages[page]+' › '+heading;
       const suffix=entry!=null ? ' · Inheritance '+(Number(entry)+1) : '';
       const listed=field.control?.closest('[data-balance] fieldset');
       const account=listed && [...listed.parentElement.querySelectorAll('fieldset')].indexOf(listed)+1;

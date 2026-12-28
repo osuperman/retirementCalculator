@@ -1,4 +1,5 @@
 const {chromium}=require('playwright');
+const {openPlannerPage}=require('./menu-helpers.cjs');
 const assert=require('node:assert/strict');
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -12,9 +13,7 @@ const assert=require('node:assert/strict');
     });
     await page.goto('http://localhost/');
     await page.getByText(/Explore the sample plan/).first().click();
-    const nav=name=>page.locator('#planner-sidebar').getByRole('button',{name,exact:true}).first().click();
-    await nav('Your information');
-    await nav('Spending');
+    await openPlannerPage(page,'Spending','Edit my plan');
     await page.locator('details[data-settings-title="Debts & Loans"] > summary').click();
     await page.getByText('+ Add loan or card').click();
     const dialog=page.locator('dialog[open]');
@@ -47,7 +46,7 @@ const assert=require('node:assert/strict');
     await check();
     await page.locator('.pd-panel').getByText('Apply changes').click();
     await page.setViewportSize({width:1280,height:900});
-    await nav('Spending');
+    await openPlannerPage(page,'Spending','Edit my plan');
     assert.equal(await page.locator('dialog.save-question[open]').count(),0);
     const rent=page.locator('[data-cost-field=monthlyRent] input');
     await page.locator('details[data-settings-title="Your home"] > summary').click();

@@ -60,7 +60,7 @@ export default function AccountRules({inputs,onChange,rows=[]}) {
         </tbody></table>
       </details>}
       <p className="help-note">The planner uses rules through 2027 for taxes, contribution limits, Social Security, health insurance and Medicare. Later years are estimates. Your plan uses the standard deduction and New York tax rules unless you’ve included a move to another state.</p>
-      <p className="help-note">We calculate tax on brokerage interest and regular dividends from the income rate in Taxes and health. The separate reduction in growth covers taxes on trades within the account.</p>
+      <p className="help-note">We calculate tax on brokerage interest and regular dividends from the income rate in Tax & HSA settings. The separate reduction in growth covers taxes on trades within the account.</p>
     </div>
   </details>;
 }

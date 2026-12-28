@@ -1,5 +1,6 @@
 // Run against the production build with Playwright on NODE_PATH.
 const {chromium}=require('playwright');
+const {openPlannerPage}=require('./menu-helpers.cjs');
 const assert=require('node:assert/strict');
 
 async function check() {
@@ -24,7 +25,7 @@ async function check() {
       localStorage.setItem(readingKey,JSON.stringify({size:'large',contrast:true,space:true}));
     },[STORE_KEY,data,readingKey]);
     await p.goto('http://localhost/');
-    await p.locator('#planner-sidebar').getByRole('button',{name:'Year by year',exact:true}).click();
+    await openPlannerPage(p,'Year by year','Timeline & results');
     await p.locator('.year-answer').waitFor();
     return p;
   }

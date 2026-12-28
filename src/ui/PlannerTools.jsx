@@ -1,5 +1,5 @@
 import { yearLabel, ageLabel } from './yearLabels.js';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { fmtMoneyFull } from '../finance/engine.js';
 import { PAGE_TITLES } from './navigation.js';
 import { nextSteps, questionList, questionTrial, trialOutcome } from './retirementQuestions.js';
@@ -10,7 +10,9 @@ import './PlannerTools.css';
 export function ToolDialog({title,onClose,children}) {
   const ref=useRef(null);
   const id=useId();
-  useEffect(()=>{
+  // Close before React detaches the dialog so the browser can restore focus
+  // to the help or search control that opened it.
+  useLayoutEffect(()=>{
     const dialog=ref.current;
     dialog.showModal();
     return ()=>dialog.close();

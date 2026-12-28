@@ -1,11 +1,10 @@
 import { ReferenceLine } from 'recharts';
 import { saleColor, saleDash } from './homeSale.js';
-import { InheritanceSymbol } from './InheritanceNotice.jsx';
-import { HouseSymbol } from './HomeSale.jsx';
+import { MilestoneIcon } from './MilestoneIcon.jsx';
 
 function houseLabel({viewBox},above=false) {
   return <g className="home-sale-marker" aria-hidden="true" transform={`translate(${viewBox.x},${viewBox.y+(above?-13:12)})`} pointerEvents="none">
-    <HouseSymbol/>
+    <MilestoneIcon type="sale" plot/>
   </g>;
 }
 
@@ -29,7 +28,7 @@ export function inheritanceMarkers(deposits, xFor=year=>year, yearWidth=0) {
     stroke="var(--positive-ink)" strokeWidth={2} strokeDasharray="2 4" ifOverflow="visible" isFront pointerEvents="none"
     label={({viewBox})=><g className="pv-inheritance-marker" data-year={year} aria-hidden="true"
       transform={`translate(${viewBox.x},${dense ? 9+16*(i%2) : 13}) scale(${scale})`}>
-      <InheritanceSymbol/>
+      <MilestoneIcon type="inheritance" plot/>
     </g>}/>);
   return {lines,space:years.length ? (dense?35:26) : 0};
 }

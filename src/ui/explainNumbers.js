@@ -189,7 +189,7 @@ export function explainNumbers({inputs,results,real,mcResults},topic,selectedYea
           ['Withdrawn from Roth',flow(row.fromRoth)],['Closing Roth balance',closing(row.roth)],
         ],
         note:'A conversion moves money into a Roth account, so the money isn’t available to pay bills as part of the transfer. Your year-end balance also reflects investment returns, contributions and changes in ownership.',
-        detail:'Your conversions add up to '+money(summary.totalConverted)+' in future dollars for the whole plan. To see how conversions affect taxes, compare your plan with and without them in Roth explorer.',
+        detail:'Your conversions add up to '+money(summary.totalConverted)+' in future dollars for the whole plan. To see how conversions affect taxes, compare your plan with and without them in Roth conversions.',
         action:link('Compare conversions','roth'),yearTab:'accounts',
       };
     }

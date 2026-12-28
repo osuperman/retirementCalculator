@@ -6,6 +6,7 @@ import { SaleAmount } from './HomeSale.jsx';
 import { baselineChanges } from './baselineChanges.js';
 import { comparisonStory } from './planStories.js';
 import { comparisonChoices, groupReport, measures, projectChoice } from './savedComparison.js';
+import { fieldMoneyRole } from './moneyRoles.js';
 import './ComparePlans.css';
 import { ageLabel, yearLabel, yearSpan, yearTick } from './yearLabels.js';
 
@@ -25,10 +26,10 @@ function difference(a, b, format = money) {
   return sign(delta)+format(Math.abs(delta));
 }
 
-function Row({title, values, target, format=money, comparable=true, highlight=false}) {
+function Row({title, values, target, moneyField, format=money, comparable=true, highlight=false}) {
   return <tr className={highlight ? 'cp-highlight' : undefined}>
     <th scope="row">{title}</th>
-    {values.map((value, i) => <td key={i}>{value == null ? '—' : format(value)}</td>)}
+    {values.map((value, i) => <td key={i} data-money={fieldMoneyRole(moneyField,value)}>{value == null ? '—' : format(value)}</td>)}
     <td>{comparable ? difference(values[0],values[target],format) : '—'}</td>
   </tr>;
 }
@@ -104,6 +105,7 @@ function MarketTest({plans, names, target, samePeriod}) {
 
 function AnnualComparison({report, plans, names, real, target}) {
   const [metric,setMetric] = useState('total');
+  const moneyField = {withdrawal:'grossWithdrawal', gap:'unmetCashFlow', inheritance:'inheritanceAmount', homeSale:'netProceeds'}[metric] ?? metric;
   const sales=plans.flatMap((plan,i)=>{
     const sale=homeSaleFor(plan.inputs,plan.results,real);
     return sale ? [{...sale,plan:'Plan '+letters[i]}] : [];
@@ -131,7 +133,7 @@ function AnnualComparison({report, plans, names, real, target}) {
       </select></label>
     </div>
     {differentAges && <p>These plans use different ages. The letter on each date identifies the plan used for the age on the chart. Choose a year to see every plan’s ages.</p>}
-    <OptionChart title={measures[metric]} rows={rows} real={real} labelYear={yearCaption} tickYear={tick}
+    <OptionChart title={measures[metric]} moneyField={moneyField} rows={rows} real={real} labelYear={yearCaption} tickYear={tick}
       sales={metric==='total' || metric==='homeSale' ? sales : []}
       deposits={metric==='total' || metric==='inheritance' ? comparisonInheritances(plans.map((p,i)=>({...p,plan:'Plan '+letters[i]})),real) : []}
       series={names.map((name,i)=>[letters[i],letters[i]+' · '+name])}
@@ -143,7 +145,7 @@ function AnnualComparison({report, plans, names, real, target}) {
       <div className="cp-scroll" tabIndex={0} role="region" aria-label="Annual comparison">
         <table><Head title="Year" names={names} target={target}/>
           <tbody>{rows.map(row => <Row key={row.year} title={<>{yearCaption(row.year)}{metric==='total' && sales.filter(s=>s.year===row.year).map(s=><SaleAmount key={s.plan} sale={s}/>)}</>} values={names.map((_,i)=>row[letters[i]])} target={target}
-            comparable={!real || report.sameStart}/>)}</tbody>
+            moneyField={moneyField} comparable={!real || report.sameStart}/>)}</tbody>
         </table>
       </div>
     </details>
@@ -210,12 +212,12 @@ function Results({plans,names,real,target}) {
           <Row target={target} title="Plan years" values={plans.map(p => yearSpan(p.start,p.end,p.results))} format={number} comparable={false}/>
           <Row target={target} title={couples ? 'Primary retirement age' : 'Retirement age'} values={plans.map(p => p.retirementAge)} format={number}/>
           {couples && <Row target={target} title="Spouse retirement age" values={plans.map(p => p.spouseAge)} format={number}/>}
-          <Row target={target} title={plans.some(p=>p.display.lifestyleBudget?.enabled) ? "Annual everyday budget before phases¹" : "Annual lifestyle budget¹"} values={plans.map(p => p.display.baseExpenses)} comparable={report.sameStart}/>
+          <Row target={target} moneyField="baseExpenses" title={plans.some(p=>p.display.lifestyleBudget?.enabled) ? "Annual everyday budget before phases¹" : "Annual lifestyle budget¹"} values={plans.map(p => p.display.baseExpenses)} comparable={report.sameStart}/>
           <Row target={target} title="First year with a shortfall" values={plans.map(p => p.gap == null ? 'None' : yearLabel(p.gap,p.results))} format={number} comparable={false}/>
-          <Row target={target} title="Total still needed" values={report.gaps} comparable={report.samePeriod}/>
-          <Row target={target} title="Taxes over plan²" values={report.taxes} comparable={report.samePeriod}/>
-          <Row target={target} title="Healthcare in retirement" values={report.medical} comparable={report.samePeriod}/>
-          <Row target={target} title="Total withdrawals" values={report.withdrawals} comparable={report.samePeriod}/>
+          <Row target={target} title="Total still needed" moneyField="unmetCashFlow" values={report.gaps} comparable={report.samePeriod}/>
+          <Row target={target} title="Taxes over plan²" moneyField="fullYearTax" values={report.taxes} comparable={report.samePeriod}/>
+          <Row target={target} title="Healthcare in retirement" moneyField="medical" values={report.medical} comparable={report.samePeriod}/>
+          <Row target={target} title="Total withdrawals" moneyField="grossWithdrawal" values={report.withdrawals} comparable={report.samePeriod}/>
           <Row target={target} title="Ending portfolio" values={report.totals} comparable={report.samePeriod} highlight/>
         </tbody>
       </table></div>
@@ -250,9 +252,9 @@ export default function ComparePlans({saved,activeId,draft,draftLabel,real,onEdi
   const plans = useMemo(() => [a,b,c,d].filter(Boolean).map(projectChoice),[a,b,c,d]);
   if (plans.length < 2) return <section className="cp-view">
     <h3>{saved.length ? 'Try a second version' : 'Save your first plan'}</h3>
-    <p>{saved.length ? 'Change a setting such as retirement age, then return here to compare your edits with the saved plan. Choose More → Save as new… to keep both.' :
+    <p>{saved.length ? 'Change a setting such as retirement age, then return here to compare your edits with the saved plan. Choose Plan actions → Save a copy to keep both.' :
       'Enter your information and save a plan. Then change a setting and return here to compare the two versions.'}</p>
-    <button type="button" className="primary-action" onClick={onSave || onEdit}>{onSave ? 'Save as new…' : 'Your information'}</button>
+    <button type="button" className="primary-action" onClick={onSave || onEdit}>{onSave ? 'Save a copy' : 'Edit my plan'}</button>
   </section>;
   const target = focus < plans.length ? focus : 1;
   const keys = items.map(item=>item.key);

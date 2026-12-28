@@ -5,10 +5,25 @@ import { reportHeading, reportInsight, reportSeries } from './reportView.js';
 import { ChartTooltip, SeriesMark } from './ChartTooltip.jsx';
 import { saleMarker, inheritanceMarkers } from './saleMarker.jsx';
 import { saleColumn, saleColor, saleDash } from './homeSale.js';
+import { moneyRole } from './moneyRoles.js';
 
 const currency=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
 const compact=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:1});
 const format=value=>typeof value==='number'?currency.format(value):value;
+
+// Use the report's original field names before display formatting or column
+// reordering. Balances, tax bases and credits have no cash flow direction here.
+const reportRoles = {
+  Income:'in', Inflows:'in', [saleColumn]:'in',
+  Withdrawals:'transfer', 'Roth conversions':'transfer', RMDs:'transfer', 'HSA payments':'transfer',
+  Spending:'out', Taxes:'out', 'Rent included in spending':'out', 'Income tax':'out', 'Payroll tax':'out',
+  'Net medical':'out', 'Long-term care':'out', 'Medicare extra':'out', Costs:'out',
+  'Total income and payroll taxes':'out', 'Net medical and care costs':'out',
+  'Annual retirement budget at today’s prices':'out',
+  'Deferred tax estimate':'out', 'Settlement costs':'out', Giving:'out',
+  'Amount still needed':'gap', 'Extra money needed over this period':'gap',
+};
+const reportRole=(field,value)=>moneyRole(value,reportRoles[field]);
 
 export function ReportTable({block,onYear,year,yearRows}) {
   const text=['actions','timeline','assumptions'].includes(block.key);
@@ -30,9 +45,9 @@ export function ReportTable({block,onYear,year,yearRows}) {
         <th scope="row">{dates && onYear?<button onClick={()=>onYear(Number(row[0]))}>{yearLabel(row[0],yearRows)} →</button>:
           dates?yearLabel(row[0],yearRows):display(row[0])}
           {dates && block.sale?.year===Number(row[0]) && !block.columns.includes(saleColumn) &&
-            <span className="sale-amount">Home sale · {format(block.sale.amount)} added to cash</span>}
+            <span className="sale-amount">Home sale · <span data-money={moneyRole(block.sale.amount,'in')}>{format(block.sale.amount)}</span> added to cash</span>}
         </th>
-        {fields.map(j=><td key={j}>{display(row[j]) ?? '—'}</td>)}
+        {fields.map(j=><td key={j} data-money={reportRole(dates?block.columns[j]:row[0],row[j])}>{display(row[j]) ?? '—'}</td>)}
       </tr>)}</tbody>
     </table>
   </div>;
@@ -86,7 +101,7 @@ function Plot({model,selected,pick,print,yearRows,real}) {
 function Breakdown({rows}) {
   const max=Math.max(...rows.map(([,v])=>Math.abs(v)),1);
   return <dl className="rr-bars">{rows.map(([label,value,subtract])=>
-    <div key={label}><dt>{label}</dt><dd>{format(subtract && value ? -value : value)}
+    <div key={label}><dt>{label}</dt><dd data-money={reportRole(label,value)}>{format(subtract && value ? -value : value)}
       <span aria-hidden="true" className="rr-track"><i className={subtract || value<0?'rr-cost':''}
         style={{width:(Math.abs(value)/max*100)+'%'}}/></span></dd>
     </div>)}</dl>;
@@ -109,7 +124,7 @@ function EstateSteps({block,to}) {
 function Metrics({block,onYear,yearRows}) {
   return <dl className="rr-metrics">
     {[block.data.at(-1),...block.data.slice(0,-1)].map(([label,value])=>
-      <div key={label}><dt>{reportHeading(label,yearRows)}</dt><dd>{typeof value==='string' && /^\d{4}$/.test(value)?
+      <div key={label}><dt>{reportHeading(label,yearRows)}</dt><dd data-money={reportRole(label,value)}>{typeof value==='string' && /^\d{4}$/.test(value)?
         <button aria-label={'See how to cover expenses in '+yearLabel(value,yearRows)} onClick={()=>onYear(Number(value))}>{yearLabel(value,yearRows)} →</button>:format(value)}</dd></div>)}
   </dl>;
 }
@@ -132,9 +147,10 @@ function YearPanel({model,selected,yearRows,pick,onYear,section,milestones}) {
       <dl>{columns.slice(1).map(field=>{
         if(field===saleColumn && selected[field]==null) return null;
         const entry=model.series.find(s=>s.field===field);
-        return <div key={field} className={'rr-line'+(field==='Amount still needed' && selected[field]>0?' rr-gap':'')}>
+        const role=reportRole(field,selected[field]);
+        return <div key={field} className="rr-line">
           <dt>{field===saleColumn && data.length>1 && <SeriesMark line color={saleColor} dash={saleDash}/>}{entry && data.length>1 && <SeriesMark color={entry.color} line={entry.type==='line'} dash={entry.dashed?'7 4':undefined}/>}{field}</dt>
-          <dd>{format(selected[field])}</dd>
+          <dd data-money={role} className={role==='gap'?'rr-gap':undefined}>{format(selected[field])}</dd>
         </div>;
       })}</dl>
     </div>
@@ -158,7 +174,7 @@ export function SectionVisual({block,report,year,pick,onYear,onGo}) {
   const {key,data}=block;
   if (key==='assumptions') return <>
     <dl className="rr-settings">{data.map(([label,value])=><div key={label}>
-      <dt>{label}</dt><dd>{format(value)}</dd></div>)}</dl>
+      <dt>{label}</dt><dd data-money={reportRole(label,value)}>{format(value)}</dd></div>)}</dl>
     <button onClick={()=>onGo({tab:'settings',page:'basics'})}>Review my assumptions →</button>
   </>;
   if (key==='timeline') return <ol className="rr-events">{data.map(([date,label],i)=>

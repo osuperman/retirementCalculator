@@ -1,4 +1,5 @@
 const {chromium}=require('playwright');
+const {openPlannerPage}=require('./menu-helpers.cjs');
 const assert=require('node:assert/strict');
 
 async function check() {
@@ -26,7 +27,6 @@ async function check() {
     },[STORE_KEY,store]);
     await p.goto('http://localhost/');
     await p.locator('.search-launch').first().waitFor();
-    const nav=name=>p.locator('#planner-sidebar').getByRole('button',{name}).first().click();
     async function search(query,title) {
       await p.keyboard.press('Control+k');
       const input=p.getByRole('combobox',{name:'Search the planner'});
@@ -73,8 +73,7 @@ async function check() {
     }
     await charts[2].locator('.inheritance-notice').press('Enter');
     await p.getByRole('heading',{name:'Age 56 in 2030'}).waitFor();
-    await nav(/^Your information$/);
-    await nav(/^Spending$/);
+    await openPlannerPage(p,'Spending','Edit my plan');
     assert.equal(await expanded.count(),0);
     await search('Your home','Your home');
     await p.locator('details[open] > summary:visible').filter({hasText:'Your home'}).waitFor();
@@ -112,11 +111,10 @@ async function check() {
     await search('Cash after costs and taxes','Inheritances');
     await entry.locator('input:focus').waitFor();
     assert.equal(await expanded.count(),2);
-    await nav(/^Summary/);
-    await nav(/^Your information/);
-    await nav(/^Special situations/);
+    await openPlannerPage(p,'Summary');
+    await openPlannerPage(p,'Inheritances & other changes','Edit my plan');
     assert.equal(await expanded.count(),0);
-    await nav(/^Spending$/);
+    await openPlannerPage(p,'Spending','Edit my plan');
     assert.equal(await expanded.count(),0);
     await search('Working budget','Everyday costs and healthcare before retirement');
     await p.locator('details[data-settings-title="Everyday costs and healthcare before retirement"][open]').waitFor();
@@ -134,14 +132,20 @@ async function check() {
     for (const chart of charts) {
       assert.equal(await chart.locator('.pv-inheritance-marker, .inheritance-notice').count(),0);
     }
-    // Ordinary navigation to each top-level page must leave its content folded.
-    const pages=p.locator('#planner-sidebar .workspace-nav-item > .workspace-nav-row > button[aria-label]:first-child');
+    // Only the explicit healthcare shortcut opens a section on arrival.
+    await p.locator('#planner-sidebar').getByRole('button',{name:'Expand groups'}).click();
+    const pages=p.locator('#planner-sidebar .planner-destination:not(#try-changes-button):not([aria-label^="Things to check"])');
     const names=await pages.evaluateAll(nodes=>nodes.map(node=>node.ariaLabel));
-    assert.ok(names.includes('Summary') && names.includes('Your information'));
+    assert.ok(names.includes('Summary') && names.includes('Basics'));
+    assert.equal(names.length,26);
+    assert.ok(names.includes('Enter healthcare costs'));
     for(const name of names) {
-      const button=p.locator('#planner-sidebar').getByRole('button',{name,exact:true}).first();
-      if (!await button.isVisible()) continue;
-      await button.click();
+      await openPlannerPage(p,name);
+      if(name==='Enter healthcare costs') {
+        await p.locator('.retirement-healthcare[open] > summary:focus').waitFor();
+        assert.equal(await expanded.count(),1);
+        continue;
+      }
       assert.equal(await expanded.count(),0,name+' opened a subsection');
     }
     // Start a separate, blank household without touching the saved fixture.

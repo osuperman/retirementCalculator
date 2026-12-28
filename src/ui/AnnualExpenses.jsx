@@ -1,6 +1,7 @@
 import {useRef} from 'react';
 import {annualCategories,withAnnualCosts} from '../finance/spendingCategories.js';
 import {fmtMoneyFull} from '../finance/engine.js';
+import {moneyRole} from './moneyRoles.js';
 import {NumericField} from './PlannerWorkspace.jsx';
 import {confirmAction} from './confirmAction.js';
 
@@ -33,7 +34,7 @@ export function AnnualExpenses({inputs,field,onApply}) {
     <p>{working
       ? 'Use today’s prices. These costs stop when '+(couple?'the first of you retires':'you retire')+'. We save any pay left after bills.'
       : 'After one of you dies, these amounts replace the household budget. We continue to count the surviving spouse’s healthcare separately.'}</p>
-    {total!=null && <p role="status"><strong>{fmtMoneyFull(total)} a year</strong>{!entries && ' · Original estimate. Remove it to enter categories.'}</p>}
+    {total!=null && <p role="status"><strong><span data-money={moneyRole(total,'out')}>{fmtMoneyFull(total)}</span> a year</strong>{!entries && ' · Original estimate. Remove it to enter categories.'}</p>}
     {Object.entries(entries ?? {}).map(([name,value])=><div key={name} className="flex flex-wrap items-end gap-3">
       <label>{name} ($ per year)
         <NumericField emptyZero className="block w-full rounded-lg border p-2" min={0} step="any" value={value}

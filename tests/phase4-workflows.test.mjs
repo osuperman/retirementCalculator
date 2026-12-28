@@ -54,7 +54,7 @@ test('Roth search ranks all named destinations and reaches related reports and i
   const results=hits('Roth');
   assert.equal(results[0].tab,'roth');
   assert.ok(results.some(r=>r.page==='taxes' && r.section==='Moving money to a Roth IRA'));
-  assert.ok(results.some(r=>r.area==='Ways to improve your plan' && r.kind==='roth'));
+  assert.ok(results.some(r=>r.area===PAGE_TITLES.strategies && r.kind==='roth'));
   assert.ok(results.some(r=>r.tab==='taxReport' && r.view===2));
   assert.ok(results.some(r=>r.tab==='years' && r.yearTab==='accounts'));
   assert.ok(results.some(r=>r.tab==='accounts'));

@@ -1,11 +1,12 @@
 import { memo, useSyncExternalStore } from 'react';
+import { healthcareHeading, healthcareSection } from './navigation.js';
 
 export function CurrentPage({ title, reading, detail }) {
   const {section} = useSyncExternalStore(reading.subscribe, reading.getSnapshot);
   const subtitle = detail || section;
   return <span className="return-current" aria-current="page">
     {title}
-    {subtitle && <span>{subtitle}</span>}
+    {subtitle && <span>{subtitle===healthcareSection ? healthcareHeading : subtitle}</span>}
   </span>;
 }
 

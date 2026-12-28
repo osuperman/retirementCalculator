@@ -1,6 +1,10 @@
+import { healthcareHeading, healthcareSection, healthcareShortcut } from './navigation.js';
+
 // Keep guide text independent of financial inputs. Links use the same routes as search.
-function guide(purpose, steps, terms, label, tab, page) {
-  return {purpose,steps,terms,next:{label,route:page ? {tab,page} : {tab}}};
+function guide(purpose, steps, terms, label, tab, page, section) {
+  const route = page ? {tab,page} : {tab};
+  if (section) route.section = section;
+  return {purpose,steps,terms,next:{label,route}};
 }
 
 const pages = {
@@ -47,9 +51,9 @@ const pages = {
   accounts: guide(
     'Do the balances in your plan match what you see on your statements?',
     [
-        'Choose Edit balance or Enter balance to go to the matching field in Balances and contributions.',
+        'Choose Edit balance or Enter balance to open the matching field. For several accounts in a group, expand it and choose Edit beside the account name.',
         'Choose List accounts by name to split a total. For two equal accounts worth $10,000 together, enter $5,000 for each.',
-        'Use Manage inheritances to check dates and payments in Special situations.',
+        'Use Manage inheritances to check dates and payments in Inheritances & other changes.',
     ],
     ['Portfolio','401(k)','Brokerage account'], 'Review yearly contributions', 'settings','savings'),
   taxReport: guide(
@@ -63,11 +67,11 @@ const pages = {
   healthReport: guide(
     'What could you pay for healthcare and long-term care as you get older?',
     [
-      'Choose a period and compare the years before and after Medicare starts.',
+      'Choose a period to compare projected costs before and after Medicare starts. To change your estimates, open Edit my plan → '+healthcareShortcut+'.',
       'Use Credits and surcharges to see how the plan adjusts premiums and uses your HSA.',
       'Open the annual breakdown and select a high-cost year. Check which costs the plan already includes.',
     ],
-    ['Medicare','IRMAA','HSA'], 'Review healthcare spending', 'settings','spending'),
+    ['Medicare','IRMAA','HSA'], 'Edit my yearly healthcare costs', 'settings','spending',healthcareSection),
   roth: guide(
     'Would moving money to a Roth account now leave you with more after taxes later?',
     [
@@ -143,17 +147,17 @@ const pages = {
     [
       'Start with “Expected.” It uses the rates in your current plan.',
       'Compare Conservative and Optimistic. To isolate one change, use Custom and adjust just inflation.',
-      'Apply rates to preview the effect. Save a copy to keep it or return to Expected to use your original rates.',
+      'The rates are a preview. Other edits still change your open plan. Save a copy to keep the forecast or return to Expected to use your original rates.',
     ],
     ['Forecast','Inflation','Investment return'], 'Test a specific setback', 'stress'),
   stress: guide(
     'Which setbacks could leave you short, and when would you first feel the impact?',
     [
-      'Choose one setback, such as a market drop at retirement. Check the example amount before running the test.',
+      'Choose Market decline to test a crash in the first retirement year. Check the size of the loss before you run the test.',
       'Add another setback to see how they’d affect you together. Compare each result with your current plan.',
       'Try Return order to see what happens if the best and worst years arrive in a different order.',
     ],
-    ['Stress test','Sequence risk','Funding gap'], 'Test many possible markets', 'risk'),
+    ['Stress test','Sequence risk','Funding gap'], 'Simulate different markets', 'risk'),
   budget: guide(
     'Which months might have larger bills than usual? See when you’d need extra money from your accounts.',
     [
@@ -193,7 +197,7 @@ const pages = {
       'If you allowed spending cuts, check how often you’d need them. Could you manage on that smaller budget?',
       'Try the detailed tests or historical periods. Run the tests again after changing the plan.',
     ],
-    ['Monte Carlo simulation','Volatility','Sequence risk'], 'Explore spending guardrails', 'guardrails'),
+    ['Monte Carlo simulation','Volatility','Sequence risk'], 'See when to cut spending', 'guardrails'),
 };
 
 const settings = {
@@ -202,13 +206,13 @@ const settings = {
     [
       'Choose individual or couple and check the start year. Use ages for the beginning of the plan.',
       'Enter the retirement age and the last age to include. For a couple, check both sets of dates.',
-      'Review investment growth and inflation separately. To test other rates later, use Economic forecasts.',
+      'Review investment growth and inflation separately. To test other rates later, use Compare forecasts.',
     ],
     ['Planning horizon','Investment return','Inflation'], 'Enter account balances', 'settings','savings'),
   savings: guide(
     'What have you saved so far? Include what you expect to add each year while you’re working.',
     [
-      'Use balances from the same date. If you used Accounts to list individual accounts, their totals are already here.',
+      'Use balances from the same date. If you listed accounts by name, their balances are already included in the total.',
       'Separate what you contribute each year from what your employer adds. For a couple, check each person’s accounts.',
       'Under “When to spend your cash”, choose any option except “Use cash first” to set a cash reserve. Enter the amount you want to keep untouched.',
     ],
@@ -225,22 +229,22 @@ const settings = {
     'How much do you spend now? Think about which costs you expect to change when you retire.',
     [
       'Before retirement, enter yearly everyday costs and healthcare. Without an estimate, we assume you spend your remaining pay.',
-      'Keep healthcare separate from your everyday retirement budget. In Healthcare in retirement, check your Medicare start month. Enter a full year of costs for each type of coverage you’ll use.',
+      'Open “'+healthcareHeading+'” and check your start month and year. Enter a full year of costs for each type of coverage you’ll use. Keep these costs separate from your everyday budget.',
       'Enter housing, loans, care and one-time bills once. The dates you choose can cover both periods.',
     ],
-    ['Today’s dollars','Essential spending','Medicare'], 'Review taxes and health', 'settings','taxes'),
+    ['Today’s dollars','Essential spending','Medicare'], 'Review tax & HSA settings', 'settings','taxes'),
   taxes: guide(
     'Your tax and healthcare estimates depend on your past contributions, income and coverage. Check those details here.',
     [
       'Review which accounts have money you already paid tax on. Check each owner’s details for a couple.',
-      'Check HSA eligibility and past income for Medicare surcharges. To change when Medicare starts, open Healthcare in retirement under Spending.',
-      'Look at required withdrawals and planned Roth transfers. To try a different schedule first, use Roth explorer.',
+      'Check HSA eligibility and past income for Medicare surcharges. To change your costs or Medicare start date, open Edit my plan → '+healthcareShortcut+'.',
+      'Look at required withdrawals and planned Roth transfers. To compare schedules first, choose Roth conversions.',
     ],
-    ['Cost basis','RMD','IRMAA'], 'Review special situations', 'settings','special'),
+    ['Cost basis','RMD','IRMAA'], 'Review inheritances & other changes', 'settings','special'),
   special: guide(
     'Are you expecting a one-time change, like an inheritance? Include it here to see how it affects your plan.',
     [
-      'Use Add inheritance for each cash payment, property, investment or retirement account. Enter the full amount, your share and the receipt date. Uncheck “Include in calculations” to leave an inheritance out and keep its details.',
+      'Choose Edit beside an existing inheritance or Add inheritance for a new one. Enter the full amount, your share and the receipt date. Uncheck “Include in calculations” to leave an inheritance out and keep its details.',
       'For a retirement account you hold now, search for BCO to find the Beneficiary Continuation Option. Check the withdrawal rules against your contract.',
       'Test benefit cuts or market changes. Compare your plan without future inheritances or with a delay of 5 or 10 years.',
     ],

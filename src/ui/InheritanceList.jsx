@@ -5,6 +5,7 @@ import { computeShortfallInfo, fmtMoneyFull, simulatePlan } from '../finance/eng
 import { expectsInheritance, inheritanceScenario, inheritanceTypes, missingInheritanceAmount, newInheritance, pendingInheritance } from '../finance/inheritances.js';
 import { ageLabel, yearLabel } from './yearLabels.js';
 import { accountLabel } from './accountPalette.js';
+import { EditSummary } from './EditSummary.jsx';
 import './InheritanceList.css';
 import { continuationChoices, firstFundedRetirement } from './inheritance.js';
 
@@ -132,6 +133,24 @@ function EventFields({entry:e,save,calendar,start,controls,issue,statusId}) {
   </>;
 }
 
+export function InheritanceEntry({index, summary, children, onRemove}) {
+  function done(event) {
+    const entry=event.currentTarget.closest('details');
+    entry.open=false;
+    entry.querySelector('summary').focus();
+  }
+  return <details data-inheritance-index={index} className={index==null?'inherit-entry inherit-held':'inherit-entry'}>
+    <EditSummary>{summary}</EditSummary>
+    <div className="inherit-editor">
+      {children}
+      <div className="inherit-actions">
+        {onRemove && <button type="button" className="inherit-remove" onClick={onRemove}>Remove inheritance</button>}
+        <button type="button" onClick={done}>Done</button>
+      </div>
+    </div>
+  </details>;
+}
+
 export function InheritanceList({plan,calendar,change,start,end,controls,Section:_Section,heldAccount}) {
   const [kind,setKind]=useState('cash');
   const statusId=useId();
@@ -170,8 +189,9 @@ export function InheritanceList({plan,calendar,change,start,end,controls,Section
                   : issue ? 'Not counted yet. '+issue : 'Included in your plan'}
               </span>
             </div>
-            <details data-inheritance-index={index} className="inherit-entry">
-            <summary>
+            <InheritanceEntry index={index} onRemove={async()=>{
+              if (await confirmAction('Remove “'+label+'” from this plan? Other inheritances will stay.')) set(entries.filter((_,i)=>i!==index));
+            }} summary={<>
               <strong>{label}{inheritanceTypes[e.kind]!==label && <small>{inheritanceTypes[e.kind]}</small>}</strong>
               <span><small>Your share</small>{fmtMoneyFull(e.amount*e.share/100)}</span>
               <span><small>You receive it</small>{year && !issue
@@ -180,22 +200,9 @@ export function InheritanceList({plan,calendar,change,start,end,controls,Section
                 {year>=start && <small>{ageLabel(year,calendar)}</small>}</span>
               {e.kind==='cash' && !issue && e.included && <span><small>Can pay bills from</small>Jan {available}
                 <small>{destinations[e.destination]}</small></span>}
-              <span className="inherit-toggle"><span>Edit</span><span>Close</span></span>
-            </summary>
-            <div className="inherit-editor">
-            <EventFields {...{calendar,start,controls,issue,save}} entry={e} statusId={statusId+index}/>
-            <div className="inherit-actions">
-            <button type="button" className="inherit-remove" onClick={async()=>{
-              if (await confirmAction('Remove “'+label+'” from this plan? Other inheritances will stay.')) set(entries.filter((_,i)=>i!==index));
-            }}>Remove inheritance</button>
-            <button type="button" onClick={event=>{
-              const entry=event.currentTarget.closest('details');
-              entry.open=false;
-              entry.querySelector('summary').focus();
-            }}>Done</button>
-            </div>
-            </div>
-            </details>
+            </>}>
+              <EventFields {...{calendar,start,controls,issue,save}} entry={e} statusId={statusId+index}/>
+            </InheritanceEntry>
           </div>;
         });
   return <>

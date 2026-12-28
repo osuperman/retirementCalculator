@@ -18,7 +18,8 @@ function sectionName(route) {
 function label(route) {
   if (route.reviewOpen) return 'Things to check';
   if (route.activeTab==='years' && route.showAllYears) return 'All years';
-  if (route.activeTab==='settings') return sectionName(route) || 'Your information';
+  if (route.activeTab==='accounts') return 'Review balances';
+  if (route.activeTab==='settings') return route.settingsPage==='savings' ? 'Edit balances & contributions' : sectionName(route) || PAGE_TITLES.settings;
   if (route.activeTab==='years' && route.selectedYear) return 'Year '+(route.selectedYearLabel || route.selectedYear);
   return PAGE_TITLES[route.activeTab];
 }
@@ -109,8 +110,8 @@ export function usePlannerTrail(enabled,route,restore,heading) {
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 4L3 10l6 6M3 10h11a6 6 0 0 1 6 6v4"/></svg>
       <span>Back to {destination(prev)}</span>
     </button>}
-    <CurrentPage title={PAGE_TITLES[route.activeTab]} reading={reading}
-      detail={pageLinks[route.activeTab]?.some(link=>link.anchor) ? null : currentSection}/>
+    <CurrentPage title={route.activeTab==='settings' ? currentSection : PAGE_TITLES[route.activeTab]} reading={reading}
+      detail={route.activeTab==='settings' || pageLinks[route.activeTab]?.some(link=>link.anchor) ? null : currentSection}/>
     {next && <button className="return-forward" onClick={()=>go(1)} aria-label={'Forward to '+destination(next)} title={'Forward to '+destination(next)}><span>Forward</span> →</button>}
   </nav>;
   return {remember,controls,keep,reading};

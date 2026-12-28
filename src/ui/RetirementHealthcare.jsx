@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { HsaPayments, MarketplaceAssistance } from '../FinancialDetails.jsx';
 import { fieldLabel } from '../finance/fieldLabels.js';
 import { healthcareCaptions, healthcareDates, monthNames } from './healthcareDates.js';
+import { healthcareHeading, healthcareSection } from './navigation.js';
 
 function MedicareStart(props) {
   const {person, dates, change, NumberInput} = props;
@@ -43,7 +44,7 @@ function HealthcareCosts({person, inputs, change, owner, NumberInput}) {
   return <fieldset data-review-owner={owner}>
     {couple && <legend>{name}</legend>}
     <MedicareStart {...{person,dates,change,NumberInput}}/>
-    <div className="healthcare-fields">
+    <div className="healthcare-fields healthcare-periods">
       <div data-review-field="healthcarePre65">
         <NumberInput label={fieldLabel('healthcarePre65')} searchKey="healthcarePre65" value={person.healthcarePre65}
           onChange={change('healthcarePre65')} prefix="$" step={1000}
@@ -69,10 +70,14 @@ function HealthcareCosts({person, inputs, change, owner, NumberInput}) {
 export function RetirementHealthcare({inputs, update, updateCouple, household, NumberInput}) {
   const couple = inputs.mode === 'couple';
   const shared = couple ? inputs.couple.shared : inputs;
-  return <details className="retirement-healthcare" data-settings-title="Healthcare in retirement">
-    <summary>Healthcare in retirement</summary>
-    <p>Medicare can change your premiums and what you pay for care. Enter a <strong>full year</strong> of costs in today’s dollars for each period that applies. We divide by 12 and switch amounts the month Medicare starts.
+  return <details className="retirement-healthcare" data-settings-title={healthcareSection}>
+    <summary>{healthcareHeading}</summary>
+    <p>For each period in retirement, enter <strong>a full year of premiums and out-of-pocket costs</strong> in today’s dollars.
       {couple && ' Split shared premiums between you so you count them once.'}</p>
+    {shared.useAcaSubsidyEstimate && <p className="help-note">Include the full Marketplace premium before Medicare. We subtract estimated premium assistance separately.</p>}
+    {(couple ? ['primary','spouse'] : ['individual']).map(owner=>
+      <HealthcareCosts key={owner} {...{inputs,owner,NumberInput}} person={couple ? inputs.couple[owner] : inputs}
+        change={couple ? key=>updateCouple(owner,key) : update}/>)}
     <details className="healthcare-example">
       <summary>How do I estimate a full year?</summary>
       <p>Multiply your monthly premiums by 12. Add what you expect to pay for the year in deductibles, copays and other medical bills. Here’s an example.</p>
@@ -80,10 +85,6 @@ export function RetirementHealthcare({inputs, update, updateCouple, household, N
       <p><strong>With Medicare</strong> · $300 a month in premiums × 12 + $2,400 for care = <strong>$6,000 a year</strong>.</p>
       <p>If you’re retired all year and Medicare starts in July, we count six months at each rate. That’s $6,000 plus $3,000, or $9,000 for the year before inflation or other adjustments.</p>
     </details>
-    {shared.useAcaSubsidyEstimate && <p className="help-note">Include the full Marketplace premium before Medicare. We subtract estimated premium assistance separately.</p>}
-    {(couple ? ['primary','spouse'] : ['individual']).map(owner=>
-      <HealthcareCosts key={owner} {...{inputs,owner,NumberInput}} person={couple ? inputs.couple[owner] : inputs}
-        change={couple ? key=>updateCouple(owner,key) : update}/>)}
     <MarketplaceAssistance values={shared} onChange={household} household={couple}/>
   </details>;
 }

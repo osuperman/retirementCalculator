@@ -7,6 +7,33 @@ import { moveEvent, timelineEvents } from '../src/ui/timelineModel.js';
 const plan = changes => normalizeInputs({...DEFAULT_INPUTS, projectionStartYear:2026, couple:DEFAULT_COUPLE_INPUTS, ...changes});
 const events = inputs => timelineEvents(inputs, simulatePlan(inputs));
 
+test('timeline types distinguish every event even for custom labels and shared years', () => {
+  const inputs = plan({
+    currentAge:60, retirementAge:58, pensionIncome:1000, pensionStartAge:62, ssIncome:23000, ssAge:67,
+    partTimeIncome:5000, partTimeYears:4, mortgageBalance:120000, mortgageMonths:24, saleYear:2030, netProceeds:130000,
+    moveYear:2031, monthlyRent:1400, rentStartYear:2031, rentEndYear:2032, expenseYear:2033, expenseAmount:2000,
+    careCost:80000, careYear:2042, careYears:2, inheritanceAmount:80000, inheritanceYear:2030, includeInheritance:true,
+    ssReductionRate:.1, ssReductionYear:2040, retirementShockRate:-.25, baseExpenses:300000,
+    lifestyleBudget:{enabled:true,level:'desired',simpleAnnual:300000,
+      items:[{label:'Household',essential:20000,desired:25000,from:null,to:null}],
+      phases:[{age:65,label:'Later',percent:80}]},
+  });
+  const list = events(inputs);
+  assert.deepEqual(Object.fromEntries(list.map(e=>[e.type,e.label])),{
+    start:'Plan begins', retirement:'Already retired', decline:'Market decline', mortgage:'Last mortgage payment',
+    shortfall:'First year with a shortfall', pension:'Pension starts', workEnd:'Part-time income ends',
+    sale:'Home sale', inheritance:'Inheritance', spending:'Later · spending at 80%', medicare:'Medicare enrollment',
+    rentStart:'Rent starts', move:'Move to another state', rentEnd:'Last rental year', social:'Social Security claim',
+    expense:'One-time expense', benefitCut:'Social Security cut', care:'Long-term care starts', end:'Plan ends',
+  });
+  assert.deepEqual(list.filter(e=>e.year===2031).map(e=>e.type),['spending','medicare','rentStart','move']);
+  const joint = plan({mode:'couple'});
+  Object.assign(joint.couple.primary,{name:'Lee',deathYear:2048});
+  const milestones = events(joint);
+  assert.equal(milestones.find(e=>e.label==='Lee · Modeled death').type,'death');
+  assert.equal(milestones.find(e=>e.label==='Lee · Retirement').type,'retirement');
+});
+
 test('timeline uses actual plan years, sale overrides later payoff, and skipped events stay off the timeline', () => {
   const inputs = plan({
     retirementAge:60, currentAge:45, mortgageBalance:200000,mortgageMonths:25,
@@ -49,9 +76,10 @@ test('derived timeline milestones reflect actual conversions and required withdr
   const inputs = plan({conversionMid:10000,balance401k:1000000});
   const projection = simulatePlan(inputs);
   const list = timelineEvents(inputs,projection);
-  for (const [key,label] of [['conversion','First projected Roth conversion'],['rmdAmount','First projected required withdrawal']]) {
+  for (const [key,type,label] of [['conversion','roth','First projected Roth conversion'],['rmdAmount','rmd','First projected required withdrawal']]) {
     const event = list.find(item => item.label === label);
     assert.ok(event);
+    assert.equal(event.type,type);
     assert.equal(event.year, projection.yearlyData.find(row => row[key]>0).year);
     assert.equal(event.edit,undefined);
   }

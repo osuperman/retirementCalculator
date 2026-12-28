@@ -1,20 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { coreMenu, extraMenu, focusTopic, isExtra, readView, rememberView } from '../src/ui/learningMode.js';
-import { PAGE_TITLES, spendingSections } from '../src/ui/navigation.js';
+import { focusTopic, readView, rememberView } from '../src/ui/learningMode.js';
+import { PAGE_TITLES, PLANNER_MENU, SETTINGS_PAGES, spendingSections } from '../src/ui/navigation.js';
 import { withHelp } from '../src/ui/helpSearch.js';
 import { searchCatalog } from '../src/ui/searchCatalog.js';
 import { indexDestinations, searchDestinations } from '../src/ui/plannerSearch.js';
 import { topics } from '../src/ui/explainNumbers.js';
 
-test('Beginner includes every page exactly once and keeps setup and the annual checklist visible',()=>{
-  const ids=menu=>menu.flatMap(([,entries])=>entries.map(([tab])=>tab));
-  const core=ids(coreMenu);
-  const extras=ids(extraMenu);
-  assert.deepEqual([...core,...extras].sort(),Object.keys(PAGE_TITLES).filter(tab=>!spendingSections[tab]).sort());
-  assert.ok(core.every(tab=>!isExtra(tab)));
-  assert.ok(extras.every(isExtra));
-  for(const tab of ['settings','accounts','plan','annual']) assert.ok(core.includes(tab));
+test('Guided and compact share one two-level menu covering all pages and setup forms',()=>{
+  assert.deepEqual(PLANNER_MENU.map(([title])=>title),[
+    'Summary','Edit my plan','Timeline & results','What if?','Tax & healthcare projections','Saved plans','Reports',
+  ]);
+  const items = PLANNER_MENU.flatMap(([,entries])=>entries);
+  assert.equal(items.length,28);
+  const edit = PLANNER_MENU.find(([title])=>title==='Edit my plan')[1];
+  const healthcare = edit[edit.findIndex(item=>item.page==='spending')+1];
+  assert.equal(healthcare.label,'Enter healthcare costs');
+  assert.equal(healthcare.section,'Healthcare in retirement');
+  assert.match(healthcare.hint,/Medicare start date/);
+  const projections = PLANNER_MENU.find(([title])=>title==='Tax & healthcare projections')[1];
+  assert.deepEqual(projections.map(item=>item.tab),['taxReport','healthReport','roth']);
+  assert.equal(new Set(items.map(item=>item.label)).size,items.length);
+  assert.deepEqual(items.filter(item=>item.page).map(item=>item.page),SETTINGS_PAGES.map(([id])=>id));
+  assert.deepEqual([...new Set(items.map(item=>item.tab))].sort(),[
+    ...Object.keys(PAGE_TITLES).filter(tab=>!spendingSections[tab]), 'changes', 'history',
+  ].sort());
+  assert.equal(items.find(item=>item.page==='savings').tab,'accounts');
+  for(const item of items) assert.match(item.hint,/\?$/);
 });
 
 test('The view is stored independently from plan values and survives blocked storage',()=>{
@@ -55,6 +67,6 @@ test('Definitions and help are searchable without displacing existing planner de
   }
   assert.equal(withHelp([],'Glossary').length,1);
   assert.equal(withHelp([],'Explain my numbers')[0].tool,'numbers');
-  assert.equal(withHelp([],'beginner view')[0].tool,'guide');
+  assert.equal(withHelp([],'beginner view')[0].tool,'help');
   assert.deepEqual(withHelp([],''),[]);
 });

@@ -103,7 +103,7 @@ export function effectDescription(before, after) {
 export function testSetting(baseline, inputs, group) {
   if (!group || baseline.inputs.mode !== inputs.mode) return {issue:'Compare plans for the same household to test one setting.'};
   if (group.fields.includes('estatePlan')) {
-    return { issue:'Estate goals affect your legacy estimate. Review these choices together in Estate and legacy.' };
+    return { issue:'Estate goals affect your legacy estimate. Review these choices together in Estate & beneficiaries.' };
   }
   try {
     const isolated = swapSetting(baseline.inputs,inputs,group);
@@ -125,6 +125,6 @@ export function testSetting(baseline, inputs, group) {
     const current = group.owner ? inputs.couple[group.owner] : inputs;
     return { effect, undo, checkAccounts:group.fields.some(field => owner.accountList?.[field] || current.accountList?.[field]) };
   } catch {
-    return {issue:'We couldn’t test that setting by itself. Check the related entries in Your information.'};
+    return {issue:'We couldn’t test that setting by itself. Check the related entries in Edit my plan.'};
   }
 }

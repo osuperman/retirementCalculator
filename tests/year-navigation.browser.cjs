@@ -1,5 +1,6 @@
 // Run against the production build with Playwright on NODE_PATH after npm run build.
 const { chromium } = require('playwright');
+const { openPlannerPage, openPageSection } = require('./menu-helpers.cjs');
 const assert = require('node:assert/strict');
 
 async function check() {
@@ -17,7 +18,7 @@ async function check() {
   try {
     const p = await openPlanner();
     await p.getByText(/Explore the sample plan/).first().click();
-    await p.locator('#planner-sidebar').getByRole('button',{name:/Year by year/i}).first().click();
+    await openPlannerPage(p,'Year by year','Timeline & results');
     const panel = p.locator('.year-list');
     const rows = panel.locator('[data-year]');
     const current = panel.locator('[aria-current]');
@@ -75,9 +76,7 @@ async function check() {
     await checkTab('Income and taxes');
     await taxes.press('Home');
     await checkTab('Year summary');
-    const menuTaxes=p.getByRole('button',{name:'Year by year · Income and taxes',exact:true});
-    if (!await menuTaxes.isVisible()) await p.getByRole('button',{name:'Show the parts of Year by year'}).click();
-    await menuTaxes.click();
+    await openPageSection(p,'Income and taxes');
     await checkTab('Income and taxes');
     assert.ok(await planBack.isVisible());
     assert.ok(await p.getByRole('checkbox',{name:'Show zero values'}).isChecked());
@@ -132,9 +131,8 @@ async function check() {
       await fresh.locator('[name=primary'+field+']').fill(String(value));
     }
     await fresh.getByRole('button',{name:/Continue to Basics/}).click();
-    const menu = fresh.getByRole('navigation',{name:'Planner pages'});
-    await menu.getByRole('button',{name:'Show the parts of Year by year'}).click();
-    await menu.getByRole('button',{name:'Year by year · Account activity'}).click();
+    await openPlannerPage(fresh,'Year by year','Timeline & results');
+    await openPageSection(fresh,'Account activity');
     await fresh.getByRole('tabpanel',{name:'Account activity'}).waitFor();
     const activeYear = fresh.locator('.year-inspector h2');
     const date = await activeYear.innerText();

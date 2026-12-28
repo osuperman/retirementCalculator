@@ -52,6 +52,9 @@ Avoid “savings” by itself. A person looking for a bank account, a paycheck d
 
 ## Be precise about money
 
+- Direct people to **Edit my plan → Enter healthcare costs** for yearly costs and Medicare start dates. Use **Healthcare before and after Medicare starts** for the form and **Tax & healthcare projections → Projected healthcare costs** for the results. Ask for a full year of premiums and out-of-pocket costs in today’s dollars for each period that applies. Keep the start month and each person’s name visible.
+- Describe money from the household’s point of view. A withdrawal uses savings, and a Roth conversion moves money between accounts. Show any resulting tax separately. Name the source or cost in words even when the amount has a color.
+
 - Say **could**, **estimate**, **projected** or **under these assumptions** when talking about the future. Reserve definite language for what the user entered, what the model tested and what has actually been saved.
 - Say whether a number is monthly, annual, a balance at a point in time or a total for the full plan. Name the year or age, the person in a couple, and whether the figure uses **today’s dollars** or **future dollars**.
 - If a plan covers expenses to the chosen final age, stop there. A last modeled year tells us nothing about the following year. If there is no spending estimate, explain what’s missing before drawing a conclusion.
@@ -64,7 +67,10 @@ Avoid “savings” by itself. A person looking for a bank account, a paycheck d
 
 - Use **current plan** in prose for the plan being edited. **Saved plan** means a stored version. **Preview** is temporary. **Save a copy** keeps an alternative separate. If a control is named differently, quote its actual label.
 - Label actions with a verb and an object. Prefer **Review income**, **Compare Roth options** and **See 2035** over generic “Go” or “Inspect.” Keep navigation names consistent with Search and **Back to…**.
-- Under every page and nested menu link, answer “Why would I click here?” with a short question in the reader’s voice. Match the link title to the destination. Make the question specific enough to distinguish neighboring choices. For example, **Account activity** asks “Which accounts will I draw from?”
+- Use **Edit** beside the name of an editable entry and **Close** when its fields are visible. **Done** closes a long editor. Reserve **Save changes** for saving the plan. When an action appears outside its row, name the object, as in **Edit inheritance**.
+- In Guided view, explain each page or section link with a short question in the reader’s voice. Match its title to the destination in both Guided and Compact views. For example, **Account activity** asks “Which accounts will I draw from?”
+- Distinguish edits, projections and tests. **Quick edits** changes the open plan. Say when a preview takes effect. Use **Market crash & other setbacks** for a specific event, **Simulate different markets** for many possible outcomes and **Compare forecasts** for assumptions about rates and inflation. Keep previous names as search aliases.
+- Use **Plan actions** for files and saved plan commands. Distinguish exporting one plan, backing up everything and printing a report. Keep **Ask AI about this plan** separate from built-in explanations. Explain what would be shared before sending anything.
 - Distinguish a regular plan export, a shareable report and a full backup. Say which contains private information. Avoid promising recovery until the file or save has been verified.
 - For a destructive action, name what will change and what stays intact. For an error, explain what happened, what was saved and the next safe step. Do not repeat the same warning in several places on one screen.
 - Use complete, useful sentences for screen-reader labels. Never convey a result by color alone. Make the essential message fit at large text sizes and on a phone. Keep technical details available below it.

@@ -2,9 +2,11 @@ import {useEffect, useState} from 'react';
 import {compareRoth} from '../finance/rothOptimizer.js';
 import {marketplaceStatus} from '../finance/marketplaceStatus.js';
 import {fmtMoneyFull as money} from '../finance/engine.js';
+import {moneyRole} from './moneyRoles.js';
 import {RothSideBySide} from './RothSideBySide.jsx';
 import {expenseGap} from './rothAnalysis.js';
 import {yearLabel} from './yearLabels.js';
+import {EditSummary} from './EditSummary.jsx';
 
 // Translate the optimizer's legacy reason before displaying it.
 const reviewReasons=choice=>choice.issues.map(issue=>issue==='Unpaid bills'?expenseGap:issue);
@@ -43,7 +45,7 @@ export default function RothOptimizer({inputs, apply, children, showCoverage}) {
       <strong>In your plan now · {active.name}</strong>
       <p>These amounts stay the same until you choose new ones. Compare again if you change your plan.</p>
       <details><summary>Amounts at today’s prices</summary>
-        {Object.entries(active.amounts).map(([age,value])=><div key={age}>{yearLabel(inputs.projectionStartYear+Number(age)-inputs.currentAge,inputs)} · {money(value)}</div>)}
+        {Object.entries(active.amounts).map(([age,value])=><div key={age}>{yearLabel(inputs.projectionStartYear+Number(age)-inputs.currentAge,inputs)} · <span data-money={moneyRole(value,'transfer')}>{money(value)}</span></div>)}
         All other ages · $0
       </details>
     </div>}
@@ -59,7 +61,7 @@ export default function RothOptimizer({inputs, apply, children, showCoverage}) {
     </>}
     {open && <div className="space-y-3 rounded-xl border border-indigo-200 p-4">
       <p>{marketplaceStatus(inputs)} <button type="button" className="underline" onClick={showCoverage}>Check health insurance help</button></p>
-      <details><summary className="cursor-pointer">More options · {rate}% tax on what is left</summary>
+      <details><EditSummary>More options · {rate}% tax on what is left</EditSummary>
       <p>What tax rate might apply when you or your heirs withdraw the remaining pre-tax balances? Try a different rate to see whether it changes the comparison.</p>
       <label className="block">Tax rate on remaining 401(k) and IRA balances
         <select className="ml-2 rounded border p-1" value={rate} onChange={e=>setRate(Number(e.target.value))}>
@@ -74,8 +76,8 @@ export default function RothOptimizer({inputs, apply, children, showCoverage}) {
           {best ? <><strong>Highest estimated after-tax portfolio value · {best.name}</strong>
             <p>{best===base?'Converting didn’t improve your estimated after-tax portfolio value in these examples.':money(best.wealth-base.wealth)+' more than leaving the money where it is, after taxes and healthcare.'}</p>
             {best.name.includes('%') && <p>Each year you move enough to reach the top of the {best.name.split(' · ')[0]} federal income tax bracket {best.name.endsWith('before SS')?'before Social Security starts':best.name.endsWith('65 onward')?'from age 65 onward':'throughout retirement'}. The amount can change each year.</p>}
-            <p>At today’s prices, this moves {money(best.converted)} to a Roth during retirement. Compared with not moving any money, total taxes are {money(Math.abs(base.taxes-best.taxes))} {best.taxes<=base.taxes?'lower':'higher'} and health costs are {money(Math.abs(base.health-best.health))} {best.health<=base.health?'lower':'higher'}.</p>
-            <p>This estimate assumes steady growth. Once you’ve chosen an option, open “What if markets fall?” to see how it holds up when returns vary.</p>
+            <p>At today’s prices, this moves <span data-money={moneyRole(best.converted,'transfer')}>{money(best.converted)}</span> to a Roth during retirement. Compared with not moving any money, total taxes are {money(Math.abs(base.taxes-best.taxes))} {best.taxes<=base.taxes?'lower':'higher'} and health costs are {money(Math.abs(base.health-best.health))} {best.health<=base.health?'lower':'higher'}.</p>
+            <p>This estimate assumes steady growth. Once you’ve chosen an option, open “Simulate different markets” to see how it holds up when returns vary.</p>
             <button type="button" className="primary-action" onClick={()=>applyChoice(best)}>Use this option</button></> :
             <strong>Each option needs a closer look. Check “What to review” in the table before you change your plan.</strong>}
         </div>
@@ -91,7 +93,10 @@ export default function RothOptimizer({inputs, apply, children, showCoverage}) {
           <thead><tr>{['Option','Moved to Roth','Total tax','Healthcare','Money left','What to review'].map(h=><th key={h} className="p-2">{h}</th>)}</tr></thead>
           <tbody>{report.choices.map(c=><tr key={c.name} className={view===c?'bg-indigo-50':'border-t'}>
             <td className="p-2 text-left"><button type="button" className="text-indigo-700 underline" aria-pressed={view===c} onClick={()=>select(c.name)}>{c.name}</button></td>
-            {[c.converted,c.taxes,c.health,c.wealth].map((v,i)=><td key={i} className="p-2">{money(v)}</td>)}
+            <td className="p-2" data-money={moneyRole(c.converted,'transfer')}>{money(c.converted)}</td>
+            <td className="p-2" data-money={moneyRole(c.taxes,'out')}>{money(c.taxes)}</td>
+            <td className="p-2" data-money={moneyRole(c.health,'out')}>{money(c.health)}</td>
+            <td className="p-2">{money(c.wealth)}</td>
             <td className="p-2">{reviewReasons(c).join(', ')||'None'}</td>
           </tr>)}</tbody>
         </table></div>
@@ -99,11 +104,15 @@ export default function RothOptimizer({inputs, apply, children, showCoverage}) {
         </details>
         <strong className="block">A closer look · {view.name}</strong>
         {view!==best && best && <button type="button" className="underline" onClick={()=>select('')}>Go back to the best option</button>}
-        <p>Help with health insurance {money(view.subsidy)} · Extra Medicare charges {money(view.surcharge)}</p>
+        <p>Help with health insurance {money(view.subsidy)} · Extra Medicare charges <span data-money={moneyRole(view.surcharge,'out')}>{money(view.surcharge)}</span></p>
         <details><summary className="cursor-pointer">Year by year (future dollars)</summary>
           <div className="overflow-x-auto"><table className="w-full text-right text-xs">
           <thead><tr>{['Year and age','Moved to Roth','Tax','Healthcare','Required withdrawals'].map(h=><th key={h}>{h}</th>)}</tr></thead>
-          <tbody>{view.rows.filter(r=>r.age>=inputs.retirementAge).map(r=><tr key={r.year}><td>{yearLabel(r.year,r)}</td><td>{money(r.conversion)}</td><td>{money(r.tax)}</td><td>{money(r.medicalCost)}</td><td>{money(r.rmdAmount)}</td></tr>)}</tbody>
+          <tbody>{view.rows.filter(r=>r.age>=inputs.retirementAge).map(r=><tr key={r.year}><td>{yearLabel(r.year,r)}</td>
+            <td data-money={moneyRole(r.conversion,'transfer')}>{money(r.conversion)}</td>
+            <td data-money={moneyRole(r.tax,'out')}>{money(r.tax)}</td>
+            <td data-money={moneyRole(r.medicalCost,'out')}>{money(r.medicalCost)}</td>
+            <td data-money={moneyRole(r.rmdAmount,'transfer')}>{money(r.rmdAmount)}</td></tr>)}</tbody>
           </table></div>
         </details>
         {view!==best && !view.issues.length && <button type="button" className="underline" onClick={()=>applyChoice(view)}>Use this option instead · {view.name}</button>}

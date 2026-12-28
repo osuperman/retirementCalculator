@@ -3,7 +3,7 @@ import { yearLabel } from './yearLabels.js';
 import './MoneyYearPanel.css';
 
 // Use the displayed rows for every control, including when a period is filtered.
-// The enclosing page supplies the labels and the existing formatted dollar amounts.
+// The caller determines the optional role from the amount before formatting.
 export function MoneyYearPanel({title,rows,year,pick,fields,real,children,onYear,link,legend}) {
   const [expanded,expand]=useState(false);
   const modal=useRef(null);
@@ -33,7 +33,7 @@ export function MoneyYearPanel({title,rows,year,pick,fields,real,children,onYear
         </div>
         <div aria-live="polite" aria-atomic="true">
           <span className="sr-only print:not-sr-only">{yearLabel(year,rows)}</span>
-          {fields.map(([label,amount])=><div className="myp-amount" key={label}><span>{label}</span><b>{amount}</b></div>)}
+          {fields.map(([label,amount,role])=><div className="myp-amount" key={label}><span>{label}</span><b data-money={role}>{amount}</b></div>)}
         </div>
         {onYear && <button type="button" className="myp-jump" onClick={()=>{expand(false);onYear(year);}}>{link || 'See the details for '+yearLabel(year,rows)} →</button>}
       </div>

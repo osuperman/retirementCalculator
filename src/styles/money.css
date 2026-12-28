@@ -1,0 +1,22 @@
+@media screen {
+  html[data-contrast] {
+    --money-in:var(--contrast-primary);
+    --money-out:var(--contrast-warning);
+    --money-transfer:#103E6A;
+  }
+  /* Only the labeled amount gets a role. Keep tables, links and form labels
+     legible even when a component supplies its own default text color. */
+  [data-money="in"] { color:var(--money-in) !important; }
+  [data-money="out"] { color:var(--money-out) !important; }
+  [data-money="transfer"] { color:var(--money-transfer) !important; }
+  [data-money="gap"] { color:var(--money-gap) !important; }
+  .outlook-hero { --money-transfer:var(--money-transfer-inverse); }
+  .money-key { font:500 14px/1.5 var(--body-font); color:var(--ink-secondary); }
+  .money-key > summary {
+    width:fit-content; min-height:44px; padding-block:11px;
+    font-weight:600; cursor:pointer; color:var(--interactive);
+    text-decoration:underline; text-underline-offset:3px;
+  }
+  .money-key ul { display:flex; flex-wrap:wrap; gap:4px 18px; margin:0; padding:0; list-style:none; font-weight:700; }
+  .money-key > p { margin:6px 0 12px; max-width:70ch; }
+}

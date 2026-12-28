@@ -18,7 +18,7 @@ export function readingSection(markers, { start, height, scroll, end }) {
   return markers.findLast(item => item.top <= line && (!item.nested || item.bottom > line))?.label ?? null;
 }
 
-// Only the two navigation surfaces subscribe. Reading a new section should
+// Only navigation controls subscribe. Reading a new section should
 // neither re-render the projection and charts nor create a history entry.
 function createLocation() {
   let value = { section:null, view:'', available:[] };

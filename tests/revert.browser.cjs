@@ -1,4 +1,5 @@
 const {chromium}=require('playwright');
+const {openPlannerPage}=require('./menu-helpers.cjs');
 const assert=require('node:assert/strict');
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -11,11 +12,7 @@ const assert=require('node:assert/strict');
     });
     await page.goto('http://localhost/');
     await page.getByText(/Explore the sample plan/).first().click();
-    const sidebar=page.locator('#planner-sidebar');
-    const spending=async()=>{
-      await sidebar.getByRole('button',{name:'Your information',exact:true}).click();
-      await sidebar.getByRole('button',{name:'Spending',exact:true}).click();
-    };
+    const spending=()=>openPlannerPage(page,'Spending','Edit my plan');
     await spending();
     const rent=page.locator('[data-cost-field=monthlyRent] input');
     const actions=page.locator('.plan-save');
@@ -78,7 +75,7 @@ const assert=require('node:assert/strict');
     const forecast=page.getByRole('combobox',{name:'Economic forecast'});
     await forecast.selectOption('conservative');
     assert.equal(await actions.getByRole('status').innerText(),'Forecast preview');
-    assert.ok(await actions.getByRole('button',{name:/Save as new/}).isEnabled());
+    assert.ok(await actions.getByRole('button',{name:/Save a copy/}).isEnabled());
     await forecast.selectOption('expected');
     await checkSaved();
   } finally {await browser.close();}

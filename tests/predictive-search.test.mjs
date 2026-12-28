@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DEFAULT_INPUTS } from '../src/finance/engine.js';
 import { fieldLabel } from '../src/finance/fieldLabels.js';
-import { workingSection } from '../src/ui/navigation.js';
+import { PLANNER_MENU, workingSection, healthcareHeading, healthcareShortcut } from '../src/ui/navigation.js';
+import { pageGuide } from '../src/ui/pageGuides.js';
+import { pageLinks } from '../src/ui/pageLinks.js';
 import { searchCatalog } from '../src/ui/searchCatalog.js';
-import { questionCatalog } from '../src/ui/retirementQuestions.js';
+import { nextSteps, questionCatalog } from '../src/ui/retirementQuestions.js';
 import { predict, searchIndex, groupResults } from '../src/ui/predictiveSearch.js';
 
 function fixture(couple=false) {
@@ -41,6 +43,68 @@ function fixture(couple=false) {
   const index=searchIndex(catalog,labels,inputs);
   return query=>predict(index,query);
 }
+
+test('the new menu names and previous labels lead to the matching destinations',()=>{
+  const oldNames={
+    'Your information':'settings-basics','Set up your plan':'settings-basics','Review your plan':'plan',
+    'Balances and contributions':'settings-savings','Special situations':'settings-special','Taxes and health':'settings-taxes',
+    'Tax & health settings':'settings-taxes',
+    Accounts:'accounts','Retirement decision center':'decisions','Annual action plan':'annual',
+    'Roth explorer':'roth','Tax dashboard':'taxReport',Healthcare:'healthReport',
+    'Scenario center':'center','Economic forecasts':'forecast','Stress tests':'stress',
+    'Spending guardrails':'guardrails','Retire sooner or spend more':'compare',
+    'Ways to improve your plan':'strategies','What if markets fall?':'risk',
+    'Estate and legacy':'estate','Retirement reports':'reports','Customize report':'reports',
+    'Try changes':'tool-changes','Ask about this plan':'tool-ai','Beginner view':'help-help','Advanced':'help-help',
+    'Save as new':'tool-actions','Delete plan':'tool-actions','Save as PDF':'reports',
+    'Save plan':'tool-save','Save changes':'tool-save','Save my plan':'tool-save','Save a copy':'tool-actions',
+    'Plan picker':'center','Forecast picker':'forecast',
+  };
+  for(const couple of [true,false]) {
+    const find=fixture(couple);
+    for(const [query,id] of Object.entries(oldNames)) assert.equal(find(query).results[0]?.id,id,query);
+    for(const [,entries] of PLANNER_MENU) {
+      for(const {label,tab,page,section} of entries) {
+        const [hit]=find(label).results;
+        assert.equal(hit?.tab || hit?.tool,tab,label);
+        if (section) assert.equal(hit.section,section,label);
+        else if (tab==='settings') assert.equal(hit.page,page,label);
+      }
+    }
+    assert.equal(find('Edit balances & contributions').results[0].page,'savings');
+    assert.equal(find('Review balances').results[0].tab,'accounts');
+    assert.equal(find('Will my money last?').results[0].tab,'plan');
+    assert.equal(find('All years · Full detail').results[0].table,'full');
+    assert.equal(find('All years · Compact view').results[0].table,'compact');
+  }
+});
+
+test('a crash opens the specific first-year loss first and offers simulations beside it',()=>{
+  const find=fixture();
+  for (const query of ['market cra','test a market crash','market drop','what if the stock market crashes?', 'what if markets crash']) {
+    const items=groupResults(find(query).results)[0].items;
+    assert.deepEqual(items.map(item=>item.tab),['stress','risk'],query);
+    assert.equal(items[0].stress,'crash',query);
+    assert.ok(!find(query).results.some(item=>item.stress && item.stress!=='crash'));
+  }
+  assert.equal(find('market simulations').results[0].tab,'risk');
+  assert.equal(find('compare forecasts').results[0].tab,'forecast');
+  assert.equal(find('test a range').results[0].mode,'limits');
+  assert.equal(find('return order').results[0].mode,'sequence');
+});
+
+test('search includes optional section links when their content exists',()=>{
+  const catalog=searchCatalog({hasAnchor:()=>true});
+  const initial=searchCatalog();
+  for (const [tab,links] of Object.entries(pageLinks)) {
+    for (const {anchor,label,conditional,couple} of links) {
+      if (!conditional || couple) continue;
+      const matches=item=>item.tab===tab && item.anchor===anchor;
+      assert.equal(initial.some(matches),false,label);
+      assert.equal(catalog.find(matches)?.title,label,label);
+    }
+  }
+});
 
 test('predict common edits from partial words, everyday wording and dates',()=>{
   const find=fixture();
@@ -93,12 +157,38 @@ test('recognize comparison, glossary, tax, stress and navigation requests',()=>{
   assert.equal(new Set(groups.flatMap(g=>g.items.map(i=>i.id))).size,matches.length);
   assert.ok(groups.length>=5);
 });
+test('healthcare links distinguish the spending form from projected costs',()=>{
+  const entry={tab:'settings',page:'spending',section:'Healthcare in retirement'};
+  assert.deepEqual(pageGuide('healthReport').next.route,entry);
+  assert.deepEqual(nextSteps('healthReport')[0].route,entry);
+  for (const couple of [true,false]) {
+    const find=fixture(couple);
+    const choices=groupResults(find('healthcare').results)[0].items;
+    assert.deepEqual(choices.map(item=>item.tab),['healthReport','settings']);
+    assert.equal(choices[1].title,healthcareShortcut);
+    for(const q of [healthcareShortcut,healthcareHeading,'healthcare costs','Healthcare in retirement',
+      'healthcare after I retire','healthcare before and after Medicare','Where do I set my healthcare requirements?',
+      'where do I set my healthcare','how can we set up healthcare','healthcare needs',
+      'set up healthcare','healthcare setup','healthcare settings']) {
+      const [first]=find(q).results;
+      assert.ok(first,q);
+      const {tab,page,section,title,key}=first;
+      assert.deepEqual({tab,page,section},entry,q);
+      assert.equal(title,healthcareShortcut,q);
+      assert.equal(key,undefined,q);
+    }
+    for(const q of ['projected healthcare costs','healthcare projections','projected Medicare costs','Medicare costs by year',
+      'review healthcare costs','see medical costs after Medicare','projected costs before Medicare']) {
+      assert.equal(find(q).results[0].tab,'healthReport',q);
+    }
+  }
+});
 test('distinguish retired months before and with Medicare, working costs and projected costs',()=>{
   const find=fixture();
   for (const [key,queries] of Object.entries({
-    healthcarePre65:['pre-Medicare','premedicare','COBRA premiums','insurance before I turn 65','before Medicare starts','where do I put my pre-Medicare costs',
+    healthcarePre65:['healthcare before Medicare','pre-Medicare premiums','pre-Medicare','premedicare','COBRA premiums','insurance before I turn 65','before Medicare starts','where do I put my pre-Medicare costs',
       'out of pocket costs before Medicare','insurance between retirement and Medicare'],
-    healthcarePost65:['post medicare','healthcare after 65','with Medicare','costs on Medicare','Medicare monthly premiums',
+    healthcarePost65:['healthcare after Medicare','medical costs after Medicare','Medicare costs','post medicare','healthcare after 65','with Medicare','costs on Medicare','Medicare monthly premiums',
       'Part B premiums','Medigap','Yearly healthcare costs from Medicare enrollment','yearly healthcare costs from 65'],
     medicareStartYear:['when does Medicare take over','when does Medicare coverage start','Medicare enrollment year','when do I go on Medicare'],
     medicareStartMonth:['Medicare enrollment month','change my Medicare start month'],
@@ -116,7 +206,6 @@ test('distinguish retired months before and with Medicare, working costs and pro
     }
   }
   assert.equal(find('health insurance before retirement').results[0].section,workingSection);
-  assert.equal(find('healthcare after I retire').results[0].title,'Healthcare in retirement');
   assert.equal(find('how do I estimate healthcare costs').results[0].id,'healthcare-example');
   assert.equal(find('health insurance example').results[0].id,'healthcare-example');
   const results=find('health insurance in retirement').results;
@@ -133,6 +222,13 @@ test('distinguish retired months before and with Medicare, working costs and pro
 });
 test('Medicare previews use each person’s start date, retirement costs and the shared calendar',()=>{
   const find=fixture(true);
+  for (const [q,key] of [['healthcare before Medicare','healthcarePre65'],['medical costs after Medicare','healthcarePost65']]) {
+    const choices=groupResults(find(q).results)[0].items;
+    assert.deepEqual(choices.map(i=>[i.who,i.key]),[['Jo',key],['Robin',key]]);
+    assert.ok(choices.every(i=>i.area==='Spending › '+healthcareHeading));
+  }
+  assert.equal(find('Robin pre-Medicare premiums').results[0].owner,'spouse');
+  assert.equal(find('Jo medical costs after Medicare').results[0].owner,'primary');
   const dates=groupResults(find('Medicare').results)[0].items;
   assert.deepEqual(dates.map(i=>i.owner),['primary','spouse']);
   assert.match(dates[0].value,/July 2032.*65.*64.*default/);

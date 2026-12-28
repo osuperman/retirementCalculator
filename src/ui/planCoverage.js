@@ -1,6 +1,7 @@
 import { PERSONAL_DEFAULTS } from '../finance/engine.js';
 import { openingInheritance } from '../finance/inheritances.js';
 import { HOME_COSTS } from '../finance/policy.js';
+import { healthcareHeading, taxSettingsTitle } from './navigation.js';
 
 export const coverageKeys=['basics','savings','income','spending','healthcare','taxes','special','budget'];
 export const coverageKey=(id,mode)=>id==null?null:'retirement-coverage-v1:'+JSON.stringify([id,mode]);
@@ -53,21 +54,21 @@ export function planCoverage(inputs,notes={},invalid=false) {
   add('basics','Ages and assumptions',invalid?'There’s a problem with the projection. Check any warnings before relying on these numbers.':
     defaults?'Growth and inflation match the starting assumptions. See whether they fit your plan.':'Check your ages and how quickly you expect prices and investments to grow.',
     {missing:invalid,defaulted:defaults});
-  add('savings','Balances and contributions',savings?'Check that each balance appears only once.':'Your starting balances are all zero. Is that what you intended?',
+  add('savings','Accounts & contributions',savings?'Check that each balance appears only once.':'Your starting balances are all zero. Is that what you intended?',
     {missing:!savings,optional:!savings});
   add('income','Income',needsPay?'The plan includes working years without confirmed pay. Check your salary or confirm you won’t receive one.':
     income?'Review pay, pensions and when benefits begin.':'You haven’t included pay, Social Security or a pension.',
     {missing:needsPay || !income,optional:!income && !needsPay});
   add('spending','Retirement spending',base?'Review everyday costs in Spending. The plan adds other bills separately.':
     'Your everyday retirement budget is zero. Add a spending estimate before relying on the forecast.',{missing:!base});
-  add('healthcare','Healthcare',before.length?
+  add('healthcare',healthcareHeading,before.length?
     'You have retirement years before Medicare with no health costs entered. Check how you’ll pay for coverage then.':
     health?'Check premiums and what you expect to pay out of pocket.':'You haven’t included healthcare costs. Check whether someone else covers them.',
     {missing:before.length>0 || !health,optional:before.length>0 || !health,page:'spending'});
-  add('taxes','Taxes and health insurance',taxDefaults?
+  add('taxes',taxSettingsTitle,taxDefaults?
     'Some tax and insurance settings match the starting values. Check your filing status and any past income the plan needs.':
     'Check your filing status and any income used for healthcare costs.',{defaulted:taxDefaults});
-  add('special','Special situations',special?'Check the timing and amounts of any unusual events.':'Only include an inheritance or a benefit cut if you want to model it.',{optional:!special});
+  add('special','Inheritances & other changes',special?'Check the timing and amounts of any unusual events.':'Only include an inheritance or a benefit cut if you want to model it.',{optional:!special});
   add('budget','Housing, care and large costs',otherLoans?'Review your property costs and scheduled loan payments.':
     housing?'Check the timing of large bills and any remaining debt.':'If you have a mortgage or expect care costs, include them here.',{optional:!housing,page:'spending'});
   return rows;

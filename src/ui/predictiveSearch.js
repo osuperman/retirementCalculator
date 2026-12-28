@@ -1,6 +1,7 @@
 import { indexDestinations, searchDestinations, words } from './plannerSearch.js';
 import { withHelp } from './helpSearch.js';
 import { fieldDestinations } from './searchFields.js';
+import { healthcareSection } from './navigation.js';
 import { yearLabel } from './yearLabels.js';
 
 const labels={
@@ -10,6 +11,8 @@ const labels={
 };
 
 function category(item) {
+  if (item.tool==='changes') return 'edit';
+  if (item.tool==='save' || item.tool==='actions' || item.tool==='backup') return 'manage';
   if (item.tool) return 'help';
   if (item.tab==='settings' || ['budget','lifestyle','debts','property'].includes(item.tab)) return 'edit';
   if (['strategies','roth','compare','decisions','savedCompare'].includes(item.tab)) return 'compare';
@@ -18,13 +21,22 @@ function category(item) {
   return 'review';
 }
 
+export function searchAction(item) {
+  const action={edit:'Edit',compare:'Compare',explore:'Test',review:'View',manage:'Manage',help:'Help'};
+  return action[category(item)];
+}
+
+const isHealthcareEntry=item=>item.section===healthcareSection && !item.key && !item.anchor;
+
 export function groupResults(results) {
   if (!results.length) return [];
   const [first,...rest]=results;
   const groups=new Map([['best',[first]]]);
   for (const item of rest) {
     const pair=first.who && item.who && first.key===item.key && first.owner!==item.owner && groups.get('best').length===1;
-    const group=pair ? 'best' : category(item);
+    const marketChoice=first.stress==='crash' && item.id==='risk';
+    const healthcareChoice=first.id==='healthReport' && isHealthcareEntry(item);
+    const group=pair || marketChoice || healthcareChoice ? 'best' : category(item);
     if (!groups.has(group)) groups.set(group,[]);
     groups.get(group).push(item);
   }
@@ -43,6 +55,7 @@ const aliases={
   'strategies-cash':'compare order of withdrawals',
   'taxReport-2':'social security taxes taxable benefits',
   'stress-benefits':'reduce reduction benefits smaller lower',
+  'stress-crash':'test a stock market crash decline',
   'years-taxes':'social security amounts payments income benefits yearly',
   'years-accounts':'account balances withdrawals rollover',
   'report-taxes':'social security tax income',
@@ -50,7 +63,8 @@ const aliases={
   'report-health':'healthcare medicare costs',
   'report-spending':'budget expenses',
   roth:'compare roth conversions schedule',
-  reports:'report print download',
+  plan:'will my money last',
+  reports:'report print download save PDF',
   savedCompare:'compare saved plans side by side',
   center:'where are my saved plans',
   debts:'borrow money payoff credit card cards',
@@ -71,7 +85,8 @@ const preferred=new Set(['retirementAge','pensionStartAge','medicareStartYear','
   'mortgageBalance','inflation','salaryIncome','cashStrategy','balance401k','balanceCash','balanceHsa']);
 const social=/\bsocial\b/;
 const commonDestinations=[
-  [/^roth$/,'roth'],[/^reports?$/,'reports'],[/^tax$/,'taxReport-0'],
+  [/^roth$/,'roth'],[/^(?:(?:print|save|download) (?:a )?)?reports?$/,'reports'],[/^tax$/,'taxReport-0'],
+  [/^simulation$/,'risk'],[/^will (?:my |our )?money last$/,'plan'],
   [/^credit cards?( debt| balance)?$/,'debts'],[/^retirement (spending|budget)$/,'lifestyle'],
   [/^how much can i spend(ing)?$/,'question-monthly'],
 ];
@@ -85,9 +100,13 @@ function request(text) {
   const review=/\b(?:review|report|projection|dashboard|show|see|projected|paid)\b/.test(raw);
   const intent=define?'help':edit?'edit':stress?'explore':compare?'compare':review?'review':'';
   const year=raw.match(/\b(?:19|20|21|22|23|24)\d\d\b/)?.[0];
-  const topic=raw.replace(/\b(?:my|our|the|set|change|edit|enter|show|review|update|open)\b/g,' ').replace(/\s+/g,' ').trim();
+  const healthcare=/\b(?:medicare|healthcare|health insurance|turn(?:ing)? 65)\b/.test(raw);
+  const subject=healthcare ? raw.replace(/^(?:where|how) (?:do|can) (?:i|we) /,'').replace(/\bset up\b/g,'set') : raw;
+  const topic=subject.replace(/\b(?:my|our|the|set|change|edit|enter|show|review|update|open)\b/g,' ').replace(/\s+/g,' ').trim();
   const destination=commonDestinations.find(([pattern])=>pattern.test(topic))?.[1];
-  let phrase=raw
+  const crash=/^(?:crash|market cra(?:s|sh)?|stock crash)$|\bmarket (?:crash(?:es)?|decline|drop|drops|plunge)\b/.test(raw)
+    && !/\b(?:inflation|social security|spending|other setbacks|order|history|historical)\b/.test(raw);
+  let phrase=subject
     .replace(/\b(?:collecting|collect|claiming|draw|drawing|begins?|beginning|starts|starting|started|take|receive)\b/g,'start')
     .replace(/\bages\b/g,'age')
     .replace(/\b(?:cost|price) of living\b/g,'inflation')
@@ -95,7 +114,7 @@ function request(text) {
     .replace(/\b(?:19|20|21|22|23|24)\d\d\b/g,'year')
     .replace(/\b(?:why|paying|owe|pay)\b/g,word=>raw.includes('tax') ? ' ' : word)
     .replace(/\s+/g,' ').trim();
-  if (/\b(?:medicare|healthcare|health insurance|turn(?:ing)? 65)\b/.test(raw)) {
+  if (healthcare) {
     phrase=phrase.replace(/\b(?:takes over|start over|kicks? in)\b/g,'start')
       .replace(/\bturn(?:ing)? 65\b/g,'age 65')
       .replace(/\b(?:after|in|during|while) (?:i |we |you )?retirement(?: but)?\b/g,'')
@@ -116,18 +135,23 @@ function request(text) {
   if (social.test(phrase) && compare && !edit && !stress && !/\b(?:tax|roth|pension|medicare|spouse)\b/.test(raw)) {
     phrase='social security';
   }
-  return {raw,topic,phrase,year,intent,destination};
+  return {raw,topic,phrase,year,intent,destination,crash};
 }
 
-function priority(item, {raw,topic,phrase,intent,destination}) {
+function priority(item, {raw,topic,phrase,intent,destination,crash}) {
   const group=category(item);
   const exact=words(item.title).join(' ')===raw;
+  if (crash && (item.stress==='crash' || item.id==='risk')) return item.stress==='crash'?1100:1050;
+  if (item.formerNames?.some(name=>words(name).join(' ')===raw)) return 950;
   if (intent==='help' && item.term) return 1000;
   if (item.id==='healthReport-1' && /\b(?:medicare|healthcare)\b/.test(raw) &&
       /\b(?:compare|comparison|vs|versus)\b/.test(raw)) return 850;
+  if (item.id==='healthReport' && (intent==='review' || /\bby year\b/.test(raw)) &&
+      /\b(?:medicare|healthcare)\b/.test(raw) && /\b(?:costs?|premium|spending)\b/.test(raw) &&
+      !/\b(?:surcharge|subsidy|irmaa|hsa|report)\b/.test(raw)) return 850;
   if (item.id==='healthcare-example' && /\b(?:example|estimate|include|calculate)\b/.test(raw)) return 850;
-  if (!item.field && item.title==='Healthcare in retirement' && intent!=='review' &&
-      /^(?:retirement )?(?:healthcare|health insurance)(?: cost| spending)?(?:(?: in| for| while| after)? retirement)?$/.test(topic.replace(/\b(?:i|we) retirement\b/g,'retirement'))) return 850;
+  if (isHealthcareEntry(item) && intent!=='review' &&
+      /^(?:retirement )?(?:healthcare|health insurance)(?: costs?| spending)?(?:(?: in| for| while| after)? retirement)?$/.test(topic.replace(/\b(?:i|we) retirement\b/g,'retirement'))) return 850;
   if (item.key==='creditCardDebt' && /^credit cards?( debt| balance)?$/.test(topic)) return 900;
   if (topic==='tax' && intent==='edit' && item.page==='taxes' && !item.section) return 900;
   if (item.id===destination) return 850;
@@ -158,7 +182,7 @@ function priority(item, {raw,topic,phrase,intent,destination}) {
     // “With” and “on” are normally filler words. Here they choose a cost period.
     if (item.key==='healthcarePost65' && !/\b(?:before|until|pre|under)\b/.test(raw) &&
         (/\b(?:on|with|from|at) (?:age )?(?:medicare|65)\b/.test(raw) ||
-         (/\bmedicare\b/.test(raw) && /\b(?:premium|healthcare|insurance|spending|cost|out of pocket|how much)\b/.test(raw)))) score+=95;
+         (/\bmedicare\b/.test(raw) && /\b(?:premium|healthcare|insurance|spending|costs?|out of pocket|how much|pay)\b/.test(raw)))) score+=95;
     if (item.key.startsWith('hsaQualified') && !/\bhsa\b/.test(raw)) score-=80;
   }
   return score;
@@ -176,7 +200,17 @@ export function predict(index,text,rows=[]) {
   const extra=query.phrase && query.phrase!==query.raw ? searchDestinations(index,query.phrase) : null;
   const unique=new Map();
   for(const item of [...original.results,...(extra?.results || [])]) {
+    // Every setback belongs to the "Market crash & other setbacks" page. Matching
+    // that path alone must not suggest unrelated shocks such as a medical bill.
+    if (query.crash && item.tab==='stress' && item.stress!=='crash') continue;
     if (!unique.has(item.id)) unique.set(item.id,item);
+  }
+  if (query.crash) {
+    const crash=index.find(({item})=>item.stress==='crash') || index.find(({item})=>item.id==='stress');
+    const simulator=index.find(({item})=>item.id==='risk');
+    for (const entry of [crash,simulator]) {
+      if (entry) unique.set(entry.item.id,{...entry.item,score:0});
+    }
   }
   const all=withHelp([...unique.values()],text);
   // Keep general sections available, but avoid two links to the very same field.

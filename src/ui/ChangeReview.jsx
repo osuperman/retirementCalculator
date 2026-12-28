@@ -81,7 +81,7 @@ export function ChangeReview({comparison, baseline, savedInputs, inputs, results
       <button type="button" onClick={() => {onEdit(redo.previous);setLastUndo(null);}}>Redo that change</button>
     </div>}
     {!diff?.changed ? <p>{useSave ? 'Your edits match the last save.' : 'Nothing has changed yet. Try adjusting a slider above.'}</p> : <>
-      {diff.provisional ? <p>Check the missing details in Your information before relying on this comparison.</p> :
+      {diff.provisional ? <p>Check the missing details in Edit my plan before relying on this comparison.</p> :
         noSpending ? <p>Add retirement spending to both versions before comparing your outlook.</p> :
         <>
           {source && <p role="status"><strong>{effectDescription(source.results,results)}</strong></p>}

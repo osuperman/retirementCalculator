@@ -6,6 +6,7 @@ import { saleMarkers, inheritanceMarkers } from './saleMarker.jsx';
 import { InheritanceNotice, InheritanceAmount } from './InheritanceNotice.jsx';
 import './OptionChart.css';
 import { yearLabel, yearTick } from './yearLabels.js';
+import { fieldMoneyRole } from './moneyRoles.js';
 
 const compact=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:1});
 const currency=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
@@ -14,7 +15,7 @@ const colors=['var(--chart-comparison)','var(--chart-savings)','var(--chart-mile
 const strokes=[undefined,'7 4','2 4','9 3 2 3'];
 
 // Use the exact rows shown in each comparison table. Missing years stay blank.
-export function OptionChart({title,real,rows,series,initialYear,details,onYear,markers=[],points=[],selectedYear,onSelectYear,source=rows,labelYear,tickYear,sales=[],deposits=[]}) {
+export function OptionChart({title,real,rows,series,moneyField,initialYear,details,onYear,markers=[],points=[],selectedYear,onSelectYear,source=rows,labelYear,tickYear,sales=[],deposits=[]}) {
   const visible=deposits.filter(d=>rows.some(row=>row.year===d.year));
   const gifts=inheritanceMarkers(visible);
   const [localYear,setLocalYear]=useState(null);
@@ -77,7 +78,7 @@ export function OptionChart({title,real,rows,series,initialYear,details,onYear,m
           <div className={labelYear?'option-inspect-year':'option-inspect-year option-year-simple'}>{label(selected.year)}</div>
           {series.map(([key,label],index)=><div key={key} className="option-value">
             <div><svg width="24" height="9" aria-hidden="true"><path d="M0 5H24" stroke={colors[index]} strokeDasharray={strokes[index]} strokeWidth={3}/></svg>{label}</div>
-            <b>{format(selected[key])}</b>
+            <b data-money={fieldMoneyRole(moneyField,selected[key])}>{format(selected[key])}</b>
           </div>)}
           {sales.filter(s=>s.year===selected.year).map(s=><SaleAmount key={s.plan || s.year} sale={s}/>)}
           {visible.filter(d=>d.year===selected.year).map(d=><InheritanceAmount key={d.plan || d.year} deposit={d}/>)}

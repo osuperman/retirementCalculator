@@ -6,8 +6,11 @@
 <title>Sage color studio · Retirement Planner</title>
 <link rel="stylesheet" href="../src/styles/tokens.css">
 <link rel="stylesheet" href="../src/styles/base.css">
+<link rel="stylesheet" href="../src/styles/money.css">
 <link rel="stylesheet" href="../src/ui/FundingExplanation.css">
 <link rel="stylesheet" href="../src/ui/ProjectionExplorer.css">
+<link rel="stylesheet" href="../src/ui/EditSummary.css">
+<link rel="stylesheet" href="../src/ui/InheritanceList.css">
 <style>
 * { box-sizing:border-box }
 body { font-size:16px; line-height:1.5 }
@@ -70,8 +73,8 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 @container (min-width:720px) { .preview .portfolio-factors {grid-template-columns:repeat(3,minmax(0,1fr))} }
 .menu-sample { font-size:15px }
 .menu-sample div { padding:10px 14px; border-radius:var(--radius-control) }
-.menu-sample div + div { margin:6px 0 0 20px; background:var(--brand-tint); color:var(--interactive) }
-.menu-sample div + div b { text-decoration:underline; text-underline-offset:3px }
+.menu-sample div:last-child { background:var(--brand-tint); color:var(--interactive); box-shadow:inset 3px 0 var(--interactive) }
+.menu-sample > span { padding:12px 0 6px; font-weight:600 }
 .menu-sample span { display:block }
 .year-sample div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:3px;background:var(--brand-tint);border-radius:var(--radius-control);margin-block:10px}
 .year-sample div span {display:grid;place-items:center;text-align:center;text-wrap:balance;color:var(--ink-tertiary);font-weight:500;padding:10px 6px;font-size:14px}
@@ -85,11 +88,13 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 .years-preview div:last-child {margin-top:8px;background:var(--positive-bg);color:var(--positive);border-radius:var(--radius-control)}
 .search-sample { padding:14px 18px;background:var(--brand-tint);border-radius:var(--radius-control);color:var(--ink) }
 .search-sample span { display:block;color:var(--brand-header) }
-.preview summary span {color:var(--ink-tertiary)}
-.preview details div {padding-top:12px}
+.preview > details > summary span {color:var(--ink-tertiary)}
+.preview .inherit-held {margin-top:12px}
+.preview .inherit-held small {margin:0}
+.preview .inherit-held input {display:block;width:100%;padding:10px;border:1px solid var(--line-strong);border-radius:var(--radius-control);background:var(--surface);color:var(--ink);font:inherit}
 .figures { color:var(--chart-savings) }
 .amount { font-size:30px; margin-right:8px }
-.marker { border-left:3px dashed var(--chart-milestone); color:var(--chart-milestone); padding-left:8px; margin-bottom:6px }
+.marker { display:flex;align-items:center;gap:6px;color:var(--chart-savings);margin-bottom:6px }
 .short { color:var(--negative); background:var(--negative-bg); padding:12px 16px; font-weight:600; border-radius:var(--radius-control) }
 .gray { filter:grayscale(1) }
 table { width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums }
@@ -139,14 +144,14 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
   <p class="funding-method">2027 · Age 52 · Future dollars</p>
   <div class="funding-ledger">
     <section><h4>Costs to fund</h4><dl>
-      <div><dt>Lifestyle and other spending</dt><dd>$50,000</dd></div>
+      <div><dt>Lifestyle and other spending</dt><dd data-money="out">$50,000</dd></div>
       <div><dt>Healthcare after adjustments</dt><dd>$0</dd></div>
-      <div><dt>Income taxes and penalties</dt><dd>$9,200</dd></div>
-      <div class="funding-total"><dt>Total need</dt><dd>$59,200</dd></div>
+      <div><dt>Income taxes and penalties</dt><dd data-money="out">$9,200</dd></div>
+      <div class="funding-total"><dt>Total need</dt><dd data-money="out">$59,200</dd></div>
     </dl></section>
     <section><h4>Income and account withdrawals</h4><dl>
       <div><dt>Income</dt><dd>$0</dd></div>
-      <div><dt>Account withdrawals</dt><dd>$59,200</dd></div>
+      <div><dt>Account withdrawals</dt><dd data-money="transfer">$59,200</dd></div>
       <div class="funding-total"><dt>Total funding</dt><dd>$59,200</dd></div>
     </dl></section>
   </div>
@@ -168,10 +173,12 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
     <div><span class="portfolio-figure">$1 today ≈ $3.07</span><strong>2. Inflation over 38 years</strong></div>
     <div><span class="portfolio-figure">$3.40M</span><strong>3. Projected ending portfolio value in future dollars</strong></div>
   </div>
-  <p class="portfolio-roth"><strong>How would a Roth conversion change the picture?</strong> Use Roth explorer to compare taxes and your remaining portfolio value.</p>
+  <p class="portfolio-roth"><strong>How would a Roth conversion change the picture?</strong> Use Roth conversions to compare taxes and your remaining portfolio value.</p>
 </section>
+<strong>Timeline &amp; results</strong>
 <div class="menu-sample">
   <div><b>Year by year</b><span>Where does my money go each year?</span></div>
+  <span>On this page</span>
   <div><b>Income and taxes</b><span>What income will I receive and what tax might I owe?</span></div>
 </div>
 <div class="year-sample">
@@ -182,17 +189,37 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
 <div class="years-preview">
   <strong>All years · Full detail</strong>
   <p>2042 · Age 67 · Future dollars</p>
-  <div><b>Income</b><span>Social Security</span><strong>$38K</strong></div>
-  <div><b>Account withdrawals</b><span>Cash</span><strong>$42K</strong></div>
+  <div><b>Income</b><span>Social Security</span><strong data-money="in">$38K</strong></div>
+  <div><b>Account withdrawals</b><span>Cash</span><strong data-money="transfer">$42K</strong></div>
+  <div><b>Roth conversion</b><span>Moved to Roth</span><strong data-money="transfer">$15K</strong></div>
+  <div><b>Healthcare</b><span>With Medicare</span><strong data-money="out">$6K</strong></div>
   <div><span>Year-end portfolio value</span><strong>$1.25M</strong></div>
   <div><strong>Inheritance · $25,000 added to cash</strong></div>
 </div>
-<div class="search-sample"><b>Change when Social Security starts →</b><span>Current plan · 2042 · Age 67</span>Your information › Income</div>
+<div class="search-sample"><b>Change when Social Security starts →</b><span>Current plan · 2042 · Age 67</span>Edit my plan › Income</div>
 <details open>
-  <summary><b>Inheritances</b> <span>Optional</span></summary>
-  <div>Add each inheritance once.</div>
+  <summary><b>Inherited retirement account / BCO</b> <span>Optional</span></summary>
+  <details class="inherit-entry inherit-held">
+    <summary class="edit-summary">
+      <strong id="example-name">Example 403(b)</strong>
+      <span><small>Starting balance</small>$125,000</span>
+      <span class="edit-action">
+        <span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 13.5 13.7 2.8a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L6.5 17 2 18zM12 4.5 15.5 8"/></svg>Edit</span>
+        <span>Close</span>
+      </span>
+    </summary>
+    <div class="inherit-editor">
+      <label>Example account name<input id="example-account" value="Example 403(b)" maxlength="80"></label>
+      <div class="inherit-actions"><button id="example-done" type="button">Done</button></div>
+    </div>
+  </details>
 </details>
-<div class="figures"><div class="marker">Retirement · 2027 · Age 52</div><b class="amount">$1.65M</b> Projected portfolio value in future dollars</div>
+<div class="figures"><div class="marker">
+  <svg aria-hidden="true" viewBox="-11 -11 22 22" width="22" height="22">
+    <circle r="10" fill="currentColor"/>
+    <path d="M-4 6V-6M-4-5Q-2-7 1-5T6-5V1Q4 3 1 1T-4 1" fill="none" stroke="var(--surface)" stroke-width="1.6" stroke-linecap="round"/>
+  </svg>Retirement · 2027 · Age 52
+</div><b class="amount">$1.65M</b> Projected portfolio value in future dollars</div>
 <div class="short">Alternate example · Shortfall at age 84</div>
 <div class="scroll-sample">↑ Top <i></i> Scroll down ↓</div>
 </section>
@@ -200,10 +227,20 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
 <script>
 const get = id => document.getElementById(id)
 const preview = document.querySelector('.preview')
+get('example-account').oninput = event => {
+  get('example-name').textContent = event.target.value.trim() || 'Account already in your plan'
+}
+get('example-done').onclick = event => {
+  const entry = event.target.closest('details')
+  entry.open = false
+  entry.querySelector('summary').focus()
+}
 const roles = {
   'canvas':'Sage background', 'paper':'Workspace', 'brand-header':'Brand and outlook', 'ink':'Headline and totals',
   'brand-tint':'Highlights and sections', 'primary':'Main button', 'interactive':'Links and key figures',
   'chart-savings':'Portfolio line', 'chart-milestone':'Retirement', 'positive':'Deposits',
+  'money-in':'Income and deposits', 'money-out':'Spending and taxes', 'money-transfer':'Withdrawals and transfers',
+  'money-gap':'Uncovered costs', 'money-transfer-inverse':'Transfer on dark green',
   'positive-bg':'Deposit highlight', 'negative':'Shortfall', 'negative-bg':'Shortfall panel'
 }
 const pairs = [
@@ -214,6 +251,9 @@ const pairs = [
   ['Setup links','interactive','paper'],['Portfolio figures','interactive','canvas'],
   ['Headline on sage','ink','canvas'],['Account labels','ink','brand-tint'],
   ['Annual deposits','positive','positive-bg'],
+  ['Income and deposits','money-in','brand-tint'],['Spending and taxes','money-out','brand-tint'],
+  ['Withdrawals and transfers','money-transfer','brand-tint'],['Uncovered costs','money-gap','negative-bg'],
+  ['Conversion on outlook','money-transfer-inverse','brand-header'],
   ['Headline on deposit highlight','ink','positive-bg'],['Shortfall','negative','negative-bg'],
   ['Search result','ink','brand-tint'],['Current setting','brand-header','brand-tint'],['Scroll down','interactive','paper'],
   ['Portfolio line','chart-savings','paper',3],['Retirement line','chart-milestone','paper',3]

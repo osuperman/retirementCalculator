@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { coverageKey, planCoverage, readCoverage } from './planCoverage.js';
 import { readChecks, savingDraft, setupKey, steps } from './planSetup.js';
+import { healthcareSection } from './navigation.js';
 import './PlanSetup.css';
 
 export function PlanSetup({ active, page, onPage, onNavigate, onCost, scenarioId, mode, draftKey, saved, guided, inputs, invalid, coverageRequest, spending }) {
@@ -59,7 +60,7 @@ export function PlanSetup({ active, page, onPage, onNavigate, onCost, scenarioId
   function visit(step) {
     setOpen(false);
     if (coverage.current) coverage.current.open=false;
-    if (step.id==='healthcare') onCost('Healthcare in retirement');
+    if (step.id==='healthcare') onCost(healthcareSection);
     else onPage(step.page ?? step.id);
   }
   function toggle(step) {

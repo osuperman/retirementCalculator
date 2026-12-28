@@ -4,6 +4,8 @@ import { NumericField } from './PlannerWorkspace.jsx';
 import { ageLabel } from './yearLabels.js';
 import { workingSection } from './navigation.js';
 import { AnnualExpenses } from './AnnualExpenses.jsx';
+import { EditSummary } from './EditSummary.jsx';
+import { moneyRole } from './moneyRoles.js';
 
 const inputClass = 'mt-1 block w-full max-w-sm rounded-lg border border-slate-300 bg-white p-2 font-normal disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500';
 
@@ -12,7 +14,7 @@ export function PlanStartYear({inputs, update}) {
   const couple = inputs.mode === 'couple';
   const start = (couple ? inputs.couple.shared : inputs).projectionStartYear ?? PROJECTION_START_YEAR;
   return <details data-settings-title="Year your plan starts" className="my-4 text-sm space-y-2">
-    <summary>Year your plan starts · {start}</summary>
+    <EditSummary>Year your plan starts · {start}</EditSummary>
     <label className="block font-semibold">Year your plan starts
       <NumericField className={inputClass} value={start} min={2025} max={2150} step={1} onValue={update('projectionStartYear')} />
     </label>
@@ -42,7 +44,9 @@ export default function WorkingBudget({inputs, results, update, onApply, onTest}
   return <>
     <h3>{beforeRetirement ? 'Before retirement' : 'While one of you still works'}</h3>
     <details data-review-owner={couple ? 'shared' : 'individual'} data-settings-title={beforeRetirement ? workingSection : 'Pay available for household bills'} className="my-4 text-sm space-y-2">
-    <summary>{beforeRetirement ? workingSection : 'Pay available for household bills'}{legacy ? ' · Update needed' : beforeRetirement && costsKnown ? ' · '+fmtMoneyFull(plan.workingExpenses)+' a year' : ''}</summary>
+    {legacy || beforeRetirement || (showPayForBills && !costsKnown) ? <EditSummary>
+      <span>{beforeRetirement ? workingSection : 'Pay available for household bills'}{legacy ? ' · Update needed' : beforeRetirement && costsKnown ? <> · <span data-money={moneyRole(plan.workingExpenses,'out')}>{fmtMoneyFull(plan.workingExpenses)}</span> a year</> : ''}</span>
+    </EditSummary> : <summary>Pay available for household bills</summary>}
     {legacy && <div data-review-field="workingBudgetVersion" className="rounded bg-amber-50 p-3 text-amber-950 space-y-2">
       <strong>This plan needs one quick update</strong>
       <p>An earlier version handled leftover pay differently. Updating counts your planned contributions each year you work and uses pay to cover bills first. Your results may change.</p>

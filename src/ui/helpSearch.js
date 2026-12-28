@@ -2,12 +2,13 @@ import { financialTerms } from './financialTerms.js';
 import { indexDestinations, searchDestinations } from './plannerSearch.js';
 
 const tools = [
-  ['guide','Page guide','Read the steps for the current page or change your view.','help beginner advanced view instructions'],
+  ['help','Help','Choose Guided or Compact view, find a guide or adjust reading preferences.','beginner advanced help view instructions',['Beginner','Beginner view','Advanced','Advanced view','Guided','Guided view','Compact','Compact view','Help & view']],
+  ['guide','Page guide','Read the steps for the current page.','help instructions'],
   ['numbers','Explain my numbers','Trace the figures in your open plan.','how calculated calculation breakdown explanation results'],
   ['glossary','Financial glossary','Look up a financial term or abbreviation.','definitions dictionary meaning terminology'],
 ];
 const index = indexDestinations([
-  ...tools.map(([tool,title,description,keywords])=>({id:'help-'+tool,tool,title,area:'Planner help',description,keywords})),
+  ...tools.map(([tool,title,description,keywords,formerNames])=>({id:'help-'+tool,tool,title,area:'Help',description,keywords,formerNames})),
   ...financialTerms.map(({term,aliases})=>({
     id:'term-'+term,tool:'glossary',term,title:term,area:'',description:'',keywords:aliases.join(' '),
   })),

@@ -78,7 +78,7 @@ export function RiskFixes({fixes, age, stale}) {
         <div className="mt-1 h-2 rounded bg-slate-200" aria-hidden="true"><div className={`h-2 rounded ${fix === now ? 'bg-slate-500' : 'bg-indigo-600'}`} style={{width:`${(fix.rate ?? 0)*100}%`}} /></div>
       </li>;
     })}</ul>
-    <p className="mt-3">Your plan is unchanged. To make an adjustment, open “Try changes” or “Your information.”</p>
+    <p className="mt-3">Your plan is unchanged. To make an adjustment, open Edit my plan and choose Quick edits.</p>
   </section>;
 }
 
@@ -88,7 +88,7 @@ export function RiskRules({inputs,onChange}) {
     ? {...inputs,couple:{...inputs.couple,shared:{...plan,...changes}}} : {...inputs,...changes});
   return <details data-settings-title="Possible spending and Social Security cuts" className="text-sm space-y-2">
     <summary>Possible spending and Social Security cuts</summary>
-    <p className="help-note">If your portfolio value drops a lot in one year, the plan can cut your everyday spending the next year. Money you take out counts as part of the drop. Health costs, debt payments and one-time costs are never cut. “What if markets fall?” uses this if “Spend less after a bad year” is selected.</p>
+    <p className="help-note">If your portfolio value drops a lot in one year, the plan can cut your everyday spending the next year. Money you take out counts as part of the drop. Health costs, debt payments and one-time costs are never cut. “Simulate different markets” uses this if “Spend less after a bad year” is selected.</p>
     <div className="grid gap-3 sm:grid-cols-2">
       {[['flexibleTriggerRate','How big a drop starts the cut',.15],['flexibleCutRate','How much to cut spending',.1],['ssReductionRate','Cut to Social Security',0]].map(([key,label,value])=>
         <label key={key}>{label} (%)<input className="block border rounded p-2 w-full" type="number" min="0" max="100" step="any" value={+((plan[key]??value)*100).toFixed(6)}

@@ -8,7 +8,7 @@ export function scenarioStatus(s, realEnd) {
 
 // `money` receives an amount in the dollars shown on the page.
 export function scenarioChange(base, next, { value, money, until }) {
-  if (!next.valid) return 'We can’t estimate this option yet. Check “Your information” for missing details.';
+  if (!next.valid) return 'We can’t estimate this option yet. Check “Edit my plan” for missing details.';
   const when = next.shortAge == null ? '' : ` at age ${next.shortAge}`;
   if (next.failed) return base.failed ? `You could still have a shortfall${when}.` : `With this change, you could have a shortfall${when}.`;
   if (base.failed || !base.valid) return `Your plan could cover your bills through age ${until}, with ${money(value(next))} left.`;

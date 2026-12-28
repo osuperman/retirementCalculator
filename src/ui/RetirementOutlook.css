@@ -33,14 +33,9 @@
     font:600 15px/1.4 var(--body-font);color:var(--ink);letter-spacing:0;margin-right:auto;overflow-wrap:anywhere;min-width:0;
   }
   .dashboard-overview .summary-name {font-size:15px}
-  .dashboard-overview .page-help,.dashboard-overview .help-row:not([hidden]) {display:contents}
-  .dashboard-overview .help-guide,.dashboard-overview .page-help > p:not(.sr-only) {order:1;flex-basis:100%}
-  .dashboard-overview .help-guide {border:0;border-radius:var(--radius-card)}
-  .dashboard-overview .help-actions {gap:0 14px;width:auto}
-  .dashboard-overview .help-actions button {font:500 14px/1.4 var(--body-font);padding:6px 0;margin:0}
-  .dashboard-overview .help-actions :is(svg,span),.dashboard-overview .help-mode > span {display:none}
+  .dashboard-overview .page-help {margin-bottom:0}
   .dashboard-overview .dollar-switch {flex-wrap:wrap;max-width:100%}
-  .dashboard-overview .overview-heading :is(.dollar-switch,.help-mode) button {padding-inline:10px;flex:auto}
+  .dashboard-overview .overview-heading .dollar-switch button {padding-inline:10px;flex:auto}
   .dashboard-overview .preview-note {margin:0}
   .dashboard-overview .pv-update {margin:0;padding:12px 20px}
   .outlook-hero {
@@ -121,7 +116,6 @@
   .dashboard-tests .spending-estimate {display:block;font:600 clamp(26px,3cqw,32px)/1.2 var(--display-font);letter-spacing:-.02em;margin-bottom:4px}
   .dashboard-tests p + p {margin-top:6px}
   .dashboard-overview .plan-setup {min-width:0}
-  .dashboard-overview .help-short {border:0}
   @container workspace (max-width:850px) {
     .outlook-story {display:block}
     .outlook-actions {margin-top:18px;flex-direction:row;flex-wrap:wrap;max-width:none;min-width:0}
@@ -134,9 +128,7 @@
   }
   @container workspace (max-width:590px) {
     .dashboard-overview:not(.is-secondary) {gap:16px}
-    .dashboard-overview .help-short,.dashboard-overview .dollar-switch {width:100%}
-    .dashboard-overview .help-actions {display:flex}
-    .dashboard-overview .help-mode {width:100%}
+    .dashboard-overview .dollar-switch {width:100%}
     .outlook-actions {flex-direction:column;gap:4px}
     .outlook-description {font-size:16px}
     .outlook-metrics .compact-metric:nth-child(n) {padding:16px 14px 10px}

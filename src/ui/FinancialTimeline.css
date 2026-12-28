@@ -3,11 +3,14 @@
 .tl-view button:hover { text-decoration:underline; text-underline-offset:3px; }
 .tl-view h3 {font:700 23px/1.25 var(--display-font);color:var(--brand-header);margin-bottom:6px}
 .tl-strip {background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px;overflow-wrap:anywhere}
-.tl-dates {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));margin:14px 0;gap:14px 0}
+.tl-dates {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11.75rem),1fr));margin:14px 0;gap:14px 0}
 .tl-dates button {position:relative;border-top:2px solid var(--line-strong);padding:12px 10px;font-size:14px;line-height:1.4;align-content:start}
 .tl-dates button::before {content:'';position:absolute;top:-7px;left:12px;width:12px;height:12px;border:2px solid var(--surface);border-radius:50%;background:var(--chart-milestone)}
 .tl-dates strong {display:block;font:700 21px var(--display-font);margin-bottom:4px}
 .tl-dates [aria-pressed=true] {background:var(--brand-header);color:var(--ink-inverse);border-color:var(--brand-header);border-radius:0 0 7px 7px}
+.tl-milestones {display:grid;gap:8px;margin-top:8px;width:100%}
+.tl-milestone {display:flex;align-items:flex-start;gap:8px}
+.tl-milestone .milestone-icon {flex:none}
 .tl-selected,.tl-shortcuts {display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px}
 .tl-selected {background:var(--surface-muted);padding:6px 12px;border-left:3px solid var(--chart-milestone)}
 .tl-selected button {margin-left:auto}
@@ -34,7 +37,7 @@
 .tl-year > div::before { content:""; background:var(--primary); border:3px solid var(--surface); width:16px; height:16px; border-radius:50%; position:absolute; top:calc(50% - 8px); left:-9px; }
 .tl-event button { overflow-wrap:anywhere; }
 .tl-event > div > button:first-child { color:var(--ink); font-size:15px; }
-.tl-event button span { color:var(--interactive); }
+.tl-event button span[aria-hidden] { color:var(--interactive); }
 .tl-event .tl-change { margin-left:auto; font-size:13px; }
 .tl-event + .tl-event { border-top:1px solid var(--line-soft); }
 .tl-view .tl-event button.tl-alert,.tl-view [role=alert] { color:var(--negative); }
@@ -91,5 +94,10 @@
     .tl-year > div { padding-left:14px; margin:0 0 12px 8px }
     .tl-selected button { margin-left:0 }
     .tl-event .tl-change { margin-left:0 }
+  }
+  @container (max-width:420px) {
+    .tl-dates { grid-template-columns:1fr; row-gap:12px }
+    .tl-view .tl-dates button { display:grid; grid-template-columns:30% minmax(0,1fr); gap:8px }
+    .tl-milestones { margin-top:2px }
   }
 }

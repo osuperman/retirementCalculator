@@ -1,4 +1,5 @@
 const {chromium}=require('playwright');
+const {openPlannerPage}=require('./menu-helpers.cjs');
 const assert=require('node:assert/strict');
 
 (async()=>{
@@ -20,7 +21,10 @@ const assert=require('node:assert/strict');
     await page.goto('http://localhost/');
     return page;
   }
-  const sidebar=(page,name)=>page.locator('#planner-sidebar').getByRole('button',{name,exact:true}).first().click();
+  async function editBalances(page) {
+    await openPlannerPage(page,'Accounts & contributions','Edit my plan');
+    await page.getByRole('navigation',{name:'Account views'}).getByRole('button',{name:'Edit balances & contributions'}).click();
+  }
   const more=async(page,name)=>{
     await page.locator('.scenario-menu summary').click();
     await page.locator('.scenario-menu').getByText(name,{exact:true}).click();
@@ -36,7 +40,7 @@ const assert=require('node:assert/strict');
     assert.equal(await page.locator('#scenario-picker option:checked').innerText(),'Unsaved plan');
     assert.equal(await page.locator('.plan-save').getByRole('status').innerText(),'Unsaved plan');
     assert.ok(await page.locator('.plan-save').getByRole('button',{name:'Save plan'}).isEnabled());
-    await sidebar(page,'Balances and contributions');
+    await editBalances(page);
   }
   const balances=page=>page.locator('[data-balance] input[type=number]');
   async function checkBlank(page) {
@@ -52,8 +56,7 @@ const assert=require('node:assert/strict');
   const cash=page=>page.locator('[data-balance="individual-balanceCash"] input[type=number]');
   const workplace=page=>page.locator('[data-balance="individual-balanceRoth401k"]');
   async function showBalances(page){
-    await sidebar(page,'Your information');
-    await sidebar(page,'Balances and contributions');
+    await editBalances(page);
     const toggle=page.locator('[data-settings-title="What you have now"] [data-section-toggle]').first();
     if(await toggle.getAttribute('aria-expanded')==='false') await toggle.click();
   }
@@ -103,7 +106,7 @@ const assert=require('node:assert/strict');
     await saved.setViewportSize({width:375,height:840});
     assert.ok(await saved.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await saved.setViewportSize({width:1430,height:920});
-    await more(saved,'Set up a new plan');
+    await more(saved,'New blank plan');
     await begin(saved);
     await checkBlank(saved);
     assert.equal(await saved.evaluate(key=>JSON.parse(localStorage.getItem(key)).scenarios[0].inputs.balanceRoth401k,STORE_KEY),30000);
@@ -119,7 +122,7 @@ const assert=require('node:assert/strict');
     assert.ok(await conflict.locator('.plan-save').getByText('Save changes').isEnabled());
     await conflict.close();
     const tools=await open({currentAge:50,workingBudgetVersion:2,baseExpenses:35000,balanceCash:350000});
-    await sidebar(tools,'Stress tests');
+    await openPlannerPage(tools,'Market crash & other setbacks','What if?');
     for (const label of ['Long-term care','Unexpected expense']) {
       const option=tools.locator('.stress-option').filter({hasText:label}).first();
       await option.getByRole('checkbox').check();
@@ -134,7 +137,7 @@ const assert=require('node:assert/strict');
       assert.equal(await form.getByLabel('From',{exact:true}).inputValue(),'');
       assert.equal(await form.getByLabel('To',{exact:true}).inputValue(),'');
     }
-    await sidebar(tools,'Ways to improve your plan');
+    await openPlannerPage(tools,'Compare strategies','What if?');
     await tools.getByLabel('What do you want to compare?').selectOption('roth');
     assert.equal(await tools.locator('input[name=cap]').inputValue(),'');
     await tools.close();

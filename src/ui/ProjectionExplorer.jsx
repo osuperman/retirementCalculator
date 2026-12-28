@@ -1,15 +1,17 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { Area, ComposedChart, CartesianGrid, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { useLayoutEffect, useRef } from 'react';
+import { Area, CartesianGrid, Line, ReferenceDot, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { SaleNotice } from './HomeSale.jsx';
 import { InheritanceNotice, InheritanceAmount } from './InheritanceNotice.jsx';
-import { saleMarker, inheritanceMarkers } from './saleMarker.jsx';
+import { MilestoneIcon } from './MilestoneIcon.jsx';
 import { saleColumn } from './homeSale.js';
 import { fmtMoneyFull } from '../finance/engine.js';
 import { chartDollars, chartYears, periodView, portfolioItems, yearFigures } from './projectionView.js';
 import { accountColor } from './accountPalette.js';
 import { ageLabel, yearLabel, yearWithAge } from './yearLabels.js';
-import { YearPlot } from './YearPlot.jsx';
+import { MilestoneChart } from './MilestoneChart.jsx';
+import { moneyRole } from './moneyRoles.js';
+import { MoneyKey } from './MoneyKey.jsx';
 import './ProjectionExplorer.css';
 
 const money=value=>Number.isFinite(value)?fmtMoneyFull(value):'—';
@@ -23,51 +25,13 @@ export function YearAgeAxisTick({ x, y, payload, rows }) {
   </text>;
 }
 
-// Align labels with the plot, reserving half a category at either end for bars.
-// When dates coincide or type grows, show dated links in normal reading order.
-export function MilestoneLabels({rows,markers,sale,deposits,bar=false,onSelect}) {
-  const strip=useRef(null);
-  const years=rows.map(r=>r.year);
-  const labels=[
-    ...markers,
-    ...deposits.map(d=>[d.year,'Inheritance']),
-    ...(sale?[[sale.year,'Home sale']]:[]),
-  ].filter(([year])=>years.includes(year)).sort(([a],[b])=>a-b);
-  useLayoutEffect(()=>{
-    const el=strip.current;
-    if (!el) return;
-    const place=()=>{
-      // Match the 72px y axis and the 24px right margin on all three plots.
-      const plotWidth=el.clientWidth-96;
-      let right=-8;
-      const fits=[...el.children].every(child=>{
-        const width=child.firstElementChild.offsetWidth;
-        const left=Math.min(plotWidth-width,Number(child.dataset.position)*plotWidth);
-        if (left<right+8) return false;
-        child.style.left=(72+left)+'px';
-        right=left+width;
-        return true;
-      });
-      el.classList.toggle('is-spaced',fits);
-    };
-    place();
-    const observer=new ResizeObserver(place);
-    observer.observe(el);
-    for (const child of el.children) observer.observe(child.firstElementChild);
-    return ()=>observer.disconnect();
-  });
-  if (!labels.length) return null;
-  return <div className="plot-milestones" ref={strip} aria-hidden={!onSelect}>
-    {labels.map(([year,label])=>{
-      const position=years.length<2 ? 0.5 : (years.indexOf(year)+(bar ? 0.5 : 0))/(years.length-(bar ? 0 : 1));
-      const name=<span>{label.includes('Social Security')?'Social Security':label}</span>;
-      const key=year+label;
-      return onSelect
-        ? <button type="button" key={key} data-position={position} onClick={()=>onSelect(year)}>
-            {name}<span className="milestone-date"> · {yearLabel(year,rows)}</span>
-          </button>
-        : <span key={key} data-position={position}>{name}</span>;
-    })}
+export function MilestoneLabels({rows,events,onSelect}) {
+  if (!events.length) return null;
+  return <div className="plot-milestones">
+    {events.map(({year,type,label},i)=><button type="button" key={year+'-'+i} onClick={()=>onSelect(year)}>
+      <MilestoneIcon type={type}/>
+      <span>{label} <span className="milestone-date">{yearLabel(year,rows)}</span></span>
+    </button>)}
   </div>;
 }
 
@@ -103,7 +67,7 @@ export function YearControls({rows,index,onSelect,label='Selected year',formatYe
   </div>;
 }
 
-export function ProjectionExplorer({rows,raw,selectedYear,onSelect,onYear,onGo,range,onRange,real,inflation,firstGap,retirementAge,compare,view,onView,children}) {
+export function ProjectionExplorer({rows,raw,selectedYear,onSelect,onYear,onGo,range,onRange,real,inflation,events,compare,view,onView,children}) {
   const {table=false,expanded=false}=view;
   const setTable=table=>onView({...view,table});
   const expand=expanded=>onView({...view,expanded});
@@ -112,7 +76,7 @@ export function ProjectionExplorer({rows,raw,selectedYear,onSelect,onYear,onGo,r
     ? {from:Math.min(range.from,selectedYear),to:Math.max(range.to,selectedYear)} : range;
   const {rows:data,from,to,selected,index}=periodView(rows,visibleRange,selectedYear);
   const tableBox=useRef(null);
-  const [graphWidth,setGraphWidth]=useState(0);
+
   useLayoutEffect(()=>{
     const box=tableBox.current;
     const target=box?.querySelector('.pv-chosen');
@@ -122,17 +86,9 @@ export function ProjectionExplorer({rows,raw,selectedYear,onSelect,onYear,onGo,r
   const year=selected.year;
   const sale=data.find(r=>r.homeSale)?.homeSale;
   const deposits=data.map(r=>r.inheritanceDeposit).filter(Boolean);
-  const yearWidth=Math.max(0,graphWidth-96)/Math.max(1,data.length-1);
-  const gifts=inheritanceMarkers(deposits,undefined,yearWidth);
-  const markerTop=(sale?28:6)+(gifts.space || 12);
+  const markers=events.filter(event=>event.year>=from && event.year<=to);
   const item=raw.find(r=>r.year===year);
   const values=yearFigures(item,raw[0].year,inflation,real);
-  const benefit=rows.find(r=>r.ss>0);
-  const markers=[
-    [rows.find(r=>r.age===retirementAge && r.phase!=='accumulation')?.year,'Retirement'],
-    [benefit?.year>rows[0].year?benefit.year:null,'First Social Security payment'],
-    [firstGap,'First shortfall'],
-  ].filter(([y])=>y>=from && y<=to);
   function changeWindow(a,b) {
     onRange({from:a,to:b});
     if(year<a || year>b) onSelect(Math.min(b,Math.max(a,year)));
@@ -167,14 +123,12 @@ export function ProjectionExplorer({rows,raw,selectedYear,onSelect,onYear,onGo,r
             <tbody>{data.map(r=><tr key={r.year} className={r===selected?'pv-chosen':''}>
               <th><button aria-pressed={r===selected} onClick={()=>onSelect(r.year)}>{r.year}</button><InheritanceAmount deposit={r.inheritanceDeposit}/></th>
               <td>{r.age}{r.spouseAge!=null?' / '+r.spouseAge:''}</td>
-              {sale && <td>{r.homeSale?<strong>{money(sale.amount)}</strong>:'—'}</td>}
+              {sale && <td>{r.homeSale?<strong data-money={moneyRole(sale.amount,'in')}>{money(sale.amount)}</strong>:'—'}</td>}
               <td>{money(r.total)}</td>{compare && <td>{money(r.Baseline)}</td>}
             </tr>)}</tbody></table></div>
-        : <>
-          <MilestoneLabels rows={data} markers={markers} sale={sale} deposits={deposits}/>
-          <YearPlot className="pv-graph" rows={data} year={year} onSelect={onSelect} label="Portfolio projection. Select a point or use the year picker for details.">
-          <ResponsiveContainer width="100%" height="100%" minWidth={0} onResize={setGraphWidth}>
-            <ComposedChart data={data} margin={{top:markerTop,left:0,right:24,bottom:4}}
+        :
+          <MilestoneChart className="pv-graph" rows={data} data={data} year={year} onSelect={onSelect}
+              label="Portfolio projection. Select a point or use the year picker for details." events={markers}
               onMouseDown={(_,event)=>event.preventDefault()}
               onClick={point=>{if(point?.activeLabel!=null && data.some(r=>r.year===+point.activeLabel)) onSelect(+point.activeLabel);}}>
               <CartesianGrid vertical={false} stroke="var(--line-soft)"/>
@@ -183,19 +137,20 @@ export function ProjectionExplorer({rows,raw,selectedYear,onSelect,onYear,onGo,r
               <Tooltip content={<ChartTooltip lines sales={[sale]} deposits={deposits}/>} isAnimationActive={false} formatter={money} labelFormatter={value=>(value===year?'Selected':'Preview')+' · '+yearLabel(value,data)+' · '+basis}/>
               <Area dataKey="total" name="Year-end portfolio value" fill="var(--chart-fill)" fillOpacity={1} type="linear" stroke="var(--chart-savings)" strokeWidth={3} isAnimationActive={false}/>
               {compare && <Line type="linear" dataKey="Baseline" name="Starting point" stroke="var(--chart-comparison)" strokeDasharray="6 4" dot={false} strokeWidth={2} isAnimationActive={false}/>}
-              {markers.map(([y,name])=><ReferenceLine key={name} x={y} ifOverflow="visible" stroke={y===firstGap?'var(--negative)':'var(--chart-milestone)'} strokeDasharray="4 5"/>)}
               <ReferenceLine className="selected-year-line" x={year} stroke="var(--marker)" strokeWidth={2.5} isFront/>
-              {gifts.lines}
-              {saleMarker(sale,sale?.year,true)}
               <ReferenceDot x={year} y={selected.total} r={7} stroke="var(--paper)" strokeWidth={3} fill="var(--marker)" isFront/>
-            </ComposedChart>
-          </ResponsiveContainer>
-          </YearPlot>
-        </>}
+          </MilestoneChart>
+        }
         <div className="pv-marks">
-          <SaleNotice sale={sale} onSelect={onSelect}/>
-          <InheritanceNotice deposit={deposits} onSelect={onSelect}/>
-          {markers.map(([y,name])=><button key={name} aria-pressed={y===year} onClick={()=>onSelect(y)}>{name} · {yearLabel(y,data)}</button>)}</div>
+          {markers.map(({year:y,type,label},i)=>{
+            const key=y+'-'+i;
+            if (type==='sale' && sale) return <SaleNotice key={key} sale={sale} onSelect={onSelect}/>;
+            if (type==='inheritance') return <InheritanceNotice key={key} deposit={deposits.find(d=>d.year===y)} onSelect={onSelect}/>;
+            return <button key={key} type="button" aria-pressed={y===year} onClick={()=>onSelect(y)}>
+              <strong><MilestoneIcon type={type}/>{label} · <span className="milestone-date">{yearLabel(y,data)}</span></strong>
+            </button>;
+          })}
+        </div>
       </div>
       <div className="pv-panel">
         <YearControls rows={data} index={index} onSelect={onSelect} label="Portfolio detail year" heading=""/>
@@ -203,13 +158,14 @@ export function ProjectionExplorer({rows,raw,selectedYear,onSelect,onYear,onGo,r
           <span>Year-end portfolio value<span className="sr-only"> · {yearLabel(year,selected)}</span></span>
           <strong className="pv-value">{money(selected.total)}</strong>
         </div>
-        {selected.homeSale && <p role="status">Your plan adds <b>{money(sale.amount)}</b> from the home sale to cash in January. Spending, transfers and returns can change the balance by year end.</p>}
+        {selected.homeSale && <p role="status">Your plan adds <b data-money={moneyRole(sale.amount,'in')}>{money(sale.amount)}</b> from the home sale to cash in January. Spending, transfers and returns can change the balance by year end.</p>}
         <PortfolioBreakdown row={selected} basis={basis}/>
         <div aria-live="polite" aria-atomic="true">
           <h4>Money in and out<span className="sr-only"> · {yearLabel(year,selected)}</span></h4>
-          <dl>{values.map(([label,value],i)=><div key={label} className={i===4 && value>0?'pv-gap':''}><dt>{label}</dt><dd>{money(value)}</dd></div>)}</dl>
+          <dl>{values.map(([label,value,role])=><div key={label} className={role==='gap' && value>0?'pv-gap':''}><dt>{label}</dt><dd data-money={moneyRole(value,role)}>{money(value)}</dd></div>)}</dl>
         </div>
         <p>Annual figures in {basis}. Income reflects payroll deductions. Taxes here exclude payroll tax.</p>
+        <MoneyKey/>
         <button onClick={()=>onYear(year)}>Review {yearWithAge(year,selected)}</button>
       </div>
     </div>

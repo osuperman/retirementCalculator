@@ -3,9 +3,11 @@ import {computeShortfallInfo,simulatePlan} from '../finance/engine.js';
 import {propertyDebtPlan,propertyHousehold} from '../finance/propertyDebt.js';
 import {isCommitment,strategies} from '../finance/loanSchedule.js';
 import {yearLabel} from './yearLabels.js';
+import {moneyRole} from './moneyRoles.js';
 
 const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
 const money=value=>Number.isFinite(value)?dollars.format(value):'—';
+const flow=(value,role)=><span data-money={moneyRole(value,role)}>{money(value)}</span>;
 const sum=(rows,fn)=>rows.reduce((n,r)=>n+(fn(r)||0),0);
 const payments=r=>r.schedule.payment+(r.debtPayment||0)+(r.schedule.additional?.payments||0)-(r.schedule.additional?.commitments||0);
 const balance=r=>r.schedule.mortgageBalance+(r.debtBalance||0)+(r.schedule.additional?.mortgageBalance||0)+(r.schedule.additional?.debtBalance||0);
@@ -37,14 +39,14 @@ export function DebtSummary({projection,display:d,plan,changed,onCost,onGo,valid
     <h3>Debt summary {changed?'· Preview':''}</h3>
     <dl>
       <div><dt>Current balances</dt><dd>{money(current)}</dd></div>
-      <div><dt>Interest through the plan</dt><dd>{money(interest)}</dd></div>
+      <div><dt>Interest through the plan</dt><dd>{flow(interest,'out')}</dd></div>
       <div><dt>Last year with debt</dt><dd>{end||'—'}</dd></div>
     </dl>
     {r && <>
       <h4>{d.mode==='couple'?'First retirement':'Retirement'} · {yearLabel(r.year,projection)}</h4>
       <dl>
         <div><dt>Year-end debt</dt><dd>{money(balance(r))}</dd></div>
-        <div><dt>Average monthly payments</dt><dd>{money(payments(r)/12)}</dd></div>
+        <div><dt>Average monthly payments</dt><dd>{flow(payments(r)/12,'out')}</dd></div>
         <div><dt>Share of income</dt><dd>{income?(100*payments(r)/income).toFixed(1)+'%':'No income entered'}</dd></div>
       </dl>
       <p>Income includes wages, part-time work, Social Security, pensions and net rent. It excludes withdrawals. We use the first plan year if you’ve already retired.</p>
@@ -53,7 +55,7 @@ export function DebtSummary({projection,display:d,plan,changed,onCost,onGo,valid
     {valid && <details><summary>See when monthly payments change</summary>
       <div className="pd-table" role="region" aria-label="Monthly payment changes" tabIndex={0}><table>
         <thead><tr><th>Year</th><th>Monthly average</th><th>Freed up vs. prior year</th><th>Year-end debt</th></tr></thead>
-        <tbody>{projection.yearlyData.map((row,i)=><tr key={row.year}><th scope="row">{yearLabel(row.year,projection)}</th><td>{money(payments(row)/12)}</td><td>{i?money((payments(projection.yearlyData[i-1])-payments(row))/12):'—'}</td><td>{money(balance(row))}</td></tr>)}</tbody>
+        <tbody>{projection.yearlyData.map((row,i)=><tr key={row.year}><th scope="row">{yearLabel(row.year,projection)}</th><td>{flow(payments(row)/12,'out')}</td><td>{i?money((payments(projection.yearlyData[i-1])-payments(row))/12):'—'}</td><td>{money(balance(row))}</td></tr>)}</tbody>
       </table></div>
     </details>}
     <p>The combined card balance reduces portfolio value. Individual cards follow their own loan schedules outside portfolio value.</p>
@@ -106,7 +108,7 @@ export function PayoffOptions({draft,update,plan,display,onSave}){
   },[draft,plan,amount,months,display,untilRetirement]);
   return <section data-jump="payoff">
     <h3>Compare payoff options</h3>
-    {draft.budget>0 && <p>Shared extra payments · {money(draft.budget)} a month · {draft.order}</p>}
+    {draft.budget>0 && <p>Shared extra payments · {flow(draft.budget,'out')} a month · {draft.order}</p>}
     {draft.settleMonth>0 && <p>Pay off active loans in month {draft.settleMonth} of the plan.</p>}
     <p>Try one extra monthly amount across the loans above. Scheduled payments keep each loan’s own extra payments. Shared extra payments skip paused loans, leases and support. Mortgages in property settings and combined cards keep their schedules.</p>
     <label>Extra each month ($)<input type="number" min="0" max="1000000000" value={amount} onChange={e=>set(e.target.value===''?'':Math.min(1e9,Math.max(0,Number(e.target.value))))}/></label>
@@ -114,8 +116,8 @@ export function PayoffOptions({draft,update,plan,display,onSave}){
     <div className="pd-table" tabIndex={0} role="region" aria-label="Payoff comparisons"><table>
       <thead><tr>{['Option','Interest','Total tax','First year payments','Cash used in first year','Retirement account withdrawals in first year','Last year with debt','First shortfall','Ending portfolio value','Keep option'].map(h=><th key={h}>{h}</th>)}</tr></thead>
       <tbody>{options.map(({label,rows,stats,plan:input,data},i)=><tr key={label}><th scope="row">{label}</th>
-        {stats?<><td>{money(stats.interest)}</td><td>{money(sum(rows,r=>r.fullYearTax??r.tax))}</td>
-          <td>{money(payments(rows[0]))}</td><td>{money(rows[0].fromCash)}</td><td>{money(sum(['from401k','fromIra','fromRoth','fromInherited'],key=>rows[0][key]))}</td>
+        {stats?<><td>{flow(stats.interest,'out')}</td><td>{flow(sum(rows,r=>r.fullYearTax??r.tax),'out')}</td>
+          <td>{flow(payments(rows[0]),'out')}</td><td>{flow(rows[0].fromCash,'transfer')}</td><td>{flow(sum(['from401k','fromIra','fromRoth','fromInherited'],key=>rows[0][key]),'transfer')}</td>
           <td>{stats.end}</td><td>{stats.gap}</td><td>{money(rows.at(-1).total)}</td>
           <td>{i>0 && (i<options.length-2?<button onClick={()=>update(data)} aria-label={'Preview '+label}>Preview</button>:<button onClick={()=>onSave(input,label)} aria-label={'Save a copy · '+label}>Save a copy</button>)}</td></>:<td colSpan={9}>Calculation incomplete</td>}</tr>)}</tbody>
     </table></div>

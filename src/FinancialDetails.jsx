@@ -1,6 +1,8 @@
 import { marketplaceStatus } from './finance/marketplaceStatus.js';
 import { fieldLabel } from './finance/fieldLabels.js';
 import { NumericField } from './ui/PlannerWorkspace.jsx';
+import { EditSummary } from './ui/EditSummary.jsx';
+import { healthcareShortcut } from './ui/navigation.js';
 import { useContext, useId } from 'react';
 import { ReviewContext } from './ui/ReviewContext.js';
 import { fieldReviews } from './ui/reviewModel.js';
@@ -64,7 +66,7 @@ function useDetailFields(values,onChange,owner) {
 export function HsaPayments({values,onChange,owner}) {
   const {number,select}=useDetailFields(values,onChange,owner);
   return <details className="my-3">
-    <summary>Paying bills from a health savings account (HSA) · Optional</summary>
+    <EditSummary>Paying bills from a health savings account (HSA) · Optional</EditSummary>
     <div className="financial-group">
         <p className="help-note">Keep the full cost in your yearly estimates above. These limits tell us how much your HSA can pay toward those same bills.</p>
         {number('hsaQualifiedExpenses','Yearly medical bills your HSA can pay, excluding premiums ($)')}
@@ -79,7 +81,7 @@ export function MarketplaceAssistance({values,onChange,household}) {
   const owner=household?'shared':'individual';
   const {check,number}=useDetailFields(values,onChange,owner);
   return <details className="my-3" data-review-owner={owner}>
-    <summary>Marketplace premium assistance before Medicare{household?' for your household':''} · Optional</summary>
+    <EditSummary>Marketplace premium assistance before Medicare{household?' for your household':''} · Optional</EditSummary>
     <div className="financial-group">
       <p className="help-note">If you want us to estimate help with Marketplace insurance, include the full premium in your yearly costs before Medicare. The prices below help us calculate the discount. They don’t add another bill.</p>
       {check('useAcaSubsidyEstimate',fieldLabel('useAcaSubsidyEstimate'))}
@@ -104,7 +106,7 @@ export default function FinancialDetails({values,onChange,household=false,person
   const title = `${scope || (household ? 'Household' : personOnly ? values.name || 'Owner' : '')}${scope || household || personOnly ? ': ' : ''}Tax and account details`;
   return <details data-review-owner={owner} data-settings-title={title} className="financial-details my-4 rounded border border-slate-200 bg-slate-50 p-3">
     <summary className="cursor-pointer text-sm font-semibold">{title}</summary>
-    <p className="help-note">These details make your plan more accurate. Fill in what you know and leave the rest blank. Enter yearly amounts at today’s prices, unless a past year is shown. For medical bills, HSA payments and Marketplace help, open Spending → Healthcare in retirement.</p>
+    <p className="help-note">These details make your plan more accurate. Fill in what you know and leave the rest blank. Enter yearly amounts at today’s prices, unless a past year is shown. For medical bills, HSA payments and Marketplace help, open Edit my plan → {healthcareShortcut}.</p>
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {!household && <>
         <fieldset className="financial-group"><legend>Roth and work accounts</legend>
@@ -132,7 +134,7 @@ export default function FinancialDetails({values,onChange,household=false,person
         <p className="help-note">Your Social Security estimate may assume you keep working. If you plan to stop earlier, your real benefit may be lower.</p>
         {personOnly && check('ssIncludesSpousal','Do not add a spousal benefit. This person can’t get one, or the amount already includes it')}
         {number('ssPriorWithheldMonths','Months of Social Security already held back because of work, before this plan starts',true)}
-        <details data-review-field="ssMonthlyEarnings" className="sm:col-span-2"><summary className="text-sm cursor-pointer">Monthly pay, if you work while getting Social Security</summary>{marker('ssMonthlyEarnings')}
+        <details data-review-field="ssMonthlyEarnings" className="sm:col-span-2"><EditSummary>Monthly pay, if you work while getting Social Security</EditSummary>{marker('ssMonthlyEarnings')}
           <p className="help-note">Social Security can be reduced if you work before full retirement age. We spread your pay evenly over the year. If yours is uneven, add a year and enter your pay by month. A blank month counts as no pay.</p>
           {Object.keys(values.ssMonthlyEarnings || {}).map(year=><fieldset key={year} className="my-2 grid grid-cols-3 gap-2"><legend className="text-sm">Pay in {year}</legend>{Array.from({length:12},(_,i)=><label key={i} className="text-xs">Month {i+1}<input className={inputClass} type="number" min="0" value={values.ssMonthlyEarnings[year][i] || ''} onChange={e=>onChange('ssMonthlyEarnings')({...values.ssMonthlyEarnings,[year]:Array.from({length:12},(_,j)=>i===j?Number(e.target.value):values.ssMonthlyEarnings[year][j] || 0)})}/></label>)}</fieldset>)}
           <label className="text-xs">Add a year<input className={inputClass} type="number" placeholder="2026" onBlur={e=>{const year=Number(e.target.value);if(year>=2026 && year<=2150 && !values.ssMonthlyEarnings?.[year])onChange('ssMonthlyEarnings')({...values.ssMonthlyEarnings,[year]:Array(12).fill(0)});}}/></label>

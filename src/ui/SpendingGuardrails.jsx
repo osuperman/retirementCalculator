@@ -1,6 +1,7 @@
 import { yearLabel, yearSpan } from './yearLabels.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fmtMoneyFull } from '../finance/engine.js';
+import { moneyRole } from './moneyRoles.js';
 import { rateLabel } from './useSpendingSearch.js';
 import { guardrailDefaults, guardrailPlan, guardrailPreview } from './guardrailModel.js';
 import { OptionChart } from './OptionChart.jsx';
@@ -72,7 +73,7 @@ function AnnualCuts({report,onYear}) {
 
           <td>{r.priorChange==null?'—':(r.priorChange*100).toFixed(1)+'%'}</td>
           <td className={r.cut>0?'sg-cut':''}>{money(r.cut)}</td>
-          <td>{money(r.spending)}</td><td>{money(r.unpaid)}</td>
+          <td data-money={moneyRole(r.spending,'out')}>{money(r.spending)}</td><td data-money={moneyRole(r.unpaid,'gap')}>{money(r.unpaid)}</td>
           <td>{money(r.fixedEnding)}</td><td>{money(r.ending)}</td>
         </tr>)}</tbody>
       </table>
@@ -123,6 +124,7 @@ function GuardrailEditor({inputs,real,onApply,onSave,onYear,onPage}) {
           </select></label>
           {draft.market==='loss' && field('loss','First-year loss (%)')}
         </div>
+        <p>Previewing a rule leaves your plan unchanged. Apply it to use it in your plan’s market simulations, or save it in a new plan.</p>
         <p>Both projections use identical investment returns before fees. {draft.market==='loss'
           ? 'The example loss replaces the first projected retirement return for this test only.'
           : 'This test keeps any return you set for your first year of retirement.'}</p>
@@ -154,15 +156,15 @@ function GuardrailEditor({inputs,real,onApply,onSave,onYear,onPage}) {
           markers={largest ? [[largest.year,'Largest cut']] : []}
           details={row=><>
             <p>{row.cut>0?<strong>You’d cut {money(row.cut)} in {yearLabel(row.year,rows)}.</strong>:'No cut in '+yearLabel(row.year,rows)+'.'}</p>
-            {row.essentialBudget!=null && <p>Full-year essentials in your budget · {money(row.essentialBudget)} at today’s prices, before partial-year and survivor adjustments.</p>}
-            {row.unpaid>0 && <p>You’d still need {money(row.unpaid)} to cover expenses with the rule.</p>}
+            {row.essentialBudget!=null && <p>Full-year essentials in your budget · <span data-money={moneyRole(row.essentialBudget,'out')}>{money(row.essentialBudget)}</span> at today’s prices, before partial-year and survivor adjustments.</p>}
+            {row.unpaid>0 && <p>You’d still need <span data-money={moneyRole(row.unpaid,'gap')}>{money(row.unpaid)}</span> to cover expenses with the rule.</p>}
           </>}/>
         {yearsCut>0 && <p className="sg-cuts">Dots mark years with a spending cut · {rows.filter(r=>r.cut>0).map(r=>yearLabel(r.year,rows)).join(', ')}</p>}
         <p>We show total expenses under each approach. The rule cuts everyday spending only. Other costs, including healthcare, may also change as withdrawals change.</p>
         <div className="sg-scroll" tabIndex={0} role="region" aria-label="Rule comparison">
           <table><thead><tr><th scope="col">Policy</th><th scope="col">First year with a shortfall</th><th scope="col">Total still needed</th><th scope="col">Ending portfolio value</th></tr></thead>
             <tbody>{[off,on].map((r,i)=><tr key={i}><th scope="row">{i?'Proposed rule':'No cuts'}</th>
-              <td>{r.firstGap ? yearLabel(r.firstGap,plan) : 'None'}</td><td>{money(r.unpaid)}</td><td>{money(r.ending)}</td></tr>)}</tbody>
+              <td>{r.firstGap ? yearLabel(r.firstGap,plan) : 'None'}</td><td data-money={moneyRole(r.unpaid,'gap')}>{money(r.unpaid)}</td><td>{money(r.ending)}</td></tr>)}</tbody>
           </table>
         </div>
         {notices.length>0 && <details><summary>{notices.length} financial notes for this test</summary>

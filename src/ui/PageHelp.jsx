@@ -1,54 +1,48 @@
-import { useEffect, useId, useState } from 'react';
+import { useId } from 'react';
 import { pageGuide } from './pageGuides.js';
+import { useHeaderMenu } from './useHeaderMenu.js';
 import './PageHelp.css';
 
-const icons = {
-  guide:'M12 6c-4-3-7-3-10-2v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-3-1-6-1-10 2Zm0 0v15',
-  numbers:'M4 2h16v20H4z M7 6h10v3H7z M8 13h.2m3.8 0h.2m3.8 0h.2M8 17h.2m3.8 0h.2m3.8 0h.2',
-  glossary:'M5 3h14v18H5z M9 3v18M12 7h4m-4 4h3',
-};
-function Icon({name}) {
-  return <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={icons[name]}/></svg>;
-}
-
-export function PageHelp({tab,page,beginner,expanded,onToggle,onView,onGlossary,onExplain,onGo,temporary,guided}) {
-  const id = useId();
-  const guide = pageGuide(tab,page);
-  const [narrow,setNarrow]=useState(()=>window.matchMedia('(max-width:760px)').matches);
-  useEffect(()=>{
-    const media=window.matchMedia('(max-width:760px)');
-    const resize=()=>setNarrow(media.matches);
-    media.addEventListener('change',resize);
-    return ()=>media.removeEventListener('change',resize);
-  },[]);
-  const showIntro = beginner && tab!=='roth';
-  const open = expanded ?? false;
-  const [more,setMore]=useState(false);
-  return <section aria-label="Planning help and view" className="page-help print:hidden">
-    {narrow && <div className="help-short">
-      <button type="button" aria-expanded={open} aria-controls={id} onClick={()=>onToggle(!open)}><Icon name="guide"/> Page guide {open?'−':'+'}</button>
-      <button type="button" aria-expanded={more} aria-controls={id+'-tools'} onClick={()=>setMore(!more)}>Help &amp; view {more?'−':'+'}</button>
-    </div>}
-    <div id={id+'-tools'} className="help-row" hidden={narrow && !more}>
-      <div className="help-actions">
-        {!narrow && <button type="button" aria-expanded={open} aria-controls={id} onClick={()=>onToggle(!open)}>
-          <Icon name="guide"/>Page guide <span aria-hidden="true">⌄</span>
-        </button>}
-        <button type="button" aria-haspopup="dialog" onClick={onExplain}><Icon name="numbers"/>Explain my numbers</button>
-        <button type="button" aria-haspopup="dialog" onClick={()=>onGlossary('')}><Icon name="glossary"/>Glossary</button>
-        <button type="button" aria-haspopup="dialog" onClick={()=>onGo({tool:'questions'})}>Retirement questions</button>
-      </div>
-      <div className="help-mode" role="group" aria-label="Planner view" aria-describedby={id+'-view'}>
-        <span>View</span>
-        <button type="button" aria-pressed={beginner} title="Show guidance and a shorter menu" onClick={()=>onView('beginner')}>Beginner</button>
-        <button type="button" aria-pressed={!beginner} title="Show the full menu and close page guides" onClick={()=>onView('advanced')}>Advanced</button>
+export function HelpMenu({beginner,onView,onGuide,onExplain,onGlossary,onGo,onAssistant,assistantOpen}) {
+  const {open,rootProps,triggerProps,panelProps} = useHeaderMenu();
+  const description = useId();
+  return <div className="planner-help-menu" {...rootProps}>
+    <button type="button" id="planner-help-trigger" {...triggerProps}>Help <span aria-hidden="true"/></button>
+    <div className="help-options" hidden={!open} {...panelProps}>
+      <button type="button" onClick={onGuide}>Page guide</button>
+      <button type="button" aria-haspopup="dialog" onClick={onExplain}>Explain my numbers</button>
+      <button type="button" aria-haspopup="dialog" onClick={()=>onGlossary('')}>Glossary</button>
+      <button type="button" aria-haspopup="dialog" onClick={()=>onGo({tool:'questions'})}>Retirement questions</button>
+      <button type="button" className="help-assistant" aria-expanded={assistantOpen}
+        aria-describedby={description+'-sharing'} onClick={onAssistant}>Ask AI about this plan</button>
+      <p id={description+'-sharing'}>Review the financial details you’d share before sending a question.</p>
+      <div className="help-preferences">
+        <button type="button" aria-haspopup="dialog" onClick={()=>onGo({tool:'reading'})}>Reading preferences</button>
+        <div className="help-mode" role="group" aria-label="Planner view" aria-describedby={description}>
+          <button type="button" aria-pressed={beginner} onClick={()=>onView('beginner')}>Guided</button>
+          <button type="button" aria-pressed={!beginner} onClick={()=>onView('advanced')}>Compact</button>
+        </div>
+        <p id={description}>Guided shows page instructions and menu hints. Compact hides them. Both use the same calculations.</p>
       </div>
     </div>
-    <p className="sr-only" id={id+'-view'}>Beginner adds guidance and groups less common tools. Advanced shows the full menu with guides closed. Both use the same calculations.</p>
+  </div>;
+}
+
+export function PageHelp({tab,page,beginner,expanded,onToggle,onGlossary,onGo,temporary,guided}) {
+  const open = expanded ?? beginner;
+  if (!open && !temporary) return null;
+  const guide = pageGuide(tab,page);
+  function closeGuide() {
+    onToggle(false);
+    document.getElementById('planner-help-trigger')?.focus();
+  }
+  return <section aria-label="Page guide" className="page-help print:hidden">
     {temporary && <p role="status">This browser could not save your view preference. It will apply during this visit.</p>}
-    {showIntro && narrow && expanded==null && <p className="help-purpose">{guide.purpose}</p>}
-    <div className="help-guide" id={id} hidden={!open}>
-      <h3>{guide.purpose}</h3>
+    {open && <div className="help-guide">
+      <div className="guide-title">
+        <h3 id="page-guide-heading" tabIndex={-1}>{guide.purpose}</h3>
+        <button type="button" onClick={closeGuide}>Close guide</button>
+      </div>
       <ol>{guide.steps.map((step,i)=><li key={step}><span aria-hidden="true">{i+1}</span>{step}</li>)}</ol>
       <div className="help-links">
         <div><span>Terms</span>{guide.terms.map(term=>
@@ -56,6 +50,6 @@ export function PageHelp({tab,page,beginner,expanded,onToggle,onView,onGlossary,
         {!(guided && ['settings','budget'].includes(tab)) &&
           <button type="button" onClick={()=>onGo(guide.next.route)}>{guide.next.label} →</button>}
       </div>
-    </div>
+    </div>}
   </section>;
 }

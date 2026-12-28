@@ -1,4 +1,5 @@
 import { fmtMoneyFull } from '../finance/engine.js';
+import { fieldMoneyRole } from './moneyRoles.js';
 import './RothSideBySide.css';
 
 const money=value=>Number.isFinite(value)?fmtMoneyFull(value):'—';
@@ -23,8 +24,8 @@ export function RothSideBySide({current,choice,real,optimizer=false}) {
       if (key==='unpaid' && !before && !after) return null;
       return <div key={key} className="roth-pair">
         <span>{title}</span>
-        <b><small>Current plan</small>{money(before)}</b>
-        <b><small>{choice.name}</small>{money(after)}</b>
+        <b><small>Current plan</small><span data-money={fieldMoneyRole(key,before)}>{money(before)}</span></b>
+        <b><small>{choice.name}</small><span data-money={fieldMoneyRole(key,after)}>{money(after)}</span></b>
         <b><small>Change</small>{Math.round(delta)>0?'+':''}{money(delta)}</b>
       </div>;
     })}

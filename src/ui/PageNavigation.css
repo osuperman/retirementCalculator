@@ -1,0 +1,65 @@
+.page-navigation {
+  display:flex; flex-wrap:wrap; align-items:center;
+  gap:4px 12px; margin:-8px 0 18px; padding-bottom:8px;
+  border-bottom:1px solid var(--line);
+}
+.dashboard-overview .page-navigation {margin-block:-12px -6px}
+.workspace-heading .page-navigation + .workspace-status {padding-top:0;border-top:0}
+.page-navigation button {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  min-width:44px; min-height:44px; padding:8px;
+  font:600 14px/1.35 var(--body-font); color:var(--interactive);
+  border-radius:8px; overflow-wrap:anywhere;
+}
+.page-navigation button:hover {background:var(--brand-tint); text-decoration:underline; text-underline-offset:3px}
+.page-navigation button:focus-visible {outline:3px solid var(--focus);outline-offset:1px}
+.page-navigation svg {flex:none}
+.page-navigation button.healthcare-shortcut {
+  background:var(--brand-tint); color:var(--brand-header); padding:10px 14px;
+  text-align:left; font-weight:700; gap:12px; justify-content:space-between;
+}
+.page-navigation button.healthcare-shortcut:hover {background:var(--brand-tint-hover)}
+@container workspace (max-width:870px) {
+  .page-navigation button.healthcare-shortcut {flex:1 0 100%}
+}
+.related-views {
+  display:flex; align-items:stretch; padding:3px; margin-right:auto;
+  background:var(--brand-tint); border-radius:var(--radius-control); max-width:100%;
+}
+.related-views button {padding-inline:14px;color:var(--ink-secondary);text-wrap:balance}
+.related-views button[aria-current] {
+  background:var(--surface); color:var(--brand-header); font-weight:750;
+  box-shadow:0 1px 3px var(--shadow-menu);
+}
+.page-sections {display:contents}
+.page-sections button[aria-expanded=true] svg {transform:rotate(180deg)}
+.page-sections ul:not([hidden]) {
+  order:1; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,232px),1fr));
+  flex-basis:100%; gap:2px 8px; border-radius:var(--radius-control); padding:8px;
+  background:var(--surface); border:1px solid var(--line);
+}
+.page-sections li button {width:100%;height:100%;flex-direction:column;align-items:start;text-align:left;padding:10px 12px}
+.page-sections li button[aria-current] {box-shadow:inset 3px 0 var(--interactive); background:var(--brand-tint);font-weight:700}
+.page-sections small {font:400 14px/1.35 var(--body-font);color:var(--ink-secondary)}
+@container workspace (max-width:1150px) {
+  html[data-reading] .related-views {width:100%}
+  html[data-reading] .related-views button {flex:1 1 0%;padding-inline:6px}
+}
+@container workspace (max-width:870px) {
+  .page-navigation {gap:4px 8px}
+  .related-views {width:100%}
+  .related-views button {flex:1 1 0%;padding-inline:6px}
+}
+@container workspace (max-width:475px) {
+  .page-navigation {margin-bottom:12px;gap:4px;justify-content:space-between}
+  .page-navigation button {padding-inline:3px;gap:3px}
+  .page-navigation>button svg {display:none}
+  .page-navigation>button,.page-sections>button {flex:1 1 0%;text-wrap:balance}
+  .page-sections>button {flex-grow:1.15}
+  .workspace-settings .page-navigation>button:not(.save-pdf) {flex-basis:100%}
+  .page-sections li button {padding-inline:12px}
+  html[data-reading] .page-navigation>button,html[data-reading] .page-sections>button {flex-basis:40%}
+}
+@container workspace (max-width:390px) {
+  html[data-reading] .related-views {flex-direction:column}
+}

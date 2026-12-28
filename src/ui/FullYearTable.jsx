@@ -5,6 +5,7 @@ import { accountColor, accountLabel, conversionSource, INCOME_SERIES, withdrawal
 import { CompositionLegend, YearComposition } from './YearComposition.jsx';
 import { CoupleOwnerDetailGrid } from './CoupleOwnerDetailGrid.jsx';
 import { SaleAmount } from './HomeSale.jsx';
+import { fieldMoneyRole } from './moneyRoles.js';
 import './FullYearTable.css';
 
 const phases = { bridge: 'Bridge', mid: 'Flex', medicare: 'Medicare', ss: 'Social Security' };
@@ -13,8 +14,9 @@ const accounts = [
   ['from401k', 'k401'], ['fromIra', 'tradIra'], ['fromRoth', 'roth'], ['hsaWithdrawal', 'hsa'],
 ];
 
-function Amount({ value }) {
-  return <span className="projection-money" title={fmtMoneyFull(value)}>{fmtMoney(value)}</span>;
+function Amount({ row, field }) {
+  const value = row[field];
+  return <span className="projection-money" data-money={fieldMoneyRole(field,value)} title={fmtMoneyFull(value)}>{fmtMoney(value)}</span>;
 }
 
 function Transfer({ row, raw }) {
@@ -23,13 +25,13 @@ function Transfer({ row, raw }) {
     ? (raw.iraConversion?.primary || 0) + (raw.iraConversion?.spouse || 0)
     : raw.iraConversion;
   const source = conversionSource(raw.conversion, ira, raw.ownerDetails ? 'employer plans' : '401k');
-  return <span><Amount value={row.conversion}/><small>From {source}</small></span>;
+  return <span><Amount row={row} field="conversion"/><small>From {source}</small></span>;
 }
 
 function Sources({ row, sources, label, separate, kind }) {
   if (separate) return sources.map(({key}) =>
     <td key={key} className={kind} data-source={key}>
-      {row[key] ? <Amount value={row[key]}/> : '—'}
+      {row[key] ? <Amount row={row} field={key}/> : '—'}
     </td>
   );
   const active = sources.filter(({key}) => row[key]);
@@ -37,7 +39,7 @@ function Sources({ row, sources, label, separate, kind }) {
     {active.length ? <dl>{active.map(({key, label, account}) =>
       <div key={key} data-source={key}>
         <dt>{account && <i aria-hidden="true" style={{background:accountColor(account)}}/>}{label}</dt>
-        <dd><Amount value={row[key]}/></dd>
+        <dd><Amount row={row} field={key}/></dd>
       </div>
     )}</dl> : '—'}
   </td>;
@@ -45,16 +47,16 @@ function Sources({ row, sources, label, separate, kind }) {
 
 function YearEvents({ row, shortfall, span }) {
   const items = [
-    shortfall && <strong className="projection-gap">Shortfall · {fmtMoneyFull(row.unmetCashFlow)} still needed</strong>,
+    shortfall && <strong className="projection-gap">Shortfall · <span data-money={fieldMoneyRole('unmetCashFlow',row.unmetCashFlow)}>{fmtMoneyFull(row.unmetCashFlow)}</span> still needed</strong>,
     row.inheritanceDeposit && <span className="cash-deposit">Inheritance · {row.inheritanceDeposit.detail}</span>,
     row.homeSale && <SaleAmount sale={row.homeSale}/>,
-    row.rmdAmount > 0 && <span>Required withdrawal (RMD) <Amount value={row.rmdAmount}/></span>,
-    row.inheritedRmdAmount > 0 && <span>Required from inherited accounts <Amount value={row.inheritedRmdAmount}/></span>,
-    row.surplusToCash > 500 && <span>Surplus saved to cash <Amount value={row.surplusToCash}/></span>,
-    row.irmaaTriggered && <span className="projection-cost">Medicare surcharge (IRMAA) <Amount value={row.irmaaSurcharge}/></span>,
-    row.acaSubsidy > 0 && <span>Marketplace assistance <Amount value={row.acaSubsidy}/></span>,
-    row.reserveUsed > 0 && <span className="projection-cost">Cash reserve used <Amount value={row.reserveUsed}/> (reserve target {fmtMoney(row.cashFloor)})</span>,
-    row.earlyPenalty > 0 && <span className="projection-cost">Early withdrawal penalty <Amount value={row.earlyPenalty}/></span>,
+    row.rmdAmount > 0 && <span>Required withdrawal (RMD) <Amount row={row} field="rmdAmount"/></span>,
+    row.inheritedRmdAmount > 0 && <span>Required from inherited accounts <Amount row={row} field="inheritedRmdAmount"/></span>,
+    row.surplusToCash > 500 && <span>Surplus saved to cash <Amount row={row} field="surplusToCash"/></span>,
+    row.irmaaTriggered && <span className="projection-cost">Medicare surcharge (IRMAA) <Amount row={row} field="irmaaSurcharge"/></span>,
+    row.acaSubsidy > 0 && <span>Marketplace assistance <Amount row={row} field="acaSubsidy"/></span>,
+    row.reserveUsed > 0 && <span className="projection-cost">Cash reserve used <Amount row={row} field="reserveUsed"/> (reserve target {fmtMoney(row.cashFloor)})</span>,
+    row.earlyPenalty > 0 && <span className="projection-cost">Early withdrawal penalty <Amount row={row} field="earlyPenalty"/></span>,
   ].filter(Boolean);
   if (!items.length) return null;
   return <tr className="projection-events"><td colSpan={span}>
@@ -126,15 +128,15 @@ export function FullYearTable({ visible, rows, adjustRow, summary, selectedYear,
                 </button>
               </th>
               <td className="projection-phase"><span data-phase={row.phase}>{phases[row.phase] ?? row.phase}</span></td>
-              <td data-label="Spending"><Amount value={row.spending}/></td>
-              <td data-label="Tax">{row.tax ? <Amount value={row.tax}/> : '—'}</td>
+              <td data-label="Spending"><Amount row={row} field="spending"/></td>
+              <td data-label="Tax">{row.tax ? <Amount row={row} field="tax"/> : '—'}</td>
               <Sources label="Income" kind="projection-income" sources={income} row={row} separate={separate}/>
               <Sources label="Account withdrawals" kind="projection-draws" sources={withdrawals} row={row} separate={separate}/>
               {showTransfer && <td data-label="Roth conversion" className="projection-transfer">
                 <Transfer row={row} raw={raw}/>
               </td>}
               <td className="projection-value" data-label="Year-end portfolio value">
-                <Amount value={row.total}/>
+                <Amount row={row} field="total"/>
                 <YearComposition row={row} maximum={maximum} real={real} couple={couple}/>
               </td>
             </tr>

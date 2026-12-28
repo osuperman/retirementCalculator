@@ -1,4 +1,5 @@
-import { COST_SECTIONS, spendingSections, workingSection, NAV_GROUPS, PAGE_TITLES, SETTINGS_PAGES, YEAR_TABS } from './navigation.js';
+import { COST_SECTIONS, spendingSections, workingSection, healthcareSection, healthcareHeading, healthcareShortcut,
+  NAV_GROUPS, PAGE_TITLES, SETTINGS_PAGES, YEAR_TABS } from './navigation.js';
 import { studies } from './planning.js';
 import { stressOptions } from './stressModel.js';
 import { reportSections } from './retirementReport.js';
@@ -25,28 +26,62 @@ const pages = {
     'summary dashboard retirement savings final balance year withdrawal rate how much spend afford retirement sustainable safe spending estimated chance success market simulations unpaid bills shortfall legacy inheritance'],
   timeline: ['Find milestones such as retirement, Medicare and the first projected Roth conversion.',
     'events dates social security claim pension required withdrawal RMD mortgage payoff home sale death inheritance long term care spending phase'],
+  years: ['Follow income, withdrawals and taxes for one year or compare all years.',
+    'yearly details annual table schedule projections'],
   lifestyle: ['Enter everyday spending by category and age. Compare essentials with your full budget.',
     'retirement budget groceries travel utilities daily living expenses annual lifestyle category discretionary needs wants phases flexible cuts matched markets success probability'],
-  accounts: ['Review opening balances and go to the matching account settings.',
+  accounts: ['Review balances by account and open the matching entry to edit it.',
     'bank opening assets portfolio cash savings taxable brokerage employer workplace 401k 403b traditional IRA Roth IRA Roth 401k HSA credit card debt reconcile'],
+  taxReport: ['Review the tax bills projected for each year of your plan.',
+    'taxes projection dashboard breakdown annual income tax'],
+  healthReport: ['Review projected costs before and after Medicare starts, including long-term care.',
+    'healthcare medical insurance premiums credits surcharges by year annual projection dashboard'],
   roth: ['Compare Roth conversion schedules, tax costs and estimated after-tax portfolio values.',
     'Roth explorer traditional IRA 401k move transfer optimizer strategy schedule conversion ladder annual target tax bracket IRMAA Medicare surcharge ACA Marketplace subsidy RMD required withdrawals break even cash reserve spending limit matched markets'],
-  decisions: ['Review retirement choices and compare their effects on your plan.',
+  decisions: ['Find priorities and small adjustments that could cover a shortfall.',
     'retirement decision center personalized coaching guidance review priorities recommendations tradeoffs age retire early Social Security claiming spending savings budget goals'],
+  strategies: ['Compare one decision at a time, such as when to start Social Security.',
+    'alternatives strategy improvements options retirement choices'],
   guardrails: ['Explore when to adjust spending as your portfolio changes.',
     'spending guardrails flexible spending cuts portfolio withdrawal rates market decline budget essential discretionary triggers trigger threshold protection rules'],
   center: ['Open, copy, rename or archive saved plans and choose a protected base.',
     'scenario library duplicate edit restore notes manage working plan save as new baseline compare versions'],
   savedCompare: ['Compare two to four plans using the same simulated markets.',
     'side by side scenarios differences year by year savings retirement age spending taxes healthcare withdrawals portfolio matched simulations unpaid bills'],
-  forecast: ['Try different investment returns, inflation rates and Social Security increases.',
+  forecast: ['Preview different rates of return and inflation. Save a copy to keep a forecast.',
     'economic assumptions conservative optimistic expected custom growth before after retirement rates cash interest healthcare costs COLA home appreciation property value'],
-  stress: ['Test a market drop, high inflation, longer retirement or unexpected bills.',
+  stress: ['Choose one loss or combine setbacks. Running a test leaves your plan unchanged.',
     'stress testing laboratory scenario combined shocks crash decline weak returns medical healthcare inflation Social Security benefit cut long term care unexpected one time cost emergency longevity life expectancy'],
-  compare: ['See how changing your retirement age or spending affects your portfolio.',
+  compare: ['Compare retirement dates and budgets in a grid without changing your plan.',
     'what if retire early earlier later compare budget annual expenses years working how much afford retirement'],
-  risk: ['Test how often your money lasts in simulated and past markets.',
+  risk: ['Run many possible markets or review past downturns. See how often your money lasts.',
     'Monte Carlo probability success historical returns stock bond volatility asset allocation inflation cash correlation seed market risk sequence decline crash longevity legacy goals flexible spending essential cuts shortfall detailed tests medical costs care Social Security'],
+};
+
+// Keep old labels searchable without duplicating destinations or displaying retired menu names.
+const formerNames = {
+  plan:['Review your plan','Your results'],
+  'settings-basics':['Your information','Your finances','Set up your plan','Edit my plan'],
+  'settings-savings':['Balances and contributions'],
+  'settings-taxes':['Taxes and health','Tax & health settings'],
+  'settings-special':['Special situations'],
+  accounts:['Accounts','Review balances'],
+  decisions:['Retirement decision center','More planning tools'],
+  annual:['Annual action plan','Manage retirement'],
+  taxReport:['Tax dashboard','Retirement planning'],
+  healthReport:['Healthcare'],
+  roth:['Roth explorer'],
+  reports:['Retirement reports','Customize report','Save as PDF'],
+  estate:['Estate and legacy'],
+  center:['Scenario center','Scenarios','Plan picker','Switch plans'],
+  forecast:['Economic forecasts','Forecast picker','Switch forecasts'],
+  stress:['Stress tests','Stress test'],
+  guardrails:['Spending guardrails'],
+  compare:['Retire sooner or spend more'],
+  strategies:['Ways to improve your plan'],
+  risk:['What if markets fall?'],
+  sequence:['Order of returns'],
+  limits:['Sensitivity tests'],
 };
 
 const costs = [
@@ -142,7 +177,7 @@ function settingsTopics(couple) {
     'When to spend your cash': ['savings', 'Choose a withdrawal order. To set a cash reserve, choose any option except “Use cash first”.', 'cash you want to keep untouched minimum cash reserve strategy first last proportional floor emergency savings'],
     'Additional contributions and account rules': ['savings', 'Set annual Roth IRA, traditional IRA and brokerage contributions.', 'IRA eligibility after tax basis contribution growth limits reinvest surplus SEPP interest rate RMD pension tax exemption'+(couple?' step up beneficiary spouse inheritance':' inherited beneficiary')],
     [workingSection]: ['spending', 'Enter everyday costs and include insurance under “Healthcare while working”.', 'working budget years salary leftover pay living costs savings medical expenses pre retirement health insurance premiums'],
-    'Healthcare in retirement': ['spending', 'Set when Medicare starts and enter yearly costs before and with Medicare.', health+' ACA Marketplace assistance subsidy eligibility Silver plan benchmark HSA payments'+(couple?' primary spouse':'')],
+    [healthcareSection]: ['spending', 'Set your Medicare start date and enter yearly costs before and after Medicare starts.', health+' setup settings requirements needs ACA Marketplace assistance subsidy eligibility Silver plan benchmark HSA payments'+(couple?' primary spouse':'')],
     ...(couple ? {'Surviving spouse':['spending','Replace household expenses after one spouse dies.','retirement budget survivor everyday spending']} : {}),
     'Market ups and downs': ['special', 'Set volatility, brokerage tax drag and flexible spending.', 'investment swings risk market loss cut spending after bad year portfolio'],
     'Possible spending and Social Security cuts': ['special', 'Set spending cuts after losses or a reduction in benefits.', 'flexible spending guardrails trigger drop Social Security cut year'],
@@ -159,7 +194,7 @@ function settingsTopics(couple) {
   return topics;
 }
 
-export function searchCatalog({sections=[],couple=false,inputs}={}) {
+export function searchCatalog({sections=[],couple=false,inputs,hasAnchor=()=>false}={}) {
   const timelineDescriptions={
     '.tl-strip':'Choose a year to see which milestones happen together.',
     '.retirement-roadmap':'See the next 12 months, three years or five years of milestones and reminders.',
@@ -178,15 +213,24 @@ export function searchCatalog({sections=[],couple=false,inputs}={}) {
       description:'Test retirement dates, Social Security and spending against a portfolio goal.',keywords:'minimum change plan optimization optimizer delay work longer shortfall fix unpaid bills cuts'},
     {id:'ideas',tab:'decisions',mode:'ideas',area:PAGE_TITLES.decisions,title:'Scenario ideas',
       description:'Compare changes to your open plan before saving a copy.',keywords:'suggestions alternatives proposals what if scenarios'},
-    {id:'sequence',tab:'stress',mode:'sequence',area:PAGE_TITLES.stress,title:'Order of returns',
+    {id:'priorities',tab:'decisions',mode:'review',area:PAGE_TITLES.decisions,title:'Your priorities',
+      description:sectionHint('decisions','Your priorities'),keywords:'priorities recommendations'},
+    {id:'setbacks',tab:'stress',mode:'setbacks',area:PAGE_TITLES.stress,title:'Setbacks',
+      description:sectionHint('stress','Setbacks'),keywords:'stress tests'},
+    {id:'sequence',tab:'stress',mode:'sequence',area:PAGE_TITLES.stress,title:'Return order',
       description:'Compare different sequences of returns in early retirement.',keywords:'custom sequence risk market crash first years returns laboratory'},
-    {id:'limits',tab:'stress',mode:'limits',area:PAGE_TITLES.stress,title:'Sensitivity tests',
+    {id:'limits',tab:'stress',mode:'limits',area:PAGE_TITLES.stress,title:'Test a range',
       description:'Test a range of setbacks to see when your plan might first fall short.',keywords:'stress limit threshold severity sensitivity range laboratory'},
   );
+  for (const {label,table} of pageLinks.years) {
+    if (table) entries.push({id:'years-'+table,tab:'years',table,area:PAGE_TITLES.years,title:label,
+      description:sectionHint('years',label),keywords:'annual table year by year'});
+  }
   if (inputs) {
     for (const {id,name,note,fields,disabled} of stressOptions(inputs)) {
       if (!disabled) entries.push({id:'stress-'+id,tab:'stress',stress:id,area:PAGE_TITLES.stress,
-        title:name,description:note,keywords:fields.map(f=>f.label).join(' ')});
+        title:name,description:id==='crash'?'Choose a loss for the first retirement year. Your plan stays unchanged.':note,
+        keywords:fields.map(f=>f.label).join(' ')+(id==='crash'?' market crash crashes stock drop falls setback':'')});
     }
   }
   const areas=Object.fromEntries(NAV_GROUPS.flatMap(([group,links])=>links.map(([id])=>[id,group])));
@@ -195,13 +239,13 @@ export function searchCatalog({sections=[],couple=false,inputs}={}) {
     let terms=keywords;
     if (!couple && tab==='accounts') terms+=' inherited retirement account';
     if (couple && tab==='timeline') terms+=' spouse';
-    entries.push({id:tab,tab,title:tab==='roth'?'Roth Explorer':PAGE_TITLES[tab],area:spendingSections[tab]?'Spending':areas[tab],description,keywords:terms,
+    entries.push({id:tab,tab,title:PAGE_TITLES[tab],area:spendingSections[tab]?'Spending':areas[tab],description,keywords:terms,
       alias:tab==='lifestyle'?'Retirement budget':tab==='property'?'Property and debt':undefined});
   }
   // Index direct links to disclosures too, using the same destinations as the menu.
   for (const [tab,links] of Object.entries(pageLinks)) {
     links.forEach(({label,anchor,conditional,couple:joint},index)=>{
-      if (!anchor || conditional || label===spendingSections[tab] || (joint!=null && joint!==couple) ||
+      if (!anchor || (conditional && !hasAnchor(anchor)) || label===PAGE_TITLES[tab] || (joint!=null && joint!==couple) ||
         entries.some(item=>item.tab===tab && item.anchor===anchor)) return;
       entries.push({id:tab+'-link-'+index,tab,anchor,title:label,area:PAGE_TITLES[tab],
         description:sectionHint(tab,label),keywords:label,
@@ -242,7 +286,10 @@ export function searchCatalog({sections=[],couple=false,inputs}={}) {
   for (const [page,area,detail] of SETTINGS_PAGES) {
     const onPage=live.filter(item=>item.page===page && !COST_SECTIONS.includes(item.title) && !Object.values(spendingSections).includes(item.title));
     if (!onPage.some(item=>item.title===area)) {
-      entries.push({id:'settings-'+page,tab:'settings',page,title:area,area:PAGE_TITLES.settings,description:detail,keywords:page==='savings'?'plan setup savings accounts portfolio':'plan setup'});
+      entries.push({id:'settings-'+page,tab:'settings',page,
+        title:page==='savings'?'Edit balances & contributions':area,
+        area:page==='savings'?PAGE_TITLES.accounts:PAGE_TITLES.settings,
+        description:detail,keywords:page==='savings'?'plan setup savings accounts portfolio':'plan setup'});
     }
     onPage.forEach(({title},index)=>{
       const suffix=title.slice(title.lastIndexOf(': ')+2);
@@ -254,12 +301,14 @@ export function searchCatalog({sections=[],couple=false,inputs}={}) {
         owner=ownerTopics.has(suffix) || title.startsWith('Spouse: ') ? ' spouse' : ' primary';
         ownerTopics.add(suffix);
       }
-      entries.push({id:'settings-'+page+'-'+index,tab:'settings',page,section:title,title,
+      const healthcare=title===healthcareSection;
+      entries.push({id:'settings-'+page+'-'+index,tab:'settings',page,section:title,title:healthcare?healthcareShortcut:title,
         area:title===area ? PAGE_TITLES.settings : area,description,keywords:keywords+owner,
+        formerNames:healthcare?[healthcareSection,healthcareHeading,'Healthcare costs','Healthcare before and after Medicare']:undefined,
         alias:title===workingSection?'Working budget':undefined});
-      if (title==='Healthcare in retirement') entries.push({
+      if (healthcare) entries.push({
         id:'healthcare-example',tab:'settings',page,section:title,anchor:'.healthcare-example',
-        title:'How do I estimate a full year?',area:area+' › '+title,
+        title:'How do I estimate a full year?',area:area+' › '+healthcareHeading,
         description:'See an example of yearly healthcare costs and how we split the year when Medicare starts.',
         keywords:'example calculate include health insurance monthly premiums before after Medicare out of pocket copays deductible annual',
       });
@@ -267,5 +316,5 @@ export function searchCatalog({sections=[],couple=false,inputs}={}) {
   }
   entries.push({id:'history',tab:'history',title:'Things to check',area:PAGE_TITLES.settings,
     description:'Review missing details and assumptions behind the projection.',keywords:'warnings notices financial notes blocked errors fixes'});
-  return entries;
+  return entries.map(entry=>formerNames[entry.id] ? {...entry,formerNames:formerNames[entry.id]} : entry);
 }

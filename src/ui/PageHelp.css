@@ -1,3 +1,77 @@
+/* The two disclosures use the same touch targets and scrolling behavior. */
+.planner-help-menu {position:relative;flex:none}
+.planner-help-menu > button,
+.planner-header #plan-actions-trigger {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+  gap:6px;
+  padding:6px 8px;
+  color:var(--primary);
+  font-weight:600;
+  line-height:1.25;
+}
+.planner-header :is(#planner-help-trigger,#plan-actions-trigger):is(:hover,[aria-expanded=true]) {
+  background:var(--brand-tint);
+}
+.planner-header :is(#planner-help-trigger,#plan-actions-trigger) > span {
+  width:8px;
+  height:8px;
+  flex:none;
+  border:solid currentColor;
+  border-width:0 2px 2px 0;
+  transform:translateY(-2px) rotate(45deg);
+}
+.planner-header :is(#planner-help-trigger,#plan-actions-trigger)[aria-expanded=true] > span {transform:translateY(2px) rotate(225deg)}
+.planner-header #plan-actions-trigger::-webkit-details-marker {display:none}
+.planner-header .help-options,
+.planner-header .scenario-menu > div {
+  position:absolute;
+  z-index:60;
+  right:0;
+  top:calc(100% + 4px);
+  max-width:calc(100vw - 32px);
+  width:304px;
+  max-height:min(68dvh,550px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:8px;
+  background:var(--surface);
+  color:var(--ink);
+  border:1px solid var(--line);
+  border-radius:var(--radius-control);
+  font-size:15px;
+  text-align:left;
+  box-shadow:0 8px 24px var(--shadow-menu);
+}
+.planner-header .scenario-menu > div {width:260px}
+.planner-header .help-options > button,
+.planner-header .help-preferences > button,
+.planner-header .scenario-menu button {
+  display:block;
+  min-height:44px;
+  width:100%;
+  padding:8px 12px;
+  text-align:left;
+  color:var(--ink);
+  font:inherit;
+  font-weight:550;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
+.planner-header :is(.help-options,.scenario-menu) button:enabled:hover {background:var(--surface-muted)}
+.planner-header :is(.help-options,.scenario-menu) button:focus-visible {outline-offset:-2px}
+.planner-header .scenario-menu button.delete-plan {
+  color:var(--negative-ink);
+  border-top:1px solid var(--line);
+  margin-top:8px;
+  border-radius:0;
+}
+.help-options p {padding:0 12px 8px;font-size:14px;line-height:1.4;color:var(--ink-secondary)}
+.help-options .help-preferences {border-top:1px solid var(--line);margin-top:6px;padding-top:4px}
+.help-preferences .help-mode {display:flex;flex-wrap:wrap;margin:4px 8px 10px}
+.help-mode button {flex:1 1 104px}
 .page-help {
   container-type:inline-size;
   margin:0 0 16px;
@@ -5,37 +79,23 @@
   font-size:14px;
   line-height:1.5;
 }
-.help-row, .help-actions, .help-mode, .help-links, .help-links div {
+.guide-title, .help-links, .help-links div {
   display:flex;
   align-items:center;
   flex-wrap:wrap;
 }
-.help-row {
-  gap:8px 16px;
-  justify-content:space-between;
-  padding-bottom:10px;
-  border-bottom:1px solid var(--line);
-}
 .page-help button {
   color:var(--interactive);
-  min-height:38px;
-  font-size:13px;
+  min-height:44px;
+  font-size:14px;
   font-weight:600;
   border-radius:6px;
 }
-.help-actions {gap:4px 10px}
-.help-actions button {display:inline-flex;align-items:center;gap:7px;padding:6px 9px;text-decoration:underline;text-underline-offset:3px}
-.help-actions button:first-child {margin-left:-6px}
-.help-actions button:hover,.help-actions button[aria-expanded=true] {background:var(--brand-tint)}
-.help-actions button[aria-expanded=true] span {transform:rotate(180deg)}
-.help-mode {font-size:13px;color:var(--ink-tertiary);gap:2px}
-.help-mode span {margin-right:6px}
-.help-mode button {padding:6px 12px;color:var(--ink-secondary);background:var(--surface);border:1px solid var(--line)}
-.help-mode button[aria-pressed=true] {color:var(--surface);border-color:var(--primary);background:var(--primary)}
-.help-mode button:hover {border-color:var(--interactive)}
-.help-guide {padding:16px 18px 8px;background:var(--surface);border-bottom:1px solid var(--line)}
-.help-guide h3 {font-size:16px;font-weight:650;line-height:1.4}
-.page-help .help-purpose {font-size:14px;color:var(--ink-secondary);margin:10px 0 0;line-height:1.5}
+.help-guide {padding:12px 18px 8px;background:var(--surface);border-radius:var(--radius-card)}
+.guide-title {gap:0 16px;justify-content:space-between}
+.guide-title button {text-decoration:underline;text-underline-offset:3px}
+.help-guide h3 {font-size:18px;font-weight:650;line-height:1.4;flex:1 1 220px}
+.help-guide h3:focus-visible {outline:3px solid var(--focus);outline-offset:3px}
 .help-guide ol {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;margin:14px 0}
 .help-guide li {display:flex;gap:10px;color:var(--ink-secondary);overflow-wrap:anywhere}
 .help-guide li span {
@@ -51,60 +111,18 @@
 .help-links button {text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--brand-border)}
 .help-links button:hover {text-decoration-color:currentColor}
 .help-links>button {font-size:14px}
-.more-planner-tools summary {
-  border-block:1px solid var(--line);
-  padding:13px 8px;
-  color:var(--interactive);
-  font-size:14px;
-  font-weight:650;
-}
-.more-planner-tools[open] summary {margin-bottom:8px}
-.more-planner-tools[open] .workspace-nav-group:first-of-type {border-top:0;padding-top:0}
 .workspace-heading .page-help + .workspace-status {border-top:0;padding-top:0}
-@container(min-width:766px) {
-  .help-row button {font-size:15px}
-  .help-actions button {font-family:var(--display-font)}
-  .help-actions svg {width:19px;height:19px}
-}
 @container(max-width:765px) {
   .help-guide ol {grid-template-columns:1fr;gap:9px}
-  .help-row {justify-content:center;gap:6px}
-  .help-actions {justify-content:center;gap:0 4px}
-  .help-actions button:first-child {margin-left:0}
   .help-guide {padding-inline:12px}
-}
-@container(max-width:480px) {
-  .help-actions {width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-  .help-actions button {justify-content:center}
-  .help-actions button {padding:4px;font-size:13px;line-height:1.3;gap:3px;text-align:center}
-  .help-actions svg,.help-actions span {display:none}
-  .help-actions button:first-child {background:var(--brand-tint)}
-  .help-actions button[aria-expanded=true] {box-shadow:inset 0 -2px 0 var(--primary)}
-  .help-mode button {flex:1}
-  .help-mode {width:100%}
   .help-links div {gap:0 12px}
 }
-@media (max-width:760px) {
-  .page-help {margin-bottom:12px}
-  .page-help button {min-height:44px}
-}
 @media print {.page-help {display:none!important}}
-.page-help .help-row[hidden] {display:none}
-.help-short {display:flex;gap:12px;align-items:center;justify-content:space-around;flex-wrap:wrap;border-block:1px solid var(--line)}
-.help-short button {display:inline-flex;align-items:center;gap:6px;font-size:14px}
 @media(max-width:760px) {
-  .page-help {margin-bottom:6px}
-  .page-help .help-actions button:first-child {background:transparent}
-  .page-help .help-actions {display:flex;flex-wrap:wrap;justify-content:center}
+  .page-help {margin-bottom:12px}
+  .planner-help-menu > button,.planner-header #plan-actions-trigger {font-size:14px;padding-inline:4px}
   .planner-app .workspace-heading .overview-heading,.planner-app .dashboard-overview .overview-heading {margin-bottom:6px;gap:6px;flex-direction:row;flex-wrap:wrap;align-items:center}
   .planner-app .workspace-heading .workspace-status {font-size:13px;gap:2px 14px;line-height:1.35}
   .workspace-heading .workspace-status button {padding-block:5px}
-  .planner-app .planner-header .search-launch {width:42px;order:0;justify-content:center;padding:6px;flex:none}
-  .planner-app .planner-header .search-launch span {display:none}
-  .planner-app .planner-header {padding-inline:12px;gap:6px}
-  .planner-app .planner-header h1 {font-size:18px}
   .planner-app .workspace-heading {padding-bottom:8px}
-}
-@media(max-width:370px){
-  .planner-app .planner-header h1 {font-size:16px;white-space:normal}
 }

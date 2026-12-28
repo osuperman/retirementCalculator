@@ -46,7 +46,7 @@ test('Portfolio groups match projected totals without counting transfers or suba
       assert.equal(keys.includes('grossWithdrawal'),false);
       const total=items.reduce((n,[key,,amount])=>n+(key==='debtBalance'?-amount:amount),0);
       assert.ok(Math.abs(total-row.total)<=items.length/2);
-      assert.deepEqual(yearFigures(row,yearlyData[0].year,0,false)[1],['Account withdrawals',row.grossWithdrawal]);
+      assert.deepEqual(yearFigures(row,yearlyData[0].year,0,false)[1],['Account withdrawals',row.grossWithdrawal,'transfer']);
     }
   }
 });

@@ -34,7 +34,9 @@ function PlanRow({item,active,selected,full,real,busy,onSelect,onOpen,onCopy,onC
       {item.archived ? <button disabled={busy} onClick={()=>onChange('archive')}>Restore</button> : <>
         <button disabled={busy} onClick={onOpen}>{active ? 'Edit current plan' : 'Open & edit'}</button>
         <button disabled={busy} onClick={onCopy}>Duplicate saved plan</button>
-        <button disabled={busy} aria-expanded={editing} onClick={()=>setEditing(!editing)}>Name &amp; notes</button>
+        <button disabled={busy} aria-expanded={editing} onClick={()=>setEditing(!editing)}>
+          {editing?'Close name & notes':'Edit name & notes'}<span className="sr-only"> for {item.name}</span>
+        </button>
         <button disabled={busy} onClick={()=>onChange('base')}>{item.isBase ? 'Release base' : 'Set as base'}</button>
         {!item.isBase && <button disabled={busy} onClick={()=>onChange('archive')}>Archive</button>}
       </>}

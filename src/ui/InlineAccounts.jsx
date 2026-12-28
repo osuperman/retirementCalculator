@@ -115,7 +115,7 @@ export function InlineAccounts({inputs,owner,field,onApply,children,number:_Mone
         {stale && <div className="accounts-alert" role="status">The saved list totals {money.format(listed)}. The saved balance is {money.format(amount)}. Choose which amount to keep.
           <button type="button" onClick={()=>apply(rows)}>Use listed total</button>
         </div>}
-        {rows.map((row,index)=><fieldset key={index} disabled={stale}>
+        {rows.map((row,index)=><fieldset key={index} data-account-index={index} disabled={stale}>
           <legend className={rows.length===1?'sr-only':undefined}>{rows.length===1?'Account':'Account '+(index+1)}</legend>
           <AccountName {...{row,rows,index,field,owner,apply}}/>
           <_MoneyInput label="Balance" value={row.amount} prefix="$" step={0.01} onChange={v=>{
