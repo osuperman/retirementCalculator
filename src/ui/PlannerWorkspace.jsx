@@ -283,7 +283,7 @@ export function SettingsPage({ id, children }) {
   return <div data-settings-page={id} hidden={useContext(SettingsPageContext) !== id}>{children}</div>;
 }
 
-export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeReview, guided, historyRequest, sectionRequest, onSections, notices = [], blockers = [], valid = true, inputs, active = true, onYear }) {
+export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeReview, guided, historyRequest, reviewTrigger, sectionRequest, onSections, notices = [], blockers = [], valid = true, inputs, active = true, onYear }) {
   const root = useRef(null);
   const reviewList = useRef(null);
   const [reveal, setReveal] = useState(null);
@@ -328,7 +328,9 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
   return <ReviewContext.Provider value={reviews}><SettingsPageContext.Provider value={page}><section className="settings-workspace" aria-label={PAGE_TITLES.settings}>
     <div className="settings-heading"><p><strong>{guided ? 'Step' : 'Page'} {step + 1} of {SETTINGS_PAGES.length}</strong></p><p>{description}</p></div>
     <div ref={root} className="settings-editor">
-      {reviews.length > 0 && <details ref={reviewList} className="settings-notices plan-review"><summary>Things to check ({reviews.length})
+      {reviews.length > 0 && <details ref={reviewList} className="settings-notices plan-review">
+        <summary onClick={()=>{if (reviewList.current.open) reviewTrigger?.current?.focus();}}>
+        Things to check{!reviewTrigger && ` (${reviews.length})`}
         {blockers.length > 0 && <strong className="review-must">We need more information</strong>}</summary>
         <p>{blockers.length ? 'Start with the items marked “Must fix” so we can calculate your results.' : !valid ? 'We couldn’t calculate every year. Check these details before using your results.' : 'These details can change how long your money lasts. Choose one to check the numbers you entered.'}</p>
         <ul className="review-list">{reviews.map(item => <li className="review-item" key={item.id}>

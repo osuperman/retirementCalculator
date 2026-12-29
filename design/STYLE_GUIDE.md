@@ -57,6 +57,20 @@ Use the existing CSS variable for the role. An interactive link and a plotted li
 - Use tabular numerals and align comparable money columns to the right. Preserve signs, precision and existing formatters. State the time period, age or year, relevant household member and dollar basis. Keep exact values available in detail views.
 - Label forecasts as projections. Distinguish a plan ending at age 95 from a shortfall at age 95. Never invent a zero for missing information or show a favorable result without its required assumptions.
 
+## Compact laptop layout
+
+The [layout switch](../src/ui/useCompactLayout.js) applies the [compact styles](../src/styles/compact.css) on screens at least 1,200 CSS pixels wide and 600–1,000 CSS pixels high, including both endpoints. It requires Standard text size with “Give controls more room” off. Guided and Compact views both support this layout, including increased contrast. Other windows and print keep the regular layout.
+
+The following exceptions apply only in compact laptop windows.
+
+- **Back and Save.** Put Back beside the planner title. Keep the full destination in its accessible name and tooltip. Put the save status, Revert changes and Save before the plan picker. Tint the header for unsaved changes and keep the warning icon and words. Let groups wrap when needed. Use the measured header height for section jumps and sticky controls.
+- **Page tools.** Keep the page title, tools and dollar switch together. Let long titles wrap. Open “On this page” below its button without moving the content. Keep the guide and missing spending prompts full width.
+- **Long pages.** Put Top and Scroll down below the menu, matching its width. When the menu is collapsed, restore the controls and space in the right margin. Keep Quick edits beside the results in a 272 px column.
+- **Menu groups.** Allow 36 px minimum heights for top-level rows and 32 px for page rows. Keep names, icons and keyboard focus visible at all menu widths.
+- **Summary.** Lead with the view switch, page tools and dollar switch. Keep “Start with Basics” or the next unfinished step visible in the toolbar. Show the full outcome and four figures above the portfolio chart. Place Plan setup immediately after the chart in reading and keyboard order. Preserve the expanded chart size.
+- **Edit my plan.** Keep plan status, Things to check and Plan setup in a 300 px sticky panel beside the form. Allow the panel to scroll when expanded. Open the full review list above the form. Keep the form at two columns where space allows and stack fields when the form is 660 px wide or narrower.
+- **Healthcare entry.** Show “Enter healthcare costs” on the page shortcut. Keep “before and after Medicare starts” in its accessible name.
+
 ## Interaction patterns
 
 - **Search.** Show the best match first. For a couple, identify each person and keep their settings separate. Use the current plan for value previews. Open the matching field without changing it. Group remaining matches by task and keep every group reachable by keyboard. Use the shared forest-green selection border, clear section headings and visible focus. Maintain [field shortcuts](../src/ui/searchFields.js) alongside form labels and [search wording](../src/ui/predictiveSearch.js) alongside the catalog.

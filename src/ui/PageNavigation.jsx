@@ -26,7 +26,7 @@ function RelatedViews({active, page, navigate, onPage}) {
 
 // Only this control subscribes to the reading position. The projection stays
 // mounted and forms keep their drafts when the section list opens and closes.
-function PageSections({active, page, sections, reading, couple, reportSection, table, yearTab, beginner, onLink, onSection}) {
+function PageSections({active, page, sections, reading, couple, reportSection, table, yearTab, beginner, onLink, onSection, compact}) {
   const {section, first, available, view} = useSyncExternalStore(reading.subscribe,reading.getSnapshot);
   const [open,setOpen] = useState(false);
   const trigger = useRef(null);
@@ -44,7 +44,9 @@ function PageSections({active, page, sections, reading, couple, reportSection, t
     setOpen(false);
     trigger.current.focus({preventScroll:true});
   }
-  return <nav className="page-sections" aria-label="On this page" onKeyDown={event=>{
+  return <nav className="page-sections" aria-label="On this page" onBlur={event=>{
+    if (compact && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+  }} onKeyDown={event=>{
     if (event.key==='Escape' && open) {
       event.stopPropagation();
       dismiss();
@@ -75,7 +77,7 @@ function PageSections({active, page, sections, reading, couple, reportSection, t
   </nav>;
 }
 
-export function PageNavigation({navigate,onPage,printReport,explain,...props}) {
+export function PageNavigation({navigate,onPage,printReport,explain,setSetupSlot,...props}) {
   const {active,page}=props;
   return <div className="page-navigation print:hidden">
     <RelatedViews active={active} page={page} navigate={navigate} onPage={onPage}/>
@@ -90,8 +92,9 @@ export function PageNavigation({navigate,onPage,printReport,explain,...props}) {
     </button>}
     {(active==='healthReport' || (active==='settings' && ['taxes','spending'].includes(page))) &&
       <button type="button" className="healthcare-shortcut" onClick={()=>props.onSection('settings',healthcareSection)}>
-        <span>{healthcareShortcut} before and after Medicare starts</span>
+        <span>{healthcareShortcut} <span className={props.compact ? 'sr-only' : undefined}>before and after Medicare starts</span></span>
         <span aria-hidden="true">→</span>
       </button>}
+    {props.compact && active==='plan' && <div className="setup-shortcut" ref={setSetupSlot}/>}
   </div>;
 }

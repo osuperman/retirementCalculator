@@ -39,6 +39,13 @@ async function run() {
         const cue=p.locator('.planner-actions .scroll-cue');
         await cue.waitFor();
         await p.evaluate(()=>document.fonts.ready);
+        const compact=await cue.boundingBox();
+        const sidebar=await p.locator('#planner-sidebar').boundingBox();
+        assert.ok(Math.abs(compact.x-sidebar.x)<1 && Math.abs(compact.width-sidebar.width)<1);
+        assert.ok(compact.y>=sidebar.y+sidebar.height && compact.y+compact.height<=850,
+          'The compact page controls should fit below the menu');
+        await p.setViewportSize({width:1440,height:1100});
+        await p.locator('.planner-app:not(.compact-layout)').waitFor();
         const start=await cue.boundingBox();
         const toolbar=await p.locator('.planner-actions').boundingBox();
         const content=await p.locator('.workspace-content').boundingBox();

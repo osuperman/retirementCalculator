@@ -7,8 +7,8 @@ async function check() {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   const errors = [];
   try {
-    for (const width of [1366,375]) {
-      const page = await browser.newPage({viewport:{width,height:812}});
+    for (const [width,height] of [[1366,812],[1440,1100],[375,812]]) {
+      const page = await browser.newPage({viewport:{width,height}});
       page.setDefaultTimeout(6000);
       page.on('pageerror',error=>errors.push(error.message));
       await page.route('**/*',route=>{
@@ -74,7 +74,7 @@ async function check() {
       await openPlannerPage(page,'Quick edits','Edit my plan');
       const edits = await page.locator('.changes-panel').boundingBox();
       const cue = await page.locator('.planner-actions .scroll-cue').boundingBox();
-      assert.ok(edits.x+edits.width<=cue.x || edits.y+edits.height<=cue.y,
+      assert.ok(edits.x+edits.width<=cue.x || cue.x+cue.width<=edits.x || edits.y+edits.height<=cue.y,
         'Quick edits and page scroll buttons need separate space');
       assert.equal(await page.locator('#settings-export-textarea').inputValue(),summary);
       await page.close();

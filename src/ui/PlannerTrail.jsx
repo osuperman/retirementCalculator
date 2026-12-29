@@ -31,10 +31,11 @@ function label(route) {
 function capture(route,reading) {
   const reviewOpen=route.activeTab==='settings' && document.querySelector('.plan-review')?.open;
   const readingSection = pageLinks[route.activeTab]?.some(link=>link.anchor) ? reading.getSnapshot().section : undefined;
-  return {...route,readingSection,reviewOpen,top:window.scrollY,focus:window.WeakRef ? new window.WeakRef(document.activeElement || document.body) : null};
+  const toolbar = document.querySelector('.compact-layout .planner-header')?.offsetHeight;
+  return {...route,readingSection,reviewOpen,toolbar,top:window.scrollY,focus:window.WeakRef ? new window.WeakRef(document.activeElement || document.body) : null};
 }
 
-export function usePlannerTrail(enabled,route,restore,heading) {
+export function usePlannerTrail(enabled,route,restore,heading,compact) {
   const reading = usePageLocation(enabled,route.activeTab,route.settingsPage);
   const [trail,setTrail]=useState({position:0,entries:[],native:false});
   const live=useRef(null);
@@ -107,10 +108,11 @@ export function usePlannerTrail(enabled,route,restore,heading) {
     if (route.anchor && !target.anchor) return target.top===0?'the top':'your previous spot';
     return label(target);
   };
+  const backLabel=prev && 'Back to '+destination(prev);
   const controls=<nav className="return-path" aria-label="Recent pages">
-    {prev && <button className="return-back" onClick={()=>go(-1)}>
+    {prev && <button className="return-back" title={compact ? backLabel : undefined} onClick={()=>go(-1)}>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 4L3 10l6 6M3 10h11a6 6 0 0 1 6 6v4"/></svg>
-      <span>Back to {destination(prev)}</span>
+      <span>{backLabel}</span>
     </button>}
     <CurrentPage title={route.activeTab==='settings' ? currentSection : PAGE_TITLES[route.activeTab]} reading={reading}
       detail={route.activeTab==='settings' || pageLinks[route.activeTab]?.some(link=>link.anchor) ? null : currentSection}/>
@@ -127,6 +129,9 @@ function restoreLocation(target,heading) {
     const focus=source?.isConnected && source.getClientRects().length && !source.closest('.return-path')
       ? source : heading.current;
     focus?.focus({preventScroll:true});
-    window.scrollTo({top:target.top,behavior:'instant'});
+    // Adding Forward or Save can make the laptop toolbar wrap on return.
+    const toolbar = document.querySelector('.compact-layout .planner-header')?.offsetHeight;
+    const shift = target.top && target.toolbar && toolbar ? toolbar - target.toolbar : 0;
+    window.scrollTo({top:target.top + shift,behavior:'instant'});
   }));
 }

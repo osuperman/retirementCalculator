@@ -3,10 +3,10 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { openPlannerPage, openPageSection } = require('./menu-helpers.cjs');
 
-async function check() {
+async function check(viewport) {
   const browser = await chromium.launch({ executablePath:process.env.CHROMIUM_PATH });
   try {
-    const p = await browser.newPage({ viewport:{ width:1366, height:800 } });
+    const p = await browser.newPage({ viewport });
     const errors = [];
     p.on('pageerror', error => errors.push(error.message));
     p.setDefaultTimeout(6000);
@@ -70,7 +70,12 @@ async function check() {
     await p.keyboard.press('Escape');
     await more.locator('summary:focus').waitFor();
     await more.locator('summary').click();
-    await p.locator('.overview-heading h2').first().click();
+    if (viewport.height===800) {
+      // The compact Summary heading is a focus target for Skip, not a visible pointer target.
+      await p.locator('.outlook-story h3').click();
+      await more.locator('div').waitFor({state:'hidden'});
+      await p.locator('.skip-planner').press('Enter');
+    } else await p.locator('.overview-heading h2').first().click();
     await more.locator('div').waitFor({state:'hidden'});
     await scroll('.annual-flow-chart');
     await expectLocation('Summary · Annual cash flow');
@@ -110,7 +115,10 @@ async function check() {
     const prior = await position();
     await settings.click();
     await expectLocation('Tax, Roth & HSA settings · Roth conversion settings');
-    await p.locator('.return-back').click();
+    // Cover both the planner control and browser history. On the tall screen
+    // browser Back keeps the section toggle as the source for Forward.
+    if (viewport.height===1100) await p.goBack();
+    else await p.locator('.return-back').click();
     await expectLocation('Roth conversions · Quick guide');
     assert.ok(Math.abs(await position()-prior)<2);
     assert.ok(await settings.evaluate(el=>el===document.activeElement));
@@ -204,4 +212,5 @@ async function check() {
     await browser.close();
   }
 }
-check().catch(error=>{ console.error(error); process.exitCode=1; });
+check({width:1366,height:800}).then(()=>check({width:1440,height:1100}))
+  .catch(error=>{ console.error(error); process.exitCode=1; });

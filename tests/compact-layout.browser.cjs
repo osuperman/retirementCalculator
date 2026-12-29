@@ -1,0 +1,105 @@
+// Run against the local production build with Playwright on NODE_PATH.
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+
+async function check() {
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  try {
+    const p = await browser.newPage({viewport:{width:1536,height:780},reducedMotion:'reduce'});
+    p.setDefaultTimeout(8000);
+    const errors = [];
+    p.on('pageerror',e=>errors.push(e.message));
+    await p.route('http://localhost/**',route=>{
+      const path = new URL(route.request().url()).pathname;
+      return route.fulfill({path:'dist'+(path==='/'?'/index.html':path)});
+    });
+    await p.goto('http://localhost/');
+    await p.getByText(/Explore the sample plan/).first().click();
+    const layout = compact => p.locator(compact ? '.planner-app.compact-layout' : '.planner-app:not(.compact-layout)').waitFor();
+    const resize = async (width,height,compact) => {
+      await p.setViewportSize({width,height});
+      await layout(compact);
+      await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    };
+    const shortcut = p.locator('.setup-shortcut button');
+    await shortcut.waitFor();
+    await p.evaluate(()=>document.fonts.ready);
+    assert.match(await shortcut.innerText(),/Start with Basics/);
+    assert.equal(await p.locator('.plan-setup').count(),1);
+    assert.ok(await p.locator('.projection-view').evaluate(el=>el.nextElementSibling.querySelector('.plan-setup')!==null));
+    await shortcut.press('Enter');
+    const panel = p.locator('.workspace-settings .dashboard-overview.is-secondary');
+    await panel.waitFor();
+    const plan = await p.locator('#scenario-picker').boundingBox();
+    const forecast = await p.locator('#header-forecast').boundingBox();
+    assert.ok(Math.abs(plan.y-forecast.y)<1,'Forecast and plan picker share a header row');
+    assert.equal((await panel.boundingBox()).width,300);
+    assert.equal(await p.locator('.plan-review').isVisible(),false);
+    await p.locator('.panel-review-link').press('Enter');
+    const review = p.locator('.plan-review[open] > summary:focus');
+    await review.waitFor();
+    const belowHeader = node => node.getBoundingClientRect().top >=
+      parseFloat(document.querySelector('.planner-app').style.getPropertyValue('--workspace-header-height'))-1;
+    assert.ok(await review.evaluate(belowHeader));
+    await review.press('Space');
+    await p.locator('.plan-review').waitFor({state:'hidden'});
+    await p.locator('.panel-review-link:focus').waitFor();
+    await panel.getByRole('button',{name:'Mark as reviewed'}).press('Enter');
+    await p.locator('#planner-sidebar').getByRole('button',{name:'Summary',exact:true}).press('Enter');
+    await shortcut.waitFor();
+    assert.match(await shortcut.innerText(),/Continue with Accounts/);
+
+    await p.keyboard.press('Control+k');
+    const search = p.locator('.planner-search').getByRole('combobox');
+    await search.fill('SS age');
+    await search.press('Enter');
+    const age = p.locator('label[data-search-key=ssAge] + div input');
+    await p.locator('label[data-search-key=ssAge] + div input:focus').waitFor();
+    assert.ok(await age.evaluate(belowHeader));
+    await age.fill('');
+    await age.fill('65');
+    await age.press('Tab');
+    await p.locator('.save-state[data-dirty=true]').waitFor();
+    await panel.locator('.setup-toggle').press('Enter');
+    for (const size of [[1440,1100,false],[1199,780,false],[1200,599,false],[1200,600,true],
+      [1366,1000,true],[1366,1001,false],[1366,700,true]]) {
+      await resize(...size);
+      assert.equal(await age.inputValue(),'65');
+      assert.ok(await age.isVisible());
+      assert.equal(await p.locator('.setup-toggle').getAttribute('aria-expanded'),'true');
+      assert.equal(await p.locator('#save-current-plan').count(),1);
+      assert.equal(await p.locator('.save-state').count(),1);
+    }
+    const columns = () => age.evaluate(input=>getComputedStyle(input.closest('.section-body')).gridTemplateColumns.split(' ').length);
+    const divider = p.locator('.sidebar-divider');
+    await divider.press('End');
+    assert.equal(await columns(),1);
+    await divider.press('Home');
+    assert.equal(await columns(),2);
+    await p.locator('#planner-help-trigger').press('Enter');
+    await p.getByRole('button',{name:'Reading preferences'}).press('Enter');
+    await p.getByRole('button',{name:'Large',exact:true}).press('Enter');
+    await layout(false);
+    await p.getByRole('button',{name:'Standard',exact:true}).press('Enter');
+    await layout(true);
+    const room = p.getByRole('checkbox',{name:/Give controls more room/});
+    await room.press('Space');
+    await layout(false);
+    await room.press('Space');
+    await p.getByRole('checkbox',{name:/Increase contrast/}).press('Space');
+    await layout(true);
+    await p.keyboard.press('Escape');
+    assert.equal(await age.inputValue(),'65');
+    await p.emulateMedia({media:'print'});
+    await layout(false);
+    assert.ok(await p.locator('.planner-header').isHidden());
+    await p.emulateMedia({media:'screen'});
+    await layout(true);
+    assert.deepEqual(errors,[]);
+  } finally {
+    await browser.close();
+  }
+}
+
+check().catch(error=>{console.error(error);process.exitCode=1;});

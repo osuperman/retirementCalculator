@@ -49,10 +49,10 @@ async function checkExplanations(page) {
   assert.doesNotMatch(await items.first().innerText(),/^\d+\./);
 }
 
-async function check() {
+async function check(height) {
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
-    const page=await browser.newPage({viewport:{width:1440,height:960},reducedMotion:'reduce'});
+    const page=await browser.newPage({viewport:{width:1440,height},reducedMotion:'reduce'});
     page.setDefaultTimeout(6000);
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
@@ -125,4 +125,4 @@ async function check() {
     console.log('Summary charts, year controls, dollar mode, export, funding order, ruled totals and portfolio explanation passed.');
   } finally {await browser.close();}
 }
-check().catch(error=>{console.error(error);process.exitCode=1;});
+check(960).then(()=>check(1100)).catch(error=>{console.error(error);process.exitCode=1;});

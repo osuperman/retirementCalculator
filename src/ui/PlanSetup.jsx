@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { coverageKey, planCoverage, readCoverage } from './planCoverage.js';
 import { readChecks, savingDraft, setupKey, steps } from './planSetup.js';
 import { healthcareSection } from './navigation.js';
 import './PlanSetup.css';
 
-export function PlanSetup({ active, page, onPage, onNavigate, onCost, scenarioId, mode, draftKey, saved, guided, inputs, invalid, coverageRequest, spending }) {
+export function PlanSetup({ active, page, onPage, onNavigate, onCost, scenarioId, mode, draftKey, saved, guided, inputs, invalid, coverageRequest, spending, shortcut }) {
   const id = useId();
   const [review, setReview] = useState(null);
   const [open, setOpen] = useState(false);
@@ -72,6 +73,8 @@ export function PlanSetup({ active, page, onPage, onNavigate, onCost, scenarioId
     setReview({ ...review, savedIds: saved.map(plan => plan.id), checked: updated, storageError });
   }
 
+  // Compact Summary keeps the next action in its toolbar and the checklist below the chart.
+  const nextAction = next && <button type="button" onClick={() => visit(next)}>{checked.length ? 'Continue' : 'Start'} with {next.label} →</button>;
   return <section aria-label="Plan setup" className={'plan-setup print:hidden'+(guided && next?' guided-setup':'')}>
     <div className="setup-bar">
       <button type="button" aria-expanded={open} aria-controls={id} className="setup-toggle" onClick={() => setOpen(!open)}>
@@ -90,7 +93,7 @@ export function PlanSetup({ active, page, onPage, onNavigate, onCost, scenarioId
           }
         }}>{guided ? following ? 'I’ve reviewed this. Continue →' : 'I’ve reviewed this. See results →' : 'Mark as reviewed'}</button>
         : next
-          ? <button type="button" onClick={() => visit(next)}>{checked.length ? 'Continue' : 'Start'} with {next.label} →</button>
+          ? (shortcut ? createPortal(nextAction, shortcut) : nextAction)
           : current && <button type="button" onClick={() => onNavigate('plan')}>See results →</button>}
     </div>
     {guided && next && !open && <div className="setup-path">

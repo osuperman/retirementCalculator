@@ -16,7 +16,7 @@ export function CompactOutlook({ hasShock, rows, shortfall, summary, scenario, i
     <span><strong>{scenario}</strong> · {hasShock ? 'Market shock' : 'Steady returns'} · {outlook.headline}{outlook.age != null && ` ${outlook.age}${isCouple ? ' (first person in your plan)' : ''}`}{outlook.tone === 'caution' && outlook.age != null && (outlook.shortfallRow || summary.calculationValid === false ? ' · Needs checking' : ', but it’s close')}</span>
     {simulationStatus && <span>{simulationStatus}</span>}
     <button onClick={onDashboard}>Full outlook</button>
-    {summary.modelNotices?.length > 0 && <button onClick={onReview}>Open Things to check ({summary.modelNotices.length})</button>}
+    {onReview && summary.modelNotices?.length > 0 && <button onClick={onReview}>Open Things to check ({summary.modelNotices.length})</button>}
   </div>;
 }
 

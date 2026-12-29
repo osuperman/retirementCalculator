@@ -6,8 +6,8 @@ const {openPlannerPage, openPageSection} = require('./menu-helpers.cjs');
 async function check() {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
-    for (const width of [1366,375]) {
-      const page = await browser.newPage({viewport:{width,height:812}});
+    for (const [width,height] of [[1366,812],[1440,1100],[375,812]]) {
+      const page = await browser.newPage({viewport:{width,height}});
       const errors = [];
       page.on('pageerror',error=>errors.push(error.message));
       page.setDefaultTimeout(9000);
