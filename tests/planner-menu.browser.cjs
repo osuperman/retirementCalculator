@@ -124,6 +124,9 @@ async function check(viewport) {
     assert.ok(await settings.evaluate(el=>el===document.activeElement));
     await p.goForward();
     await expectLocation('Tax, Roth & HSA settings · Roth conversion settings');
+    if (viewport.height===800) {
+      assert.equal(await p.locator('[data-settings-title="Roth conversion settings"] > .section-row:focus').count(),1);
+    }
     await button('Spending').click();
     await scroll('[data-settings-title="Your home"]');
     await expectLocation('Spending · Your home');

@@ -17,7 +17,7 @@
   .workspace-content :is(
     .accounts-view,.cp-view,.dc-panel,.forecast-view,.rx-view,.rr-panel,.scenario-library,
     .scenario-grid-panel,.tracking-panel,section.planning-study,.stress-results,.estate-view,div.risk-analysis > .bg-white
-  ) { padding:clamp(18px,3.1cqw,32px) }
+  ) { padding:var(--panel-pad,clamp(18px,3.1cqw,32px)) }
   .planner-workspace :is(
     .accounts-view > .accounts-line:first-child,.library-heading,.dc-head,.rx-guide,
     .sg-view > section:first-child .sg-line,.forecast-view > .forecast-heading,.track-checklist
@@ -26,7 +26,7 @@
   .planner-workspace :is(.planning-study,.scenario-grid-panel,div.risk-analysis > .bg-white:first-child) > h2:first-child,
   .planner-workspace .estate-view > section:first-child > h3:first-child,
   .planner-workspace .tracking-panel .track-snapshots {
-    font:600 clamp(23px,3cqw,28px)/1.2 var(--display-font);
+    font:600 var(--panel-title,clamp(23px,3cqw,28px))/1.2 var(--display-font);
     letter-spacing:-.02em;
     color:var(--ink);
   }
@@ -37,7 +37,7 @@
   }
   .planner-workspace :is(.myp-detail,.rr-inspect,.option-inspect,.rx-guide,.dc-head,.comparison-story,.stress-first) {
     background:var(--surface-muted); border:0; border-radius:var(--radius-card);
-    padding:clamp(16px,2cqw,22px);
+    padding:var(--inset-pad,clamp(16px,2cqw,22px));
   }
   .planner-workspace :is(.myp-controls,.rr-inspect .rr-pick,.option-years) button {
     background:var(--surface); color:var(--interactive); border:0;

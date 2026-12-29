@@ -17,7 +17,7 @@ function Ages({owner,title}) {
   </fieldset>;
 }
 
-export function PlanStart({onCreate,onSample,onImport,onBack,onBackup,onReading,warning}) {
+export function PlanStart({compact,onCreate,onSample,onImport,onBack,onBackup,onReading,warning}) {
   const [couple,setCouple]=useState(false);
   const [error,setError]=useState('');
   function submit(event) {
@@ -27,7 +27,7 @@ export function PlanStart({onCreate,onSample,onImport,onBack,onBackup,onReading,
     try { onCreate(startPlan(ages('primary'),couple ? ages('spouse') : null)); }
     catch (err) { setError(err.message); }
   }
-  return <div className="start-page">
+  return <div className={compact ? 'start-page compact-layout' : 'start-page'}>
     <header>Retirement Planner <button onClick={onReading}>Reading preferences</button></header>
     <main>
       <div className="start-intro">

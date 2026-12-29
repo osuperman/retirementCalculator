@@ -4249,7 +4249,7 @@ export default function RetirementPlanner() {
     };
     return <>
       {tools}
-      <PlanStart warning={saveError} onBackup={showBackup} onReading={showReading} onCreate={begin} onSample={()=>{handleResetToDefaults();setEntry('workspace');navigate('plan');}}
+      <PlanStart compact={compact} warning={saveError} onBackup={showBackup} onReading={showReading} onCreate={begin} onSample={()=>{handleResetToDefaults();setEntry('workspace');navigate('plan');}}
         onImport={()=>setShowImport(true)} onBack={entry==='new' ? ()=>setEntry('workspace') : null}/>
       <SettingsImport open={showImport}
         onApply={updates=>{

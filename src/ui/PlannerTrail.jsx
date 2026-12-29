@@ -32,7 +32,20 @@ function capture(route,reading) {
   const reviewOpen=route.activeTab==='settings' && document.querySelector('.plan-review')?.open;
   const readingSection = pageLinks[route.activeTab]?.some(link=>link.anchor) ? reading.getSnapshot().section : undefined;
   const toolbar = document.querySelector('.compact-layout .planner-header')?.offsetHeight;
-  return {...route,readingSection,reviewOpen,toolbar,top:window.scrollY,focus:window.WeakRef ? new window.WeakRef(document.activeElement || document.body) : null};
+  let source = document.activeElement || document.body;
+  // In a short laptop form several headings can share the same end scroll position.
+  // Back takes focus, so remember the open row for Forward as well as the offset.
+  if (toolbar && route.activeTab==='settings' && source.closest('.return-path')) {
+    const title = reading.getSnapshot().section;
+    const rows = document.querySelectorAll('[data-settings-page]:not([hidden]) [data-settings-title] > .section-row');
+    source = [...rows].find(row => {
+      if (row.parentElement.dataset.settingsTitle !== title) return false;
+      if (!row.parentElement.open && row.getAttribute('aria-expanded') !== 'true') return false;
+      const { top } = row.getBoundingClientRect();
+      return top >= toolbar && top < window.innerHeight;
+    }) ?? source;
+  }
+  return {...route,readingSection,reviewOpen,toolbar,top:window.scrollY,focus:window.WeakRef ? new window.WeakRef(source) : null};
 }
 
 export function usePlannerTrail(enabled,route,restore,heading,compact) {

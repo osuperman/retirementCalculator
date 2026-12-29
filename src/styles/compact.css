@@ -1,13 +1,36 @@
 /* The media query and reading preferences are evaluated together in useCompactLayout. */
 @media screen {
+  /* Share the laptop scale across pages without resizing the document or charts. */
+  .compact-layout {
+    --read-size:14px;
+    --panel-title:22px;
+    --panel-pad:20px;
+    --inset-pad:14px;
+    font-size:var(--read-size);
+  }
+  .compact-layout .planner-workspace {--section-pad:16px;--section-gap:18px}
+  .compact-layout :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea) {
+    font-size:15px; padding-block:7px;
+  }
+  .compact-layout.start-page header {padding:6px 20px;font-size:19px}
+  .compact-layout.start-page main {padding-block:24px}
+  .compact-layout.start-page h1 {font-size:32px}
+  .compact-layout.start-page h2 {font-size:var(--panel-title)}
+  .compact-layout.start-page :is(header button,.start-layout p) {font-size:var(--read-size)}
+  .compact-layout .start-intro {margin-bottom:16px}
+  .compact-layout .start-layout {gap:18px}
+  .compact-layout .start-layout :is(form,aside) {padding:var(--panel-pad)}
+  .compact-layout .start-layout fieldset {margin-top:16px}
+
   /* One toolbar. Let the groups wrap as a unit when edits need more space. */
   .planner-app.compact-layout .planner-header {
     position:sticky; top:0; z-index:35;
-    gap:6px 12px; padding:7px 20px; min-height:60px;
+    gap:6px 12px; padding:6px 20px; min-height:54px;
   }
+  .compact-layout .planner-header h1 {font-size:19px;font-weight:600}
   .compact-layout .planner-header .return-path,
   .compact-layout .planner-header .plan-save {
-    flex:none; gap:8px; margin-left:auto; font-size:15px; line-height:1.3;
+    flex:none; gap:8px; margin-left:auto; font-size:var(--read-size); line-height:1.3;
   }
   .compact-layout .planner-header :is(.return-path,.plan-save) button {
     gap:6px; padding-inline:10px;
@@ -20,7 +43,11 @@
     position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
   }
   .compact-layout .planner-header .search-launch { flex:none; gap:6px; padding-inline:10px }
-  .compact-layout .planner-header :is(button,select,summary) {scroll-margin:0}
+  .planner-app.compact-layout .planner-header :is(button,select,summary),
+  .compact-layout .planner-header #plan-actions-trigger {
+    scroll-margin:0; min-height:40px; padding-block:6px; font-size:var(--read-size);
+  }
+  .compact-layout .planner-header .save-state {font-size:var(--read-size)}
   .compact-layout .search-launch kbd,
   .compact-layout .active-plan-label { display:none }
   .compact-layout .planner-header .plan-selectors {
@@ -55,10 +82,11 @@
     max-height:calc(100dvh - var(--workspace-header-height) - var(--workspace-alert-height,0px)
       - max(46px, var(--cue-height,0px) + 28px));
   }
-  .compact-layout .workspace-nav.planner-navigation button { min-height:36px; padding:6px 8px }
-  .compact-layout .planner-navigation .workspace-nav-pages .planner-destination {
-    min-height:32px; padding:4px 8px;
+  .compact-layout .workspace-nav.planner-navigation button {
+    min-height:32px; padding:4px 8px; font-size:var(--read-size); font-weight:550;
   }
+  .compact-layout .workspace-nav.planner-navigation :is(.workspace-nav-title[aria-expanded=true],.planner-destination[aria-current=page]) {font-weight:650}
+  .compact-layout .workspace-nav.planner-navigation svg {width:18px;height:18px}
   .compact-layout .planner-navigation .workspace-nav-pages { margin-bottom:4px }
   .compact-layout .planner-workspace.has-changes {
     grid-template-columns:var(--sidebar-width) 16px minmax(0,1fr) 272px;
@@ -77,21 +105,21 @@
     border-radius:var(--radius-control);font-weight:650;
   }
   .compact-layout .page-navigation .setup-shortcut button:hover {background:var(--brand-emphasis)}
-  .compact-layout .outlook-hero {--result-pad:20px}
-  .compact-layout .outlook-story {padding:14px var(--result-pad);column-gap:20px}
+  .compact-layout .outlook-hero {--result-pad:16px}
+  .compact-layout .outlook-story {padding:12px var(--result-pad);column-gap:16px}
   .compact-layout .outlook-story h3 {
-    grid-row:1;margin:0 0 4px;max-width:none;font-size:32px;line-height:1.1;
+    grid-row:1;margin:0 0 4px;max-width:none;font-size:28px;line-height:1.1;
   }
-  .compact-layout .outlook-status {grid-column:2;grid-row:1;justify-self:end;align-self:center;gap:6px;font-size:15px}
+  .compact-layout .outlook-status {grid-column:2;grid-row:1;justify-self:end;align-self:center;gap:6px;font-size:var(--read-size)}
   .compact-layout .outlook-story :is(.outlook-description,.outlook-gap,.outlook-basis) {
-    max-width:none;margin:0;font:400 15px/1.45 var(--body-font);
+    max-width:none;margin:0;font:400 var(--read-size)/1.4 var(--body-font);
   }
   .compact-layout .outlook-story .outlook-gap {font-weight:600}
   .compact-layout .outlook-actions {
     grid-row:2 / span 4;flex-flow:row wrap;gap:4px 12px;max-width:clamp(380px,40cqw,440px);
     justify-content:end;align-self:center;
   }
-  .compact-layout .outlook-actions button {min-height:38px;padding:6px 2px;font-size:15px}
+  .compact-layout .outlook-actions button {min-height:38px;padding:6px 2px;font-size:var(--read-size)}
   .compact-layout .outlook-actions button:first-child {min-height:38px;padding:6px 12px}
   .compact-layout .outlook-metrics .compact-metric {
     display:grid;grid-template-columns:fit-content(75%) minmax(0,1fr);grid-template-rows:auto 1fr auto auto;
@@ -100,7 +128,7 @@
   .compact-layout .outlook-metrics .compact-metric:first-child {padding-left:var(--result-pad)}
   .compact-layout .outlook-metrics .compact-metric > :is(span,details,button) {grid-column:1/-1}
   .compact-layout .outlook-metrics .compact-metric > span {padding-right:24px;margin:0}
-  .compact-layout .outlook-hero .compact-metric > strong {font-size:24px}
+  .compact-layout .outlook-hero .compact-metric > strong {font-size:22px}
   .compact-layout .outlook-metrics .metric-basis {line-height:1.25}
   .compact-layout .outlook-metrics .metric-detail summary {
     top:2px;right:4px;min-width:32px;min-height:32px;padding:0;margin:0;
@@ -111,28 +139,86 @@
     .compact-layout .outlook-actions {justify-content:start;margin-top:8px;max-width:none}
   }
   /* Keep the expanded portfolio view at its regular size. */
-  .compact-layout .projection-view:not(:has(.pv-large)) {padding:12px 20px 20px}
+  .compact-layout .projection-view:not(:has(.pv-large)) {padding:10px 16px 16px}
   .compact-layout .projection-view:not(:has(.pv-large)) .pv-toolbar {align-items:center;margin-bottom:6px}
   .compact-layout .projection-view:not(:has(.pv-large)) .pv-heading h3 {font-size:20px}
   .compact-layout .projection-view:not(:has(.pv-large)) .pv-intro {
     position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap;
   }
   .compact-layout .projection-view:not(:has(.pv-large)) .pv-toolbar :is(button,select) {
-    min-height:36px;padding-block:5px;
+    min-height:36px;padding-block:5px;font-size:var(--read-size);
   }
   .compact-layout .pv-content:not(.pv-large) .pv-graph {
     height:calc(clamp(230px,100dvh - 560px,385px) + var(--milestone-space,0px));
   }
+  .compact-layout .pv-content:not(.pv-large) {column-gap:20px}
+  .compact-layout .pv-content:not(.pv-large) .pv-panel {font-size:var(--read-size);padding:var(--inset-pad)}
+  .compact-layout .pv-content:not(.pv-large) .pv-panel .pv-value,
+  .compact-layout :is(.portfolio-figure,.dashboard-tests .spending-estimate) {font-size:26px}
+  .compact-layout .summary-review {gap:24px;padding:20px 8px 8px}
+  .compact-layout .summary-review .retirement-brief p {font-size:16px;margin:10px 0 12px}
+  .compact-layout .dashboard-tests {gap:14px}
+  .compact-layout .dashboard-tests section + section {padding-top:14px}
+  .compact-layout .forecast-cases {gap:14px;margin-top:16px}
+  .compact-layout :is(.funding-ledger,.funding-priority,.funding-policy) {margin-top:18px}
+  .compact-layout :is(.funding-account small,.funding-account dt,.funding-table-note,
+    .funding-policy,.funding-order-tail,.funding-accounts-heading label) {font-size:var(--read-size)}
+  .compact-layout :is(.dashboard-tests,.forecast-strip > p,.forecast-cases,.chart-heading p,
+    .chart-heading summary,.portfolio-explanation,.portfolio-intro,.estimate-notes,.estimate-notes > p) {
+    font-size:var(--read-size);
+  }
+
+  /* Standalone panels use the same spacing and title scale as the shared section frame. */
+  .compact-layout :is(.dashboard-charts,.annual-flow-chart) > div.bg-white,
+  .compact-layout :is(.estimate-notes,.dashboard-overview .forecast-strip,.tl-strip,
+    .retirement-roadmap,.tl-events,.cost-report,.rx-next) {padding:var(--panel-pad)}
+  .compact-layout :is(.summary-review .retirement-brief h3,.forecast-strip .forecast-heading h3,
+    .chart-heading h2,.annual-flow-chart .funding-heading h3,.portfolio-explanation h2,.estimate-notes h2,
+    .tl-view h3,.year-inspector-heading h2,.all-years-heading h2,.cost-toolbar h3,
+    .rx-paths legend,.roth-amount-editor .ra-heading h3,.rr-panel .rr-line h3,.rr-document h2) {
+    font-size:var(--panel-title);font-weight:600;
+  }
+  .compact-layout :is(.accounts-view,.cp-view,.dc-panel,.estate-view,.forecast-view,.rx-view,
+    .scenario-library,.scenario-grid-panel,.sg-view,.tracking-panel,.stress-results,.planning-study,
+    .cost-report p,.cost-metrics dt,.cost-key,.retirement-roadmap,.tl-shortcuts,.tl-event > div > button:first-child) {
+    font-size:var(--read-size);
+  }
+  .compact-layout :is(.rx-choices strong,.rf-review .rf-line h3,.cost-metrics dd,.year-balance dd) {font-size:24px}
+  .compact-layout :is(.rx-view,.dc-panel,.pd-panel) > section > h3:first-child,
+  .compact-layout .rr-document > section > h3:first-child {padding-block:10px;font-size:16px}
+  .compact-layout .rx-view > details {padding-inline:var(--section-pad)}
+  .compact-layout .rx-view summary {padding-block:8px}
+
+  /* Leave room for the year picker, sticky column headers and long account names. */
+  .compact-layout :is(.tl-view,.year-inspector) {gap:16px}
+  .compact-layout .tl-dates {margin:16px 0 12px;row-gap:14px}
+  .compact-layout .year-detail {padding:12px 16px 16px}
+  .compact-layout .year-inspector-heading {padding-bottom:10px}
+  .compact-layout .year-balance {margin:12px 0 14px;padding:12px 16px}
+  .compact-layout .year-detail .year-figures {margin:12px 0 16px}
+  .compact-layout .year-detail .year-figures dd {font-size:17px}
+  .compact-layout :is(.year-flow,.year-groups) h3 {font-size:16px}
+  .compact-layout .year-groups dl > div {padding-block:7px;font-size:var(--read-size)}
+  .compact-layout .year-groups .is-total dd {font-size:18px}
+  .compact-layout .year-workspace .year-detail-table {--gutter:var(--panel-pad)}
+  .compact-layout .all-years-heading {padding-top:14px}
+  .compact-layout .all-years-links {padding-block:0 4px}
+  .compact-layout :is(.all-years-heading p,.all-years-links button,.all-years-links summary,
+    .projection-options,.year-view-switch button,.compact-year-table,.projection) {font-size:var(--read-size)}
+  .compact-layout .projection :is(td,th),
+  .compact-layout .compact-year-table tbody tr:not(.compact-year-events) > :is(td,th) {padding-block:7px}
+  .compact-layout .projection thead th,
+  .compact-layout .year-detail-table .compact-year-table thead tr:first-child th {padding-block:9px}
 
   /* The page title, tools and dollar basis wrap as groups on narrow workspaces. */
   .planner-app.compact-layout .planner-workspace {padding:14px 24px 32px 20px}
   .compact-layout .planner-workspace.sidebar-collapsed {padding-right:72px}
   .compact-layout .planner-workspace .workspace-content {padding:0}
-  .compact-layout .workspace-content > .workspace-heading {margin:0;padding:0 0 12px;min-width:0}
+  .compact-layout .workspace-content > .workspace-heading {margin:0;padding:0 0 8px;min-width:0}
   .compact-layout .workspace-content .overview-heading {
     position:relative;align-items:center;gap:6px 12px;margin:0;flex-wrap:wrap;
   }
-  .compact-layout .workspace-heading .overview-heading h2 {font-size:26px;line-height:1.2}
+  .compact-layout .workspace-heading .overview-heading h2 {font-size:var(--panel-title);font-weight:650;line-height:1.2}
   .compact-layout .workspace-plan .overview-heading h2 {
     position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
   }
@@ -188,20 +274,26 @@
     max-height:calc(100dvh - var(--workspace-header-height) - 28px);overflow:auto;
     border-radius:var(--radius-card);overflow-wrap:anywhere;
   }
-  .compact-layout .workspace-settings .setup-panel {display:flex;flex-direction:column;gap:10px}
+  .compact-layout .workspace-settings .setup-panel {display:flex;flex-direction:column;gap:8px}
   .compact-layout .setup-panel > .workspace-status {
-    display:flex;margin:0;padding:14px 16px 8px;gap:4px 16px;
-    background:var(--surface);border-radius:var(--radius-card);font-size:15px;
+    display:flex;margin:0;padding:12px 14px 6px;gap:4px 16px;
+    background:var(--surface);border-radius:var(--radius-card);font-size:var(--read-size);line-height:1.4;
   }
   .compact-layout .setup-panel > .panel-review-link {
-    display:block;text-align:left;border-radius:var(--radius-card);padding:12px 16px;
-    font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px;
+    display:block;text-align:left;border-radius:var(--radius-card);padding:10px 14px;min-height:44px;
+    font-size:var(--read-size);font-weight:600;text-decoration:underline;text-underline-offset:3px;
     color:var(--warning-ink);background:var(--warning-bg);
   }
   .compact-layout .panel-review-link:focus-visible {outline-offset:-4px}
   .compact-layout .panel-review-link .review-must {display:block;margin:8px 0 0}
   .compact-layout .dashboard-overview.is-secondary .plan-setup {
-    display:flex;flex-direction:column;align-items:stretch;gap:12px;margin:0;padding:16px;
+    display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:0;padding:var(--inset-pad);
+  }
+  .compact-layout .plan-setup {font-size:var(--read-size);padding:12px 16px;gap:10px 18px}
+  .compact-layout .setup-panel .setup-bar {gap:10px}
+  .compact-layout :is(.plan-setup,.setup-panel) :is(.setup-bar button,.coverage-review summary,
+    .preview-note,.preview-note button,.preview-note strong,.workspace-status button,.setup-toggle span) {
+    font-size:var(--read-size);line-height:1.4;
   }
   .compact-layout .is-secondary .setup-bar > button:not(.setup-toggle) {padding:8px 12px;min-height:42px}
   .compact-layout .is-secondary .coverage-review summary span {width:100%;margin:0}
@@ -211,14 +303,35 @@
   .compact-layout .is-secondary .setup-list strong {display:block}
   .compact-layout .is-secondary .setup-list input {flex:none}
   .compact-layout .is-secondary .plan-setup .preview-note {
-    margin:0;padding:10px 0 0;border:0;border-top:1px solid var(--line-soft);
+    margin:0;padding:8px 0 0;border:0;border-top:1px solid var(--line-soft);
   }
-  .compact-layout .is-secondary .plan-setup .preview-note .block {order:0}
+  .compact-layout .is-secondary .plan-setup .preview-note .block {order:0;font-size:var(--read-size)}
   .compact-layout .is-secondary .plan-setup .preview-note button {min-height:36px;margin:0}
-  .compact-layout .settings-workspace {gap:12px}
+  .compact-layout .settings-workspace {gap:10px}
+  .compact-layout .settings-heading, .compact-layout .settings-heading :is(strong,p) {
+    font-size:var(--read-size);line-height:20px;
+  }
   .compact-layout .settings-heading p {display:inline;margin:0}
   .compact-layout .settings-heading strong {white-space:nowrap;color:var(--ink);margin-right:10px}
   .compact-layout .settings-editor .plan-review:not([open]) {display:none}
+  .compact-layout .settings-editor > .bg-white {padding:12px 16px}
+  .compact-layout .settings-editor [data-settings-title] > .section-row:is(button,summary) {
+    font-size:16px;font-weight:600;line-height:1.35;min-height:48px;padding:7px 10px;
+  }
+  .compact-layout .section-value {font-size:15px;line-height:1.3}
+  .compact-layout .section-detail {font-size:13px;line-height:1.35}
+  .compact-layout .settings-editor :is(.section-body,.financial-group) {gap:10px 16px}
+  .compact-layout .settings-editor .settings-section .section-body {padding:12px var(--section-pad)}
+  .compact-layout .settings-editor :is(.spending-editor,.cost-sections) > h3 {
+    font-size:17px;font-weight:600;
+  }
+  .compact-layout .spending-editor .cost-sections > h3,
+  .compact-layout .spending-editor > h3:not(:first-child) {margin-top:18px}
+  .compact-layout .settings-steps {margin-top:14px}
+  .compact-layout .settings-steps button {font-size:var(--read-size);padding:8px 14px;min-height:44px}
+  .compact-layout .workspace-content > .next-steps {margin-top:20px;padding:22px 26px}
+  .compact-layout .next-steps h3 {font-size:var(--panel-title);margin-bottom:12px}
+  .compact-layout .next-steps button {font-size:var(--read-size);min-height:48px;padding:10px 14px}
   /* The menu and panel resize independently of the browser window. */
   @container edit-form (max-width:660px) {
     .compact-layout .settings-editor :is(.section-body,.financial-group,.healthcare-fields) {
@@ -231,34 +344,33 @@
   /* Review balances keeps the account groups beside the opening totals. */
   .compact-layout .planner-workspace .workspace-content .accounts-view {
     display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto 1fr;
-    align-items:start;gap:8px 28px;padding:16px 24px 24px;
+    align-items:start;gap:6px 20px;padding:12px var(--panel-pad) var(--panel-pad);
   }
-  .compact-layout .planner-workspace .accounts-view > .accounts-line:first-child h3 {font-size:22px}
   .compact-layout .accounts-summary {
-    grid-column:2;grid-row:1 / 3;background:var(--surface-muted);padding:16px;
+    grid-column:2;grid-row:1 / 3;background:var(--surface-muted);padding:var(--inset-pad);
   }
   .compact-layout .accounts-summary > p,
   .compact-layout .accounts-list > .accounts-line p {margin:0}
   .compact-layout .accounts-list > .accounts-line p {flex:1 1 65%}
   .compact-layout .accounts-summary .accounts-change {
-    grid-template-columns:minmax(0,1fr);gap:8px;margin:16px 0 0;
+    grid-template-columns:minmax(0,1fr);gap:6px;margin:12px 0 0;
   }
   .compact-layout .accounts-change > div {
     display:flex;align-items:baseline;justify-content:space-between;gap:8px;
     background:none;padding:0;
   }
-  .compact-layout .accounts-change strong {flex:none;font:600 16px/1.4 var(--body-font)}
+  .compact-layout .accounts-change strong {flex:none;font:600 15px/1.4 var(--body-font)}
   .compact-layout .accounts-change > div:last-child {
     display:block;background:none;border-top:2px solid var(--ink);border-radius:0;padding-top:12px;margin-top:4px;
     font-weight:600;color:var(--ink);
   }
   .compact-layout .accounts-change > div:last-child strong {
-    font:600 30px/1.25 var(--display-font);margin-top:4px;
+    font:600 26px/1.25 var(--display-font);margin-top:4px;
   }
-  .compact-layout .accounts-bar {margin:16px 0}
-  .compact-layout .accounts-key {grid-template-columns:minmax(0,1fr);gap:10px;margin:0}
-  .compact-layout .accounts-view .accounts-owner {margin-block:16px}
-  .compact-layout .accounts-view .accounts-owner > .accounts-line {padding:8px 12px}
+  .compact-layout .accounts-bar {margin:12px 0}
+  .compact-layout .accounts-key {grid-template-columns:minmax(0,1fr);gap:8px;margin:0}
+  .compact-layout .accounts-view .accounts-owner {margin-block:12px}
+  .compact-layout .accounts-view .accounts-owner > .accounts-line {padding:6px 10px;font-size:16px}
   .compact-layout .accounts-list .accounts-group {padding-block:2px}
   @container (min-width:500px) and (max-width:590px) {
     .compact-layout .accounts-group {grid-template-columns:minmax(0,1fr) auto 120px;column-gap:12px}

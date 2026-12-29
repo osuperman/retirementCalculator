@@ -2,6 +2,46 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
+async function checkBasics(page, compact) {
+  const header = page.locator('.planner-header');
+  const headerHeight = (await header.boundingBox()).height;
+  if (compact) assert.ok(Math.abs(headerHeight - 54) <= 1, 'The sample plan fits one 54px header row');
+  else assert.ok(headerHeight > 54);
+  for (const selector of ['.search-launch', '#planner-help-trigger', '.forecast-toolbar button',
+    '#header-forecast', '#scenario-picker', '#plan-actions-trigger', '.return-back']) {
+    const { height } = await page.locator(selector).boundingBox();
+    assert.equal(height, compact ? 40 : 44, selector);
+  }
+  const titleSize = await page.locator('.workspace-heading .overview-heading h2')
+    .evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+  if (compact) assert.equal(titleSize, 22);
+  else assert.ok(titleSize >= 26);
+
+  const menu = page.locator('#planner-sidebar');
+  for (const [name, regularSize] of [['Edit my plan', 16], ['Summary', 16], ['Basics', 15]]) {
+    const sizes = await menu.getByRole('button', { name, exact:true }).evaluate(el => {
+      const style = getComputedStyle(el);
+      return [parseFloat(style.minHeight), parseFloat(style.fontSize)];
+    });
+    assert.deepEqual(sizes, compact ? [32, 14] : [44, regularSize], name);
+  }
+
+  const row = page.locator('[data-settings-title="Your ages"] > .section-row');
+  const sizes = await row.evaluate(el => {
+    const title = getComputedStyle(el.querySelector('.section-label'));
+    return {
+      minHeight: getComputedStyle(el).minHeight,
+      title: title.fontSize,
+      weight: title.fontWeight,
+      value: getComputedStyle(el.querySelector('.section-value')).fontSize,
+      detail: getComputedStyle(el.querySelector('.section-detail')).fontSize,
+    };
+  });
+  assert.deepEqual(sizes, compact
+    ? { minHeight:'48px', title:'16px', weight:'600', value:'15px', detail:'13px' }
+    : { minHeight:'56px', title:'18px', weight:'700', value:'16px', detail:'14px' });
+}
+
 async function check() {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
@@ -14,6 +54,7 @@ async function check() {
       return route.fulfill({path:'dist'+(path==='/'?'/index.html':path)});
     });
     await p.goto('http://localhost/');
+    assert.equal(await p.locator('.start-page h1').evaluate(el=>getComputedStyle(el).fontSize),'32px');
     await p.getByText(/Explore the sample plan/).first().click();
     const layout = compact => p.locator(compact ? '.planner-app.compact-layout' : '.planner-app:not(.compact-layout)').waitFor();
     const resize = async (width,height,compact) => {
@@ -26,6 +67,7 @@ async function check() {
     await shortcut.waitFor();
     await p.evaluate(()=>document.fonts.ready);
     assert.match(await shortcut.innerText(),/Start with Basics/);
+    assert.equal(await p.locator('.outlook-story h3').evaluate(el=>getComputedStyle(el).fontSize),'28px');
     assert.equal(await p.locator('.plan-setup').count(),1);
     assert.ok(await p.locator('.projection-view').evaluate(el=>el.nextElementSibling.querySelector('.plan-setup')!==null));
     await shortcut.press('Enter');
@@ -35,6 +77,10 @@ async function check() {
     const forecast = await p.locator('#header-forecast').boundingBox();
     assert.ok(Math.abs(plan.y-forecast.y)<1,'Forecast and plan picker share a header row');
     assert.equal((await panel.boundingBox()).width,300);
+    await checkBasics(p, true);
+    await resize(1536,1100,false);
+    await checkBasics(p, false);
+    await resize(1536,780,true);
     assert.equal(await p.locator('.plan-review').isVisible(),false);
     await p.locator('.panel-review-link').press('Enter');
     const review = p.locator('.plan-review[open] > summary:focus');
@@ -61,6 +107,7 @@ async function check() {
     await age.fill('65');
     await age.press('Tab');
     await p.locator('.save-state[data-dirty=true]').waitFor();
+    assert.equal((await p.locator('.planner-header #save-current-plan').boundingBox()).height, 40);
     await panel.locator('.setup-toggle').press('Enter');
     for (const size of [[1440,1100,false],[1199,780,false],[1200,599,false],[1200,600,true],
       [1366,1000,true],[1366,1001,false],[1366,700,true]]) {

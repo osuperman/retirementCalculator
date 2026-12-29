@@ -8,11 +8,13 @@ async function checkRows(page) {
   const issues = await page.locator('.section-row:visible').evaluateAll(rows => {
     const problems = [];
     if (document.documentElement.scrollWidth > innerWidth + 1) problems.push('Page overflow');
+    const minHeight = document.querySelector('.planner-app.compact-layout') ? 48
+      : document.documentElement.hasAttribute('data-space') ? 64 : 56;
     for (const row of rows) {
       const title = document.getElementById(row.getAttribute('aria-labelledby')).textContent;
       const label = row.querySelector('.section-label');
       const value = row.querySelector('.section-value');
-      if (row.getBoundingClientRect().height < 56) problems.push(title + ' too short');
+      if (row.getBoundingClientRect().height < minHeight) problems.push(title + ' too short');
       if ([row, label, value].some(el => el && el.scrollWidth > el.clientWidth + 1)) problems.push(title + ' overflow');
       if (!value) continue;
       const a = label.getBoundingClientRect(), b = value.getBoundingClientRect();

@@ -9,6 +9,3 @@
 @import "./styles/year.css";
 @import "./styles/sections.css";
 @import "./styles/money.css";
-
-/* Layout overrides follow the shared styles. */
-@import "./styles/compact.css";
