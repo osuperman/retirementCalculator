@@ -1,0 +1,103 @@
+// Run after building the standalone planner, with Playwright on NODE_PATH.
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const { openPlannerPage, openPageSection } = require('./menu-helpers.cjs');
+
+async function checkRows(page) {
+  await page.evaluate(() => document.fonts.ready);
+  const issues = await page.locator('.section-row:visible').evaluateAll(rows => {
+    const problems = [];
+    if (document.documentElement.scrollWidth > innerWidth + 1) problems.push('Page overflow');
+    for (const row of rows) {
+      const title = document.getElementById(row.getAttribute('aria-labelledby')).textContent;
+      const label = row.querySelector('.section-label');
+      const value = row.querySelector('.section-value');
+      if (row.getBoundingClientRect().height < 56) problems.push(title + ' too short');
+      if ([row, label, value].some(el => el && el.scrollWidth > el.clientWidth + 1)) problems.push(title + ' overflow');
+      if (!value) continue;
+      const a = label.getBoundingClientRect(), b = value.getBoundingClientRect();
+      if (a.right > b.left + 1 && a.bottom > b.top + 1) problems.push(title + ' overlap');
+      if (row.clientWidth < 580 && a.left !== b.left) problems.push(title + ' alignment');
+      if (!row.getAttribute('aria-describedby')?.split(' ').includes(value.id)) problems.push(title + ' missing description');
+    }
+    return problems;
+  });
+  assert.deepEqual(issues, []);
+}
+
+async function run() {
+  const { startPlan } = await import('../src/ui/startPlan.js');
+  const { STORE_KEY } = await import('../src/ui/scenarioStore.js');
+  const ages = { currentAge: 45, retirementAge: 60, planThroughAge: 95 };
+  const inputs = startPlan(ages, { ...ages, currentAge: 55, retirementAge: 67 });
+  Object.assign(inputs.couple.primary, {
+    name: 'AveryTaylorMorganSullivanWellington', healthcarePre65: 1250000, healthcarePost65: 6400,
+  });
+  Object.assign(inputs.couple.spouse, { name: 'Lee', healthcarePre65: 7500, healthcarePost65: 8000 });
+  Object.assign(inputs.couple.shared, { baseExpenses: 61000, balanceCash: 1050000 });
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1536, height: 780 }, reducedMotion: 'reduce' });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.setDefaultTimeout(8000);
+    await page.route('http://localhost/**', route => {
+      const path = new URL(route.request().url()).pathname;
+      return route.fulfill({ path: 'dist' + (path === '/' ? '/index.html' : path) });
+    });
+    await page.addInitScript(([key, inputs]) => localStorage.setItem(key, JSON.stringify({
+      version: 1, activeScenarioId: 'test', scenarios: [{ id: 'test', name: 'Example', inputs }],
+    })), [STORE_KEY, inputs]);
+    await page.goto('http://localhost/');
+    await openPlannerPage(page, 'Spending', 'Edit my plan');
+    const form = page.locator('.spending-editor');
+    const saved = page.locator('#settings-export-textarea');
+    const initial = await saved.inputValue();
+    const working = form.locator('[data-settings-title] > .section-row').first();
+    await working.locator('.section-check').waitFor();
+    assert.match(await working.innerText(), /1 to check/);
+    const health = form.locator('.retirement-healthcare > summary');
+    assert.match(await health.innerText(), /\$1,250,000 before/);
+    assert.doesNotMatch(await health.innerText(), /7,500/);
+    for (const row of await form.locator('.section-row').all()) {
+      await row.press('Space');
+      assert.ok(await row.evaluate(el => el.parentNode.open && el === document.activeElement &&
+        getComputedStyle(el).outlineStyle !== 'none'));
+      await row.press('Enter');
+      assert.ok(await row.evaluate(el => !el.parentNode.open));
+    }
+    await openPageSection(page, 'Your home');
+    await form.locator('[data-settings-title="Your home"][open] > summary:focus').waitFor();
+    await page.locator('.panel-review-link').press('Enter');
+    const action = page.locator('.plan-review').getByRole('button', { name: /Enter what you spend/ });
+    await action.press('Enter');
+    await form.locator('[data-review-field=workingExpenses] select:focus').waitFor();
+    await page.getByRole('button', { name: /Back to Things to check/ }).press('Enter');
+    await page.locator('.plan-review .review-actions button:focus').waitFor();
+    assert.ok(await action.evaluate(el => el === document.activeElement));
+    assert.equal(await page.locator('.save-state').getAttribute('data-dirty'), 'false');
+    assert.equal(await saved.inputValue(), initial);
+    await openPlannerPage(page, 'Spending', 'Edit my plan');
+    for (const roomy of [false, true]) {
+      if (roomy) {
+        await page.locator('#planner-help-trigger').press('Enter');
+        await page.getByRole('button', { name: 'Reading preferences' }).click();
+        await page.getByRole('button', { name: 'Extra large', exact: true }).click();
+        await page.getByRole('checkbox', { name: /Give controls more room/ }).check();
+        await page.getByRole('checkbox', { name: /Increase contrast/ }).check();
+        await page.keyboard.press('Escape');
+      }
+      for (const [width, height] of [[1536,780], [1440,1100], [1024,768], [768,390], [375,812]]) {
+        await page.setViewportSize({ width, height });
+        await checkRows(page);
+      }
+    }
+    await page.emulateMedia({ media: 'print' });
+    assert.ok(await form.isHidden());
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+}
+
+run().catch(error => { console.error(error); process.exitCode = 1; });

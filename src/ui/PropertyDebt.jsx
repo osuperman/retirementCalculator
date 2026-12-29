@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { computeShortfallInfo, getDisplayInputs, simulatePlan } from '../finance/engine.js';
 import { mortgageYear, propertyDebtError, propertyDebtPlan, propertyDebtYear, propertyHousehold } from '../finance/propertyDebt.js';
-import { COST_SECTIONS } from './navigation.js';
+import { COST_SECTIONS, spendingSections } from './navigation.js';
 import { homeSaleFor } from './homeSale.js';
 import { SaleNotice } from './HomeSale.jsx';
 import { OptionChart } from './OptionChart.jsx';
@@ -111,7 +111,7 @@ function EntryDialog({list,index,data,first,last,plan,onAccept,onClose}) {
       <h3 id="pd-title">{original?'Edit':'Add'} {property?'property':!kind||kind==='Other'?'a debt or payment':kind==='Parent PLUS loan'?kind:kind.toLowerCase()}</h3>
       {property && <p>Give the property a name you’ll recognize in your saved plans and exports.</p>}
       {!property && select('kind','Debt type',loanKinds)}
-      {!property && propertyHousehold(plan).creditCardDebt>0 && <p>To list cards separately, clear the combined balance in Debts &amp; Loans first.</p>}
+      {!property && propertyHousehold(plan).creditCardDebt>0 && <p>To list cards separately, clear the combined balance in {spendingSections.debts} first.</p>}
       {(property||kind) && <>
       <div className="pd-fields">
         {!property && plan.mode==='couple' && select('borrower',fixed?'Who pays?':'Who owes it?',workplace?borrowers.slice(0,2):borrowers)}
@@ -318,7 +318,7 @@ function Editor({inputs,results,real,onApply,onSave,cardBalance,onCost,onYear,ex
     </>:<div className="pd-intro">
       <h3>Plan for another property</h3>
       <SaleNotice sale={homeSaleFor(inputs,results,real)} onSelect={changed?undefined:onYear}/>
-      <p>Preview a second home or rental property here. The annual schedule also shows loans from Debts &amp; Loans.</p>
+      <p>Preview a second home or rental property here. The annual schedule also shows loans from {spendingSections.debts}.</p>
       {!changed && <div className="pd-actions">
         <button type="button" onClick={()=>onCost(COST_SECTIONS[0])}>Main home and mortgage →</button>
         <button type="button" onClick={()=>onGo({tab:'debts'})}>Edit loans and credit cards →</button>

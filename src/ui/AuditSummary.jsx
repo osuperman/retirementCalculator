@@ -1,5 +1,7 @@
 import { yearLabel, ageLabel } from './yearLabels.js';
 import { rateLabel } from './useSpendingSearch.js';
+import { SectionRow } from './SectionRow.jsx';
+import { cutsSummary } from './sectionSummaries.js';
 
 const money = amount => amount.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
 const percent = p => (p*100).toFixed(1)+'%';
@@ -87,7 +89,7 @@ export function RiskRules({inputs,onChange}) {
   const set = changes => onChange(inputs.mode==='couple'
     ? {...inputs,couple:{...inputs.couple,shared:{...plan,...changes}}} : {...inputs,...changes});
   return <details data-settings-title="Possible spending and Social Security cuts" className="text-sm space-y-2">
-    <summary>Possible spending and Social Security cuts</summary>
+    <SectionRow title="Possible spending and Social Security cuts" {...cutsSummary(inputs)}/>
     <p className="help-note">If your portfolio value drops a lot in one year, the plan can cut your everyday spending the next year. Money you take out counts as part of the drop. Health costs, debt payments and one-time costs are never cut. “Simulate different markets” uses this if “Spend less after a bad year” is selected.</p>
     <div className="grid gap-3 sm:grid-cols-2">
       {[['flexibleTriggerRate','How big a drop starts the cut',.15],['flexibleCutRate','How much to cut spending',.1],['ssReductionRate','Cut to Social Security',0]].map(([key,label,value])=>

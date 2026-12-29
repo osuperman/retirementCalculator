@@ -7,15 +7,19 @@ import { revealSection } from './revealSection.js';
 import './PlanDetails.css';
 import { NumericField } from './PlannerWorkspace.jsx';
 import { mortgageYear, monthlyBudget } from '../finance/schedule.js';
-import { HOME_COSTS } from '../finance/policy.js';
 import { fmtMoneyFull } from '../finance/engine.js';
 import { moneyRole } from './moneyRoles.js';
 import { COST_SECTIONS } from './navigation.js';
+import { SectionRow } from './SectionRow.jsx';
+import {
+  annualHomeBills, homeSummary, careSummary, movingSummary, feesSummary,
+  contributionEntries, contributionsSummary, budgetSummary,
+} from './sectionSummaries.js';
 import './PlanningPanel.css';
 
 const sections = [
   // Text between the fields is a heading.
-  [COST_SECTIONS[0], 'Enter rent, ownership costs or both if you expect to move. Leave rent dates blank for the whole plan. Rent starts in January at the price you enter and continues through December of the last rental year. Leave the increase blank to use inflation.', [
+  [COST_SECTIONS[0], homeSummary, 'Enter rent, ownership costs or both if you expect to move. Leave rent dates blank for the whole plan. Rent starts in January at the price you enter and continues through December of the last rental year. Leave the increase blank to use inflation.', [
     'Rent an apartment or house',
     ['monthlyRent','Monthly rent in the first rental year ($)'],['rentGrowth','Yearly rent increase (%)',100],
     ['rentStartYear','First rental year',2450],['rentEndYear','Last rental year',2450],
@@ -29,17 +33,17 @@ const sections = [
     'If you plan to sell',
     ['saleYear', 'Year you sell', 2200], ['netProceeds', 'Money you keep from the sale ($)'],
   ]],
-  [COST_SECTIONS[1], 'Enter yearly care costs at today’s prices. Enter a one-time cost at the price you expect in that year. Leave the health cost rate blank to use your normal inflation rate.', [
+  [COST_SECTIONS[1], careSummary, 'Enter yearly care costs at today’s prices. Enter a one-time cost at the price you expect in that year. Leave the health cost rate blank to use your normal inflation rate.', [
     ['healthInflation', 'How fast health costs rise each year (%)', 100], ['careYear', 'Year care starts', 2200],
     ['careYears', 'Years of care', 99], ['careCost', 'Yearly cost of care ($)'],
     ['expenseYear', 'Year of a one-time cost', 2200], ['expenseMonth', 'Month of that cost (1–12)', 12],
     ['expenseAmount', 'Amount of that cost ($)'],
   ]],
-  [COST_SECTIONS[2], 'We use New York taxes until the year you move. After that, we use one flat rate on your income. Enter 0 if your new state has no income tax. For gifts sent straight from an IRA to a charity, enter only the yearly amount that qualifies. Gifts start once you are retired and 70½, count toward your required withdrawals, and are capped at $111,000 per person a year.', [
+  [COST_SECTIONS[2], movingSummary, 'We use New York taxes until the year you move. After that, we use one flat rate on your income. Enter 0 if your new state has no income tax. For gifts sent straight from an IRA to a charity, enter only the yearly amount that qualifies. Gifts start once you are retired and 70½, count toward your required withdrawals, and are capped at $111,000 per person a year.', [
     ['moveYear', 'Year you move to another state', 2200], ['destinationRate', 'Tax rate in the new state (%)', 100],
     ['withholding', 'Tax taken out of your payments each year ($)'], ['annualQcd', 'Yearly gift from your IRA to charity ($)'], ['spouseQcd', 'Yearly gift from your spouse’s IRA to charity ($)'],
   ]],
-  [COST_SECTIONS[3], 'Fees come out of your investments each year. The stock shares are used only in the detailed tests under “Simulate different markets”. The rest is in bonds, reset once a year. Leave a box blank to use the overall mix.', [
+  [COST_SECTIONS[3], feesSummary, 'Fees come out of your investments each year. The stock shares are used only in the detailed tests under “Simulate different markets”. The rest is in bonds, reset once a year. Leave a box blank to use the overall mix.', [
     ['investmentFee', 'Yearly fee (%)', 100], ['taxableStockWeight', 'Brokerage account in stocks (%)', 100],
     ['employerStockWeight', 'Workplace plan in stocks (%)', 100], ['iraStockWeight', 'Traditional IRA in stocks (%)', 100],
     ['rothStockWeight', 'Roth accounts in stocks (%)', 100], ['hsaStockWeight', 'HSA in stocks (%)', 100],
@@ -81,9 +85,11 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
   const rows = results.yearlyData;
   const row = rows.find(item => item.year === year) ?? rows[0];
   const first = results.yearlyData[0];
+  const entries = first && contributionEntries(inputs, first);
+  const valid = results.summary.calculationValid;
   const sale=homeSaleFor(inputs,results);
   const alreadySold=first && plan.saleYear>0 && plan.saleYear<=first.year;
-  const homeBills = HOME_COSTS.reduce((sum, key) => sum + (plan[key] || 0), 0);
+  const homeBills = annualHomeBills(plan) ?? 0;
   const mortgage = mortgageYear(plan.mortgageBalance, plan.mortgageApr || 0, plan.mortgageMonths, 0).payment;
   const people = couple ? [inputs.couple.primary, inputs.couple.spouse] : [inputs];
   // Without a salary, the projection pays working-year bills from your accounts.
@@ -94,11 +100,11 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
   const dates=costDates(plan,first?.year);
   const edit=field=>revealSection(root.current.querySelector('[data-cost-field="'+field+'"]'),true);
   return <div ref={root} className="cost-sections">
-    {sections.map(([title, description, fields],index) => <Fragment key={title}>
+    {sections.map(([title, summarize, description, fields],index) => <Fragment key={title}>
       {index===1 && children}
-      {index===2 && <h3>Other settings and monthly breakdown</h3>}
+      {index===2 && <h3>Moving, giving and investment fees</h3>}
       <details data-settings-title={title} className="planning-study my-3 rounded-lg border border-slate-200">
-      <summary className="cursor-pointer font-semibold">{title}{index===0 && ' · Rent, mortgage and bills'}</summary>
+      <SectionRow title={title} {...summarize(inputs)}/>
       <p>{description}</p>
       <div className="flex flex-wrap gap-4">{fields.map(field => {
         if (typeof field === 'string') return <h3 key={field} className="w-full font-semibold">{field}</h3>;
@@ -132,32 +138,27 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
     {!!dates.length && <div className="cost-dates">
       {dates.map(({label,year,field,amount,basis})=><button key={field} onClick={()=>edit(field)}>
         <strong>{yearLabel(year,inputs)}</strong>{label}{amount!=null && <small>{amountText(amount,dateRoles[field])} {basis}</small>}
-        <span className="underline underline-offset-4">{field==='mortgageMonths'?'Edit months left':'Edit year'} →</span>
+        <span className="block underline underline-offset-4">{field==='mortgageMonths'?'Edit months left':'Edit year'} →</span>
       </button>)}
     </div>}
     <p className="cost-links"><button onClick={()=>onGo({tab:'timeline'})}>See your timeline →</button></p>
+    {first && <>
+      <h3>Check the numbers</h3>
+      <p>These show what we calculated. There’s nothing to enter.</p>
+    </>}
     {first && <details data-settings-title={COST_SECTIONS[4]} className="planning-study my-3 rounded-lg border border-slate-200">
-      <summary className="cursor-pointer font-semibold">{COST_SECTIONS[4]}</summary>
+      <SectionRow title={COST_SECTIONS[4]} {...valid && contributionsSummary(entries)}/>
       <p>Some accounts have contribution limits. Compare what you entered with the amounts the planner counted for {yearLabel(first.year,first)}.</p>
       <div className="planning-scroll"><table>
         <thead><tr><th>Contribution</th><th>You entered</th><th>We count</th></tr></thead>
-        <tbody>{owners.map(owner => {
-          const person = couple ? inputs.couple[owner] : inputs;
-          const amounts = couple ? first.ownerDetails?.[owner] : first;
-          const name = person.name || (owner==='primary' ? 'Primary' : 'Spouse');
-          return [[person.employerPlanLabel || 'Workplace plan', person.contrib401k, amounts?.contribution401kApplied],
-            ['Employer match', person.contribMatch, amounts?.contributionMatchApplied],
-            ['HSA', person.contribHsa, amounts?.contributionHsaApplied]].map(([label, request, applied],index) =>
-              <tr key={owner + index}><td>{couple ? name + ' · ' : ''}{label}</td>
-                <td>{amountText(request || 0,'transfer')}</td><td>{amountText(applied || 0,'transfer')}</td></tr>);
-        })}
-        {(first.additionalSavingsRequested > 0 || first.additionalSavings > 0) &&
-          <tr><td>Additional IRA and brokerage contributions</td><td>{amountText(first.additionalSavingsRequested,'transfer')}</td><td>{amountText(first.additionalSavings,'transfer')}</td></tr>}
-        </tbody>
+        <tbody>{entries.map(([label, request, applied], index) =>
+          <tr key={index}><td>{label}</td>
+            <td>{amountText(request || 0,'transfer')}</td><td>{amountText(applied || 0,'transfer')}</td></tr>
+        )}</tbody>
       </table></div>
     </details>}
     {row && <details data-settings-title={COST_SECTIONS[5]} className="planning-study my-3 rounded-lg border border-slate-200">
-      <summary className="cursor-pointer font-semibold">{COST_SECTIONS[5]}</summary>
+      <SectionRow title={COST_SECTIONS[5]} {...valid && budgetSummary(row)}/>
       <div className="flex items-center gap-4 mt-3">
         <strong>Year</strong>
         <select aria-label="Budget year" value={row.year} onChange={event => setYear(Number(event.target.value))}>

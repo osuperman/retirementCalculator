@@ -1,4 +1,4 @@
-import { healthcareHeading, healthcareSection, healthcareShortcut, pageAction, SETTINGS_PAGES } from './navigation.js';
+import { healthcareHeading, healthcareSection, healthcareShortcut, pageAction, SETTINGS_PAGES, spendingSections } from './navigation.js';
 import { accountSections, editAccountsTitle } from './accountSections.js';
 
 // Keep guide text independent of financial inputs. Links use the same routes as search.
@@ -127,7 +127,7 @@ const pages = {
     [
       'Enter your main home under Your home. For an additional property you already own, leave the purchase year blank here.',
       'For a rental, enter rent after tax and before ownership costs. Keep mortgage payments out of those costs.',
-      'Preview the annual schedule. To edit other loans, open Debts & Loans.',
+      `Preview the annual schedule. To edit other loans, open ${spendingSections.debts}.`,
     ],
     ['Mortgage','Amortization','Home equity'], 'budget'),
   center: guide(

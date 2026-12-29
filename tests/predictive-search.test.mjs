@@ -49,7 +49,7 @@ test('the new menu names and previous labels lead to the matching destinations',
   const oldNames={
     'Your information':'settings-basics','Set up your plan':'settings-basics','Review your plan':'plan',
     'Balances and contributions':'settings-savings','Special situations':'settings-special','Taxes and health':'settings-taxes',
-    'Tax & health settings':'settings-taxes',
+    'Tax & health settings':'settings-taxes','Debts & Loans':'debts',
     Accounts:'accounts','Retirement decision center':'decisions','Annual action plan':'annual',
     'Roth explorer':'roth','Tax dashboard':'taxReport',Healthcare:'healthReport',
     'Scenario center':'center','Economic forecasts':'forecast','Stress tests':'stress',
@@ -73,6 +73,7 @@ test('the new menu names and previous labels lead to the matching destinations',
       }
     }
     assert.equal(find('Edit balances & contributions').results[0].page,'savings');
+    assert.equal(find('Debts and loans').results[0].tab,'debts');
     assert.equal(find('Review balances').results[0].tab,'accounts');
     assert.equal(find('Will my money last?').results[0].tab,'plan');
     assert.equal(find('All years · Full detail').results[0].table,'full');

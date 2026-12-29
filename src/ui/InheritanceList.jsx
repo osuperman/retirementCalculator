@@ -8,6 +8,7 @@ import { accountLabel } from './accountPalette.js';
 import { EditSummary } from './EditSummary.jsx';
 import './InheritanceList.css';
 import { continuationChoices, firstFundedRetirement } from './inheritance.js';
+import { inheritanceShare, inheritanceSummary } from './sectionSummaries.js';
 
 const choices = labels=>Object.entries(labels).map(([value,label])=>({value,label}));
 const destinations = {cash:accountLabel('cash'),taxable:accountLabel('taxable')};
@@ -128,7 +129,7 @@ function EventFields({entry:e,save,calendar,start,controls,issue,statusId}) {
     {property && <p className="help-note">Property stays outside your portfolio until sale. Enter any separate carrying costs in your budget.</p>}
     {sell && <p className="help-note">We estimate tax on positive long-term gains after selling expenses. We leave out loss deductions, depreciation and special exclusions. The mortgage reduces proceeds, not the taxable gain.</p>}
     {e.included && !issue && <p className="cash-deposit">
-      Your share is {fmtMoneyFull(e.amount*e.share/100)}{past?' at the start of the plan.':' on '+e.date+'.'}
+      Your share is {fmtMoneyFull(inheritanceShare(e))}{past?' at the start of the plan.':' on '+e.date+'.'}
     </p>}
   </>;
 }
@@ -155,8 +156,6 @@ export function InheritanceList({plan,calendar,change,start,end,controls,Section
   const [kind,setKind]=useState('cash');
   const statusId=useId();
   const entries=plan.inheritances??[];
-  const badge=retirement=>entries.some(e=>(e.kind==='retirement')===retirement && missingInheritanceAmount(e))
-    ? <strong className="inherit-pending">Amount missing</strong> : 'Optional';
   const conflict=inheritanceConflict(plan);
   const {SelectInput}=controls;
   const set=change('inheritances');
@@ -193,7 +192,7 @@ export function InheritanceList({plan,calendar,change,start,end,controls,Section
               if (await confirmAction('Remove “'+label+'” from this plan? Other inheritances will stay.')) set(entries.filter((_,i)=>i!==index));
             }} summary={<>
               <strong>{label}{inheritanceTypes[e.kind]!==label && <small>{inheritanceTypes[e.kind]}</small>}</strong>
-              <span><small>Your share</small>{fmtMoneyFull(e.amount*e.share/100)}</span>
+              <span><small>Your share</small>{fmtMoneyFull(inheritanceShare(e))}</span>
               <span><small>You receive it</small>{year && !issue
                 ? new Date(e.date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
                 : e.date || 'Enter a date'}
@@ -206,7 +205,7 @@ export function InheritanceList({plan,calendar,change,start,end,controls,Section
           </div>;
         });
   return <>
-    <_Section title="Inheritances" badge={badge(false)}>
+    <_Section title="Inheritances" {...inheritanceSummary(plan, calendar)}>
       <div className="inherit-list">
         <p>Add each inheritance once. Leave out money already in your other accounts. Use future dollars for expected amounts.</p>
         <p className="help-note">January 1 deposits can pay bills that year. Later deposits appear at year-end and can pay bills starting the following January.</p>
@@ -218,7 +217,7 @@ export function InheritanceList({plan,calendar,change,start,end,controls,Section
         <Comparison inputs={calendar} plan={plan}/>
       </div>
     </_Section>
-    <_Section title="Inherited retirement account / BCO" badge={badge(true)}>
+    <_Section title="Inherited retirement account / BCO" {...inheritanceSummary(plan, calendar, true)}>
       <div className="inherit-list">
         <p>Enter each inherited retirement account here. For a Beneficiary Continuation Option (BCO), select it under Beneficiary arrangement.</p>
         {heldAccount}

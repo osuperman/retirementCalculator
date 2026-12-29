@@ -1,7 +1,7 @@
 import { accountSections } from './accountSections.js';
 import { reportSections } from './retirementReport.js';
 import {fieldLabel} from '../finance/fieldLabels.js';
-import { healthcareHeading, healthcareHint, healthcareSection, rothSettingsTitle } from './navigation.js';
+import { healthcareHeading, healthcareHint, healthcareSection, rothSettingsTitle, spendingSections } from './navigation.js';
 
 // The same title can mean different things on different pages. Keep the
 // question independent of the link's accessible name and navigation target.
@@ -206,7 +206,7 @@ const hints = {
     'Everyday costs in retirement':'How much will I need to live on?',
     [healthcareSection]:healthcareHint,
     'Surviving spouse':'How would expenses change for one person?',
-    'Debts & Loans':'What do I owe on loans and credit cards?',
+    [spendingSections.debts]:'What do I owe on loans and credit cards?',
     'Additional properties':'Where do I enter a second home or rental?',
     'Your tax return':'Who’s included on our return?',
     [rothSettingsTitle]:'When and how much do I want to convert?',

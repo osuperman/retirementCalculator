@@ -11,6 +11,8 @@ export function scheduleLabel({name,plan,conversion}) {
   if (target==='Marketplace') return 'Marketplace income limit before age 65';
   if (target==='Medicare') return 'First Medicare surcharge threshold';
   if (target==='Primary' || target==='Spouse') {
+    // The settings row already names the owner.
+    if (!plan) return window === '$25k before SS' ? '$25,000 a year before Social Security' : name;
     return (plan.couple[target.toLowerCase()].name || target)+' · $25,000 before Social Security';
   }
   const period = {'before SS':'Before Social Security','65 onward':'From age 65','all retirement':'Throughout retirement',household:'Household'}[window];

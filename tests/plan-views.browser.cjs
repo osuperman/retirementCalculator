@@ -54,7 +54,9 @@ async function check() {
         assert.match(await preview.innerText(),topic);
         assert.ok(await preview.evaluate(el=>{
           const toggle=el.closest('button,summary');
-          return toggle.getAttribute('aria-describedby')===el.id && el.scrollWidth<=el.clientWidth+1 &&
+          const descriptions=toggle.getAttribute('aria-describedby').split(' ');
+          return descriptions.includes(el.id) && descriptions.includes(toggle.querySelector('.section-value').id) &&
+            el.scrollWidth<=el.clientWidth+1 &&
             (toggle.tagName==='SUMMARY' ? !toggle.parentElement.open : toggle.getAttribute('aria-expanded')==='false');
         }));
       }

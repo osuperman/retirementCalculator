@@ -22,6 +22,9 @@ Use **you** and **your** for the person and their plan. Use **we** for a specifi
 | --- | --- | --- |
 | New visitor | “How much do you expect to spend each month?” | Asks about a familiar decision and gives a unit. |
 | Missing detail | “Your plan has no retirement expenses yet. Add your expected spending to see how long your portfolio could last.” | Explains why the missing amount matters. |
+| Blank field | “Not entered” | Use when the form shows a blank. Show a recorded zero as “$0 a year” or the matching amount and unit. Older fields that store a blank and a zero identically follow the form’s display. |
+| Empty list | “None added” | Use when a list has no entries, such as loans or additional properties. Distinguish excluded entries from an empty list. |
+| Section review | “1 to check” | Count each item in Things to check once for the relevant section and person. Use “Must fix” when an item blocks the calculation. A blank field alone does not create a review item. |
 | Invalid entry | “Enter the age you plan to start Social Security, from 62 to 70.” | Gives the supported range for this field. Use the actual validation limits. |
 | Partial result | “We couldn’t finish 3 of the tests. The range shows how much those missing results could change the answer.” | Gives an honest reason for uncertainty. |
 | Money still in the plan | “You’d need about $2,000 more to cover expenses in 2035 (age 76). You’d still have money in your accounts, but you couldn’t use enough of it that year.” | Explains how a shortfall can occur while account balances remain positive. |

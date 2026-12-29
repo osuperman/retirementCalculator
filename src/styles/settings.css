@@ -1,12 +1,5 @@
 .settings-view { min-width:0; }
 .spending-editor, .spending-editor .cost-sections { min-width:0; padding:0; }
-.spending-editor > h3, .spending-editor .cost-sections > h3 {
-  font-size:1.2rem; font-weight:700; color:var(--ink); margin-top:1.6rem;
-}
-.spending-editor > h3:first-child { margin-top:0; }
-.spending-editor > p { color:var(--ink-secondary); margin-top:4px; }
-.settings-editor .spending-editor details[data-settings-title] { margin-block:0; border-top:1px solid var(--line-soft); border-radius:0; }
-.settings-editor .spending-editor > :is(p,h3) + details[data-settings-title] { margin-top:12px; }
 .spending-editor details[data-settings-title] > summary { cursor:pointer; }
 .spending-editor details[data-settings-title] > :is(p, fieldset) { margin-top:14px; }
 .spending-editor fieldset { min-width:0; }
@@ -68,8 +61,6 @@
 :is(.settings-editor,.cost-sections) details[data-settings-title] > :last-child { margin-bottom:20px; }
 :is(.settings-editor,.cost-sections) details[data-settings-title] > summary { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0; padding:10px 12px; background:var(--surface-muted); list-style:none; }
 :is(.settings-editor,.cost-sections) details[data-settings-title] > summary::-webkit-details-marker { display:none; }
-:is(.settings-editor,.cost-sections) details[data-settings-title] > summary:where(:not(.edit-summary))::after { content:"" / ""; flex:none; width:8px; height:8px; margin:0 4px 4px; border:solid var(--ink-disabled); border-width:0 2.5px 2.5px 0; transform:rotate(45deg); }
-:is(.settings-editor,.cost-sections) details[data-settings-title][open] > summary::after { margin-bottom:-4px; transform:rotate(225deg); }
 .settings-heading p { margin-top:6px; color:var(--ink-muted); }
 .settings-editor { min-width:0; max-width:1120px; }
 .settings-section,.financial-details { scroll-margin-top:80px; }
@@ -79,7 +70,7 @@
 .settings-editor > .bg-white [data-settings-page]:not([hidden]) ~ [data-settings-page] > [data-settings-title],
 .settings-editor > .bg-white [data-settings-title] + [data-settings-title] { border-top:1px solid var(--line-soft); }
 .settings-editor [data-settings-page] > .pd-add { color:var(--interactive); font-weight:600; text-decoration:underline; text-underline-offset:3px; }
-.settings-editor details[data-settings-title] > summary:focus-visible { outline-offset:-4px; }
+.settings-editor [data-settings-title] > .section-row:focus-visible { outline-offset:-4px; }
 .settings-editor .section-body { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 24px; padding:20px; }
 .settings-editor .section-body[hidden] { display:none; }
 .settings-editor .section-body > p,.settings-editor .section-body > section,.settings-editor .section-body > details,.settings-editor .section-body > .grid,.settings-editor .section-body > .flex,.settings-editor .section-body > div:has(>label.flex),.settings-editor .section-body > div:has(>.text-xs):not(:has(input)) { grid-column:1/-1; }

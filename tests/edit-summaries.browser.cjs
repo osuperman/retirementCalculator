@@ -50,6 +50,9 @@ async function check() {
         await openPageSection(page, 'Inherited retirement account / BCO');
       };
       await openHeld();
+      const accountRow = page.locator('[data-settings-title="Inherited retirement account / BCO"] > [data-section-toggle]');
+      assert.match(await accountRow.innerText(), /2 accounts, \$196,000 total/);
+      assert.equal(await accountRow.locator('.edit-action').count(), 0);
       const held = page.locator('.inherit-held');
       const row = held.locator(':scope > summary');
       const balance = held.getByLabel('Balance in the inherited account');
@@ -68,6 +71,7 @@ async function check() {
       await row.press('Enter');
       await checkAction(row, 'Close');
       await balance.fill('138000');
+      assert.match(await accountRow.innerText(), /2 accounts, \$209,000 total/);
       await held.getByRole('button', {name:'Done', exact:true}).press('Enter');
       await held.locator(':scope > summary:focus').waitFor();
       await checkAction(row, 'Edit');
@@ -93,19 +97,25 @@ async function check() {
         assert.equal(await page.locator('.inherit-entry[open]').count(),1);
       }
 
-      for (const [destination, section, title] of [
-        ['Basics', null, 'Year your plan starts'],
-        ['Spending', 'Debts & Loans', 'Combined credit card balance'],
-      ]) {
-        await openPlannerPage(page, destination, 'Edit my plan');
-        if (section) await openPageSection(page, section);
-        const summary = page.locator('summary.edit-summary').filter({hasText:title});
-        await checkAction(summary, 'Edit');
-        await summary.locator('.edit-action').click();
-        await checkAction(summary, 'Close');
-        await summary.press('Enter');
-        await checkAction(summary, 'Edit');
-      }
+      await openPlannerPage(page, 'Basics', 'Edit my plan');
+      const start = page.locator('[data-settings-title="Year your plan starts"]');
+      const yearRow = start.locator(':scope > summary.section-row');
+      assert.equal(await yearRow.locator('.edit-action').count(), 0);
+      await yearRow.press('Enter');
+      const field = start.locator('input');
+      await field.waitFor();
+      assert.equal(await yearRow.locator('.section-value').innerText(), await field.inputValue());
+      await yearRow.press('Space');
+      await field.waitFor({state:'hidden'});
+
+      await openPlannerPage(page, 'Spending', 'Edit my plan');
+      await openPageSection(page, 'Debts and loans');
+      const summary = page.locator('summary.edit-summary').filter({hasText:'Combined credit card balance'});
+      await checkAction(summary, 'Edit');
+      await summary.locator('.edit-action').click();
+      await checkAction(summary, 'Close');
+      await summary.press('Enter');
+      await checkAction(summary, 'Edit');
       assert.deepEqual(errors, []);
       await page.close();
     }

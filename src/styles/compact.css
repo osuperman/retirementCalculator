@@ -181,13 +181,14 @@
     grid-area:panel;display:block;align-self:stretch;
     width:100%;min-width:0;max-width:none;margin:0;padding:0;
   }
-  /* Stop the sticky contents at the bottom of the form, before Next steps. */
-  .compact-layout .workspace-settings .setup-panel {
-    display:flex;flex-direction:column;gap:10px;
+  /* Keep both side panels below the measured header, even when Save wraps. */
+  .compact-layout .workspace-settings .setup-panel,
+  .compact-layout .accounts-view .accounts-summary {
     position:sticky;top:calc(var(--workspace-header-height) + 14px);
     max-height:calc(100dvh - var(--workspace-header-height) - 28px);overflow:auto;
     border-radius:var(--radius-card);overflow-wrap:anywhere;
   }
+  .compact-layout .workspace-settings .setup-panel {display:flex;flex-direction:column;gap:10px}
   .compact-layout .setup-panel > .workspace-status {
     display:flex;margin:0;padding:14px 16px 8px;gap:4px 16px;
     background:var(--surface);border-radius:var(--radius-card);font-size:15px;
@@ -225,5 +226,42 @@
     }
     .compact-layout .settings-editor .financial-group > * {grid-column:1}
     .compact-layout .settings-editor .settings-steps {flex-wrap:wrap}
+  }
+
+  /* Review balances keeps the account groups beside the opening totals. */
+  .compact-layout .planner-workspace .workspace-content .accounts-view {
+    display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto 1fr;
+    align-items:start;gap:8px 28px;padding:16px 24px 24px;
+  }
+  .compact-layout .planner-workspace .accounts-view > .accounts-line:first-child h3 {font-size:22px}
+  .compact-layout .accounts-summary {
+    grid-column:2;grid-row:1 / 3;background:var(--surface-muted);padding:16px;
+  }
+  .compact-layout .accounts-summary > p,
+  .compact-layout .accounts-list > .accounts-line p {margin:0}
+  .compact-layout .accounts-list > .accounts-line p {flex:1 1 65%}
+  .compact-layout .accounts-summary .accounts-change {
+    grid-template-columns:minmax(0,1fr);gap:8px;margin:16px 0 0;
+  }
+  .compact-layout .accounts-change > div {
+    display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+    background:none;padding:0;
+  }
+  .compact-layout .accounts-change strong {flex:none;font:600 16px/1.4 var(--body-font)}
+  .compact-layout .accounts-change > div:last-child {
+    display:block;background:none;border-top:2px solid var(--ink);border-radius:0;padding-top:12px;margin-top:4px;
+    font-weight:600;color:var(--ink);
+  }
+  .compact-layout .accounts-change > div:last-child strong {
+    font:600 30px/1.25 var(--display-font);margin-top:4px;
+  }
+  .compact-layout .accounts-bar {margin:16px 0}
+  .compact-layout .accounts-key {grid-template-columns:minmax(0,1fr);gap:10px;margin:0}
+  .compact-layout .accounts-view .accounts-owner {margin-block:16px}
+  .compact-layout .accounts-view .accounts-owner > .accounts-line {padding:8px 12px}
+  .compact-layout .accounts-list .accounts-group {padding-block:2px}
+  @container (min-width:500px) and (max-width:590px) {
+    .compact-layout .accounts-group {grid-template-columns:minmax(0,1fr) auto 120px;column-gap:12px}
+    .compact-layout .accounts-group > button:not(.accounts-toggle) {grid-column:auto}
   }
 }

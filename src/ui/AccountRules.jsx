@@ -1,7 +1,8 @@
 import { yearLabel, ageLabel } from './yearLabels.js';
 import { defaultRmdStartAge } from '../finance/engine.js';
-import { useId } from 'react';
 import { accountSections } from './accountSections.js';
+import { SectionRow } from './SectionRow.jsx';
+import { additionalSummary } from './sectionSummaries.js';
 
 function AccountFields({person, set, couple, year,inputs}) {
   const number = (field,label,factor=1) =>
@@ -40,7 +41,6 @@ function AccountFields({person, set, couple, year,inputs}) {
 }
 
 export default function AccountRules({inputs,onChange,rows=[]}) {
-  const id = useId();
   const {title,description} = accountSections.additional;
   const couple = inputs.mode==='couple';
   const shared = couple ? inputs.couple.shared : inputs;
@@ -48,12 +48,7 @@ export default function AccountRules({inputs,onChange,rows=[]}) {
   const year=shared.projectionStartYear ?? new Date().getFullYear();
   const deposits = rows.filter(r=>r.additionalSavingsRequested>0);
   return <details data-settings-title={title} className="col-span-full my-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
-    <summary className="cursor-pointer font-semibold" aria-labelledby={id} aria-describedby={id+'-description'}>
-      <span className="section-label">
-        <span id={id}>{title}</span>
-        <span className="section-description" id={id+'-description'}>{description}</span>
-      </span>
-    </summary>
+    <SectionRow title={title} description={description} section="additional" {...additionalSummary(inputs)}/>
     <div className="mt-4 space-y-4">
       {(couple ? ['primary','spouse'] : ['individual']).map(key=><fieldset key={key} data-review-owner={key} className="space-y-2">
         {couple && <legend className="font-semibold">{inputs.couple[key].name || (key==='primary'?'Primary':'Spouse')}</legend>}

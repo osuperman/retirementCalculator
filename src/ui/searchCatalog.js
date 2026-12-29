@@ -66,6 +66,7 @@ const formerNames = {
   'settings-savings':['Balances and contributions'],
   'settings-taxes':['Taxes and health','Tax & health settings','Tax & HSA settings'],
   'settings-special':['Special situations'],
+  debts:['Debts & Loans'],
   accounts:['Accounts','Review balances'],
   decisions:['Retirement decision center','More planning tools'],
   annual:['Annual action plan','Manage retirement','Annual actions'],

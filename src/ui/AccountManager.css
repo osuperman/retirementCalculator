@@ -10,33 +10,37 @@
   overflow-wrap:anywhere;
 }
 .accounts-view h3 { font-size:19px; font-weight:700; }
-.accounts-view p, .accounts-view li { color:var(--ink-tertiary); font-size:13px; line-height:1.6; margin-top:6px; }
+.accounts-view p, .accounts-view li { color:var(--ink-tertiary); font-size:14px; line-height:1.6; margin-top:6px; }
 .accounts-view button:not(.primary-action) { color:var(--interactive); font-size:14px; font-weight:600; padding:8px 0; min-height:44px; }
 .accounts-view button:not(.primary-action):hover { text-decoration:underline; }
 .accounts-line, .accounts-actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 16px; }
 .accounts-actions { justify-content:flex-start; margin-top:14px; }
-.accounts-change { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:18px 0 8px; color:var(--ink-tertiary); font-size:13px; }
-.accounts-change strong { display:block; color:var(--ink); font-size:clamp(16px,2cqw,23px); }
-.accounts-bar { height:12px; display:flex; margin:8px 0 16px; border-radius:6px; overflow:hidden; }
+.accounts-list { container-type:inline-size; }
+.accounts-change { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:10px 0 8px; color:var(--ink-tertiary); font-size:var(--read-size,14px); }
+.accounts-change > div { background:var(--surface-muted); border-radius:var(--radius-control); padding:14px 16px; }
+.accounts-change > div:last-child { background:var(--brand-tint); }
+.accounts-change strong { display:block; font-family:var(--display-font); color:var(--brand-header); font-size:clamp(21px,2.8cqw,30px); }
+.accounts-bar { height:12px; display:flex; margin:8px 0 12px; border-radius:6px; overflow:hidden; }
+.accounts-key { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px 24px; margin-bottom:16px; }
+.accounts-key li { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:8px; align-items:center; margin:0; color:var(--ink-secondary); }
+.accounts-key strong { font-weight:600; color:var(--ink); text-align:right; }
 .accounts-owner { margin-top:20px; }
 .accounts-owner .accounts-line { background:var(--brand-tint); padding:10px 12px; border-radius:6px; font-weight:700; color:var(--brand-header); }
 .accounts-group { display:grid; grid-template-columns:minmax(0,1fr) minmax(90px,auto) 126px; gap:6px 16px; align-items:center; padding:8px 12px; border-bottom:1px solid var(--line); }
-.accounts-group i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:9px; }
+.accounts-toggle i, .accounts-key i { width:10px; height:10px; border-radius:3px; flex:none; }
 .accounts-group li { display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;justify-content:space-between;border-bottom:1px solid var(--line-soft);padding:6px 0 }
 .accounts-listed {grid-column:1/-1;background:var(--brand-surface);padding:6px 14px 12px;border-radius:6px}
 .accounts-listed b {color:var(--ink)}
 .accounts-listed li:has(> button) { display:grid; grid-template-columns:minmax(0,1fr) auto 112px; column-gap:16px; align-items:center; }
 .accounts-listed li > button { min-width:44px; justify-self:end; }
 .accounts-group .accounts-toggle {text-align:left;color:var(--ink);display:flex;align-items:center;gap:8px;min-width:0}
-.accounts-group .accounts-toggle i {margin:0;flex:none}
-.accounts-toggle span {font-size:21px;line-height:1;width:12px;flex:none}
-.accounts-view .accounts-change {margin-top:10px}
-.accounts-view > .accounts-change > div {background:var(--surface-muted);border-radius:var(--radius-control);padding:14px 16px}
-.accounts-view > .accounts-change > div:last-child {background:var(--brand-tint)}
-.accounts-view > .accounts-change strong {font-family:var(--display-font);color:var(--brand-header);font-size:clamp(21px,2.8cqw,30px)}
-.accounts-view p,.accounts-view li,.accounts-change,.accounts-view button:not(.primary-action) {font-size:14px}
+.accounts-toggle::before {
+  content:"" / ""; flex:none; width:8px; height:8px; margin:0 4px 0 2px;
+  border:solid var(--interactive); border-width:0 2.5px 2.5px 0; transform:rotate(-45deg);
+}
+.accounts-toggle[aria-expanded=true]::before { transform:translateY(-2px) rotate(45deg); }
 .accounts-view .accounts-saved {padding:8px 14px;background:var(--positive-bg);color:var(--positive-ink)}
-.accounts-view > .accounts-alert {margin-top:12px;border-radius:6px}
+.accounts-list > .accounts-alert {margin-top:12px;border-radius:6px}
 .accounts-group > strong, .accounts-group button { text-align:right; }
 .accounts-view .accounts-alert { background:var(--warning-bg); color:var(--warning-ink); border-left:3px solid var(--warning); padding:10px 12px; }
 .inline-accounts { min-width:0; }
@@ -46,14 +50,18 @@
 .inline-accounts label > input { display:block; width:100%; min-width:0; margin-top:4px; padding:8px; border:1px solid var(--line-strong); background:var(--surface); border-radius:6px; font-size:16px; }
 .inline-accounts button:not([aria-label]) { font-size:14px; font-weight:600; color:var(--interactive); padding:8px 14px 8px 0; text-align:left; text-decoration:underline; }
 .inline-accounts .accounts-alert { color:var(--warning-ink); padding:10px; background:var(--warning-bg); }
+@container (max-width:900px) {
+  .accounts-key { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
 @container (max-width:590px) {
   .accounts-group { grid-template-columns:1fr auto; gap:4px; padding-inline:4px; }
   .accounts-group > button:not(.accounts-toggle) {grid-column:1/-1;justify-self:end}
   .accounts-group > strong { max-width:36cqw; }
   .accounts-listed li:has(> button) { grid-template-columns:minmax(0,1fr) auto; row-gap:0; }
   .accounts-listed li:has(> button) > span { grid-column:1/-1; }
+  .accounts-key { grid-template-columns:minmax(0,1fr); }
   .accounts-change { grid-template-columns:minmax(0,1fr); gap:0; }
-  .accounts-view > .accounts-change > div { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 8px; background:none; border-radius:0; padding:10px 0; border-top:1px solid var(--line-soft) }
-  .accounts-view > .accounts-change > div:last-child { background:none; border-top:2px solid var(--ink); color:var(--ink); font-weight:700 }
+  .accounts-change > div { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 8px; background:none; border-radius:0; padding:10px 0; border-top:1px solid var(--line-soft) }
+  .accounts-change > div:last-child { background:none; border-top:2px solid var(--ink); color:var(--ink); font-weight:700 }
   .accounts-change strong { margin-left:auto }
 }

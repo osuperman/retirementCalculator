@@ -46,7 +46,14 @@ import { AccountManager } from './ui/AccountManager.jsx';
 import { accountSections, editAccountsTitle } from './ui/accountSections.js';
 import { RothExplorer } from './ui/RothExplorer.jsx';
 import { RetirementBudget } from './ui/RetirementBudget.jsx';
-import { budgetScale, firstLifestyle } from './finance/lifestyle.js';
+import { dollars } from './ui/moneyFormat.js';
+import { budgetScale } from './finance/lifestyle.js';
+import { SectionRow } from './ui/SectionRow.jsx';
+import {
+  householdSummary, agesSummary, growthSummary, balancesSummary, reserveSummary, workplaceSummary,
+  incomeSummary, pensionSummary, annualSummary, debtsSummary, propertiesSummary, retirementSummary,
+  rothSummary, advancedTaxSummary, personTaxSummary, taxReturnSummary, marketSummary,
+} from './ui/sectionSummaries.js';
 import { HealthcareDashboard, TaxDashboard } from './ui/CostDashboards.jsx';
 import { StressLab } from './ui/StressLab.jsx';
 import { scenarioAges } from './ui/scenarioComparison.js';
@@ -350,25 +357,23 @@ function Spending({ planning, update, updateCouple, onTest }) {
     <p>{couple ? 'Everyday costs start when the first of you retires. Healthcare starts separately when each of you retires.' :
       'Everyday costs and healthcare start the month you retire.'}</p>
     <details data-settings-title={spendingSections.lifestyle}>
-      <EditSummary>{spendingSections.lifestyle} · {plan.lifestyleBudget?.enabled
-        ? fmtMoneyFull(firstLifestyle(plan))+' a year from categories at the start'
-        : plan.baseExpenses>0 ? 'Review annual amount' : 'Not entered'}</EditSummary>
+      <SectionRow title={spendingSections.lifestyle} {...retirementSummary(plan)}/>
       <RetirementBudget {...planning} sample={planning.isSample}/>
     </details>
     <RetirementHealthcare {...{inputs,update,updateCouple,household,NumberInput}}/>
     {couple && <details data-settings-title="Surviving spouse" data-review-owner="shared">
-      <summary>Surviving spouse</summary>
+      <SectionRow title="Surviving spouse" section="survivor" owner="shared" {...annualSummary(plan.survivorBaseExpenses)}/>
       <AnnualExpenses {...{inputs,onApply}} field="survivorBaseExpenses"/>
     </details>}
     <h3>Costs that can span both periods</h3>
     <p>Enter each bill once. We use its dates to include it in the right years.</p>
     <CashFlowPanel {...planning} update={household}>
       <details data-settings-title={spendingSections.debts}>
-        <summary>{spendingSections.debts}</summary>
+        <SectionRow title={spendingSections.debts} {...debtsSummary(inputs, results)}/>
         <PropertyDebt debtPage {...planning} cardBalance={<CardBalance plan={plan} change={household}/>}/>
       </details>
       <details data-settings-title={spendingSections.property}>
-        <summary>{spendingSections.property}</summary>
+        <SectionRow title={spendingSections.property} {...propertiesSummary(inputs)}/>
         <PropertyDebt {...planning}/>
       </details>
     </CashFlowPanel>
@@ -440,51 +445,18 @@ function SelectInput({ label, value, onChange, options, hint, info }) {
   );
 }
 
-function Section({
-  title,
-  description,
-  owner,
-  children,
-  badge,
-  info,
-  badgeInfo,
-}) {
+function Section({ title, owner, children, ...summary }) {
   const [open, setOpen] = useState(false);
   const sectionId = useId();
   return (
     <section id={sectionId} data-settings-title={title} data-search-owner={owner} className="settings-section">
-      <button
+      <SectionRow as="button" title={title} owner={owner} {...summary}
         onClick={() => setOpen(!open)}
         data-section-toggle
-        aria-labelledby={description ? `${sectionId}-title`+(badge ? ` ${sectionId}-badge` : '') : undefined}
-        aria-describedby={description ? `${sectionId}-description` : undefined}
         aria-expanded={open}
         aria-controls={`${sectionId}-body`}
         type="button"
-      >
-        <div className="section-label">
-          <h3 id={`${sectionId}-title`}>
-            {info ? <TermLabel info={info}>{title}</TermLabel> : title}
-          </h3>
-          {badge && (
-            <span className="section-badge" id={`${sectionId}-badge`}>
-              {badge}
-              {badgeInfo && <TermInfo text={badgeInfo} />}
-            </span>
-          )}
-          {description && <span className="section-description" id={`${sectionId}-description`}>{description}</span>}
-        </div>
-        <svg
-          className={`w-5 h-5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2.5}
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-        </svg>
-      </button>
+      />
       <div id={`${sectionId}-body`} hidden={!open} className="section-body">{children}</div>
     </section>
   );
@@ -1262,7 +1234,7 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
   if (estate) {
     // Estate rates are already in percentage points. The complete scenario below
     // preserves the exact values for import, including both household modes.
-    const amount=value=>value.toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2});
+    const amount = dollars.format;
     groups.push({title:'Estate & beneficiaries · today’s dollars',rows:[
       ['Goal for beneficiaries',amount(estate.target)],
       ['Gift to charity',amount(estate.charity)],
@@ -2486,7 +2458,7 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
   return (
     <>
       <SettingsPage id="taxes"><FinancialDetails values={person} onChange={onChange} personOnly scope={title} onSetting={onSetting} /></SettingsPage>
-      <SettingsPage id="basics"><Section owner={variant} title={`${who}: ages`}>
+      <SettingsPage id="basics"><Section owner={variant} title={`${who}: ages`} {...agesSummary(person)}>
       <TextInput label="Name" value={person.name} onChange={onChange("name")} />
       <NumberInput
         label={fieldLabel('currentAge')}
@@ -2504,7 +2476,8 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
         onChange={onChange("planThroughAge")}
       />
       </Section></SettingsPage>
-      <SettingsPage id="savings"><Section owner={variant} title={`${who}: ${accountSections.person.title}`} description={accountSections.person.description}>
+      <SettingsPage id="savings"><Section owner={variant} title={`${who}: ${accountSections.person.title}`}
+        description={accountSections.person.description} {...balancesSummary(person, variant)}>
       <BalanceInstructions/>
       <TextInput
         label="Name of the work retirement account"
@@ -2576,7 +2549,7 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
         step={500}
       />
       </Section></SettingsPage>
-      <SettingsPage id="income"><Section owner={variant} title={`${who}: income`}>
+      <SettingsPage id="income"><Section owner={variant} title={`${who}: income`} section="income" {...incomeSummary(person, true)}>
       <WorkTiming person={person} change={onChange} />
       <div data-review-owner={title.toLowerCase()}><div data-review-field="salaryIncome">
       <NumberInput
@@ -2647,7 +2620,8 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
         </label>
       </div>
       </Section></SettingsPage>
-      <SettingsPage id="taxes"><Section owner={variant} title={`${who}: required withdrawals and Roth conversions`}>
+      <SettingsPage id="taxes"><Section owner={variant} title={`${who}: required withdrawals and Roth conversions`}
+        {...personTaxSummary(person, shared)}>
       <NumberInput
         label="Age required withdrawals start (RMD)"
         value={person.rmdStartAge}
@@ -2966,7 +2940,8 @@ function CoupleInputs({ couple, updateCouple, onSetting, onRoth, penaltyImpact =
           </span>
         </div>
       </SettingsPage>
-      <SettingsPage id="savings"><Section title={accountSections.shared.title} description={accountSections.shared.description}>
+      <SettingsPage id="savings"><Section title={accountSections.shared.title}
+        description={accountSections.shared.description} {...balancesSummary(shared, 'shared')}>
         <BalanceInstructions/>
         <BalanceInput owner="shared" field="balanceCash"
           label={fieldLabel('balanceCash')}
@@ -3026,7 +3001,8 @@ function CoupleInputs({ couple, updateCouple, onSetting, onRoth, penaltyImpact =
         shared={shared}
         onChange={(key) => updateCouple("spouse", key)}
       />
-      <SettingsPage id="savings"><Section title={accountSections.reserve.title} description={accountSections.reserve.description} badge="Shared">
+      <SettingsPage id="savings"><Section title={accountSections.reserve.title}
+        description={accountSections.reserve.description} shared {...reserveSummary(shared)}>
         <CashStrategyInputs
           values={shared}
           onChange={sharedChange}
@@ -3036,7 +3012,7 @@ function CoupleInputs({ couple, updateCouple, onSetting, onRoth, penaltyImpact =
           penaltyImpact={penaltyImpact}
         />
       </Section></SettingsPage>
-      <SettingsPage id="basics"><Section title="Growth and inflation" badge="Shared">
+      <SettingsPage id="basics"><Section title="Growth and inflation" shared {...growthSummary(shared)}>
         <PctInput
           label="Growth per year before you retire"
           value={shared.preReturn}
@@ -3061,7 +3037,7 @@ function CoupleInputs({ couple, updateCouple, onSetting, onRoth, penaltyImpact =
         />
         <SocialSecurityGrowth plan={shared} update={sharedChange} />
       </Section></SettingsPage>
-      <SettingsPage id="special"><Section title="Market ups and downs" badge="Shared">
+      <SettingsPage id="special"><Section title="Market ups and downs" shared {...marketSummary(shared)}>
         <PctInput
           label="How much your investments swing in a year"
           value={shared.portfolioVolatility}
@@ -3094,7 +3070,7 @@ function CoupleInputs({ couple, updateCouple, onSetting, onRoth, penaltyImpact =
           </label>
         </div>
       </Section></SettingsPage>
-      <SettingsPage id="taxes"><Section title="Your tax return" badge="Shared">
+      <SettingsPage id="taxes"><Section title="Your tax return" shared {...taxReturnSummary(shared)}>
         <NumberInput
           label="People on your tax return"
           value={shared.householdSize}
@@ -4542,7 +4518,7 @@ export default function RetirementPlanner() {
           active={activeTab === 'settings'} sectionRequest={settingsTarget} onSections={updateMenuSections} historyRequest={historyRequest}
           notices={s.modelNotices} onYear={year => {setShowAllYears(false); setSelectedYear(year); navigate('years');}}>
           <div className="bg-white rounded-lg border border-slate-200 p-5 shadow-sm">
-            <SettingsPage id="basics"><Section title="Who this plan is for">
+            <SettingsPage id="basics"><Section title="Who this plan is for" {...householdSummary(inputs)}>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -4608,7 +4584,7 @@ export default function RetirementPlanner() {
                 </div>
               )}
             </Section></SettingsPage>
-            <SettingsPage id="savings"><button type="button" className="pd-add" onClick={()=>navigate('debts')}>Review credit cards in Debts &amp; Loans →</button></SettingsPage>
+            <SettingsPage id="savings"><button type="button" className="pd-add" onClick={()=>navigate('debts')}>Review credit cards in {spendingSections.debts} →</button></SettingsPage>
             <SettingsPage id="taxes">
               <div className="rx-shortcut">
                 <strong>Roth conversions</strong>
@@ -4630,7 +4606,7 @@ export default function RetirementPlanner() {
               <>
 
             <SettingsPage id="taxes"><FinancialDetails values={inputs} onChange={update} onSetting={openSetting} /></SettingsPage>
-            <SettingsPage id="basics"><Section title="Your ages">
+            <SettingsPage id="basics"><Section title="Your ages" {...agesSummary(inputs)}>
               <NumberInput
                 label={fieldLabel('currentAge')}
                 value={inputs.currentAge}
@@ -4650,7 +4626,8 @@ export default function RetirementPlanner() {
               />
             </Section></SettingsPage>
 
-            <SettingsPage id="savings"><Section title={accountSections.balances.title} description={accountSections.balances.description}>
+            <SettingsPage id="savings"><Section title={accountSections.balances.title}
+              description={accountSections.balances.description} {...balancesSummary(inputs)}>
               <BalanceInstructions/>
               <BalanceInput field="balanceCash"
                 label={fieldLabel('balanceCash')}
@@ -5048,7 +5025,8 @@ export default function RetirementPlanner() {
               </InheritanceEntry>}
             </InheritanceInputs></SettingsPage>
 
-            <SettingsPage id="savings"><Section title={accountSections.reserve.title} description={accountSections.reserve.description}>
+            <SettingsPage id="savings"><Section title={accountSections.reserve.title}
+              description={accountSections.reserve.description} {...reserveSummary(inputs)}>
               <CashStrategyInputs
                 values={inputs}
                 onChange={update}
@@ -5057,7 +5035,7 @@ export default function RetirementPlanner() {
               />
             </Section></SettingsPage>
 
-            <SettingsPage id="basics"><Section title="Growth and inflation">
+            <SettingsPage id="basics"><Section title="Growth and inflation" {...growthSummary(inputs)}>
               <PctInput
                 label="Growth per year before you retire"
                 value={inputs.preReturn}
@@ -5084,7 +5062,7 @@ export default function RetirementPlanner() {
               <SocialSecurityGrowth plan={inputs} update={update} />
             </Section></SettingsPage>
 
-            <SettingsPage id="special"><Section title="Market ups and downs">
+            <SettingsPage id="special"><Section title="Market ups and downs" {...marketSummary(inputs)}>
               <PctInput
                 label="How much your investments swing in a year"
                 value={inputs.portfolioVolatility}
@@ -5120,7 +5098,8 @@ export default function RetirementPlanner() {
               </div>
             </Section></SettingsPage>
 
-            <SettingsPage id="savings"><Section title={accountSections.workplace.title} description={accountSections.workplace.description}>
+            <SettingsPage id="savings"><Section title={accountSections.workplace.title}
+              description={accountSections.workplace.description} {...workplaceSummary(inputs)}>
               <NumberInput
                 label={fieldLabel('contrib401k')}
                 value={inputs.contrib401k}
@@ -5150,7 +5129,7 @@ export default function RetirementPlanner() {
             </Section></SettingsPage>
 
 
-            <SettingsPage id="income"><Section title="Income">
+            <SettingsPage id="income"><Section title="Income" section="income" {...incomeSummary(inputs)}>
               <WorkTiming person={inputs} change={update} />
               <div data-review-owner="individual"><div data-review-field="salaryIncome">
               <NumberInput
@@ -5190,7 +5169,7 @@ export default function RetirementPlanner() {
 
             <SettingsPage id="income"><Section
               title="Pension (if you have one)"
-              badge={inputs.pensionIncome > 0 ? "Active" : "Off"}
+              {...pensionSummary(inputs)}
             >
               <div className="mb-3 text-xs text-slate-500 leading-relaxed">
                 A pension is a set payment for life from an employer, such as a school, fire department, the military or a company. If you don’t have one, leave this at $0.
@@ -5258,7 +5237,7 @@ export default function RetirementPlanner() {
               )}
             </Section></SettingsPage>
 
-            <SettingsPage id="taxes"><Section title={rothSettingsTitle}>
+            <SettingsPage id="taxes"><Section title={rothSettingsTitle} {...rothSummary(inputs)}>
               <RothOptimizer inputs={inputs} apply={update("rothSchedule")} onRoth={openRoth}>
               <NumberInput
                 label="Each year from retirement through age 59"
@@ -5286,10 +5265,7 @@ export default function RetirementPlanner() {
               </RothOptimizer>
             </Section></SettingsPage>
 
-            <SettingsPage id="taxes"><Section
-              title="Advanced tax settings"
-              
-            >
+            <SettingsPage id="taxes"><Section title="Advanced tax settings" {...advancedTaxSummary(inputs)}>
               <NumberInput
                 label="Age required withdrawals start (RMD)"
                 value={inputs.rmdStartAge || results.summary.rmdStartAge}
@@ -5347,7 +5323,7 @@ export default function RetirementPlanner() {
           {/* Utilities: privacy note + self-test runner. Scenario switching
               moved to the always-visible header bar. */}
           <SettingsPage id="special"><details data-settings-title="Privacy and calculator test" className="mt-4">
-            <summary>Privacy and calculator test</summary>
+            <SectionRow title="Privacy and calculator test"/>
             <div className="flex items-start justify-between gap-3">
               <p className="text-xs text-slate-500 leading-relaxed">
                 Your saved plans stay in this browser, with one backup. If you use Ask AI, your question and parts of your plan are sent to our chat service and OpenAI. Don’t include private details.

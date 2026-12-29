@@ -2,6 +2,7 @@ import { marketplaceStatus } from './finance/marketplaceStatus.js';
 import { fieldLabel } from './finance/fieldLabels.js';
 import { NumericField } from './ui/PlannerWorkspace.jsx';
 import { EditSummary } from './ui/EditSummary.jsx';
+import { SectionRow } from './ui/SectionRow.jsx';
 import { healthcareShortcut } from './ui/navigation.js';
 import { useContext, useId } from 'react';
 import { ReviewContext } from './ui/ReviewContext.js';
@@ -105,7 +106,8 @@ export default function FinancialDetails({values,onChange,household=false,person
   const {date,check,history,marker,number,percent,select,startYear,taxStatus}=useDetailFields(values,onChange,owner);
   const title = `${scope || (household ? 'Household' : personOnly ? values.name || 'Owner' : '')}${scope || household || personOnly ? ': ' : ''}Tax and account details`;
   return <details data-review-owner={owner} data-settings-title={title} className="financial-details my-4 rounded border border-slate-200 bg-slate-50 p-3">
-    <summary className="cursor-pointer text-sm font-semibold">{title}</summary>
+    <SectionRow title={title} section="tax" owner={owner} checkAsValue
+      description={personOnly && values.name !== scope ? values.name : undefined}/>
     <p className="help-note">These details make your plan more accurate. Fill in what you know and leave the rest blank. Enter yearly amounts at today’s prices, unless a past year is shown. For medical bills, HSA payments and Marketplace premium assistance, open Edit my plan → {healthcareShortcut}.</p>
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {!household && <>

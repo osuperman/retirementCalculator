@@ -3,6 +3,8 @@ import { HsaPayments, MarketplaceAssistance } from '../FinancialDetails.jsx';
 import { fieldLabel } from '../finance/fieldLabels.js';
 import { healthcareCaptions, healthcareDates, monthNames } from './healthcareDates.js';
 import { healthcareHeading, healthcareSection } from './navigation.js';
+import { SectionRow } from './SectionRow.jsx';
+import { healthcareSummary, personName } from './sectionSummaries.js';
 
 function MedicareStart(props) {
   const {person, dates, change, NumberInput} = props;
@@ -38,11 +40,8 @@ function HealthcareCosts({person, inputs, change, owner, NumberInput}) {
   const captions = healthcareCaptions(dates);
   const {before, withMedicare, split} = dates ?? {};
   const couple = inputs.mode === 'couple';
-  const role = owner === 'primary' ? 'Primary' : 'Spouse';
-  const sameName = couple && inputs.couple.primary.name === inputs.couple.spouse.name;
-  const name = person.name ? person.name + (sameName ? ' (' + role + ')' : '') : role;
   return <fieldset data-review-owner={owner}>
-    {couple && <legend>{name}</legend>}
+    {couple && <legend>{personName(inputs, owner)}</legend>}
     <MedicareStart {...{person,dates,change,NumberInput}}/>
     <div className="healthcare-fields healthcare-periods">
       <div data-review-field="healthcarePre65">
@@ -71,7 +70,7 @@ export function RetirementHealthcare({inputs, update, updateCouple, household, N
   const couple = inputs.mode === 'couple';
   const shared = couple ? inputs.couple.shared : inputs;
   return <details className="retirement-healthcare" data-settings-title={healthcareSection}>
-    <summary>{healthcareHeading}</summary>
+    <SectionRow title={healthcareHeading} section="healthcare" {...healthcareSummary(inputs)}/>
     <p>For each period in retirement, enter <strong>a full year of premiums and out-of-pocket costs</strong> in today’s dollars.
       {couple && ' Split shared premiums between you so you count them once.'}</p>
     {shared.useAcaSubsidyEstimate && <p className="help-note">Include the full Marketplace premium before Medicare. We subtract estimated premium assistance separately.</p>}

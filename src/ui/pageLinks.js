@@ -36,7 +36,7 @@ export const pageLinks = {
   lifestyle:anchors([['Everyday categories','[data-jump=categories]'],['Monthly preview','[data-jump=apply-budget]',false,['Use this budget','Apply budget']],['Spending phases','[data-jump=phases]'],
     ['Annual spending by age','[data-jump=age-budget]',true],['Compare in different markets','.rb-coverage',true]]),
   accounts:[{label:accountSections.balances.title,anchor:'.accounts-view',formerNames:['Balances']},...accountLinks,
-    {label:'Inheritances and tax settings',anchor:'.accounts-view > .accounts-actions',formerNames:['Other settings']}],
+    {label:'Inheritances and tax settings',anchor:'.accounts-list > .accounts-actions',formerNames:['Other settings']}],
   taxReport:costs(['Total taxes','Retirement tax breakdown','Income and transfers'],'Income that can affect taxes'),
   healthReport:costs(['Health and care costs','Before and after Medicare','Credits and surcharges'],'How you’d pay for care'),
   roth:[

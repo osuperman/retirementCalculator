@@ -7,6 +7,7 @@ import { rateLabel } from './useSpendingSearch.js';
 import { confirmAction } from './confirmAction.js';
 import { yearSpan } from './yearLabels.js';
 import { moneyRole } from './moneyRoles.js';
+import { dollars } from './moneyFormat.js';
 import './RetirementBudget.css';
 
 const cents = n => Math.round(n*100)/100;
@@ -80,7 +81,7 @@ function BudgetPreview({budget,plan,inputs}) {
   const desired=draft?.desired/12;
   const total=draft?.amount;
   const change=cents((total-first)/12);
-  const monthly=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2});
+  const monthly = dollars.format;
   const monthlyCost=value=><span data-money={moneyRole(value*100,'out')}>{monthly(value)}</span>;
   return <div className="rb-preview" role="status">
       <p>{yearSpan(year,year,inputs)} · Full-year amounts at today’s prices</p>

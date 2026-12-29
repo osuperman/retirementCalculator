@@ -17,7 +17,7 @@ export const NAV_GROUPS = [
 ];
 // Shortcuts from reports, search and review notices all target the same Spending form.
 export const spendingSections = {
-  lifestyle:'Everyday costs in retirement', debts:'Debts & Loans', property:'Additional properties', budget:'Your home',
+  lifestyle:'Everyday costs in retirement', debts:'Debts and loans', property:'Additional properties', budget:'Your home',
 };
 export const workingSection = 'Everyday costs and healthcare before retirement';
 export const healthcareSection = 'Healthcare in retirement';

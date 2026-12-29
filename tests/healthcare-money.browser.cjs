@@ -50,7 +50,11 @@ async function check() {
       await openPlannerPage(page,'Enter healthcare costs','Edit my plan');
       const form=page.locator('.retirement-healthcare[open]');
       await form.locator(':scope > summary:focus').waitFor();
-      assert.equal(await form.locator(':scope > summary').innerText(),'Healthcare before and after Medicare starts');
+      const summary=form.locator(':scope > summary');
+      const labelledText=attribute=>summary.evaluate((el,attr)=>el.getAttribute(attr).split(/\s+/)
+        .map(id=>document.getElementById(id).textContent.trim()).join(' '),attribute);
+      assert.equal(await summary.getAttribute('aria-label') || await labelledText('aria-labelledby'),'Healthcare before and after Medicare starts');
+      assert.match(await labelledText('aria-describedby'),/\$12,200.*\$6,350/);
       await form.getByText(/we count 6 months before Medicare and 6 months with Medicare/).waitFor();
       const pre=form.getByLabel('Yearly healthcare costs before Medicare');
       const post=form.getByLabel('Yearly healthcare costs with Medicare');
@@ -62,6 +66,8 @@ async function check() {
       assert.equal(await page.locator('input[data-money]').count(),0);
       assert.equal(await plan.inputValue(),initial);
       await pre.fill('12500');
+      assert.match(await summary.innerText(),/\$12,500/);
+      assert.ok(await pre.evaluate(el=>el===document.activeElement));
       await pre.press('Tab');
       assert.equal(await post.inputValue(),'6350');
       await post.fill('6500');
