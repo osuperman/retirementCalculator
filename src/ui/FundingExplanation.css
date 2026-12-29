@@ -10,7 +10,7 @@
 .funding-method { margin-top:6px; max-width:70ch; }
 .funding-year { display:flex; gap:10px; align-items:center; flex:none; font-size:15px; }
 .funding-year select { font-weight:600; min-width:0; }
-.planner-app .funding-year select { font-size:15px; border-color:var(--line); }
+.planner-app .funding-year select { font-size:15px; }
 .funding-explanation h3 { font-size:20px; }
 .funding-explanation h4 { font-size:1.125em; line-height:1.3; margin-bottom:6px; font-weight:700; }
 .funding-ledger,.funding-policy {

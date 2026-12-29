@@ -61,12 +61,12 @@ export const pageLinks = {
     ['Different settings','.cp-diff',true],['Year by year','.cp-annual',true],['Why ending portfolio values differ','.cp-reasons',true,['Why portfolio values differ']],['Market test','.cp-market',true]]),
   forecast:anchors([['Compare forecasts','.forecast-view'],['How the starting rates differ','.forecast-view > details'],['Assumptions','.forecast-editor']]),
   stress:choices('mode',{setbacks:'Setbacks',limits:'Test a range',sequence:'Return order'}),
-  guardrails:anchors([['When to reduce spending','.sg-view'],['Results','.sg-numbers'],['Annual spending','.sg-view .option-chart'],
-    ['Use this rule in market simulations','.sg-use'],['Retirement years','.sg-years']]),
-  compare:anchors([['Current outlook','.scenario-grid-panel'],['If you change one thing','.scenario-one'],['Compare choices','.scenario-grid-panel h3']]),
+  guardrails:anchors([['When to reduce spending','.sg-view'],['Results','.sg-results',true],['Annual spending','.sg-view .option-chart',true],
+    ['Use this rule in market simulations','.sg-use',true],['Retirement years','.sg-years',true]]),
+  compare:anchors([['Current outlook','.scenario-grid-panel'],['Compare choices','.scenario-grid-panel h3'],['If you change one thing','.scenario-one']]),
   strategies:choices('kind',studies),
-  risk:anchors([['Market tests','div.risk-analysis'],['How this test works','.risk-methodology'],['Results','.risk-results',true],
-    ['Portfolio range','.risk-chart',true],['More detailed tests','section.risk-analysis > details'],['Adjust market assumptions','section.risk-analysis details details']]),
+  risk:anchors([['Market tests','div.risk-analysis'],['Results','.risk-overview',true],['Portfolio range','.risk-chart',true],
+    ['How this test works','.risk-methodology'],['More detailed tests','section.risk-analysis > details'],['Adjust market assumptions','section.risk-analysis details details']]),
 };
 
 export function findPageAnchor(selector) {

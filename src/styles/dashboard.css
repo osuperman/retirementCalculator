@@ -11,6 +11,10 @@
 .risk-methodology summary { width:fit-content; color:var(--interactive); font-weight:600; }
 .risk-methodology p { margin-top:10px; max-width:90ch; }
 .risk-assumptions { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 12px; line-height:1.6; }
+.risk-heading h2 { flex:1 1 22rem; }
+.risk-heading > div { min-width:0; }
+.risk-overview { display:grid; gap:12px; }
+.risk-summary > p:first-child { font-size:26px; line-height:1.25; }
 .risk-results { align-items:start; }
 .risk-analysis p { font-size:14px; line-height:1.6; }
 .risk-analysis .risk-results > div > p:nth-child(2) { font-size:24px; line-height:1.25; }
@@ -50,7 +54,7 @@
 .review-link { color:var(--interactive); align-self:flex-end; font-weight:600; }
 .quick-sidebar { position:sticky; top:24px; max-height:calc(100dvh - var(--workspace-header-height,0px) - var(--cue-height,0px) - 44px); overflow-y:auto; overflow-x:hidden; padding:3px; scrollbar-gutter:stable; }
 .quick-controls { margin-top:14px; }
-.quick-controls input[type=number] { width:112px; min-height:32px; padding:4px 7px; font-size:14px; font-variant-numeric:tabular-nums; }
+.quick-controls input[type=number] { width:112px; padding:4px 7px; font-size:14px; font-variant-numeric:tabular-nums; }
 .quick-controls input[type=range] { margin:7px 0 9px; height:16px; }
 .quick-controls label { font-size:14px; }
 .muted { font-size:14px; line-height:1.6; color:var(--ink-muted); }

@@ -23,7 +23,7 @@
     .sg-view > section:first-child .sg-line,.forecast-view > .forecast-heading,.track-checklist
   ) h3,
   .planner-workspace :is(.cp-view,.forecast-view,.scenario-grid-panel,.stress-results) > h3:first-child,
-  .planner-workspace :is(.planning-study,.scenario-grid-panel,div.risk-analysis > .bg-white:first-child) > h2:first-child,
+  .planner-workspace :is(.planning-study,.scenario-grid-panel,.risk-heading) > h2:first-child,
   .planner-workspace .estate-view > section:first-child > h3:first-child,
   .planner-workspace .tracking-panel .track-snapshots {
     font:600 var(--panel-title,clamp(23px,3cqw,28px))/1.2 var(--display-font);
@@ -44,7 +44,7 @@
     min-width:38px; min-height:44px; border-radius:var(--radius-control);
   }
   .planner-workspace :is(.myp-controls,.rr-inspect .rr-pick,.option-years) select {
-    border-radius:var(--radius-control); border-color:var(--line);
+    border-radius:var(--radius-control);
   }
   .planner-workspace :is(.myp-amount,.rr-inspect dl div,.option-chart .option-value) {
     border-bottom:1px solid var(--line); padding-block:8px;

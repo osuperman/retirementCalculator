@@ -7294,7 +7294,7 @@ const PERSONAL_DEFAULTS = {
   flexibleSpending: true,
 };
 
-// Only the explicit sample and calculation fixtures supply example dollars.
+// Keep the original calculation fixtures stable when the example plan changes.
 const DEFAULT_INPUTS = {
   ...PERSONAL_DEFAULTS,
   balanceCash: 50000,
@@ -7310,6 +7310,16 @@ const DEFAULT_INPUTS = {
   healthcarePre65: 18000,
   healthcarePost65: 8000,
   ssIncome: 24000,
+};
+
+const SAMPLE_INPUTS = {
+  ...DEFAULT_INPUTS,
+  balanceCash: 25000,
+  balanceTaxable: 100000,
+  balance401k: 250000,
+  balanceTradIra: 25000,
+  balanceRoth: 37500,
+  balanceHsa: 12500,
 };
 
 function householdTemplate(base) {
@@ -8732,7 +8742,7 @@ export {
   DEFAULT_INPUTS,
   DEFAULT_COUPLE_INPUTS,
   PERSONAL_DEFAULTS,
-  DEFAULT_INPUTS as SAMPLE_INPUTS,
+  SAMPLE_INPUTS,
   normalizeCouplePerson,
   normalizeCoupleInputs,
   isCoupleMode,

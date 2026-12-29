@@ -35,12 +35,15 @@ button, a, input, select, summary, textarea { scroll-margin-top:80px }
      including when reading preferences enlarge the digits. */
   :is(.planner-app,.start-page,dialog) input[type=number].has-prefix { padding-left:calc(12px + 1em) }
   :is(.planner-app,.start-page,dialog) input[type=number].has-suffix { padding-right:calc(12px + 1.375em) }
+  /* Keep the browser's own step size, hit area and keyboard behavior. */
+  input[type=number]:enabled:not([readonly])::-webkit-inner-spin-button { opacity:1 }
   :is(.planner-app,.start-page,dialog) :is(.primary-action,.bg-indigo-600,.bg-slate-800) {
     background:var(--primary); color:var(--ink-inverse); font-weight:600;
     padding:10px 18px; border:1px solid var(--primary-border);
   }
   :is(.planner-app,.start-page,dialog) :is(.primary-action,.bg-indigo-600,.bg-slate-800):enabled:hover { background:var(--brand-emphasis) }
-  :is(.planner-app,.start-page,dialog) :is(.bg-white.rounded-lg,.bg-white.rounded-xl) {
+  /* Form fields can use these same color and corner utilities. Only flatten cards. */
+  :is(.planner-app,.start-page,dialog) :where(div,section,details).bg-white:is(.rounded-lg,.rounded-xl) {
     border:0; border-radius:var(--radius-card); background:var(--surface);
   }
   :is(.planner-app,.start-page,dialog) :is(.shadow,.shadow-sm,.shadow-md,.shadow-lg) { box-shadow:none }

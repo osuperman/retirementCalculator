@@ -66,6 +66,10 @@ async function check(height) {
     const pickers=page.locator('.workspace-plan .pv-years:visible select');
     const funding=page.locator('.dashboard-charts .funding-year select');
     await funding.waitFor();
+    const captions = page.locator('.pv-year-caption:visible');
+    assert.equal(await captions.count(),3);
+    assert.ok(await captions.evaluateAll(nodes=>nodes.every(node=>
+      parseFloat(getComputedStyle(node).borderWidth)>0 && getComputedStyle(node,'::after').content!=='none')));
     const initial=Number(await funding.inputValue());
     const original=await page.locator('#settings-export-textarea').inputValue();
     const verify=async year=>{

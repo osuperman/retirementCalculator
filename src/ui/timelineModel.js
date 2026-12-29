@@ -1,6 +1,6 @@
 import { computeShortfallInfo, updatePerson } from '../finance/engine.js';
 import { inputError } from '../finance/inputValidation.js';
-import { COST_SECTIONS } from './navigation.js';
+import { COST_SECTIONS, projectionStartSection } from './navigation.js';
 import { homeSaleFor, saleDetail } from './homeSale.js';
 import { inheritancesFor } from './inheritance.js';
 
@@ -18,7 +18,7 @@ export function timelineEvents(inputs, results, real=false) {
   const home = { cost:COST_SECTIONS[0] };
   const expense = { cost:COST_SECTIONS[1] };
   const sharedEdit = field => ({field, owner:couple ? 'shared' : 'individual'});
-  add('start', start, 'Plan begins', {section:'Year your plan starts'});
+  add('start', start, 'Plan begins', {section:projectionStartSection});
   if (shared.lifestyleBudget?.enabled) {
     const primary = couple ? inputs.couple.primary : inputs;
     for (const phase of shared.lifestyleBudget.phases) {

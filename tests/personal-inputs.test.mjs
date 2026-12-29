@@ -33,7 +33,8 @@ test('only the explicit sample supplies dollar amounts, including inactive house
     assert.equal(simulatePlan(plan).summary.currentTotal,0);
   }
   const example=normalizeInputs(SAMPLE_INPUTS);
-  assert.equal(example.balanceCash,50000);
+  assert.equal(example.balanceCash,25000);
+  assert.equal(simulatePlan(example).summary.currentTotal,450000);
   assert.equal(example.baseExpenses,60000);
   assert.equal(scenarioSnapshot('Example',example,true).fromSample,true);
   assert.ok(!scenarioSnapshot('My plan',single).fromSample);

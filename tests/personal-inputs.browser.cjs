@@ -69,8 +69,9 @@ const assert=require('node:assert/strict');
     }
     const page=await open();
     await page.getByText(/Explore the sample plan/).first().click();
+    assert.equal(await page.locator('#scenario-picker option:checked').innerText(),'Retire at 60 (sample)');
     await showBalances(page);
-    assert.equal(await cash(page).inputValue(),'50000');
+    assert.equal(await cash(page).inputValue(),'25000');
     await page.getByText(/This plan started with sample amounts/).waitFor();
     await more(page,'Import a plan');
     await page.getByLabel('Settings to import').fill('## Current Balances\nCash / HYSA: 1234.56');

@@ -130,6 +130,10 @@ async function check() {
     await button(shortcut,'Edit yearly amounts').click();
     const entry = editor.getByLabel('Amount to convert',{exact:true});
     await entry.fill('4567');
+    await button(editor,'Increase Amount to convert by $1,000').click();
+    assert.equal(await entry.inputValue(),'5,567');
+    await button(editor,'Decrease Amount to convert by $1,000').click();
+    assert.equal(await entry.inputValue(),'4,567');
     await button(editor,'Not sure how much to try?').click();
     await button(view,'Return to my draft').click();
     assert.equal(await entry.inputValue(),'4,567');

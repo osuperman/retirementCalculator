@@ -93,7 +93,9 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 .preview > details > summary span {color:var(--ink-tertiary)}
 .preview .inherit-held {margin-top:12px}
 .preview .inherit-held small {margin:0}
-.preview .inherit-held input {display:block;width:100%;padding:10px;border:1px solid var(--line-strong);border-radius:var(--radius-control);background:var(--surface);color:var(--ink);font:inherit}
+.preview .inherit-held input,.preview .example-year input {display:block;width:100%;min-height:44px;padding:10px;border:1px solid var(--line-strong);border-radius:var(--radius-control);background:var(--surface);color:var(--ink);font:inherit}
+.preview .example-year label {display:block;width:100%;max-width:26em}
+.preview .example-year input {margin-top:4px;font-weight:400}
 .figures { color:var(--chart-savings) }
 .amount { font-size:30px; margin-right:8px }
 .marker { display:flex;align-items:center;gap:6px;color:var(--chart-savings);margin-bottom:6px }
@@ -153,6 +155,9 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
   <span>Year-by-year detail</span>
 </div>
 <div class="bar"><span>Plan setup<small>0 of 6 reviewed</small></span><span class="cta">Start with Basics</span></div>
+<div class="bar example-year">
+  <label>Year for your starting account balances<input type="number" value="2027" min="2025" max="2150" step="1"></label>
+</div>
 <section class="funding-explanation">
   <h3>How expenses are covered</h3>
   <p class="funding-method">2027 · Age 52 · Future dollars</p>

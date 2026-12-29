@@ -1,6 +1,6 @@
 import { confirmAction } from './confirmAction.js';
 import { yearLabel } from './yearLabels.js';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { OptionChart } from './OptionChart.jsx';
 import { homeSaleFor } from './homeSale.js';
 import { comparisonInheritances } from './inheritance.js';
@@ -46,6 +46,7 @@ function Path({inputs,results,choice,real,onYear}) {
 
 function Comparison({report,options,onApply,onSave,...props}) {
   const {baseline,choices,invalid,tested}=report;
+  const basis=useId();
   const [selected,select]=useState(0);
   const choice=choices[selected];
   const title=row=>changeTitle(row,options?.owner);
@@ -58,8 +59,26 @@ function Comparison({report,options,onApply,onSave,...props}) {
         {baseline.meets ? ' Changes below are optional.' : choices[0]?.meets ? ' The first alternative ranks highest for your priority.' : ' Try wider limits or a smaller portfolio goal.'}</p>
     </div>}
     {!!invalid && <p role="alert">We couldn’t finish {invalid} {invalid===1?'projection':'projections'}, so we left {invalid===1?'it':'them'} out.</p>}
+    {!choice ? <p>Try allowing a larger change in one of the settings to see more options.</p> :
+      <div className="dc-highlight">
+        <div className="dc-preview-title">
+          <h3>{title(choice)}</h3>
+          <div className="dc-line">
+            <button className="primary-action" onClick={()=>onSave(choice.plan,title(choice))}>Save as new plan</button>
+            <button className="dc-link" onClick={async()=>{
+              if (await confirmAction('Apply “'+title(choice)+'” to your current plan? Your saved copies will stay as they are.')) onApply(choice.plan);
+            }}>Apply to current plan</button>
+          </div>
+        </div>
+        <p role="status">Preview only · {difference(choice.unpaid-baseline.unpaid,'your total shortfall')} {choice.firstGap && 'First shortfall in '+yearLabel(choice.firstGap,choice.plan)+'.'}</p>
+        {choice.reason && <p>{choice.reason}</p>}
+        <p>{choice.funded?'This option could cover your bills.':'Your income and available funds would still fall short.'} {difference(choice.ending-baseline.ending,'ending portfolio value')} {difference(choice.tax-baseline.tax,'income taxes')}</p>
+      </div>}
     <div className="dc-scroll" tabIndex={0} role="region" aria-label="Compare outcomes">
-      <table><thead><tr><th>Plan</th><th>Result</th><th>First shortfall</th><th>Amount still needed</th><th>Income taxes</th><th>Ending portfolio value</th></tr></thead>
+      <table aria-describedby={basis}><thead><tr>
+        <th>Plan <span className="dc-basis" id={basis}>Today’s dollars</span></th>
+        <th>Result</th><th>First shortfall</th><th>Amount still needed</th><th>Income taxes</th><th>Ending portfolio value</th>
+      </tr></thead>
         <tbody>{[baseline,...choices].map((row,i)=><tr key={i} className={row===choice?'dc-active':''}>
           <th scope="row">{i===0?'Current plan':<button aria-pressed={row===choice} onClick={()=>select(i-1)}>{title(row)}</button>}</th>
           <td>{status(row)}</td><td>{row.firstGap ? yearLabel(row.firstGap,row.plan) : 'None'}</td><td>{money(row.unpaid)}</td>
@@ -67,36 +86,20 @@ function Comparison({report,options,onApply,onSave,...props}) {
         </tr>)}</tbody>
       </table>
     </div>
-    <p>All amounts are in today’s dollars. Income taxes include penalties. Payroll taxes are separate. We show what’s left before taxes on future withdrawals. {choices.length>0 && 'Choose an option to see how your portfolio changes over time.'}</p>
-    {!choice ? <p>Try allowing a larger change in one of the settings to see more options.</p> : <>
-      <div className="dc-highlight">
-        <h3>{title(choice)}</h3>
-        <p role="status">Preview only · {difference(choice.unpaid-baseline.unpaid,'your total shortfall')} {choice.firstGap && 'First shortfall in '+yearLabel(choice.firstGap,choice.plan)+'.'}</p>
-        {choice.reason && <p>{choice.reason}</p>}
-        <p>{choice.funded?'This option could cover your bills.':'Your income and available funds would still fall short.'} {difference(choice.ending-baseline.ending,'ending portfolio value')} {difference(choice.tax-baseline.tax,'income taxes')}</p>
-        <div className="dc-line">
-          <button className="primary-action" onClick={()=>onSave(choice.plan,title(choice))}>Save as new plan</button>
-          <button className="dc-link" onClick={async()=>{
-            if (await confirmAction('Apply “'+title(choice)+'” to your current plan? Your saved copies will stay as they are.')) onApply(choice.plan);
-          }}>Apply to current plan</button>
-        </div>
-      </div>
-      <Path {...props} choice={choice}/>
-    </>}
+    {choice && <Path {...props} choice={choice}/>}
+    <p>All amounts in the table are in today’s dollars. Income taxes include penalties. Payroll taxes are separate. We show what’s left before taxes on future withdrawals. {choices.length>0 && 'Choose an option to see how your portfolio changes over time.'}</p>
   </section>;
 }
 function difference(amount,label) {
   return Math.abs(amount)<.5?'No change in '+label+'.':money(Math.abs(amount))+(amount>0?' more in ':' less in ')+label+'.';
 }
 
-function SearchForm({owner,...props}) {
-  const {inputs}=props;
+function SearchForm({owner,inputs,job,setJob}) {
   const limits=decisionLimits(inputs,owner);
   const p=who(inputs,owner);
   const shared=getDisplayInputs(inputs);
   const task=useRef(null);
-  const [job,setJob]=useState(null);
-  useEffect(()=>()=>task.current?.terminate(),[]);
+  useEffect(()=>()=>{task.current?.terminate();task.current=null;},[]);
   function reset() {
     task.current?.terminate();
     task.current=null;
@@ -124,52 +127,58 @@ function SearchForm({owner,...props}) {
     worker.onerror=()=>finish({error:'We couldn’t finish the search. Check the limits you entered and try again.'});
     worker.postMessage({inputs,options});
   }
-  return <>
-    <form onSubmit={run} onChange={reset}>
-      <div className="dc-fields">
-        <label>Target ending portfolio value ($)<input type="number" name="goal" min="0" max="1000000000000" step="1" placeholder="No target"/></label>
-        <label>Priority<select name="priority"><option value="fewest">Change the fewest settings</option><option value="spending">Protect spending first</option><option value="retirement">Protect retirement date first</option></select></label>
-      </div>
-      <div className="dc-fields dc-limits">
-        <label>Extra years of work<input type="number" name="delay" min="0" max={limits.delay} defaultValue={Math.min(limits.delay,2)} disabled={!limits.delay} required/>
-          <span>{limits.delay?'Up to '+limits.delay+' years beyond age '+p.retirementAge:'Retirement date fixed'}</span></label>
-        <label>Monthly spending cut ($)<input type="number" name="cut" min="0" max={limits.cut} step="50" placeholder="No cut" disabled={!limits.cut}/>
-          <span>{limits.cut?'Up to '+money(limits.cut)+' in $50 steps':'No available cut in $50 steps'}</span></label>
-        <label>Social Security delay (years)<input type="number" name="claim" min="0" max={limits.claim} defaultValue={Math.min(limits.claim,2)} disabled={!limits.claim} required/>
-          <span>{limits.claim?'Up to '+limits.claim+' years beyond age '+p.ssAge:'No eligible delay'}</span></label>
-      </div>
-      {shared.lifestyleBudget?.enabled && <p>We only trim optional spending, before applying age limits and changes in spending over time. Any separate amount for a surviving spouse stays the same.</p>}
-      {!!limits.delay && !p.salaryIncome && <p>You haven’t entered a salary for the extra years of work. Check your pay and contributions before relying on this result.</p>}
-      <details><summary>How changes are ranked</summary>
-        <p>To meet your goal, a change needs to cover your bills and leave the amount you want in today’s dollars. We try every combination within your limits, one year or $50 at a time. Enter zero to keep a setting as it is. Past dates stay the same.</p>
-        <p>If you want to protect your spending or retirement date, we look for the smallest change to that first. Next, we favor options that change fewer settings. We then add up how much of each limit you’d use and favor the lowest total. A higher ending portfolio value breaks a tie. Some options in the table improve your outlook but still fall short of covering all expenses.</p>
-        <p>Extra years of work use your current pay and contribution assumptions. Your pension dates stay the same. We use the returns in your plan and leave out market swings and automatic spending cuts.</p>
-      </details>
-      <div className="dc-line">
-        <button className="primary-action" disabled={job?.running}>Find changes</button>
-        {job?.running && <><span role="status">{job.total ? job.tested+' of '+job.total+' tested':'Testing combinations…'}</span>
-          <button className="dc-link" type="button" onClick={reset}>Cancel</button></>}
-      </div>
-    </form>
-    {job?.error && <p role="alert">{job.error}</p>}
-    {job?.report && <Comparison {...props} report={job.report} options={job.options}/>}
-  </>;
+  return <form onSubmit={run} onChange={reset}>
+    <div className="dc-fields">
+      <label>Target ending portfolio value ($)<input type="number" name="goal" min="0" max="1000000000000" step="1" placeholder="No target"/></label>
+      <label>Priority<select name="priority"><option value="fewest">Change the fewest settings</option><option value="spending">Protect spending first</option><option value="retirement">Protect retirement date first</option></select></label>
+    </div>
+    <div className="dc-fields dc-limits">
+      <label>Extra years of work<input type="number" name="delay" min="0" max={limits.delay} defaultValue={Math.min(limits.delay,2)} disabled={!limits.delay} required/>
+        <span>{limits.delay?'Up to '+limits.delay+' years beyond age '+p.retirementAge:'Retirement date fixed'}</span></label>
+      <label>Monthly spending cut ($)<input type="number" name="cut" min="0" max={limits.cut} step="50" placeholder="No cut" disabled={!limits.cut}/>
+        <span>{limits.cut?'Up to '+money(limits.cut)+' in $50 steps':'No available cut in $50 steps'}</span></label>
+      <label>Social Security delay (years)<input type="number" name="claim" min="0" max={limits.claim} defaultValue={Math.min(limits.claim,2)} disabled={!limits.claim} required/>
+        <span>{limits.claim?'Up to '+limits.claim+' years beyond age '+p.ssAge:'No eligible delay'}</span></label>
+    </div>
+    <div className="dc-line">
+      <button className="primary-action" disabled={job?.running}>Find changes</button>
+      {job?.running && <><span role="status">{job.total ? job.tested+' of '+job.total+' tested':'Testing combinations…'}</span>
+        <button className="dc-link" type="button" onClick={reset}>Cancel</button></>}
+    </div>
+    {shared.lifestyleBudget?.enabled && <p>We only trim optional spending, before applying age limits and changes in spending over time. Any separate amount for a surviving spouse stays the same.</p>}
+    {!!limits.delay && !p.salaryIncome && <p>You haven’t entered a salary for the extra years of work. Check your pay and contributions before relying on this result.</p>}
+    <details><summary>How changes are ranked</summary>
+      <p>To meet your goal, a change needs to cover your bills and leave the amount you want in today’s dollars. We try every combination within your limits, one year or $50 at a time. Enter zero to keep a setting as it is. Past dates stay the same.</p>
+      <p>If you want to protect your spending or retirement date, we look for the smallest change to that first. Next, we favor options that change fewer settings. We then add up how much of each limit you’d use and favor the lowest total. A higher ending portfolio value breaks a tie. Some options in the table improve your outlook but still fall short of covering all expenses.</p>
+      <p>Extra years of work use your current pay and contribution assumptions. Your pension dates stay the same. We use the returns in your plan and leave out market swings and automatic spending cuts.</p>
+    </details>
+  </form>;
 }
+
 function Optimizer(props) {
   const owners=decisionOwners(props.inputs);
   const [owner,setOwner]=useState(owners[0]);
-  return <section>
+  const [job,setJob]=useState(null);
+  return <section className="dc-optimizer">
     <h3>What would it take to cover every bill?</h3>
     <p>How much would you like to have left after paying your bills? Set a limit for each change you’d consider. Enter zero to keep a setting as it is. Trying options here won’t change your plan.</p>
-    {owners.length>1 && <label>Whose dates can move?<select value={owner} onChange={e=>setOwner(e.target.value)}>
-      {owners.map(o=><option key={o} value={o}>{ownerName(props.inputs,o)}</option>)}</select></label>}
-    <SearchForm key={owner} owner={owner} {...props}/>
+    <div className="dc-controls">
+      {owners.length>1 && <label>Whose dates can move?<select name="owner" value={owner} onChange={e=>{
+        setOwner(e.target.value);
+        setJob(null);
+      }}>
+        {owners.map(o=><option key={o} value={o}>{ownerName(props.inputs,o)}</option>)}</select></label>}
+      <SearchForm key={owner} owner={owner} inputs={props.inputs} job={job} setJob={setJob}/>
+    </div>
+    {!job && <p className="dc-empty">Your results will appear here. Set your limits, then choose Find changes.</p>}
+    {job?.error && <p role="alert">{job.error}</p>}
+    {job?.report && <Comparison {...props} report={job.report} options={job.options}/>}
   </section>;
 }
 
 function Ideas(props) {
   const report=useMemo(()=>scenarioIdeas(props.inputs,props.results),[props.inputs,props.results]);
-  return <section>
+  return <section className="dc-ideas">
     <h3>What changes if you adjust one thing?</h3>
     <p>Each example changes one thing in your current plan and uses the same calculations as Summary. Choose one to see what you’d gain and what you’d give up.</p>
     {report && <Comparison {...props} report={report}/>}

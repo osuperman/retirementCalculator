@@ -85,7 +85,8 @@
   .compact-layout .workspace-nav.planner-navigation button {
     min-height:32px; padding:4px 8px; font-size:var(--read-size); font-weight:550;
   }
-  .compact-layout .workspace-nav.planner-navigation :is(.workspace-nav-title[aria-expanded=true],.planner-destination[aria-current=page]) {font-weight:650}
+  .compact-layout .workspace-nav.planner-navigation .workspace-nav-title[aria-expanded=true],
+  .compact-layout .planner-menu-pages > .workspace-nav-row .planner-destination[aria-current=page] {font-weight:650}
   .compact-layout .workspace-nav.planner-navigation svg {width:18px;height:18px}
   .compact-layout .planner-navigation .workspace-nav-pages { margin-bottom:4px }
   .compact-layout .planner-workspace.has-changes {
@@ -146,8 +147,9 @@
     position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap;
   }
   .compact-layout .projection-view:not(:has(.pv-large)) .pv-toolbar :is(button,select) {
-    min-height:36px;padding-block:5px;font-size:var(--read-size);
+    padding-block:5px;font-size:var(--read-size);
   }
+  .compact-layout .projection-view:not(:has(.pv-large)) .pv-toolbar button {min-height:36px}
   .compact-layout .pv-content:not(.pv-large) .pv-graph {
     height:calc(clamp(230px,100dvh - 560px,385px) + var(--milestone-space,0px));
   }
@@ -188,6 +190,142 @@
   .compact-layout .rr-document > section > h3:first-child {padding-block:10px;font-size:16px}
   .compact-layout .rx-view > details {padding-inline:var(--section-pad)}
   .compact-layout .rx-view summary {padding-block:8px}
+
+  /* What if? Keep the controls beside the answer only when both fit. */
+  .compact-layout .risk-summary > p:first-child {font-size:22px}
+  .compact-layout .risk-summary p + p {margin-top:8px}
+  .compact-layout .dc-panel .dc-switch {margin-bottom:8px}
+  .compact-layout .dc-switch[data-page-view] + section {margin-top:8px}
+  .compact-layout .dc-switch + section > h3:first-child {padding-block:8px;margin-bottom:8px}
+  .compact-layout .dc-switch[data-page-view=review] + section > .dc-priority {margin-top:8px}
+
+  /* Keep the full projection summary on Your priorities. */
+  .compact-layout .dc-panel:has(.dc-optimizer,.dc-ideas) .dc-head {
+    padding:6px 14px;gap:4px 12px;
+    & > div {flex:1 1 32rem}
+    & span {display:inline;margin-right:12px}
+    & h3 {display:inline;font-size:19px}
+    & p {margin:0}
+  }
+  .compact-layout .dc-switch:not([data-page-view=review]) {margin-top:8px}
+  .compact-layout .dc-results {border:0;padding:0;margin-top:0;min-width:0;container-type:inline-size}
+  .compact-layout .dc-highlight {margin:8px 0 0;padding:6px 14px;min-height:106px}
+  .compact-layout .dc-ideas .dc-highlight {min-height:130px}
+  .compact-layout .dc-preview-title {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}
+  .compact-layout .dc-preview-title .dc-line {margin:0;gap:4px 12px}
+  .compact-layout .dc-highlight p {margin-top:2px}
+  .compact-layout .dc-results > .dc-scroll {margin-top:8px}
+  .compact-layout .dc-results > .dc-scroll :is(th,td) {height:45px;padding:0 8px}
+  .compact-layout .dc-results > .dc-scroll thead th {white-space:normal;line-height:1.25}
+  .compact-layout .dc-results > .dc-scroll th button {min-height:44px;line-height:1.3;scroll-margin-top:200px}
+  @container (max-width:840px) {
+    .compact-layout .dc-highlight {min-height:130px}
+    .compact-layout .dc-ideas .dc-highlight {min-height:154px}
+  }
+
+  .compact-layout .scenario-grid-panel h3 {margin-top:var(--section-gap)}
+  .compact-layout .scenario-cell {min-height:0;padding-block:8px}
+  @container workspace (min-width:1150px) {
+    .compact-layout .dc-optimizer {
+      display:grid;grid-template-columns:280px minmax(0,1fr);grid-template-rows:auto auto 1fr;
+      grid-template-areas:"title title" "intro intro" "controls results";column-gap:24px;align-items:start;
+    }
+    .compact-layout .dc-optimizer > h3 {grid-area:title}
+    .compact-layout .dc-optimizer > h3 + p {grid-area:intro;margin:0 0 8px}
+    .compact-layout .dc-optimizer > :is(.dc-empty,.dc-results,[role=alert]) {grid-area:results;margin:0}
+    .compact-layout .dc-controls {
+      grid-area:controls;min-width:0;overflow:auto;padding:0 4px 4px;margin-inline:-4px;
+      position:sticky;top:calc(var(--workspace-header-height) + 14px);
+      max-height:calc(100dvh - var(--workspace-header-height) - 28px);
+    }
+    .compact-layout .dc-controls .dc-fields {grid-template-columns:minmax(0,1fr);gap:0}
+    .compact-layout .dc-controls label {margin:0 0 8px;gap:2px}
+    .compact-layout .dc-controls .dc-limits label {
+      display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:2px 8px;align-items:center;
+    }
+    .compact-layout .dc-controls .dc-limits input {grid-column:2;grid-row:1/3;min-width:0;padding-inline:7px}
+    .compact-layout .dc-controls .dc-line {margin:8px 0;gap:4px 10px}
+    .compact-layout .dc-empty {display:block;background:var(--surface-muted);padding:var(--panel-pad);border-radius:var(--radius-card)}
+    .compact-layout .scenario-grid-panel {
+      display:grid;grid-template-columns:minmax(0,1fr) 290px;column-gap:16px;align-items:start;
+    }
+    .compact-layout .scenario-grid-panel > :is(h2,h3,p) {grid-column:1/-1}
+    .compact-layout .scenario-grid .scenario-desktop {display:none}
+    .compact-layout .scenario-side > .scenario-focus {display:flex;padding:var(--inset-pad)}
+    .compact-layout .scenario-side {padding-top:8px}
+    .compact-layout .scenario-key {gap:12px;margin-top:4px}
+    /* Reserve the checkmark's space before a choice so the table never shifts. */
+    .compact-layout .scenario-cell strong {padding-right:18px}
+    .compact-layout .scenario-chosen {
+      position:absolute;right:6px;top:6px;width:20px;line-height:20px;text-align:center;
+      border-radius:50%;background:var(--interactive);color:var(--surface);
+    }
+    .compact-layout .scenario-chosen span {display:none}
+  }
+
+  @container workspace (min-width:900px) {
+    .compact-layout .risk-overview {
+      display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr);gap:16px;
+    }
+    .compact-layout .risk-summary {padding:var(--panel-pad)}
+    .compact-layout .risk-results > div {padding:12px;overflow-wrap:anywhere}
+    .compact-layout .planning-preview {
+      display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;
+      padding:var(--panel-pad);margin-block:20px;
+    }
+    .compact-layout .planning-preview label {width:100%}
+    .compact-layout .planning-preview p {margin:12px 0 0}
+    .compact-layout .planning-preview p + p {margin-top:8px}
+    .compact-layout .planning-deltas {grid-template-columns:repeat(3,minmax(0,1fr))}
+
+    .compact-layout .stress-setbacks > form,
+    .compact-layout .sg-rule form {
+      position:sticky;top:calc(var(--workspace-header-height) + 14px);
+      max-height:calc(100dvh - var(--workspace-header-height) - 28px);
+    }
+
+    /* The setbacks list scrolls independently, keeping the run button in reach. */
+    .compact-layout .stress-setbacks {
+      display:grid;grid-template-columns:300px minmax(0,1fr);align-items:start;gap:20px;
+    }
+    .compact-layout .stress-setbacks > form {
+      display:flex;flex-direction:column;min-width:0;
+    }
+    .compact-layout .stress-setbacks .stress-choices {
+      grid-template-columns:minmax(0,1fr);overflow:auto;scroll-padding:8px;
+    }
+    .compact-layout .stress-setbacks .stress-option {padding:0 14px;border-right:0}
+    .compact-layout .stress-setbacks .stress-pick {min-height:40px}
+    .compact-layout .stress-setbacks .stress-fields {margin-top:0;align-items:start}
+    .compact-layout .stress-setbacks .stress-option p {margin-bottom:10px}
+    .compact-layout .stress-setbacks .stress-actions {
+      position:sticky;bottom:0;background:var(--surface);border-radius:0 0 var(--radius-panel) var(--radius-panel);
+      flex:none;gap:4px 10px;padding:10px 12px;border-top:1px solid var(--line);
+    }
+    /* Keep keyboard focus above the run button before the form reaches its sticky top. */
+    .compact-layout .stress-setbacks .stress-choices input {scroll-margin-bottom:8rem}
+    .compact-layout .stress-setbacks .stress-actions button {padding-inline:6px}
+    .compact-layout .stress-setbacks .stress-actions span {flex-basis:100%;margin:0}
+    .compact-layout .stress-setbacks .stress-empty {
+      display:block;margin-top:16px;padding:var(--panel-pad);border-radius:var(--radius-panel);
+      background:var(--surface);color:var(--ink-tertiary);
+    }
+    .compact-layout .stress-setbacks .stress-results {min-width:0;container-type:inline-size}
+    .compact-layout .stress-setbacks .stress-first {grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .compact-layout .stress-setbacks .stress-first strong {font-size:18px;line-height:1.25}
+    .compact-layout .stress-setbacks .stress-scroll thead th {white-space:normal}
+
+    /* Keep the spending rule beside its preview, above the full-width market test and yearly table. */
+    .compact-layout .sg-view {display:grid;grid-template-columns:280px minmax(0,1fr)}
+    .compact-layout .sg-view > section {grid-column:1/-1;min-width:0}
+    .compact-layout .sg-view > .sg-rule {grid-column:1;padding:0}
+    .compact-layout .sg-rule form {padding:var(--inset-pad);overflow:auto}
+    .compact-layout .sg-rule .sg-grid {grid-template-columns:minmax(0,1fr);gap:8px;margin-top:12px}
+    .compact-layout .sg-rule .sg-actions {margin-top:12px;gap:4px 12px}
+    .compact-layout .sg-view > :is(.sg-results,.sg-note) {
+      grid-column:2;margin:0;padding:var(--panel-pad);border-top:0;border-left:1px solid var(--line);
+    }
+  }
 
   /* Leave room for the year picker, sticky column headers and long account names. */
   .compact-layout :is(.tl-view,.year-inspector) {gap:16px}

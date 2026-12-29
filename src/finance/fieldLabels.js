@@ -3,7 +3,7 @@ const LABELS = {
   ssCola: 'Social Security annual increase', retirementShockRate: 'First retirement year return',
   mode: 'Who this plan is for', primary: 'Primary', spouse: 'Spouse', shared: 'Household', name: 'Name',
   currentAge: 'Age now', retirementAge: 'Age you retire', planThroughAge: 'Plan until age',
-  projectionStartYear: 'Year your plan starts', filingStatus: 'How you file your taxes', householdSize: 'People on your tax return',
+  projectionStartYear: 'Year for your starting account balances', filingStatus: 'How you file your taxes', householdSize: 'People on your tax return',
   balanceCash: 'Cash and savings accounts', balanceTaxable: 'Brokerage account', balance401k: 'Pre-tax 401(k) and similar plans',
   balanceTradIra: 'Traditional IRA', balanceRoth: 'Roth IRA', balanceHsa: 'Health savings account (HSA)',
   balanceRoth401k: 'Roth 401(k) and similar plans', balanceInherited: 'Balance in the inherited account',

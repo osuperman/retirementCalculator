@@ -56,8 +56,8 @@ export function RiskSummary({result, flexible, age, stale}) {
   const tone = !known ? 'text-amber-700' : rate >= .85 ? 'text-emerald-700' : rate >= .75 ? 'text-amber-700' : 'text-rose-700';
   const chosen = flexible ? result.flexible : result.fixed;
   const other = flexible ? result.fixed : result.flexible;
-  return <div className={`mb-5 rounded-lg border border-slate-200 p-4 ${stale ? 'opacity-60' : ''}`} aria-live="polite">
-    <p className={`font-bold ${tone}`} style={{fontSize:26, lineHeight:1.25}}>Your plan covered your bills through age {age} in {known ? `${Math.round(rate*result.numSims)} of ${result.numSims}` : share(chosen) + ' of'} tests{known && ` (${share(chosen)})`}</p>
+  return <div className={`risk-summary rounded-lg border border-slate-200 p-4 ${stale ? 'opacity-60' : ''}`} aria-live="polite">
+    <p className={`font-bold ${tone}`}>Your plan covered your bills through age {age} in {known ? `${Math.round(rate*result.numSims)} of ${result.numSims}` : share(chosen) + ' of'} tests{known && ` (${share(chosen)})`}</p>
     <p className="mt-1 text-sm">This assumes you {flexible ? 'spend less after a bad year' : 'spend the same every year'}. If you {flexible ? 'spend the same every year' : 'spend less after a bad year'} instead, your plan covered your bills in {share(other)} of tests.</p>
     {result.cutCount>0 && <p className="mt-1 text-sm">You’d have reduced spending in {result.cutCount} of the tests. Those cuts lasted {result.avgCutYears.toFixed(1)} years on average and added up to {money(result.avgCutDollars)} in future dollars.</p>}
     <p className="mt-1 text-xs">{chosen?.sampling ? `With other random markets, the result would usually be ${chosen.sampling.map(percent).join(' to ')}. ` : 'This is a range because some tests could not be finished. '}Your actual experience could be different.</p>

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { DEFAULT_INPUTS, parseSettingsText } from '../src/finance/engine.js';
 import { fieldLabel, withdrawalOrders } from '../src/finance/fieldLabels.js';
 import { accountSections } from '../src/ui/accountSections.js';
-import { PLANNER_MENU, workingSection, healthcareHeading, healthcareShortcut } from '../src/ui/navigation.js';
+import { PLANNER_MENU, workingSection, healthcareHeading, healthcareShortcut, projectionStartSection } from '../src/ui/navigation.js';
 import { pageGuide } from '../src/ui/pageGuides.js';
 import { pageLinks } from '../src/ui/pageLinks.js';
 import { searchCatalog } from '../src/ui/searchCatalog.js';
@@ -39,6 +39,8 @@ function fixture(couple=false) {
   for (const key of ['useAcaSubsidyEstimate','acaAnnualPremium','acaBenchmarkPremium','acaCoverageMonths',
     'acaCoverageYear']) healthField(key,couple?'shared':'individual');
   labels.set('Healthcare in retirement',medical);
+  labels.set(projectionStartSection,[{page:'basics',owner:couple?'shared':'individual',
+    key:'projectionStartYear',label:fieldLabel('projectionStartYear')}]);
   labels.set('Your home',[{page:'spending',key:'mortgageBalance',label:'What you still owe'}]);
   const catalog=[...searchCatalog({couple,inputs}),...questionCatalog(couple)];
   const index=searchIndex(catalog,labels,inputs);
@@ -78,6 +80,17 @@ test('the new menu names and previous labels lead to the matching destinations',
     assert.equal(find('Will my money last?').results[0].tab,'plan');
     assert.equal(find('All years · Full detail').results[0].table,'full');
     assert.equal(find('All years · Compact view').results[0].table,'compact');
+  }
+});
+
+test('the first projection year stays distinct from retirement and Social Security in search',()=>{
+  for(const couple of [false,true]) {
+    const find=fixture(couple);
+    for(const query of ['Year your plan starts',projectionStartSection,fieldLabel('projectionStartYear'),'projection start year']) {
+      assert.equal(find(query).results[0]?.section,projectionStartSection,query);
+    }
+    assert.equal(find('retirement age').results[0]?.key,'retirementAge');
+    assert.equal(find('Social Security start year').results[0]?.key,'ssYear');
   }
 });
 

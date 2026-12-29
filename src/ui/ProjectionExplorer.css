@@ -18,7 +18,7 @@
   .projection-view button:hover,.pv-years button:hover {text-decoration:underline;text-underline-offset:3px}
   .pv-selector,.pv-years {gap:5px}
   .pv-selector button,.pv-marks button,.pv-years button,.pv-years select,.pv-period select {background:var(--paper);padding:7px 12px;border-radius:7px;border:1px solid var(--line-strong)}
-  .planner-app .pv-period select {margin-left:6px;border-color:var(--line);padding-inline:10px;font-size:15px}
+  .planner-app .pv-period select {margin-left:6px;padding-inline:10px;font-size:15px}
   .pv-content,.account-plot {display:grid;grid-template-columns:minmax(0,1fr) clamp(284px,26.3cqw,340px);column-gap:32px;align-items:start}
   .pv-content>div {min-width:0}
   .pv-content.pv-large {grid-template-columns:minmax(0,1fr)}
@@ -86,7 +86,15 @@
   .pv-panel .pv-year-heading button {padding:4px;min-width:0;min-height:44px;border:none;color:var(--ink);font-size:26px}
   .pv-panel .pv-year-heading button:enabled:hover {background:var(--brand-tint);text-decoration:none}
   .pv-panel .pv-year-caption,.pv-panel .pv-year-heading select {grid-area:1/2;min-width:0;width:100%}
-  .pv-panel .pv-year-caption {text-align:center;font:600 21px/1.15 var(--display-font);color:var(--ink)}
+  .pv-panel .pv-year-caption {
+    position:relative;align-self:stretch;align-content:center;min-height:44px;padding:4px 24px 4px 8px;
+    border:1px solid var(--line-strong);border-radius:var(--radius-control);background:var(--surface);
+    text-align:center;font:600 21px/1.15 var(--display-font);color:var(--ink);
+  }
+  .pv-year-caption::after {
+    content:"";position:absolute;right:10px;top:50%;width:8px;height:8px;
+    border:solid var(--interactive);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);
+  }
   .pv-panel .pv-year-caption small {display:block;color:var(--ink-muted);font:500 14px/1.5 var(--body-font)}
   .pv-year-caption + select {opacity:0;cursor:pointer;align-self:stretch}
   .pv-year-caption:has(+ select:focus-visible) {outline:3px solid var(--focus);outline-offset:2px;border-radius:var(--radius-control)}

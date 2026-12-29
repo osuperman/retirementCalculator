@@ -85,7 +85,7 @@ import { RetirementOutlook, CompactOutlook, OutlookNotices } from './ui/Retireme
 import { PlanSetup } from './ui/PlanSetup.jsx';
 import { useCompactLayout } from './ui/useCompactLayout.js';
 import { PlanStart } from './ui/PlanStart.jsx';
-import { startPlan } from './ui/startPlan.js';
+import { samplePlanAction, samplePlanName, startPlan } from './ui/startPlan.js';
 import { MarketOutlook } from './ui/MarketOutlook.jsx';
 import { accountColor, accountLabel, withdrawalLabel, incomeColor, GAP_FILL, GAP_LABEL } from './ui/accountPalette.js';
 import { moneyMetric } from './ui/metricPresentation.js';
@@ -105,7 +105,7 @@ import { previewMode } from './ui/householdSetup.js';
 import { updatePerson } from './finance/engine.js';
 import {
   CASH_STRATEGY_OPTIONS,
-  PERSONAL_DEFAULTS, SAMPLE_INPUTS,
+  PERSONAL_DEFAULTS, SAMPLE_INPUTS, DEFAULT_INPUTS,
   PROJECTION_START_YEAR,
   bestCashStrategyAlternative,
   buildAppliedInputChanges,
@@ -389,7 +389,7 @@ function SocialSecurityTiming({ person, start = PROJECTION_START_YEAR, onChange 
       value={hasCalendar && Number.isInteger(person.ssAge) ? birthYear + person.ssAge : null}
       wholeRange={claimAgeRange.map(age=>birthYear + age)} disabled={!hasCalendar}
       onChange={year=>onChange(year - birthYear)}
-      hint={hasCalendar ? "Change the year or the age. They update together." : "Check your age and the year your plan starts."} />
+      hint={hasCalendar ? "Change the year or the age. They update together." : "Check your age and the first year of your projection."} />
     <NumberInput label="Age you start Social Security" searchKey="ssAge"
       wholeRange={claimAgeRange} value={person.ssAge} onChange={onChange}
       hint="From 62 to 70. Starting later means a bigger payment, but waiting past 70 adds nothing." />
@@ -3112,6 +3112,8 @@ export default function RetirementPlanner() {
   }
   const [working, setInputs] = useState(() => normalizeInputs(PERSONAL_DEFAULTS));
   const sampleInputs = useMemo(()=>normalizeInputs(SAMPLE_INPUTS),[]);
+  // Older tabs can still have an unsaved sample with the original account balances.
+  const originalSample = useMemo(()=>normalizeInputs(DEFAULT_INPUTS),[]);
   const [forecast,setForecast] = useState('expected');
   const [profiles,setProfiles] = useState(null);
   const [compareIds,setCompareIds] = useState([]);
@@ -3791,7 +3793,7 @@ export default function RetirementPlanner() {
   };
 
   const reset = async () => {
-    if ((isDirty || profiles) && !await confirmAction('Replace your unsaved edits and forecast settings with sample numbers? Saved plans will stay in this browser.','Use sample numbers')) return;
+    if ((isDirty || profiles) && !await confirmAction('Replace your unsaved edits and forecast settings with the “'+samplePlanName+'” sample plan? Saved plans will stay in this browser.','Use sample plan')) return;
     handleResetToDefaults();
   };
 
@@ -3997,8 +3999,9 @@ export default function RetirementPlanner() {
     displayInputs.currentAge,
   );
   const dollarBasis = showRealDollars ? "Today's dollars" : 'Future dollars';
-  const isSample = activeScenario ? activeScenario.fromSample===true : !draftStart && !hasSettingsChanges(saveBaseline,sampleInputs);
-  const scenarioLabel = activeScenario?.name ?? (isSample ? (isDirty ? 'Edited sample plan' : 'Sample plan') : 'Unsaved plan');
+  const isSample = activeScenario ? activeScenario.fromSample===true : !draftStart &&
+    (!hasSettingsChanges(saveBaseline,sampleInputs) || !hasSettingsChanges(saveBaseline,originalSample));
+  const scenarioLabel = activeScenario?.name ?? (isSample ? (isDirty ? 'Edited sample plan' : samplePlanName+' (sample)') : 'Unsaved plan');
   function saveMessage() {
     if (saveStatus === 'saving') return 'Saving…';
     if (incompleteEstate) return 'Check estate entries';
@@ -4006,7 +4009,7 @@ export default function RetirementPlanner() {
     if (validationIssue) return 'Check your entries';
     if (previewing) return 'Forecast preview';
     if (!storeReady) return 'Saving paused';
-    if (!activeScenario) return scenarioLabel;
+    if (!activeScenario) return isSample ? 'Sample plan' : scenarioLabel;
     // Custom forecast settings are separate from the saved plan.
     return profiles ? 'Plan saved' : 'All changes saved';
   }
@@ -4110,7 +4113,11 @@ export default function RetirementPlanner() {
     if (section) return openSection(tab,section);
     const detail=!!(kind || view!=null || mode || stress || actionYear || reportRange);
     navigate(tab,detail);
-    if (detail) setSearchTarget({kind,view,mode,stress,actionYear,reportRange,revision:(searchTarget?.revision ?? 0)+1});
+    if (detail) {
+      // A cached Decision Center can still show a manually selected tab from an earlier visit.
+      const revision=tab==='decisions' ? visit+1 : (searchTarget?.revision ?? 0)+1;
+      setSearchTarget({kind,view,mode,stress,actionYear,reportRange,revision});
+    }
   }
   function openMenuLink(tab,link) {
     const request=++jumpRequest.current;
@@ -4380,7 +4387,7 @@ export default function RetirementPlanner() {
               setShowImport(true);
             }}>Import a plan</button>
             <button disabled={invalidForSave} onClick={()=>openMenuLink('plan',planExport)}>{planExport.label}</button>
-            <button onClick={reset}>Restart with sample numbers</button>
+            <button onClick={reset}>{samplePlanAction}</button>
             <button className="delete-plan" onClick={handleDeleteScenario} disabled={!activeScenario || activeScenario.isBase}>Delete plan</button>
           </PlanMenu>
         </div>
@@ -6408,39 +6415,35 @@ function RiskAnalysis({
   return (
     <div className="risk-analysis space-y-6">
       <div className="bg-white rounded-lg border border-slate-200 p-5 shadow-sm">
-        <h2 className="text-lg font-bold text-slate-900 mb-1">
-          Does your money last to age {inputs.planThroughAge} in good and bad markets?
-        </h2>
-        <p className="help-note">Your plan assumes your investments grow by {fmtPct(inputs.postReturn)} every year in retirement. This test counts how often your money lasts to age {inputs.planThroughAge} across 500 simulated markets. Running it leaves your plan unchanged.</p>
-        <details className="risk-methodology"><summary>How this test works</summary>
-          <p>Each test picks random yearly growth while you work and after you retire. It then runs your whole plan, with taxes, required withdrawals, Medicare charges, early withdrawal penalties and your choices about cash.</p>
-          <p>The growth rates you entered are used as averages. When growth jumps around, the ending portfolio value is usually a bit lower than with steady growth. Each year is picked on its own, so long market slumps and extreme crashes happen less often here than they can in real life.</p>
-          <p>Bad years early in retirement hurt the most. You sell more investments while prices are low, so less is left to grow back.</p>
-        </details>
-
-        <div className="flex flex-wrap items-center gap-3 mb-4">
-          <button
-            onClick={runMC}
-            disabled={mcRunning}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm px-4 py-2 rounded font-medium transition disabled:opacity-50"
-          >
-            {mcRunning
-              ? "Running 500 tests…"
-              : mcStale && mcResults
-                ? "Run the test again (your plan changed)"
-                : "Run 500 market tests"}
-          </button>
-          <div role="status" aria-atomic="true" className="text-sm">
-            {mcRunning ? <>
-              <progress className="align-middle mr-2 max-w-full" style={{accentColor:'var(--primary)'}} aria-label="Running market tests" />
-              Testing your plan across 500 different markets…
-            </> : mcResults && <>
-              {mcStale && 'Previous plan · '}
-              <strong>{mcResults.numSims - mcResults.invalidRunCount} of {mcResults.numSims} tests completed</strong>
-              {' · '}{mcResults.invalidRunCount} unresolved
-            </>}
+        <div className="risk-heading flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-bold text-slate-900">
+            Does your money last to age {inputs.planThroughAge} in good and bad markets?
+          </h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              onClick={runMC}
+              disabled={mcRunning}
+              className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm px-4 py-2 rounded font-medium transition disabled:opacity-50"
+            >
+              {mcRunning
+                ? "Running 500 tests…"
+                : mcStale && mcResults
+                  ? "Run the test again (your plan changed)"
+                  : "Run 500 market tests"}
+            </button>
+            <div role="status" aria-atomic="true" className="text-sm empty:hidden">
+              {mcRunning ? <>
+                <progress className="align-middle mr-2 max-w-full" style={{accentColor:'var(--primary)'}} aria-label="Running market tests" />
+                Testing your plan across 500 different markets…
+              </> : mcResults && <>
+                {mcStale && 'Previous plan · '}
+                <strong>{mcResults.numSims - mcResults.invalidRunCount} of {mcResults.numSims} tests completed</strong>
+                {' · '}{mcResults.invalidRunCount} unresolved
+              </>}
+            </div>
           </div>
         </div>
+        <p className="mt-2 mb-4">We test how often your money lasts to age {inputs.planThroughAge} across 500 simulated markets. Your plan stays the same.</p>
 
         {!mcResults && !mcRunning && (
           <div className="bg-slate-50 border border-slate-200 rounded p-6 text-center">
@@ -6470,33 +6473,86 @@ function RiskAnalysis({
             )}
             {!mcStale && (noResults || mcResults.blockers.length > 0) && <RiskBlocked blockers={mcResults.blockers} partial={!noResults} onSetting={onSetting} onReview={onReview} />}
             {!noResults && <>
-            <div className="risk-assumptions mb-4">
+            <div className="risk-overview mb-5">
+              <RiskSummary result={mcResults} flexible={inputs.flexibleSpending!==false} age={inputs.planThroughAge} stale={mcStale}/>
+              <div
+                className={`risk-results grid grid-cols-1 sm:grid-cols-3 gap-3 ${mcStale ? "opacity-60" : ""}`}
+              >
+                <MetricCard
+                  label={`Typical amount left at age ${inputs.planThroughAge}`}
+                  value={Number.isFinite(mcResults.finalP50) ? fmtMoney(adjustRisk(mcResults.finalP50, endYear)) : "Not known"}
+                  sublabel={mcResults.finalP50 === 0 ? `The money ran out before age ${inputs.planThroughAge} in at least half the tests` : `Half the tests left more, half left less. In ${yearInText(endYear,results)}, ${showRealDollars ? 'today’s' : 'future'} dollars`}
+                />
+                <MetricCard
+                  label={`Left at age ${inputs.planThroughAge} if markets do badly`}
+                  value={Number.isFinite(mcResults.finalP10) ? fmtMoney(adjustRisk(mcResults.finalP10, endYear)) : "Not known"}
+                  sublabel={mcResults.finalP10 === 0 ? `The money ran out before age ${inputs.planThroughAge} in at least 1 in 10 tests` : '1 in 10 tests left less than this'}
+                />
+                <MetricCard
+                  label={`Left at age ${inputs.planThroughAge} if markets do well`}
+                  value={Number.isFinite(mcResults.finalP90) ? fmtMoney(adjustRisk(mcResults.finalP90, endYear)) : "Not known"}
+                  sublabel={mcResults.finalP90 === 0 ? `The money ran out before age ${inputs.planThroughAge} in at least 9 in 10 tests` : '1 in 10 tests left more than this'}
+                />
+              </div>
+            </div>
+            {mcResults.isEstimate && <p role="status" className="risk-provisional">Some details in your plan are estimates, so treat these results as a rough guide. {mcResults.invalidRunCount>0 && `We couldn’t finish ${mcResults.invalidRunCount} of the tests, so we don’t show the amounts left at age ${inputs.planThroughAge}.`}</p>}
+
+            {selected && <section className="risk-chart projection-view" aria-label="Yearly market results">
+              <div className="pv-toolbar">
+                <h3>How much could I have in different markets?</h3>
+              </div>
+              <p className="my-3">{mcStale && <strong>Previous plan · </strong>}Pick a year on the chart or use the arrows to see your year-end portfolio value in {showRealDollars ? 'today’s' : 'future'} dollars.</p>
+              <SaleNotice sale={sale} onSelect={setMarketYear}/>
+              <InheritanceNotice deposit={deposits} onSelect={setMarketYear}/>
+              <div className="pv-content">
+                <div className="pv-graph" role="group" aria-label="Range of year-end portfolio value across market tests">
+                  <ResponsiveContainer width="100%" height="100%" minHeight={200} minWidth={0}>
+                    <ComposedChart data={chartData} margin={{top:12+gifts.space,right:20,bottom:4,left:0}} accessibilityLayer
+                      onClick={point => { if (point?.activeLabel != null) setMarketYear(Number(point.activeLabel)); }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" vertical={false}/>
+                      <XAxis dataKey="year" tickFormatter={year=>yearTick(year,chartData)} minTickGap={20} axisLine={false} tickLine={false} tick={{fontSize:13,fill:'var(--ink-tertiary)'}}/>
+                      <YAxis tickFormatter={fmtMoney} width={68} axisLine={false} tickLine={false} tick={{fontSize:13,fill:'var(--ink-tertiary)'}}/>
+                      {saleMarker(sale)}
+                      {gifts.lines}
+                      <Tooltip content={<ChartTooltip sales={[sale]} deposits={deposits}/>} labelFormatter={year=>yearLabel(year,chartData)+' · '+(showRealDollars?'Today’s dollars':'Future dollars')}
+                        formatter={v => Array.isArray(v) ? v.map(x => fmtMoneyFull(x)).join(' to ') : fmtMoneyFull(v)}
+                        isAnimationActive={false}/>
+                      <Legend wrapperStyle={{fontSize:13}} formatter={label=><span style={{color:'var(--ink-secondary)'}}>{label}</span>}/>
+                      <Area type="monotone" dataKey="Bad to good markets" stroke="none" fill="var(--chart-range)" fillOpacity={0.2} isAnimationActive={false}/>
+                      <Line type="monotone" dataKey="Middle result" stroke="var(--chart-savings)" strokeWidth={3} dot={chartData.length===1} isAnimationActive={false}/>
+                      <ReferenceLine x={selected.year} stroke="var(--chart-milestone)" strokeWidth={2}/>
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="pv-panel">
+                  <YearControls rows={chartData} index={chartData.indexOf(selected)} onSelect={setMarketYear} label="Market test year"/>
+                  <div aria-live="polite" aria-atomic="true">
+                    <p>Middle result at the end of {yearLabel(selected.year,selected)}</p>
+                    <strong>{fmtMoneyFull(selected['Middle result'])}</strong>
+                    <dl>
+                      <div><dt>Weaker markets</dt><dd>{fmtMoneyFull(selected['Bad to good markets'][0])}</dd></div>
+                      <div><dt>Stronger markets</dt><dd>{fmtMoneyFull(selected['Bad to good markets'][1])}</dd></div>
+                    </dl>
+                  </div>
+                  {canOpen && <button type="button" onClick={() => onYear(selected.year)}>See {yearLabel(selected.year,selected)} in my current plan →</button>}
+                </div>
+              </div>
+
+              <div className="mt-5 p-4 bg-slate-50 border border-slate-200 rounded text-sm text-slate-700">
+                <p className="font-semibold text-slate-800 mb-2">How to read this chart</p>
+                <ul className="space-y-1.5 leading-relaxed list-disc list-inside">
+                  <li>The <strong>dark line</strong> shows the middle result for each year. Half the tests ended that year with at least that much.</li>
+                  <li>The <strong>shaded area</strong> shows where most results fell. The lower edge marks the bottom 10% of results and the upper edge marks the top 10%.</li>
+                  <li>The wider the shaded area, the more the results varied in that year.</li>
+                </ul>
+              </div>
+            </section>}
+
+            <div className="risk-assumptions my-4">
               <span><strong>This test used:</strong> market ups and downs of {fmtPct(inputs.portfolioVolatility)} · {fmtPct(inputs.taxableAnnualTaxDrag)} a year lost to tax on brokerage growth · spend less after a bad year: {inputs.flexibleSpending!==false ? 'yes' : 'no'}.</span>
               <button className="text-action" onClick={onAssumptions}>Change these</button>
             </div>
-            {mcResults.isEstimate && <p role="status" className="risk-provisional">Some details in your plan are estimates, so treat these results as a rough guide. {mcResults.invalidRunCount>0 && `We couldn’t finish ${mcResults.invalidRunCount} of the tests, so we don’t show the amounts left at age ${inputs.planThroughAge}.`}</p>}
-            <RiskSummary result={mcResults} flexible={inputs.flexibleSpending!==false} age={inputs.planThroughAge} stale={mcStale}/>
             <RiskFixes fixes={mcResults.fixes} age={inputs.planThroughAge} stale={mcStale}/>
-
-            <div
-              className={`risk-results grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5 ${mcStale ? "opacity-60" : ""}`}
-            >
-              <MetricCard
-                label={`Typical amount left at age ${inputs.planThroughAge}`}
-                value={Number.isFinite(mcResults.finalP50) ? fmtMoney(adjustRisk(mcResults.finalP50, endYear)) : "Not known"}
-                sublabel={mcResults.finalP50 === 0 ? `The money ran out before age ${inputs.planThroughAge} in at least half the tests` : `Half the tests left more, half left less. In ${yearInText(endYear,results)}, ${showRealDollars ? 'today’s' : 'future'} dollars`}
-              />
-              <MetricCard
-                label={`Left at age ${inputs.planThroughAge} if markets do badly`}
-                value={Number.isFinite(mcResults.finalP10) ? fmtMoney(adjustRisk(mcResults.finalP10, endYear)) : "Not known"}
-                sublabel={mcResults.finalP10 === 0 ? `The money ran out before age ${inputs.planThroughAge} in at least 1 in 10 tests` : '1 in 10 tests left less than this'}
-              />
-              <MetricCard
-                label={`Left at age ${inputs.planThroughAge} if markets do well`}
-                value={Number.isFinite(mcResults.finalP90) ? fmtMoney(adjustRisk(mcResults.finalP90, endYear)) : "Not known"}
-                sublabel={mcResults.finalP90 === 0 ? `The money ran out before age ${inputs.planThroughAge} in at least 9 in 10 tests` : '1 in 10 tests left more than this'}
-              />
-            </div>
 
             {/* Why is the success rate what it is? */}
             {diagnosis && (
@@ -6579,57 +6635,6 @@ function RiskAnalysis({
               </div>
             )}
 
-            {selected && <section className="risk-chart projection-view" aria-label="Yearly market results">
-              <div className="pv-toolbar">
-                <h3>How much could I have in different markets?</h3>
-              </div>
-              <p className="my-3">{mcStale && <strong>Previous plan · </strong>}Pick a year on the chart or use the arrows to see your year-end portfolio value in {showRealDollars ? 'today’s' : 'future'} dollars.</p>
-              <SaleNotice sale={sale} onSelect={setMarketYear}/>
-              <InheritanceNotice deposit={deposits} onSelect={setMarketYear}/>
-              <div className="pv-content">
-                <div className="pv-graph" role="group" aria-label="Range of year-end portfolio value across market tests">
-                  <ResponsiveContainer width="100%" height="100%" minHeight={200} minWidth={0}>
-                    <ComposedChart data={chartData} margin={{top:12+gifts.space,right:20,bottom:4,left:0}} accessibilityLayer
-                      onClick={point => { if (point?.activeLabel != null) setMarketYear(Number(point.activeLabel)); }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" vertical={false}/>
-                      <XAxis dataKey="year" tickFormatter={year=>yearTick(year,chartData)} minTickGap={20} axisLine={false} tickLine={false} tick={{fontSize:13,fill:'var(--ink-tertiary)'}}/>
-                      <YAxis tickFormatter={fmtMoney} width={68} axisLine={false} tickLine={false} tick={{fontSize:13,fill:'var(--ink-tertiary)'}}/>
-                      {saleMarker(sale)}
-                      {gifts.lines}
-                      <Tooltip content={<ChartTooltip sales={[sale]} deposits={deposits}/>} labelFormatter={year=>yearLabel(year,chartData)+' · '+(showRealDollars?'Today’s dollars':'Future dollars')}
-                        formatter={v => Array.isArray(v) ? v.map(x => fmtMoneyFull(x)).join(' to ') : fmtMoneyFull(v)}
-                        isAnimationActive={false}/>
-                      <Legend wrapperStyle={{fontSize:13}} formatter={label=><span style={{color:'var(--ink-secondary)'}}>{label}</span>}/>
-                      <Area type="monotone" dataKey="Bad to good markets" stroke="none" fill="var(--chart-range)" fillOpacity={0.2} isAnimationActive={false}/>
-                      <Line type="monotone" dataKey="Middle result" stroke="var(--chart-savings)" strokeWidth={3} dot={chartData.length===1} isAnimationActive={false}/>
-                      <ReferenceLine x={selected.year} stroke="var(--chart-milestone)" strokeWidth={2}/>
-                    </ComposedChart>
-                  </ResponsiveContainer>
-                </div>
-                <div className="pv-panel">
-                  <YearControls rows={chartData} index={chartData.indexOf(selected)} onSelect={setMarketYear} label="Market test year"/>
-                  <div aria-live="polite" aria-atomic="true">
-                    <p>Middle result at the end of {yearLabel(selected.year,selected)}</p>
-                    <strong>{fmtMoneyFull(selected['Middle result'])}</strong>
-                    <dl>
-                      <div><dt>Weaker markets</dt><dd>{fmtMoneyFull(selected['Bad to good markets'][0])}</dd></div>
-                      <div><dt>Stronger markets</dt><dd>{fmtMoneyFull(selected['Bad to good markets'][1])}</dd></div>
-                    </dl>
-                  </div>
-                  {canOpen && <button type="button" onClick={() => onYear(selected.year)}>See {yearLabel(selected.year,selected)} in my current plan →</button>}
-                </div>
-              </div>
-
-              <div className="mt-5 p-4 bg-slate-50 border border-slate-200 rounded text-sm text-slate-700">
-                <p className="font-semibold text-slate-800 mb-2">How to read this chart</p>
-                <ul className="space-y-1.5 leading-relaxed list-disc list-inside">
-                  <li>The <strong>dark line</strong> shows the middle result for each year. Half the tests ended that year with at least that much.</li>
-                  <li>The <strong>shaded area</strong> shows where most results fell. The lower edge marks the bottom 10% of results and the upper edge marks the top 10%.</li>
-                  <li>The wider the shaded area, the more the results varied in that year.</li>
-                </ul>
-              </div>
-            </section>}
-
             <div className="mt-4 p-4 bg-emerald-50 border border-emerald-200 rounded text-sm text-emerald-900">
               <p className="font-semibold mb-2">What is a good result?</p>
               <p className="leading-relaxed">Many planners are comfortable when the money lasts to the end of the plan in about 85% to 90% of tests or more. Well above 90% <em>may</em> mean you could retire earlier or spend more. Check first: lower your growth rate by 1% and run the test again.</p>
@@ -6637,6 +6642,12 @@ function RiskAnalysis({
             </>}
           </>
         )}
+
+        <details className="risk-methodology"><summary>How this test works</summary>
+          <p>Your plan assumes your investments grow by {fmtPct(inputs.postReturn)} every year in retirement. Each test picks random yearly growth while you work and after you retire. It then runs your whole plan, with taxes, required withdrawals, Medicare charges, early withdrawal penalties and your choices about cash.</p>
+          <p>The growth rates you entered are used as averages. When growth jumps around, the ending portfolio value is usually a bit lower than with steady growth. Each year is picked on its own, so long market slumps and extreme crashes happen less often here than they can in real life.</p>
+          <p>Bad years early in retirement hurt the most. You sell more investments while prices are low, so less is left to grow back.</p>
+        </details>
       </div>
 
       <p className="text-xs text-slate-500 italic">

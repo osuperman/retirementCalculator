@@ -1,5 +1,6 @@
 import { COST_SECTIONS, healthcareSection, healthcareShortcut, pageAction } from './navigation.js';
 import { yearInText } from './yearLabels.js';
+import { samplePlanAction } from './startPlan.js';
 import { computeShortfallInfo, simulatePlan } from '../finance/engine.js';
 import { inputError } from '../finance/inputValidation.js';
 import { stressedPlan } from './stressModel.js';
@@ -43,7 +44,7 @@ export function questionCatalog(couple) {
       ['changes','Quick edits','Adjust ages or growth rates in your current plan. You can undo these changes.','sliders draft retirement','Edit my plan',['Try changes']],
       ['save','Save plan','Go to the Save button or check whether your plan is already saved.','save status','Current plan',['Save changes','Save my plan']],
       ['actions','Plan actions','Open Manage plans or create, copy, rename, delete, import or export a plan.','new blank plan save copy restart sample numbers file','Header',
-        ['More','Set up a new plan','Save as new','Start over with sample numbers','Rename plan','Delete plan','Import a plan','Export this plan','New blank plan','Save a copy','Restart with sample numbers']],
+        ['More','Set up a new plan','Save as new','Start over with sample numbers','Rename plan','Delete plan','Import a plan','Export this plan','New blank plan','Save a copy','Restart with sample numbers',samplePlanAction]],
       ['backup','Back up or restore everything','Keep a copy of your saved plans, history and preferences on this device.','backup download recover restore files password','Plan actions'],
       ['coverage','How complete is my plan?','Check for missing amounts and estimates.','plan setup completeness defaults review information','Edit my plan'],
     ].map(([tool,title,description,keywords,area,formerNames])=>({id:'tool-'+tool,area,title,description,keywords,tool,formerNames})),

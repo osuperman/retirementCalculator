@@ -17,7 +17,6 @@
 .search-body {display:flex;flex-direction:column;max-height:84dvh}
 .search-entry {display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);color:var(--interactive)}
 .search-entry input {flex:1;min-width:0;font-size:17px;padding:8px 4px;color:var(--ink);border-radius:4px}
-.search-entry input:focus {outline:none}
 .search-entry:focus-within {box-shadow:inset 0 -2px var(--primary)}
 .search-entry button {min-height:44px;min-width:44px;font-weight:600}
 .search-entry .search-close {font-size:24px;line-height:1;width:44px;color:var(--ink-tertiary);border-radius:6px}

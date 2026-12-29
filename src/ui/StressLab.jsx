@@ -17,14 +17,16 @@ function TrialResults({inputs,results,report,real,onSave,onYear}) {
     ? 'First shortfall in '+yearLabel(figures[i].firstGap,trials[i].results)
     : 'Covered through '+yearLabel(figures[i].end,trials[i].results);
   return <section className="stress-results" aria-label="Stress results">
-    <h3>When could you first come up short?</h3>
+    <div className="stress-heading">
+      <h3>When could you first come up short?</h3>
+      <button type="button" className="primary-action" onClick={() => onSave(tested.plan,tested.name)}>Save {report.length > 1 ? 'combined test' : 'test'} as a new plan</button>
+    </div>
     <div className="stress-first" role="status">
       <div>Current plan<strong>{outlook(0)}</strong></div>
       <div>{detail.name}<strong>{outlook(index+1)}</strong></div>
       <div>Total still needed · {real?'today’s dollars':'future dollars'}<strong>{cash(figures[0].unpaid)} → {cash(figures[index+1].unpaid)}</strong>
         {figures[index+1].end!==figures[0].end && 'Different end years'}</div>
     </div>
-    <p>Each row tests one change to your current plan. {report.length > 1 && 'The last row combines all selected changes.'} These tests show what could happen under those conditions. They can’t tell you how likely each setback is.</p>
     <div className="stress-scroll" role="region" aria-label="Stress comparison" tabIndex={0}>
       <table>
         <thead><tr><th scope="col">Test</th><th scope="col">First year with a shortfall</th><th scope="col">Total still needed</th><th scope="col">End year</th><th scope="col">Ending portfolio value</th></tr></thead>
@@ -38,21 +40,22 @@ function TrialResults({inputs,results,report,real,onSave,onYear}) {
         })}</tbody>
       </table>
     </div>
-    <p>{real ? 'Today’s dollars, using each row’s inflation rate.' : 'Future dollars.'} {figures.some(item => item.end !== figures[0].end) && 'Longer plans cover more years. Compare end dates before using the totals.'}</p>
-    {warnings.length > 0 && <details><summary>Review {warnings.length} financial {warnings.length===1?'note':'notes'} from these tests</summary>
-      <ul>{warnings.map(item => <li key={item}>{item}</li>)}</ul>
-    </details>}
-    <div className="stress-actions">
-      <button type="button" className="primary-action" onClick={() => onSave(tested.plan,tested.name)}>Save {report.length > 1 ? 'combined test' : 'test'} as a new plan</button>
+    {report.length > 1 && <div className="stress-select">
+      <label className="stress-choice">Compare with current plan
+        <select value={index} onChange={event=>select(Number(event.target.value))}>
+          {report.map((trial,i)=><option key={trial.name} value={i}>{trial.name}</option>)}
+        </select>
+      </label>
+      {detail!==tested && <button type="button" onClick={()=>onSave(detail.plan,detail.name)}>Save selected test as a new plan</button>}
+    </div>}
+    <Impact key={detail.name} open={trials[0]} trial={detail} real={real} onYear={onYear}>
+      <p>Each row tests one change to your current plan. {report.length > 1 && 'The last row combines all selected changes.'} These tests show what could happen under those conditions. They can’t tell you how likely each setback is.</p>
+      <p>{real ? 'Today’s dollars, using each row’s inflation rate.' : 'Future dollars.'} {figures.some(item => item.end !== figures[0].end) && 'Longer plans cover more years. Compare end dates before using the totals.'}</p>
+      {warnings.length > 0 && <details><summary>Review {warnings.length} financial {warnings.length===1?'note':'notes'} from these tests</summary>
+        <ul>{warnings.map(item => <li key={item}>{item}</li>)}</ul>
+      </details>}
       {figures[0].firstGap && <button type="button" onClick={() => onYear(figures[0].firstGap)}>See {yearLabel(figures[0].firstGap,results)} in your current plan →</button>}
-    </div>
-    <label className="stress-choice">Compare with current plan
-      <select value={index} onChange={event=>select(Number(event.target.value))}>
-        {report.map((trial,i)=><option key={trial.name} value={i}>{trial.name}</option>)}
-      </select>
-    </label>
-    {detail!==tested && <button type="button" onClick={()=>onSave(detail.plan,detail.name)}>Save selected test as a new plan</button>}
-    <Impact key={detail.name} open={trials[0]} trial={detail} real={real} onYear={onYear}/>
+    </Impact>
   </section>;
 }
 
@@ -88,40 +91,43 @@ export function StressLab({inputs,results,real,onApply,onSave,onYear,initialMode
     {!blocked && mode==='limits' && <StressRange key={JSON.stringify(inputs)} initialStress={first} inputs={inputs} results={results} real={real} onSave={onSave} onYear={onYear}/>}
     {!blocked && mode==='sequence' && <ReturnOrder key={JSON.stringify(inputs)} inputs={inputs} results={results} real={real} onYear={onYear}/>}
     {mode==='setbacks' && <>
-    <p>Try one setback or combine several. You can change any of the examples. Running a test leaves your current plan unchanged.</p>
-    <form onSubmit={run}>
-      <div className="stress-choices">
-        {options.map(({id,name,note,fields,disabled}) => {
-          const enabled = selected.includes(id);
-          return <div className="stress-option" key={id}>
-            <label className="stress-pick">
-              <input type="checkbox" checked={enabled} disabled={disabled}
-                onChange={() => update({selected:enabled ? selected.filter(item => item !== id) : [...selected,id]})} />
-              <strong>{name}</strong>
-            </label>
-            {disabled && <p>The planning age limit is 125.</p>}
-            {enabled && <>
-              <div className="stress-fields">
-                {fields.map(({field,value,label,min,max,percent}) => <label key={field}>{label}
-                  <input type="number" min={min} max={max} step={percent?'any':1} required
-                    value={values[field] ?? value} onChange={e => update({values:{...values,[field]:e.target.value}})} />
-                  {field.endsWith('Year') && <small>{ageLabel(values[field] ?? value,results)}</small>}
-                </label>)}
-              </div>
-              <p>{note}</p>
-            </>}
-          </div>;
-        })}
+      <p>Try one setback or combine several. You can change any of the examples. Running a test leaves your current plan unchanged.</p>
+      <div className="stress-setbacks">
+        <form onSubmit={run}>
+          <div className="stress-choices">
+            {options.map(({id,name,note,fields,disabled}) => {
+              const enabled = selected.includes(id);
+              return <div className="stress-option" key={id}>
+                <label className="stress-pick">
+                  <input type="checkbox" checked={enabled} disabled={disabled}
+                    onChange={() => update({selected:enabled ? selected.filter(item => item !== id) : [...selected,id]})} />
+                  <strong>{name}</strong>
+                </label>
+                {disabled && <p>The planning age limit is 125.</p>}
+                {enabled && <>
+                  <div className="stress-fields">
+                    {fields.map(({field,value,label,min,max,percent}) => <label key={field}>{label}
+                      <input type="number" min={min} max={max} step={percent?'any':1} required
+                        value={values[field] ?? value} onChange={e => update({values:{...values,[field]:e.target.value}})} />
+                      {field.endsWith('Year') && <small>{ageLabel(values[field] ?? value,results)}</small>}
+                    </label>)}
+                  </div>
+                  <p>{note}</p>
+                </>}
+              </div>;
+            })}
+          </div>
+          <div className="stress-actions">
+            <button className="primary-action" disabled={!selected.length || blocked}>Run {selected.length > 1 ? 'combined tests' : 'stress test'}</button>
+            <button type="button" onClick={() => update({selected:[],values:{}})}>Clear selections</button>
+            <span role="status">{report ? (report.at(-1).name+' · '+(stressFigures(report.at(-1).results,report.at(-1).plan,real).firstGap
+              ? 'You may need more to cover expenses.' : 'Your plan covers expenses in this test.')) : selected.length + ' selected'}</span>
+          </div>
+        </form>
+        {error && <p role="alert">{error}</p>}
+        {!error && !blocked && !report && <p className="stress-empty">Your results will appear here. Choose one or more setbacks, then run the test.</p>}
+        {report && <TrialResults inputs={inputs} results={results} report={report} real={real} onSave={onSave} onYear={onYear}/>}
       </div>
-      <div className="stress-actions">
-        <button className="primary-action" disabled={!selected.length || blocked}>Run {selected.length > 1 ? 'combined tests' : 'stress test'}</button>
-        <button type="button" onClick={() => update({selected:[],values:{}})}>Clear selections</button>
-        <span role="status">{report ? (report.at(-1).name+' · '+(stressFigures(report.at(-1).results,report.at(-1).plan,real).firstGap
-          ? 'You may need more to cover expenses.' : 'Your plan covers expenses in this test.')) : selected.length + ' selected'}</span>
-      </div>
-    </form>
-    {error && <p role="alert">{error}</p>}
-    {report && <TrialResults inputs={inputs} results={results} report={report} real={real} onSave={onSave} onYear={onYear}/>}
     </>}
   </div>;
 }

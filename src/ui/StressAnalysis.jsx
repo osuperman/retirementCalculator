@@ -63,7 +63,7 @@ function MatchedMarkets({inputs,trial}) {
   </div>;
 }
 
-export function Impact({open,trial,real,onYear,matched=true}) {
+export function Impact({open,trial,real,onYear,matched=true,children}) {
   const rows=stressTimeline(open,trial,real);
   const sale=homeSaleFor(trial.plan,trial.results,real);
   const last=rows.findLast(row=>row.open!=null);
@@ -71,13 +71,6 @@ export function Impact({open,trial,real,onYear,matched=true}) {
   const {shortfallYearCount:unpaid,firstShortfallYear}=computeShortfallInfo(trial.results);
   const gapChange=rows.reduce((sum,row)=>row.openUnpaid==null ? sum : sum+row.unpaid-row.openUnpaid,0);
   return <div className="stress-impact">
-    <div className="stress-numbers">
-      <div>Portfolio change in {yearLabel(last.year,trial.results)}<strong>{money(last.difference)}</strong>Last shared year</div>
-      <div>Lowest difference<strong>{money(worst.difference)}</strong>At the end of {yearLabel(worst.year,trial.results)}</div>
-      <div>Change in total shortfall<strong>{money(gapChange)}</strong>Through {yearLabel(last.year,trial.results)}</div>
-      <div>Years with a shortfall<strong>{unpaid}</strong>Under {trial.name}</div>
-    </div>
-    <p>Year-end portfolio value in {real?'today’s dollars':'future dollars'}. {last.year!==rows.at(-1).year && 'Your current plan ends earlier. We compare the years both plans cover.'}</p>
     <OptionChart title="Year-end portfolio value" real={real} rows={rows} source={trial.results} onYear={onYear}
       sales={sale?[sale]:[]}
       deposits={comparisonInheritances([{plan:'Current plan',inputs:open.plan,results:open.results},
@@ -86,6 +79,14 @@ export function Impact({open,trial,real,onYear,matched=true}) {
       markers={[[worst.year,'Lowest difference'],...(firstShortfallYear ? [[firstShortfallYear,'First shortfall in this test']] : [])]}
       details={row=><p>{row.open==null?'Beyond your current plan.':'Difference · '+money(row.difference)}
         <br/>Amount still needed in this test · {money(row.unpaid)}</p>}/>
+    <div className="stress-numbers">
+      <div>Portfolio change in {yearLabel(last.year,trial.results)}<strong>{money(last.difference)}</strong>Last shared year</div>
+      <div>Lowest difference<strong>{money(worst.difference)}</strong>At the end of {yearLabel(worst.year,trial.results)}</div>
+      <div>Change in total shortfall<strong>{money(gapChange)}</strong>Through {yearLabel(last.year,trial.results)}</div>
+      <div>Years with a shortfall<strong>{unpaid}</strong>Under {trial.name}</div>
+    </div>
+    <p>Year-end portfolio value in {real?'today’s dollars':'future dollars'}. {last.year!==rows.at(-1).year && 'Your current plan ends earlier. We compare the years both plans cover.'}</p>
+    {children}
     <details>
       <summary>Annual balances and shortfalls</summary>
       <p>Choose a year to open its details in the original plan. Leaving this page clears unsaved tests.</p>

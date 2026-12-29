@@ -20,6 +20,7 @@ export const spendingSections = {
   lifestyle:'Everyday costs in retirement', debts:'Debts and loans', property:'Additional properties', budget:'Your home',
 };
 export const workingSection = 'Everyday costs and healthcare before retirement';
+export const projectionStartSection = 'First year of your projection';
 export const healthcareSection = 'Healthcare in retirement';
 export const healthcareHeading = 'Healthcare before and after Medicare starts';
 export const healthcareShortcut = 'Enter healthcare costs';
@@ -69,7 +70,7 @@ export const YEAR_TABS = {summary:'Year summary',accounts:'Account activity',tax
 export const YEAR_TABLES = {compact:'Compact view',full:'Full detail'};
 
 export const SETTINGS_PAGES = [
-  ['basics', 'Basics', 'Set your starting year, ages, retirement dates, investment growth and inflation.'],
+  ['basics', 'Basics', 'Choose when projections begin and set your ages, retirement dates, investment growth and inflation.'],
   ['savings', PAGE_TITLES.accounts, 'Enter account balances and yearly contributions. Set your cash reserve and withdrawal order.'],
   ['income', 'Income', 'Enter your pay, retirement month, Social Security benefits and pension.'],
   ['spending', 'Spending', 'Enter everyday expenses, healthcare, housing, debts and one-time costs. Review your monthly budget.'],

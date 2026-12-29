@@ -21,7 +21,7 @@
 .healthcare-periods { gap:16px; margin-bottom:12px; }
 .healthcare-periods > div { padding:16px; border:1px solid var(--brand-border); border-radius:var(--radius-control); }
 .healthcare-periods > div label { font-size:1rem; font-weight:700; color:var(--brand-header); }
-.medicare-date .healthcare-fields { padding:4px 16px 12px; }
+.medicare-date .healthcare-fields { padding:4px 16px 12px; --line-strong:var(--ink-muted); }
 .healthcare-fields p:not(.edit-result), .retirement-healthcare .financial-group p { font-size:.875rem; color:var(--ink-secondary); margin-top:6px; }
 .healthcare-fields p > strong { display:block; font-weight:600; color:var(--ink); margin-bottom:4px; }
 .retirement-healthcare .financial-group { padding-top:0; border:0; }

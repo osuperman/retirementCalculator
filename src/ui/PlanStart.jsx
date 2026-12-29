@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { fieldLabel } from '../finance/fieldLabels.js';
-import { startPlan } from './startPlan.js';
+import { samplePlanName, startPlan } from './startPlan.js';
 import './PlanStart.css';
 
 const ageFields=['currentAge','retirementAge','planThroughAge'];
@@ -62,7 +62,7 @@ export function PlanStart({compact,onCreate,onSample,onImport,onBack,onBackup,on
           <h2>Other ways to start</h2>
           <button type="button" onClick={onImport}>Import a plan →</button>
           <button type="button" onClick={onBackup}>Back up or restore everything →</button>
-          <button type="button" onClick={onSample}>Explore the sample plan →</button>
+          <button type="button" onClick={onSample}>Explore the sample plan “{samplePlanName}” →</button>
           {onBack && <button type="button" onClick={onBack}>Back to your current plan</button>}
         </aside>
       </div>

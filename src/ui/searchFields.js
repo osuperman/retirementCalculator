@@ -25,7 +25,7 @@ const fields = {
   retirementAge:['Change your retirement age','stop working retirement date year','age'],
   retirementMonth:['Change your retirement month','retirement date stop working','month'],
   planThroughAge:['Change the age your plan ends','life expectancy longevity horizon final age','age'],
-  projectionStartYear:['Change the first year of your plan','base start date projection','year'],
+  projectionStartYear:['Change the first year of your projection','year your plan starts base start date January 1 opening balances','year'],
   salaryIncome:['Change your yearly salary','salary income job gross wages pay','annual'],
   partTimeIncome:['Change part-time pay','income salary amount','annual'],
   partTimeYears:['Change how long you work part time','duration','years'],

@@ -5,7 +5,7 @@
 .scenario-changes { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; padding:0; list-style:none; }
 .scenario-changes li { padding:12px 14px; border:1px solid var(--line); border-radius:8px; background:var(--surface-muted); }
 .scenario-changes strong,.scenario-changes span { display:block; }
-.scenario-grid-panel .help-note button { color:var(--interactive); font-weight:600; text-decoration:underline; }
+.scenario-intro button { color:var(--interactive); font-weight:600; text-decoration:underline; }
 .scenario-grid { width:100%; table-layout:fixed; border-collapse:separate; border-spacing:8px; margin:0 -8px; }
 .scenario-grid th { text-align:left; vertical-align:bottom; padding:4px 6px; font-weight:700; }
 .scenario-grid tbody th { vertical-align:middle; }
@@ -33,7 +33,7 @@
 .scenario-chosen {font-weight:700}
 .scenario-focus {display:flex;justify-content:space-between;align-items:center;gap:12px 18px;flex-wrap:wrap;background:var(--paper);padding:16px;border-left:3px solid var(--chart-milestone)}
 .scenario-focus p {font-size:16px;margin-block:5px}
-.scenario-mobile {display:none}
+.scenario-mobile,.scenario-side > .scenario-focus {display:none}
 @container (max-width:670px) {
   .scenario-grid,.scenario-grid tbody,.scenario-grid tr,.scenario-grid tbody th,.scenario-grid td { display:block; width:auto; height:auto; margin:0; }
   .scenario-grid thead { display:none; }

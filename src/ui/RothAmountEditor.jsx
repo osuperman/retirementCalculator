@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { effectiveSsClaimAge, fmtMoneyFull } from '../finance/engine.js';
 import { moneyRole } from './moneyRoles.js';
 import { ownersFor, scheduleYears } from './rothAnalysis.js';
@@ -18,6 +19,11 @@ function AmountField({label, value, onChange, error, compact}) {
   const id = useId();
   const [focused, setFocused] = useState(false);
   const amount = readRothAmount(value);
+  const invalid = amount == null && value !== '';
+  function adjust(delta) {
+    const next = Math.max(0, (amount ?? 0) + delta);
+    onChange(String(Math.round(next * 100) / 100));
+  }
   return <div className="ra-field">
     <label htmlFor={id}>{label}</label>
     <div className="ra-currency">
@@ -28,12 +34,21 @@ function AmountField({label, value, onChange, error, compact}) {
         onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)}
         onChange={event=>onChange(event.target.value)}
         onKeyDown={event=>{
-          if (!['ArrowUp','ArrowDown'].includes(event.key) || (amount == null && value !== '')) return;
+          if (!['ArrowUp','ArrowDown'].includes(event.key) || invalid) return;
           event.preventDefault();
-          const next = Math.max(0, (amount ?? 0) + (event.key === 'ArrowUp' ? 1000 : -1000));
-          onChange(String(Math.round(next * 100) / 100));
+          adjust(event.key === 'ArrowUp' ? 1000 : -1000);
         }}/>
       <span id={id+'-unit'} className={compact ? 'sr-only' : ''}>Today’s dollars</span>
+      <div className="ra-steps">
+        <button type="button" aria-controls={id} aria-label={'Increase '+label+' by $1,000'}
+          title="Increase by $1,000" disabled={invalid} onClick={()=>adjust(1000)}>
+          <ChevronUp size={16} aria-hidden="true"/>
+        </button>
+        <button type="button" aria-controls={id} aria-label={'Decrease '+label+' by $1,000'}
+          title="Decrease by $1,000" disabled={invalid || amount === 0} onClick={()=>adjust(-1000)}>
+          <ChevronDown size={16} aria-hidden="true"/>
+        </button>
+      </div>
     </div>
     {error && <span className="ra-error" id={id+'-error'}>{error}</span>}
   </div>;

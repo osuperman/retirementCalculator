@@ -1,6 +1,9 @@
-import { PERSONAL_DEFAULTS, defaultRmdStartAge, normalizeInputs } from '../finance/engine.js';
+import { PERSONAL_DEFAULTS, SAMPLE_INPUTS, defaultRmdStartAge, normalizeInputs } from '../finance/engine.js';
 import { inputError } from '../finance/inputValidation.js';
 import { previewMode } from './householdSetup.js';
+
+export const samplePlanName = 'Retire at ' + SAMPLE_INPUTS.retirementAge;
+export const samplePlanAction = 'Restart with the “' + samplePlanName + '” sample';
 
 function timing({currentAge,retirementAge,planThroughAge},label) {
   if (![currentAge,retirementAge,planThroughAge].every(age=>Number.isInteger(age) && age>=1 && age<=125))

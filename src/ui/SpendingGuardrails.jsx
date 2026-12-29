@@ -95,6 +95,7 @@ function GuardrailEditor({inputs,real,onApply,onSave,onYear,onPage}) {
   const original=guardrailDefaults(inputs);
   const [rule,setRule]=useState(original);
   const [draft,setDraft]=useState(original);
+  const ruleForm=useRef(null);
   const enabled=current.flexibleSpending!==false;
   const preview=useMemo(()=>{
     try {return guardrailPreview(inputs,rule,real);}
@@ -107,14 +108,15 @@ function GuardrailEditor({inputs,real,onApply,onSave,onYear,onPage}) {
   const stale=draft!==rule;
   const same=enabled && original.trigger===Number(rule.trigger) && original.cut===Number(rule.cut);
   const {off,on,yearsCut,largest,rows,plan,totalCut,notices}=preview;
-  return <div className="sg-view">
-    <section>
-      <div className="sg-line">
-        <h3>When to reduce spending</h3>
-        <span className="sg-status">Current plan · {enabled?'Cut '+original.cut+'% after a drop over '+original.trigger+'%':'Automatic cuts off'}</span>
-      </div>
-      <p>If your portfolio value falls by more than the percentage you choose, you’ll spend less the following year. Your usual budget returns the year after that unless it falls enough to trigger another cut. Withdrawals and deposits count, along with investment returns.</p>
-      <form onSubmit={event=>{event.preventDefault();setRule(draft);}}>
+  return <div className="sg-view" onFocus={event=>{
+    // A section jump focuses this panel. Keep the form in place when tabbing between fields.
+    if (event.target===event.currentTarget) ruleForm.current.scrollTop=0;
+  }}>
+    <section className="sg-rule">
+      <form ref={ruleForm} onSubmit={event=>{event.preventDefault();setRule(draft);}}>
+        <div className="sg-line"><h3>When to reduce spending</h3></div>
+        <p>If your portfolio value falls by more than the percentage you choose, you’ll spend less the following year.</p>
+        <p className="sg-status">Current plan · {enabled?'Cut '+original.cut+'% after a drop over '+original.trigger+'%':'Automatic cuts off'}</p>
         <div className="sg-grid">
           {field('trigger','Portfolio drops by more than (%)')}
           {field('cut','Lifestyle cut (%)')}
@@ -124,23 +126,27 @@ function GuardrailEditor({inputs,real,onApply,onSave,onYear,onPage}) {
           </select></label>
           {draft.market==='loss' && field('loss','First-year loss (%)')}
         </div>
-        <p>Previewing a rule leaves your plan unchanged. Apply it to use it in your plan’s market simulations, or save it in a new plan.</p>
-        <p>Both projections use identical investment returns before fees. {draft.market==='loss'
-          ? 'The example loss replaces the first projected retirement return for this test only.'
-          : 'This test keeps any return you set for your first year of retirement.'}</p>
-        <p>Healthcare, scheduled bills and debt payments stay outside the cut. {current.lifestyleBudget?.enabled
-          ? 'Your detailed budget protects essentials and any separate survivor amount.'
-          : 'With a simple budget, cuts can affect all your everyday spending. Open Spending and choose Everyday costs in retirement to protect essentials.'}</p>
         <div className="sg-actions">
           <button className="primary-action">Preview rule</button>
           <button type="button" onClick={()=>{setDraft(original);setRule(original);}}>Reset preview</button>
           <button type="button" onClick={()=>onPage('special')}>Open spending cut settings →</button>
         </div>
+        <p>Previewing a rule leaves your plan unchanged. Apply it to use it in your plan’s market simulations, or save it in a new plan.</p>
+        <details>
+          <summary>How this test works</summary>
+          <p>Your usual budget returns the year after that unless it falls enough to trigger another cut. Withdrawals and deposits count, along with investment returns.</p>
+          <p>Both projections use identical investment returns before fees. {draft.market==='loss'
+            ? 'The example loss replaces the first projected retirement return for this test only.'
+            : 'This test keeps any return you set for your first year of retirement.'}</p>
+          <p>Healthcare, scheduled bills and debt payments stay outside the cut. {current.lifestyleBudget?.enabled
+            ? 'Your detailed budget protects essentials and any separate survivor amount.'
+            : 'With a simple budget, cuts can affect all your everyday spending. Open Spending and choose Everyday costs in retirement to protect essentials.'}</p>
+        </details>
       </form>
     </section>
     {stale ? <p role="status" className="sg-note">Preview the edited rule to see results and save changes.</p>
       : preview.error ? <p role="alert" className="sg-note">{preview.error}</p> : <>
-      <section>
+      <section className="sg-results">
         <div className="sg-line"><h3 role="status">{finding(preview)}</h3>
           <span>{real?'Today’s dollars':'Future dollars'} · {yearSpan(current.projectionStartYear ?? rows[0].year,rows.at(-1).year,plan)}</span></div>
         <div className="sg-numbers">

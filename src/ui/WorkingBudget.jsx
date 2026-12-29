@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { simulatePlan, fmtMoneyFull, PROJECTION_START_YEAR } from '../finance/engine.js';
+import { fieldLabel } from '../finance/fieldLabels.js';
 import { NumericField } from './PlannerWorkspace.jsx';
-import { ageLabel } from './yearLabels.js';
-import { workingSection } from './navigation.js';
+import { yearInText } from './yearLabels.js';
+import { projectionStartSection, workingSection } from './navigation.js';
 import { AnnualExpenses } from './AnnualExpenses.jsx';
 import { SectionRow } from './SectionRow.jsx';
 import { workingSummary } from './sectionSummaries.js';
@@ -11,14 +12,21 @@ const inputClass = 'mt-1 block w-full max-w-sm rounded-lg border border-slate-30
 
 // Shown on Basics, next to the ages it applies to.
 export function PlanStartYear({inputs, update}) {
+  const hint = useId();
   const couple = inputs.mode === 'couple';
   const start = (couple ? inputs.couple.shared : inputs).projectionStartYear ?? PROJECTION_START_YEAR;
-  return <details data-settings-title="Year your plan starts" className="my-4 text-sm space-y-2">
-    <SectionRow title="Year your plan starts" value={String(start)}/>
-    <label className="block font-semibold">Year your plan starts
-      <NumericField className={inputClass} value={start} min={2025} max={2150} step={1} onValue={update('projectionStartYear')} />
+  return <details data-settings-title={projectionStartSection} className="my-4 text-sm space-y-2">
+    <SectionRow title={projectionStartSection} value={String(start)}/>
+    <label className="block font-semibold">{fieldLabel('projectionStartYear')}
+      <NumericField className={inputClass} value={start} min={2025} max={2150} step={1}
+        aria-describedby={hint} onValue={update('projectionStartYear')} />
     </label>
-    <p className="help-note">{start} · {ageLabel(start,inputs)}. Enter your January 1 balances and the age {couple ? 'each of you reaches' : 'you reach'} during that year. Partway through the year? You can start with next year instead and estimate your balances.</p>
+    <p id={hint} className="help-note">
+      The planner starts projecting income and spending in {yearInText(start, inputs)}, even if you’re still working.
+      Use your January 1 balances and the age {couple ? 'each of you turns' : 'you turn'} that year.
+      If you choose next year, estimate your January 1 balances.{' '}
+      {couple ? 'Set each person’s retirement age in their ages section.' : 'Set your retirement age separately under “Your ages”.'}
+    </p>
   </details>;
 }
 

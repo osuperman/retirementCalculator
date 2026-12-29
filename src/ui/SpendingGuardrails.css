@@ -16,7 +16,8 @@
 .sg-view p,.sg-view details {margin-top:8px}
 .sg-line,.sg-actions {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
 .sg-line {justify-content:space-between}
-.sg-line .sg-status {color:var(--brand-emphasis);font-weight:600;padding:6px 10px;border-radius:7px;background:var(--brand-tint)}
+.sg-rule .sg-status {width:fit-content;color:var(--brand-emphasis);font-weight:600;padding:6px 10px;border-radius:7px;background:var(--brand-tint)}
+.sg-view .sg-rule summary {color:var(--interactive);font-size:14px;font-weight:600;padding-block:10px}
 .sg-actions,.sg-grid,.sg-numbers,.sg-scroll {margin-top:16px}
 .sg-view button {min-height:36px;font-weight:600}
 .sg-view button:not(.primary-action) {color:var(--interactive);text-align:left}
@@ -52,4 +53,7 @@
   .sg-grid {grid-template-columns:1fr}
   .sg-numbers>div {display:block}
   .sg-grid input,.sg-grid select {font-size:16px}
+}
+@media print {
+  .sg-rule details::details-content {content-visibility:visible}
 }

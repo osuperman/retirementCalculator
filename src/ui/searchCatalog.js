@@ -1,4 +1,4 @@
-import { COST_SECTIONS, spendingSections, workingSection, rothSettingsTitle, healthcareSection, healthcareHeading, healthcareShortcut,
+import { COST_SECTIONS, spendingSections, workingSection, projectionStartSection, rothSettingsTitle, healthcareSection, healthcareHeading, healthcareShortcut,
   NAV_GROUPS, PAGE_TITLES, SETTINGS_PAGES, YEAR_TABS } from './navigation.js';
 import { accountSections, editAccountsTitle } from './accountSections.js';
 import { studies } from './planning.js';
@@ -179,7 +179,7 @@ const joint = {
 function settingsTopics(couple) {
   const topics = {
     'Who this plan is for': ['basics', couple ? 'Switch between individual and married plans.' : 'Choose a household type and filing status.', 'single married joint MFJ couple spouse partner individual mode'],
-    'Year your plan starts': ['basics', 'Set the first calendar year of the projection.', 'start date base year'],
+    [projectionStartSection]: ['basics', 'Choose the year whose January 1 balances start your income and spending projections.', 'year your plan starts start date base year opening balances'],
     'Growth and inflation': ['basics', 'Set investment returns, cash interest and inflation.', 'assumptions growth rate before after retirement rising prices'],
     [accountSections.reserve.title]: ['savings', 'To set a cash reserve, choose any withdrawal order except “Use cash first”.', 'cash you want to keep untouched minimum amount strategy first last proportional floor emergency savings fund buffer cushion last resort keep on hand use a bit from each account which money should we use first'],
     [accountSections.additional.title]: ['savings', accountSections.additional.description, 'Roth IRA traditional IRA eligibility after tax basis contribution growth limits reinvest surplus SEPP interest rate RMD pension tax exemption'+(couple?' step up beneficiary spouse inheritance':' inherited beneficiary')],
@@ -251,11 +251,14 @@ export function searchCatalog({sections=[],couple=false,inputs,hasAnchor=()=>fal
   }
   // Index direct links to disclosures too, using the same destinations as the menu.
   for (const [tab,links] of Object.entries(pageLinks)) {
+    // Opening guardrails creates a preview, unless a pending edit or error hides it.
+    // Check the whole workspace because a draft can stay mounted behind another page.
+    const canPreviewRule=tab==='guardrails' && hasAnchor('.workspace-main:not(:has(.sg-note))');
     links.forEach(({label,anchor,conditional,couple:joint,formerNames,mode},index)=>{
       if (!anchor || label===PAGE_TITLES[tab] || (joint!=null && joint!==couple) ||
         entries.some(item=>item.tab===tab && item.anchor===anchor)) return;
       // The Roth editor and comparison also open directly before their sections mount.
-      const available=!conditional || hasAnchor(anchor);
+      const available=!conditional || canPreviewRule || hasAnchor(anchor);
       if (!available && !mode) return;
       entries.push({id:tab+'-link-'+index,tab,mode,anchor:available ? anchor : undefined,title:label,area:PAGE_TITLES[tab],
         description:sectionHint(tab,label),keywords:label,formerNames,
@@ -312,7 +315,8 @@ export function searchCatalog({sections=[],couple=false,inputs,hasAnchor=()=>fal
         ownerTopics.add(suffix);
       }
       const healthcare=title===healthcareSection;
-      const previous=title===rothSettingsTitle ? 'Moving money to a Roth IRA'
+      const previous=title===projectionStartSection ? 'Year your plan starts'
+        : title===rothSettingsTitle ? 'Moving money to a Roth IRA'
         : page==='savings' && Object.values(accountSections).find(section=>section.title===title)?.formerName;
       entries.push({id:'settings-'+page+'-'+index,tab:'settings',page,section:title,title:healthcare?healthcareShortcut:title,
         area:title===area ? PAGE_TITLES.settings : area,description,keywords:keywords+owner,

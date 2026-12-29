@@ -94,11 +94,11 @@
 .planner-navigation .planner-destination:disabled {color:var(--ink-muted);opacity:1}
 .planner-navigation .planner-destination:disabled .workspace-nav-badge {color:inherit;background:var(--surface);border-color:var(--line)}
 .planner-navigation .planner-destination[aria-expanded=true] {background:var(--brand-tint)}
+.planner-navigation .planner-menu-pages > .workspace-nav-row .planner-destination[aria-current=page] {font-weight:700}
 .planner-navigation .planner-menu-pages .planner-destination[aria-current=page],
 .planner-navigation .planner-menu-pages .planner-destination[aria-current=page]:hover {
   color:var(--ink-inverse);
   background:var(--primary);
-  font-weight:700;
   outline-color:var(--focus-inverse);
 }
 .planner-navigation small {display:block;font:400 14px/1.35 var(--body-font);margin-top:3px}

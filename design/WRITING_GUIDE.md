@@ -70,6 +70,9 @@ Avoid “savings” by itself. A person looking for a bank account, a paycheck d
 
 ## Make the next action clear
 
+- Name the purpose of a field when you label it. Under **First year of your projection**, ask for the **Year for your starting account balances**. Explain how the January 1 balances and ages set the starting point for income and spending projections. Explain separately where to enter retirement ages.
+- Call the example **Retire at 60** and identify it as a sample. Preserve the names people choose for saved copies.
+
 - Use the [menu names](../src/ui/navigation.js) and [account section names](../src/ui/accountSections.js) for destinations. Pair each account section title with one sentence naming what the reader can change. Keep that sentence visible in Guided and Compact views when the section is closed.
 - **Cash and savings accounts** records the full balance. **Cash reserve** is the part set aside. Use **Cash reserve and withdrawal order** for the section and **Withdrawal order** for the choice. Explain that **Use cash first** disables the reserve. Keep the old terms searchable.
 - Match the [field labels](../src/finance/fieldLabels.js) across entry forms, Quick edits, plan comparisons and exports. Keep **Roth conversion settings** for the form, **Roth conversions** for the page and **Edit yearly amounts** for the editor.

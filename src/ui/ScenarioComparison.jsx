@@ -43,17 +43,13 @@ export default function ScenarioComparison({ scenarios, inputs, real, onReal, ad
         : base.failed ? `Your money runs short${base.shortAge == null ? '' : ` at age ${base.shortAge}`}. Your plan runs through age ${until}.`
         : `Your money lasts to age ${until}, with ${fmtMoney(value(base))} left.`}</strong>
     </p>
-    <details className="scenario-one"><summary>If you change one thing</summary>
-    <ul className="scenario-changes">{changes.map(([title, s]) => <li key={title}>
-      <strong>{title}</strong><span>{scenarioChange(base, s, { value, money: fmtMoney, until })}</span>
-    </li>)}</ul></details>
-
     <h3>Choose a budget{!retired && ' and retirement age'} to compare with your plan</h3>
-    <p>Choose any box to preview the difference. Your current plan stays the same. You can save a different budget or retirement age as a new plan.</p>
-    <p>Each box shows your portfolio value at age {until} or when expenses could exceed what’s available. A longer bar means a larger ending portfolio.{couple && ` Age ${until} is ${who}’s age when the plan ends.`}</p>
-    <p className="help-note">{real
-      ? 'Your annual budget and ending portfolio value are in today’s dollars.'
-      : <>Budgets are in today’s dollars and ending portfolio value is in future dollars. <button type="button" onClick={onReal}>Show today’s prices</button></>}</p>
+    <p className="scenario-intro">Choose any box to preview the difference. {real
+      ? 'Budgets and portfolio values are in today’s dollars.'
+      : 'Budgets are in today’s dollars. Portfolio values are in future dollars.'}
+      {couple && ` Age ${until} is ${who}’s age when the plan ends.`}
+      {!real && <> <button type="button" onClick={onReal}>Show today’s prices</button></>}
+    </p>
     <table className="scenario-grid">
       <caption className="sr-only">Money left at age {until}, by retirement age and yearly spending</caption>
       <thead><tr><th scope="col">When {couple ? who : 'you'} {retired ? 'retired' : couple ? 'retires' : 'retire'}</th>
@@ -75,16 +71,25 @@ export default function ScenarioComparison({ scenarios, inputs, real, onReal, ad
             <strong>{shown ? fmtMoney(value(s)) : kind === 'short' && s.shortAge != null ? `Runs short at age ${s.shortAge}` : '—'}</strong>
             {shown && <span className="scenario-bar" aria-hidden="true"><i style={{ width: `${Math.max(2, value(s) / largest * 100)}%` }} /></span>}
             <span className="scenario-status"><b aria-hidden="true">{icon}</b> {text(until)}</span>
-            {selected===s && <span className="scenario-chosen">Selected ✓</span>}
+            {selected===s && <span className="scenario-chosen" aria-hidden="true"><span>Selected </span>✓</span>}
           </button>{selected===s && <div className="scenario-mobile">{preview(s)}</div>}</td>;
         })}
       </tr>{selected?.retirementAge===age && <tr className="scenario-desktop"><td colSpan={4}>{preview(selected)}</td></tr>}</Fragment>)}</tbody>
     </table>
-    <dl className="scenario-key">
-      <div><dt>✓ Money lasts to age {until}</dt><dd>All your bills are paid to the end of your plan.</dd></div>
-      <div><dt>! Lasts to age {until}, but close</dt><dd>Your bills are paid, but less than 5 years of spending is left at age {until}. A bad market could change that.</dd></div>
-      <div><dt>✕ You may need more to cover expenses</dt><dd>The age in the box is when your income and available funds could first fall short.</dd></div>
-    </dl>
+    <div className="scenario-side">
+      {preview(selected ?? base)}
+      <details className="scenario-one">
+        <summary>If you change one thing</summary>
+        <ul className="scenario-changes">{changes.map(([title, s]) => <li key={title}>
+          <strong>{title}</strong><span>{scenarioChange(base, s, { value, money: fmtMoney, until })}</span>
+        </li>)}</ul>
+      </details>
+      <dl className="scenario-key">
+        <div><dt>✓ Money lasts to age {until}</dt><dd>All your bills are paid to the end of your plan.</dd></div>
+        <div><dt>! Lasts to age {until}, but close</dt><dd>Your bills are paid, but less than 5 years of spending is left at age {until}. A bad market could change that.</dd></div>
+        <div><dt>✕ You may need more to cover expenses</dt><dd>The age in the box is when your income and available funds could first fall short.</dd></div>
+      </dl>
+    </div>
     <p className="muted">This comparison assumes steady growth. To try years with gains and losses, open “Simulate different markets”. To plan for a longer or shorter life, change “Plan until age” under Edit my plan → Basics. These estimates are for planning only.</p>
   </section>;
 
@@ -93,11 +98,11 @@ export default function ScenarioComparison({ scenarios, inputs, real, onReal, ad
       <div><b>{s===base?'Your current plan':'Preview'} · {who} · Age {s.retirementAge} · {fmtMoneyFull(s.baseExpenses)} a year</b>
         <p>{s===base ? 'Select a different box to compare a change.' :
           scenarioChange(base,s,{value,money:fmtMoneyFull,until})}</p>
-        {s.valid && <span>Projected portfolio value at age {until} · {base.valid && fmtMoneyFull(value(base))+' → '}{fmtMoneyFull(value(s))} in {real?'today’s':'future'} dollars</span>}
+        {s.valid && <span>Projected portfolio value at age {until} · {s!==base && base.valid && fmtMoneyFull(value(base))+' → '}{fmtMoneyFull(value(s))} in {real?'today’s':'future'} dollars</span>}
       </div>
       {s!==base && s.valid && s.inputs && onSave && <button type="button" className="primary-action"
         onClick={()=>onSave(s.inputs,'Retire at '+s.retirementAge+' · '+perYear(s))}>Save as a new plan</button>}
-      <button type="button" className="scenario-close" onClick={()=>{selectedButton.current?.focus(); setPick(null);}}>Close comparison</button>
+      {selected && <button type="button" className="scenario-close" onClick={()=>{selectedButton.current?.focus(); setPick(null);}}>Close comparison</button>}
     </div>;
   }
 }

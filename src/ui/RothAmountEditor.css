@@ -39,12 +39,18 @@
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-control);
-  padding-inline: 12px;
+  padding-left: 12px;
   gap: 6px;
   font-weight: 500;
   color: var(--ink-tertiary);
 }
-.ra-currency > span:last-child { font-size: .9em; text-align: right; line-height: 1.2 }
+.ra-currency > span:last-of-type { font-size: .9em; text-align: right; line-height: 1.2 }
+.ra-steps { display: grid; align-self: stretch; border-left: 1px solid var(--line) }
+.roth-amount-editor .ra-steps button {
+  display: grid; place-items: center; min-width: 36px; min-height: 24px; padding: 0;
+  color: var(--interactive); outline-offset: -3px;
+}
+.ra-steps button:enabled:hover { background: var(--brand-tint) }
 .roth-amount-editor .ra-currency input[type=text] {
   width: 0; min-width: 0; flex: 1;
   font-size: 1.25em;
@@ -90,5 +96,5 @@
 }
 @container roth-form (max-width: 22em) {
   .ra-years .ra-field { grid-template-columns: minmax(0,1fr) }
-  .ra-currency > span:last-child { max-width: 4.5em }
+  .ra-currency > span:last-of-type { max-width: 4.5em }
 }

@@ -98,13 +98,28 @@ async function check() {
       }
 
       await openPlannerPage(page, 'Basics', 'Edit my plan');
-      const start = page.locator('[data-settings-title="Year your plan starts"]');
+      const start = page.locator('[data-settings-title="First year of your projection"]');
       const yearRow = start.locator(':scope > summary.section-row');
       assert.equal(await yearRow.locator('.edit-action').count(), 0);
       await yearRow.press('Enter');
-      const field = start.locator('input');
+      const field = start.getByRole('spinbutton',{name:'Year for your starting account balances'});
       await field.waitFor();
       assert.equal(await yearRow.locator('.section-value').innerText(), await field.inputValue());
+      assert.match(await start.locator('.help-note').innerText(),/January 1.*retirement age/);
+      await page.mouse.move(0,0);
+      assert.ok(await field.evaluate(el=>parseFloat(getComputedStyle(el).borderTopWidth)>=1));
+      // Capture just the right edge so focus, caret and year text cannot affect the comparison.
+      await field.scrollIntoViewIfNeeded();
+      const box = await field.boundingBox();
+      const arrows = () => page.screenshot({clip:{x:box.x+box.width-34,y:box.y+4,width:30,height:box.height-8}});
+      const idle = await arrows();
+      await field.hover({position:{x:6,y:10}});
+      assert.ok(idle.equals(await arrows()),'Year arrows stay visible without hovering');
+      const first = Number(await field.inputValue());
+      await field.press('ArrowUp');
+      assert.equal(await yearRow.locator('.section-value').innerText(),String(first+1));
+      await field.press('ArrowDown');
+      assert.equal(await field.inputValue(),String(first));
       await yearRow.press('Space');
       await field.waitFor({state:'hidden'});
 

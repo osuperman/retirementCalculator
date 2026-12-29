@@ -36,7 +36,7 @@
 }
 .inherit-fields, .inherit-add { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:.5rem 1rem; }
 .inherit-date { font-size:.9rem; font-weight:500; color:var(--ink-secondary); }
-.inherit-date input { display:block; margin-top:.25rem; border:1px solid var(--line); border-radius:6px; padding:.4rem; width:100%; min-width:0; background:var(--surface); color:var(--ink); }
+.inherit-date input { display:block; margin-top:.25rem; border:1px solid var(--line-strong); border-radius:6px; padding:.4rem; width:100%; min-width:0; background:var(--surface); color:var(--ink); }
 .inherit-list :is(input,select) { font-size:1rem; }
 .inherit-list button:not([aria-label]) { background:var(--primary); color:var(--ink-inverse); border-radius:6px; padding:.6rem 1rem; font-weight:600; justify-self:start; }
 .inherit-list .inherit-add button { align-self:end; margin-bottom:.75rem; background:var(--surface); color:var(--interactive); border:1px solid var(--line-strong) }

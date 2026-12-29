@@ -1,7 +1,7 @@
 import { accountSections } from './accountSections.js';
 import { reportSections } from './retirementReport.js';
 import {fieldLabel} from '../finance/fieldLabels.js';
-import { healthcareHeading, healthcareHint, healthcareSection, rothSettingsTitle, spendingSections } from './navigation.js';
+import { healthcareHeading, healthcareHint, healthcareSection, projectionStartSection, rothSettingsTitle, spendingSections } from './navigation.js';
 
 // The same title can mean different things on different pages. Keep the
 // question independent of the link's accessible name and navigation target.
@@ -195,7 +195,7 @@ const hints = {
   },
   settings: {
     'Who this plan is for':'Am I planning alone or with a spouse?',
-    'Year your plan starts':'When should my projection begin?',
+    [projectionStartSection]:'Which January 1 balances should I use?',
     'Your ages':'When will I retire and how far ahead should I plan?',
     'Growth and inflation':'How fast might investments and prices grow?',
     ...Object.fromEntries(Object.values(accountSections).map(({title,question})=>[title,question])),

@@ -17,35 +17,35 @@ const descriptions = {
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
 
-function ChoicePreview({rows,kind,age}) {
-  const [index,select]=useState(1)
+function ChoicePreview({rows,kind,age,index,select}) {
   const now=rows[0], choice=rows[index]
   if (!choice) return null
   const forecast = row => !row.valid ? 'We couldn’t finish this estimate'
     : !row.funded ? 'Expenses exceed available funds' : row.meetsGoal ? 'Expenses and goal covered' : 'Expenses covered, below your goal'
-  return <div className="planning-preview">
-    <label>Compare your plan with
-      <select value={index} onChange={e=>select(Number(e.target.value))}>
-        {rows.slice(1).map((row,i)=><option key={i} value={i+1}>{row.label}</option>)}
-      </select>
-    </label>
-    <div aria-live="polite" aria-atomic="true">
-      <p><strong>{now.label}</strong> · {forecast(now)}<br/><strong>{choice.label}</strong> · {forecast(choice)}</p>
-      <div className="planning-deltas">
-        {[
-          ['end',(kind==='roth'?'Estimated after-tax portfolio value':'Portfolio value')+' at age '+age,'Today’s dollars'],
-          ['tax','Total taxes','Future dollars'],
-          ['gap','Amount still needed','Future dollars'],
-        ].map(([key,title,unit])=>{
-          const delta=choice.valid && now.valid ? Math.round(choice[key]-now[key]) : null
-          return <div key={key}>
-            <div>{title}</div>
-            <strong>{choice.valid?money.format(choice[key]):'—'}</strong>
-            <div>{delta==null?'No comparison available':delta===0?'Same as your plan':money.format(Math.abs(delta))+(delta>0?' more':' less')}</div>
-            <small>{unit} · Now {now.valid?money.format(now[key]):'—'}</small>
-          </div>
-        })}
-      </div>
+  return <div className="planning-preview" aria-live="polite" aria-atomic="true">
+    <div>
+      <label>Compare your plan with
+        <select value={index} onChange={e=>select(Number(e.target.value))}>
+          {rows.slice(1).map((row,i)=><option key={i} value={i+1}>{row.label}</option>)}
+        </select>
+      </label>
+      <p><strong>{now.label}</strong> · {forecast(now)}</p>
+      <p><strong>{choice.label}</strong> · {forecast(choice)}</p>
+    </div>
+    <div className="planning-deltas">
+      {[
+        ['end',(kind==='roth'?'Estimated after-tax portfolio value':'Portfolio value')+' at age '+age,'Today’s dollars'],
+        ['tax','Total taxes','Future dollars'],
+        ['gap','Amount still needed','Future dollars'],
+      ].map(([key,title,unit])=>{
+        const delta=choice.valid && now.valid ? Math.round(choice[key]-now[key]) : null
+        return <div key={key}>
+          <div>{title}</div>
+          <strong>{choice.valid?money.format(choice[key]):'—'}</strong>
+          <div>{delta==null?'No comparison available':delta===0?'Same as your plan':money.format(Math.abs(delta))+(delta>0?' more':' less')}</div>
+          <small>{unit} · Now {now.valid?money.format(now[key]):'—'}</small>
+        </div>
+      })}
     </div>
   </div>
 }
@@ -90,6 +90,7 @@ export default function PlanningPanel({ inputs, initialKind='retirement', onRoth
   const kind = selection === 'survivor' && !couple ? 'retirement' : selection
   const [job, setJob] = useState(null)
   const [output, setOutput] = useState(null)
+  const [choiceIndex, setChoiceIndex] = useState(1)
   const source = JSON.stringify(inputs)
   const active = job?.source === source && job.options.kind === kind
   const pending = active && !output
@@ -112,6 +113,7 @@ export default function PlanningPanel({ inputs, initialKind='retirement', onRoth
     for (const field of ['legacy', 'cap', 'lump', 'year', 'essential', 'survivor', 'loss', 'carry']) {
       options[field] = Number(form.get(field))
     }
+    setChoiceIndex(1)
     setOutput(null)
     setJob({ source, options })
   }
@@ -121,7 +123,6 @@ export default function PlanningPanel({ inputs, initialKind='retirement', onRoth
   return (
     <section className="planning-study" data-page-view={kind} aria-label="Compare strategies">
       <h2>Pick one thing to compare</h2>
-      <p>Comparing these options leaves your current plan unchanged.</p>
       {kind==='roth' && <div className="help-note">
         <button type="button" className="primary-action" onClick={()=>onRoth('compare')}>Compare Roth options</button>
         <p>See yearly transfers and how you’d pay the taxes. Use the form below to test a specific annual limit.</p>
@@ -166,28 +167,28 @@ export default function PlanningPanel({ inputs, initialKind='retirement', onRoth
         <button disabled={pending}>{pending ? 'Comparing…' : 'Compare'}</button>
         {pending && <button type="button" onClick={() => setJob(null)}>Cancel</button>}
       </form>
-      <p className="help-note">{descriptions[kind]}</p>
+      <p>{descriptions[kind]} Your current plan stays the same.</p>
       {best && <p role="status"><b>{best}</b></p>}
       {active && output?.error && <p role="alert">{output.error}</p>}
       {active && output?.rows && kind === 'harvest' && <LossSchedule rows={output.rows} inputs={inputs}/>}
       {active && output?.rows && kind !== 'harvest' && <>
-        <ChoicePreview rows={output.rows} kind={kind} age={display.planThroughAge}/>
-        {notices.length > 0 && <details>
-          <summary>{notices.length} {notices.length === 1 ? 'thing' : 'things'} to check that could change these numbers</summary>
-          {notices.map(notice => <p key={notice}>{notice}</p>)}
-        </details>}
+        <ChoicePreview rows={output.rows} kind={kind} age={display.planThroughAge} index={choiceIndex} select={setChoiceIndex}/>
         <div className="planning-scroll" role="region" tabIndex={0} aria-label="All choices compared with your plan">
           <table>
             <thead><tr>{['Choice', `Does the money last to age ${display.planThroughAge}?`, `Money left at age ${display.planThroughAge}`, 'Amount still needed', 'Total taxes', 'Medicare surcharges', 'Marketplace premium assistance', 'Total spending'].map(title => <th key={title}>{title}</th>)}</tr></thead>
-            <tbody>{output.rows.map(row => <tr key={row.label}>
-              <th scope="row">{row.label}</th>
+            <tbody>{output.rows.map((row,index) => <tr key={row.label} className={index===choiceIndex ? 'planning-selected' : undefined}>
+              <th scope="row">{row.label}{index===choiceIndex && <span className="sr-only"> (selected for comparison)</span>}</th>
               {row.valid ? <>
                 <td>{row.meetsGoal ? 'Yes' : row.funded ? 'Yes, but below your goal' : 'No'}</td>
                 {[row.end, row.gap, row.tax, row.irmaa, row.aca, row.spending].map((value, i) => <td key={i}>{money.format(value)}</td>)}
               </> : <td colSpan={7}>We couldn’t finish this estimate</td>}
-                        </tr>)}</tbody>
+            </tr>)}</tbody>
           </table>
         </div>
+        {notices.length > 0 && <details>
+          <summary>{notices.length} {notices.length === 1 ? 'thing' : 'things'} to check that could change these numbers</summary>
+          {notices.map(notice => <p key={notice}>{notice}</p>)}
+        </details>}
         <p className="help-note">“Money left at age {display.planThroughAge}” is at today’s prices{kind === 'roth' ? ', after estimated taxes on your remaining 401(k) and IRA balances' : '. Tax may still be due when it is taken out of a 401(k) or IRA'}. The other amounts are totals for all years combined in future dollars. Taxes include Social Security and Medicare tax taken from pay. This page never changes your plan.</p>
       </>}
     </section>
