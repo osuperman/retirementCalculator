@@ -5,6 +5,7 @@ const assert=require('node:assert/strict');
 
 async function check() {
   const {zero,couple}=await import('./fixtures.mjs');
+  const {accountSections}=await import('../src/ui/accountSections.js');
   const {normalizeInputs}=await import('../src/finance/engine.js');
   const {newInheritance}=await import('../src/finance/inheritances.js');
   const {STORE_KEY}=await import('../src/ui/scenarioStore.js');
@@ -76,10 +77,10 @@ async function check() {
       const search=p.getByRole('combobox',{name:'Search the planner'});
       await search.fill('cash you want to keep untouched');
       await search.press('Enter');
-      const section=p.locator('[data-settings-title="When to spend your cash"]');
-      const order=section.getByLabel('Which money should we use first?');
-      const reserve=section.getByLabel('Cash you want to keep untouched');
-      const lastResort=section.getByRole('checkbox',{name:/Use this cash/});
+      const section=p.locator('[data-settings-title="'+accountSections.reserve.title+'"]');
+      const order=section.getByLabel('Withdrawal order',{exact:true});
+      const reserve=section.getByLabel('Cash reserve',{exact:true});
+      const lastResort=section.getByRole('checkbox',{name:/Use the cash reserve as a last resort/});
       await reserve.waitFor();
       assert.ok(await reserve.isDisabled());
       assert.equal(await reserve.inputValue(),'35000');
@@ -93,6 +94,11 @@ async function check() {
       assert.ok(await reserve.evaluate(el=>document.activeElement===el));
       await reserve.fill('100000');
       await reserve.blur();
+      await p.keyboard.press('Control+k');
+      await search.fill('cash reserve');
+      await search.press('Enter');
+      await reserve.and(p.locator(':focus')).waitFor();
+      assert.equal(await reserve.inputValue(),'100000');
       for (const strategy of ['cashFirst','proportional','cashLast','preserveReserve','cashFirst']) {
         await order.selectOption(strategy);
         assert.equal(await reserve.isDisabled(),strategy==='cashFirst');

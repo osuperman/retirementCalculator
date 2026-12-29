@@ -1,6 +1,5 @@
 import { yearInText, yearLabel } from './yearLabels.js';
-import { accountColor } from './accountPalette.js';
-import { fieldLabel } from '../finance/fieldLabels.js';
+import { accountColor, accountLabel, PORTFOLIO_KEYS } from './accountPalette.js';
 import { layouts, reportSections } from './retirementReport.js';
 import { saleColor, saleColumn } from './homeSale.js';
 
@@ -73,13 +72,12 @@ const line=(field,color,dashed=false)=>({field,type:'line',color,dashed});
 const bar=(field,color)=>({field,type:'bar',color});
 const charts={
   outlook:[{field:'Year-end portfolio value',type:'area',color:green}],
-  spending:[bar('Income',green),bar('Withdrawals',blue),line('Spending',milestone,true)],
-  assets:['cash','taxable','k401','tradIra','roth','hsa','inherited'].map((key,i)=>({
-    field:['Cash','Brokerage',fieldLabel('balance401k'),'Traditional IRAs','Roth','HSA','Inherited'][i],
-    type:'area',color:accountColor(key),
+  spending:[bar('Income',green),bar('Account withdrawals',blue),line('Spending',milestone,true)],
+  assets:PORTFOLIO_KEYS.map(key=>({
+    field:accountLabel(key),type:'area',color:accountColor(key),
   })),
   taxes:[bar('Income tax',green),bar('Payroll tax',blue),line('Roth conversions',milestone,true)],
-  health:[bar('Net medical',green),bar('Long-term care',blue)],
+  health:[bar('Net medical costs',green),bar('Long-term care',blue)],
   property:[line('Property value',green),line('Mortgages',milestone,true),line('Other loans',comparison),line('Net equity',blue,true)],
 };
 
@@ -101,8 +99,8 @@ export function reportHeading(text,yearRows) {
 
 export function reportInsight(key,rows,format,yearRows) {
   const fields={
-    spending:['Withdrawals','withdraw the most from your accounts'],
-    health:['Net medical','spend the most on medical costs after insurance adjustments'],
+    spending:['Account withdrawals','withdraw the most from your accounts'],
+    health:['Net medical costs','spend the most on medical costs after insurance adjustments'],
     taxes:['Income tax','pay the most in income tax and penalties'],
     property:['Net equity','have the most equity after loans'],
     assets:['Year-end portfolio value','have the highest portfolio value at year end'],

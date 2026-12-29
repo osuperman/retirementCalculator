@@ -103,8 +103,8 @@ export function PayoffOptions({draft,update,plan,display,onSave}){
     return [option('As entered',draft),option('Scheduled payments',base),
       ...strategies.filter(()=>amount>0).map(order=>option(order,{...base,budget:Number(amount),order})),
       option(untilRetirement>0?'Before retirement':'Pay now · current order',{...base,settleMonth:months}),
-      option('Pay now · cash first',{...base,settleMonth:1},'cashFirst'),
-      option('Pay now · investments first',{...base,settleMonth:1},'cashLast')];
+      option('Pay now · Use cash first',{...base,settleMonth:1},'cashFirst'),
+      option('Pay now · Use cash last',{...base,settleMonth:1},'cashLast')];
   },[draft,plan,amount,months,display,untilRetirement]);
   return <section data-jump="payoff">
     <h3>Compare payoff options</h3>
@@ -112,7 +112,7 @@ export function PayoffOptions({draft,update,plan,display,onSave}){
     {draft.settleMonth>0 && <p>Pay off active loans in month {draft.settleMonth} of the plan.</p>}
     <p>Try one extra monthly amount across the loans above. Scheduled payments keep each loan’s own extra payments. Shared extra payments skip paused loans, leases and support. Mortgages in property settings and combined cards keep their schedules.</p>
     <label>Extra each month ($)<input type="number" min="0" max="1000000000" value={amount} onChange={e=>set(e.target.value===''?'':Math.min(1e9,Math.max(0,Number(e.target.value))))}/></label>
-    <p>{untilRetirement>0 && <>Before retirement pays the remaining balances in month {months} of your plan. </>}Pay now uses month one. Only active loans are settled. Leases and support stay on schedule. Cash first and investments first change the withdrawal order for the entire plan. Investments can include brokerage and retirement accounts.</p>
+    <p>{untilRetirement>0 && <>Before retirement pays the remaining balances in month {months} of your plan. </>}Pay now uses month one. Only active loans are settled. Leases and support stay on schedule. “Use cash first” and “Use cash last” change the withdrawal order for the entire plan. “Use cash first” sets no cash aside.</p>
     <div className="pd-table" tabIndex={0} role="region" aria-label="Payoff comparisons"><table>
       <thead><tr>{['Option','Interest','Total tax','First year payments','Cash used in first year','Retirement account withdrawals in first year','Last year with debt','First shortfall','Ending portfolio value','Keep option'].map(h=><th key={h}>{h}</th>)}</tr></thead>
       <tbody>{options.map(({label,rows,stats,plan:input,data},i)=><tr key={label}><th scope="row">{label}</th>

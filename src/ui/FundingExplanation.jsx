@@ -3,6 +3,7 @@ import { useId, useState } from 'react';
 import { fmtMoneyFull } from '../finance/engine.js';
 import { buildFundingExplanation, withdrawalSummary } from './fundingModel.js';
 import { moneyRole } from './moneyRoles.js';
+import { accountSections } from './accountSections.js';
 import './FundingExplanation.css';
 
 const accountList = new Intl.ListFormat('en-US');
@@ -81,12 +82,12 @@ export function FundingExplanation({ row, rows, onSelect, real, inflation, first
     </section>
     <div className="funding-policy">
       <section>
-      <h4>Your withdrawal settings</h4>
+      <h4>{accountSections.reserve.title}</h4>
       <p><strong>{model.strategy}.</strong> {trace.strategy === 'cashFirst'
-        ? `Your plan doesn’t protect a cash reserve${trace.configuredReserve > 0 ? `, including your ${money(trace.configuredReserve)} inflation-adjusted reserve` : ''}.`
-        : trace.reserve > 0 ? `${money(trace.reserve)} is the inflation-adjusted reserve target. ${money(Math.min(trace.cashBefore,trace.reserve))} of cash is protected before withdrawals. ${trace.reserveAllowed ? 'Your plan can use the cash reserve as a last resort.' : 'Your plan protects the cash reserve even if your other funds can’t cover all your expenses.'}` : 'You haven’t set a minimum cash reserve.'}</p>
+        ? `This withdrawal order sets no cash aside.${trace.configuredReserve > 0 ? ` Your cash reserve of ${money(trace.configuredReserve)} after inflation is inactive.` : ''}`
+        : trace.reserve > 0 ? `${money(trace.reserve)} is the inflation-adjusted reserve target. ${money(Math.min(trace.cashBefore,trace.reserve))} of cash is protected before withdrawals. ${trace.reserveAllowed ? 'Your plan can use the cash reserve as a last resort.' : 'Your plan protects the cash reserve even if your other funds can’t cover all your expenses.'}` : 'You haven’t set a cash reserve.'}</p>
       {(row.reserveUsed || 0) > 0 && <p><strong>{amount(row.reserveUsed,'transfer')} of the reserve was used this year.</strong></p>}
-      <button type="button" onClick={onSettings}>Change withdrawal settings</button>
+      <button type="button" onClick={onSettings}>{accountSections.reserve.action}</button>
       </section>
       <section>
       <h4>Withdrawals already included</h4>

@@ -46,14 +46,14 @@ test('Whole words outrank title and field prefixes while typing a loan query',()
   }
   assert.equal(hits('care')[0].tab,'healthReport');
   const labeled=indexDestinations(searchCatalog(),new Map([
-    ['What you have now',[{label:'Credit card debt'}]],
+    ['Account balances',[{label:'Credit card debt'}]],
   ]));
   assert.deepEqual(searchDestinations(labeled,'car').results.map(r=>r.id),destinations('car'));
 });
 test('Roth search ranks all named destinations and reaches related reports and inputs',()=>{
   const results=hits('Roth');
   assert.equal(results[0].tab,'roth');
-  assert.ok(results.some(r=>r.page==='taxes' && r.section==='Moving money to a Roth IRA'));
+  assert.ok(results.some(r=>r.page==='taxes' && r.section==='Roth conversion settings'));
   assert.ok(results.some(r=>r.area===PAGE_TITLES.strategies && r.kind==='roth'));
   assert.ok(results.some(r=>r.tab==='taxReport' && r.view===2));
   assert.ok(results.some(r=>r.tab==='years' && r.yearTab==='accounts'));
@@ -96,7 +96,7 @@ test('Dynamic sections and precise label matches keep the correct household memb
   const result=searchDestinations(indexDestinations(catalog,labels),'Roth transfer history').results[0];
   assert.equal(result.section,title);
   assert.equal(result.field.label,'Roth transfer history');
-  assert.ok(!catalog.some(r=>r.section==='Moving money to a Roth IRA'));
+  assert.ok(!catalog.some(r=>r.section==='Roth conversion settings'));
 });
 test('Scenario examples are deterministic, keep the source unchanged and reconcile to engine projections',()=>{
   for(const plan of [normalizeInputs(DEFAULT_INPUTS),startPlan(ages,older)]) {

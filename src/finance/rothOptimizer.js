@@ -21,7 +21,7 @@ export function compareRoth(inputs, exitRate = 22, protectReserve = true) {
     if (rows.some(r=>r.calculationValid === false) || !Number.isFinite(wealth)) issues.push('Calculation needs review');
     if (rows.some(r=>r.unmetCashFlow > 1)) issues.push('Unpaid bills');
     if (rows.some((r,i)=>r.flexCut > (base[i].flexCut || 0)+1)) issues.push('More spending cuts');
-    if (protectReserve && rows.some((r,i)=>r.cash+1 < Math.min(base[i].cash,r.cashFloor))) issues.push('Uses cash you want to keep');
+    if (protectReserve && rows.some((r,i)=>r.cash+1 < Math.min(base[i].cash,r.cashFloor))) issues.push('Uses your cash reserve');
     return {name, amounts, rows, issues, wealth, taxes:sum('tax'), health:sum('medicalCost'),
       converted:sum('conversion'), subsidy:sum('acaSubsidy'), surcharge:sum('irmaaSurcharge')};
   }

@@ -1,6 +1,7 @@
 import { getDisplayInputs, isShortfallYear } from '../finance/engine.js';
 import { estateReport } from '../finance/estate.js';
 import { fieldLabel } from '../finance/fieldLabels.js';
+import { accountLabel, PORTFOLIO_KEYS } from './accountPalette.js';
 import { costRows } from './costModel.js';
 import { timelineEvents } from './timelineModel.js';
 import { reportTasks } from './trackingModel.js';
@@ -12,7 +13,7 @@ import { hasRetirementSpending } from './planStories.js';
 export const reportSections = {
   outlook:'Period summary', assumptions:'Plan assumptions', actions:'Action checklist', timeline:'Milestones',
   spending:'Annual cash flow', assets:'Year-end accounts', taxes:'Taxes and conversions',
-  health:'Healthcare', property:'Property and debt', estate:'Estate and legacy',
+  health:'Healthcare', property:'Property and debt', estate:'Estate & beneficiaries',
 };
 export const layouts = {
   Overview:['outlook','assumptions','timeline'],
@@ -67,8 +68,8 @@ export function retirementReport(props,options,storage) {
       ...people.map((p,i)=>[people.length===1?'Age now / retirement / final age':(i?'Spouse':'Primary')+' · now / retirement / final age',
         [p.currentAge,p.retirementAge,p.planThroughAge].join(' / ')]),
       ['Annual retirement budget at today’s prices',round(plan.baseExpenses)],
-      ['Investment return before retirement',pct(plan.preReturn)],['Investment return after retirement',pct(plan.postReturn)],
-      ['Inflation',pct(plan.inflation)],['Cash return',pct(plan.cashReturn)],
+      [fieldLabel('preReturn'),pct(plan.preReturn)],[fieldLabel('postReturn'),pct(plan.postReturn)],
+      ['Inflation',pct(plan.inflation)],[fieldLabel('cashReturn'),pct(plan.cashReturn)],
       ...(plan.retirementShockRate==null?[]:[['First retirement year override',pct(plan.retirementShockRate)]])],
       'Your annual budget covers everyday costs before spending phases. This projection uses your current assumptions without automatic cuts.');
   }
@@ -80,17 +81,17 @@ export function retirementReport(props,options,storage) {
   if (sections.includes('timeline')) add('timeline',['Year','Milestone'],timelineEvents(inputs,results,real)
     .filter(e=>e.year>=from && e.year<=to).map(e=>[String(e.year),(e.label==='Inheritance' || e.edit?.field==='saleYear') && e.detail?e.label+' · '+e.detail:e.label]));
   const withRent=rows.some(r=>r.schedule?.rentPaid);
-  if (sections.includes('spending')) add('spending',['Year','Income','Withdrawals','Spending','Taxes','Amount still needed','Year-end portfolio value',...saleFields,...(withRent?['Rent included in spending']:[])],
+  if (sections.includes('spending')) add('spending',['Year','Income','Account withdrawals','Spending','Taxes','Amount still needed','Year-end portfolio value',...saleFields,...(withRent?['Rent included in spending']:[])],
     rows.map(r=>[label(r),flow(r,r.wagesAvailable+r.partTime+r.pension+r.ss),flow(r,r.grossWithdrawal),
       flow(r,r.spending),flow(r,r.fullYearTax??r.tax),flow(r,r.unmetCashFlow),closing(r,r.total),...deposit(r),...(withRent?[flow(r,r.schedule.rentPaid||0)]:[])]),
     'Income includes allocated pay after payroll deductions, part-time pay, pensions and Social Security. Taxes exclude payroll tax. Transfers, other inflows and growth affect ending balances.');
-  if (sections.includes('assets')) add('assets',['Year','Cash','Brokerage',fieldLabel('balance401k'),'Traditional IRAs','Roth','HSA','Inherited','Year-end portfolio value'],
-    rows.map(r=>[label(r),...['cash','taxable','k401','tradIra','roth','hsa','inherited','total'].map(key=>closing(r,r[key]))]),
-    'Roth includes workplace Roth balances. Year-end portfolio value subtracts remaining credit card debt. Property and other loans are separate.');
-  if (sections.includes('taxes')) add('taxes',['Year','Income tax','Payroll tax','Roth conversions','RMDs','Taxable benefits','MAGI'],
+  if (sections.includes('assets')) add('assets',['Year',...PORTFOLIO_KEYS.map(accountLabel),'Year-end portfolio value'],
+    rows.map(r=>[label(r),...PORTFOLIO_KEYS.map(key=>closing(r,r[key])),closing(r,r.total)]),
+    'Roth accounts include Roth IRAs and the Roth portion of workplace plans. Year-end portfolio value subtracts remaining credit card debt. Property and other loans are separate.');
+  if (sections.includes('taxes')) add('taxes',['Year','Income tax','Payroll tax','Roth conversions','Required withdrawals','Taxable Social Security','MAGI'],
     costs.map(r=>[label(r),...[r.tax,r.payroll,r.conversion,r.rmd,r.taxableBenefits,r.magi].map(round)]),
     'Income taxes include penalties. RMDs are required withdrawals from your own retirement accounts. MAGI is modified adjusted gross income.');
-  if (sections.includes('health')) add('health',['Year','Net medical','Long-term care','Medicare extra','Marketplace premium assistance','HSA payments'],
+  if (sections.includes('health')) add('health',['Year','Net medical costs','Long-term care','Medicare surcharge','Marketplace premium assistance','Qualified HSA withdrawals'],
     costs.map(r=>[label(r),...[r.medical,r.care,r.surcharge,r.subsidy,r.qualified].map(round)]),
     'Medical costs already include assistance and surcharges. Paying from a health savings account (HSA) changes how you pay the bill, while the cost stays the same.');
   if (sections.includes('property')) {
@@ -113,7 +114,7 @@ export function retirementReport(props,options,storage) {
       ['Financial assets',round(e.portfolio)],['Deferred tax estimate',round(e.deferredTax)],['Home equity',round(e.homeEquity)],
       ['Other property equity',round(e.otherEquity)],['Other debt',round(e.otherDebt)],['Settlement costs',round(e.costs)],
       ['Giving',round(e.charity)],['Available for beneficiaries',round(e.available)],['Target',round(e.target)],['After a downside shock',round(e.downside)]],
-      estate?.configured?'Illustration using saved assumptions, excluding beneficiary names.':'Apply your estate assumptions in Estate & beneficiaries to include this estimate.');
+      estate?.configured?'This estimate uses the current plan’s assumptions and omits beneficiary names.':'Enter assumptions or select Use default assumptions in Estate & beneficiaries to include this estimate.');
   }
   const deposits=inheritancesFor(inputs,results,real).filter(d=>d.year>=from && d.year<=to);
   if (deposits.length) {

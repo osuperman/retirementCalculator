@@ -1,15 +1,21 @@
 import { reportSections } from './retirementReport.js';
 import { studies } from './planning.js';
 import { typesFor } from '../finance/accountList.js';
+import { accountSections } from './accountSections.js';
 import { TIMELINE_SECTIONS, YEAR_TABS, YEAR_TABLES } from './navigation.js';
 
 // Routes switch a view. Anchors only reveal a section and leave its draft alone.
 // Conditional sections become available when a calculation or saved item exists.
-const anchors = entries => entries.map(([label,anchor,conditional=false])=>({label,anchor,conditional}));
+const anchors = entries => entries.map(([label,anchor,conditional=false,formerNames])=>({label,anchor,conditional,formerNames}));
 const choices = (key,entries) => Object.entries(entries).map(([value,label])=>({label,[key]:value}));
 export const planExport = {label:'Export this plan',anchor:'#settings-export',conditional:true};
+export const rothSteps = {
+  compare:'Compare Roth options', edit:'Edit yearly amounts',
+  current:'Yearly Roth conversions', review:'How you’d pay the tax',
+};
 const accountLinks=['individual','shared','primary','spouse'].flatMap(owner=>typesFor(owner).map(type=>({
   label:({primary:'Primary · ',spouse:'Spouse · '}[owner] || '')+type.label,
+  formerNames:type.field==='balanceCash' ? ['Cash and bank accounts'] : undefined,
   anchor:'[data-account-group="'+owner+'-'+type.field+'"]', couple:owner!=='individual',
 })));
 const costs = (views,title) => [
@@ -22,36 +28,45 @@ export const pageLinks = {
     ['Your retirement at a glance','.retirement-brief',true],['Spending and market tests','.dashboard-tests'],
     ['Economic forecasts','.forecast-strip',true],['Portfolio over time','.dashboard-charts > div:first-child'],
     ['Explore the details','.dashboard-charts .explore-details'],['Annual cash flow','.annual-flow-chart'],
-    ['How expenses are covered','.dashboard-charts .funding-explanation',true],['Withdrawal strategy','.plan-explanation'],['Plan notes','.report-notes']]),planExport],
+    ['How expenses are covered','.dashboard-charts .funding-explanation',true],['Withdrawal order by phase','.plan-explanation',false,['Withdrawal strategy']],['Plan notes','.report-notes']]),planExport],
   decisions:choices('mode',{review:'Your priorities',optimize:'Find the smallest changes',ideas:'Scenario ideas'}),
   timeline:anchors([[TIMELINE_SECTIONS.years,'.tl-strip'],[TIMELINE_SECTIONS.roadmap,'.retirement-roadmap'],
     [TIMELINE_SECTIONS.edit,'.tl-add'],[TIMELINE_SECTIONS.events,'.tl-events']]),
   years:[...choices('yearTab',YEAR_TABS),...choices('table',YEAR_TABLES).map(link=>({...link,label:'All years · '+link.label}))],
-  lifestyle:anchors([['Everyday categories','[data-jump=categories]'],['Monthly preview','[data-jump=apply-budget]'],['Spending phases','[data-jump=phases]'],
-    ['Annual spending by age','[data-jump=age-budget]',true],['Compare in different markets','.rb-coverage',true],['Use this budget','[data-jump=apply-budget]']]),
-  accounts:[{label:'Balances',anchor:'.accounts-view'},...accountLinks,{label:'Other settings',anchor:'.accounts-view > .accounts-actions'}],
+  lifestyle:anchors([['Everyday categories','[data-jump=categories]'],['Monthly preview','[data-jump=apply-budget]',false,['Use this budget','Apply budget']],['Spending phases','[data-jump=phases]'],
+    ['Annual spending by age','[data-jump=age-budget]',true],['Compare in different markets','.rb-coverage',true]]),
+  accounts:[{label:accountSections.balances.title,anchor:'.accounts-view',formerNames:['Balances']},...accountLinks,
+    {label:'Inheritances and tax settings',anchor:'.accounts-view > .accounts-actions',formerNames:['Other settings']}],
   taxReport:costs(['Total taxes','Retirement tax breakdown','Income and transfers'],'Income that can affect taxes'),
   healthReport:costs(['Health and care costs','Before and after Medicare','Credits and surcharges'],'How you’d pay for care'),
-  roth:anchors([['Quick guide','.rx-guide > details'],['Assumptions','.rx-assumptions'],['Custom schedule','.rx-custom'],
-    ['Compare schedules','.roth-side'],['All options','.rx-all'],['How strategies work','.rx-method'],['Year by year','[data-jump=roth-years]'],['Test different markets','.rx-markets']]),
+  roth:[
+    {label:'Roth options',anchor:'.rx-start',conditional:true},
+    {label:rothSteps.edit,mode:'edit',anchor:'.roth-amount-editor',conditional:true,formerNames:['Custom schedule','Roth amounts','Enter my own amounts','Enter yearly amounts']},
+    {label:rothSteps.compare,mode:'compare',anchor:'.rx-results',conditional:true,formerNames:['Compare schedules','Roth comparison']},
+    ...anchors([[rothSteps.current,'.roth-year-schedule',true,['Yearly transfers']],
+      [rothSteps.review,'.rf-review',true,['How to pay the tax','Roth tax payments']],
+      ['See all schedules and checks','.rx-all',true,['All options']],['How strategies and checks work','.rx-method',true,['How strategies work']],
+      ['Year by year','[data-jump=roth-years]',true],['Test different markets','.rx-markets',true],
+      ['Assumptions','.rx-assumptions',true],['Quick guide','.rx-guide > details']]),
+  ],
   annual:anchors([['Checklist','.track-checklist'],['Add an action','.track-add'],['Private notes','.track-notes']]),
   snapshots:anchors([['Plan snapshots','.track-snapshots'],['Compare snapshots','.track-compare',true],['Actual portfolio values','.track-balances']]),
   reports:choices('reportSection',reportSections),
-  estate:anchors([['Estate estimate','.estate-view'],['Breakdown','.estate-highlight + details'],['Beneficiaries','[data-jump=beneficiaries]'],
-    ['Save changes','[data-jump=save-legacy]'],['By year','[data-jump=estate-years]']]),
+  estate:anchors([['Estate estimate','.estate-view'],['How the estimate was calculated','.estate-highlight + details',false,['Breakdown']],['Beneficiaries','[data-jump=beneficiaries]'],
+    ['Keep these assumptions','[data-jump=save-legacy]'],['How the amount changes over time','[data-jump=estate-years]',false,['By year']]]),
   debts:anchors([['Debt summary','[data-jump=summary]'],['Your loans','[data-jump=debts]'],['Compare payoff options','[data-jump=payoff]',true],['Annual schedule','[data-jump=property-years]',true]]),
-  property:anchors([['Additional properties','[data-jump=properties]'],['Annual schedule','[data-jump=property-years]',true],['How it works','.pd-panel > details']]),
+  property:anchors([['Additional properties','[data-jump=properties]'],['Annual schedule','[data-jump=property-years]',true],['How purchases, loans and rent affect your portfolio','.pd-panel > details',false,['How it works']]]),
   center:anchors([['Current plan','.library-heading'],['Saved plans','.library-saved'],['Archived plans','.scenario-library > details',true]]),
   savedCompare:anchors([['Select plans','.cp-view'],['Trade-offs','.comparison-story',true],['Projected outcomes','[aria-label="Plan outcomes"][role=region]',true],
-    ['Settings','.cp-diff',true],['Year by year','.cp-annual',true],['Why portfolio values differ','.cp-reasons',true],['Market test','.cp-market',true]]),
+    ['Different settings','.cp-diff',true],['Year by year','.cp-annual',true],['Why ending portfolio values differ','.cp-reasons',true,['Why portfolio values differ']],['Market test','.cp-market',true]]),
   forecast:anchors([['Compare forecasts','.forecast-view'],['How the starting rates differ','.forecast-view > details'],['Assumptions','.forecast-editor']]),
   stress:choices('mode',{setbacks:'Setbacks',limits:'Test a range',sequence:'Return order'}),
   guardrails:anchors([['When to reduce spending','.sg-view'],['Results','.sg-numbers'],['Annual spending','.sg-view .option-chart'],
     ['Use this rule in market simulations','.sg-use'],['Retirement years','.sg-years']]),
-  compare:anchors([['Current outlook','.scenario-grid-panel'],['Change one thing','.scenario-one'],['Compare choices','.scenario-grid-panel h3']]),
+  compare:anchors([['Current outlook','.scenario-grid-panel'],['If you change one thing','.scenario-one'],['Compare choices','.scenario-grid-panel h3']]),
   strategies:choices('kind',studies),
   risk:anchors([['Market tests','div.risk-analysis'],['How this test works','.risk-methodology'],['Results','.risk-results',true],
-    ['Portfolio range','.risk-chart',true],['More detailed tests','section.risk-analysis > details'],['Market assumptions','section.risk-analysis details details']]),
+    ['Portfolio range','.risk-chart',true],['More detailed tests','section.risk-analysis > details'],['Adjust market assumptions','section.risk-analysis details details']]),
 };
 
 export function findPageAnchor(selector) {

@@ -1,4 +1,4 @@
-import {fieldLabel} from '../finance/fieldLabels.js';
+import {accountLabel, PORTFOLIO_KEYS} from './accountPalette.js';
 
 // Keep both endpoints when thinning the calendar for a short plot.
 export function chartYears(rows) {
@@ -36,13 +36,8 @@ export function periodView(rows,range,selectedYear) {
 // balances and the account for scheduled early payments are already included.
 export function portfolioItems(row) {
   return [
-    ['cash','Cash',row.cash],
-    ['taxable',fieldLabel('balanceTaxable'),row.taxable],
-    ['k401',fieldLabel('balance401k'),row.k401],
-    ['tradIra','Traditional IRAs',row.tradIra],
-    ['roth','Roth accounts',row.roth],
-    ['hsa','Health savings accounts',row.hsa],
-    ...(row.inherited>0 || (row.spouseAge==null && row.inherited!=null) ? [['inherited','Inherited accounts',row.inherited]] : []),
+    ...PORTFOLIO_KEYS.filter(key=>key!=='inherited' || row.inherited>0 || (row.spouseAge==null && row.inherited!=null))
+      .map(key=>[key,accountLabel(key),row[key]]),
     ['debtBalance','Less remaining credit card debt',row.debtBalance],
   ];
 }

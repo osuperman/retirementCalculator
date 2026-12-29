@@ -57,7 +57,7 @@ export function inheritanceConflict(plan) {
     if (seen.has(key)) return {index,message:'This inheritance appears twice on '+event.date+'. Keep one entry or give separate inheritances distinct names.'};
     seen.add(key);
     if (name && event.kind==='property' && plan.propertyDebt?.properties.some(p=>entryName(p.name)===name))
-      return {index,message:'“'+event.name+'” is also in Spending under Additional properties. Keep an inherited property in Special situations.'};
+      return {index,message:'“'+event.name+'” is also in Spending under Additional properties. Keep an inherited property in Inheritances & other changes.'};
     if (!name || Number(event.date.slice(0,4))>=plan.projectionStartYear) continue;
     const field=retirement?'balanceInherited':event.kind==='stocks'?'balanceTaxable':null;
     if (field && (plan.accountList?.[field]?.some(row=>entryName(row.name)===name) ||

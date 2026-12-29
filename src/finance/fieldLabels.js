@@ -5,13 +5,13 @@ const LABELS = {
   currentAge: 'Age now', retirementAge: 'Age you retire', planThroughAge: 'Plan until age',
   projectionStartYear: 'Year your plan starts', filingStatus: 'How you file your taxes', householdSize: 'People on your tax return',
   balanceCash: 'Cash and savings accounts', balanceTaxable: 'Brokerage account', balance401k: 'Pre-tax 401(k) and similar plans',
-  balanceTradIra: 'Traditional IRA', balanceRoth: 'Roth IRA', balanceHsa: 'Health Savings Account (HSA)',
+  balanceTradIra: 'Traditional IRA', balanceRoth: 'Roth IRA', balanceHsa: 'Health savings account (HSA)',
   balanceRoth401k: 'Roth 401(k) and similar plans', balanceInherited: 'Balance in the inherited account',
   taxableBasisPct: 'How much of the brokerage account is money you put in',
   rothBasis: 'Total you have put into your Roth IRA', roth401kBasis: 'Roth work plan money you put in yourself',
   rothFirstContributionYear: 'Year you first put money in a Roth IRA', roth401kFirstYear: 'Year you first put Roth money in your work plan',
   creditCardDebt: 'Credit card debt', creditCardApr: 'Credit card interest rate', debtAnnualPayment: 'Yearly card payment',
-  preReturn: 'Growth per year before you retire', postReturn: 'Growth per year after you retire', cashReturn: 'Interest on cash and bank accounts',
+  preReturn: 'Growth per year before you retire', postReturn: 'Growth per year after you retire', cashReturn: 'Interest on cash and savings accounts',
   inflation: 'How fast prices rise each year (inflation)', portfolioVolatility: 'How much your investments swing in a year',
   taxableAnnualTaxDrag: 'Brokerage growth lost to taxes each year', taxableOrdinaryYield: 'Brokerage income taxed like pay',
   baseExpenses: 'Yearly everyday spending in retirement', healthcarePre65: 'Yearly healthcare costs before Medicare',
@@ -27,7 +27,7 @@ const LABELS = {
   pensionIncome: 'Pension per year', pensionStartAge: 'Age your pension starts', pensionCola: 'Yearly pension increase',
   pensionNyExempt: 'New York does not tax this pension', pensionSurvivorFraction: 'Share of the pension the surviving spouse keeps',
   rmdStartAge: 'Age required withdrawals start (RMD)', rmdOverride: 'Required withdrawal age changed',
-  contrib401k: '401k contributions per year', contribMatch: 'Employer match per year', contribHsa: 'HSA contributions per year',
+  contrib401k: '401(k) contributions per year', contribMatch: 'Employer match per year', contribHsa: 'HSA contributions per year',
   contribTradIra: 'Yearly contributions to a traditional IRA', contribRothIra: 'Yearly contributions to a Roth IRA', contribTaxable: 'Yearly contributions to a brokerage account',
   contributionGrowth: 'How your yearly contributions grow', tradIraBasis: 'After-tax money in your traditional IRA', iraRothEligible: 'Income allows Roth IRA contributions',
   conversionBridge: 'Move to Roth each year from retirement through age 59', conversionMid: 'Move to Roth each year from age 60 to 64',
@@ -38,11 +38,11 @@ const LABELS = {
   hsaQualifiedExpenses: 'Yearly medical bills your HSA can pay', hsaQualifiedPremiums: 'Yearly insurance costs your HSA can pay', hsaPremiumType: 'Kind of insurance your HSA pays',
   medicareStartYear: 'Medicare start year', medicareStartMonth: 'Medicare start month',
   priorEmployerWages: 'What this employer paid you last year', rothCatchupAvailable: 'Work plan allows extra Roth contributions after 50',
-  currentEmployerPlan: '401k is with your current employer', fivePercentOwner: 'You own more than 5% of your employer',
+  currentEmployerPlan: '401(k) is with your current employer', fivePercentOwner: 'You own more than 5% of your employer',
   useAcaSubsidyEstimate: 'Estimate Marketplace premium assistance', acaEligible: 'No other coverage rules out this assistance',
   acaAnnualPremium: 'Yearly Marketplace premium before assistance', acaBenchmarkPremium: 'Yearly premium for the second-cheapest Silver plan in your area',
   acaCoverageMonths: 'Months of Marketplace health insurance', primaryPremiumShare: 'Primary’s share of the insurance price',
-  cashStrategy: 'When to spend your cash', cashReserveFloor: 'Cash to keep untouched', allowReserveAsLastResort: 'Use this cash if everything else runs out',
+  cashStrategy: 'Withdrawal order', cashReserveFloor: 'Cash reserve', allowReserveAsLastResort: 'Use the cash reserve as a last resort',
   reinvestSurplus: 'Invest extra money in retirement', flexibleSpending: 'Spend less after a bad year',
   flexibleTriggerRate: 'How big a drop starts the cut', flexibleCutRate: 'How much to cut spending', stepUpShare: 'Brokerage gains made tax-free at a death',
   survivorSsAnnual: 'Yearly Social Security for the surviving spouse', survivorSsAge: 'Age survivor benefits start', survivorSsMonth: 'Month survivor benefits start',
@@ -72,6 +72,13 @@ const LABELS = {
   expenseMonth: 'Month of a one-time cost', expenseAmount: 'Amount of a one-time cost', moveYear: 'Year you move to another state',
   destinationRate: 'Tax rate in the new state', withholding: 'Tax taken out of your payments each year', investmentFee: 'Yearly investment fee',
   amount: 'Amount', taxableAmount: 'Taxable amount', year: 'Year', employerPlanLabel: 'Name of the work retirement account',
+};
+
+export const withdrawalOrders = {
+  cashFirst: 'Use cash first',
+  cashLast: 'Use cash last',
+  preserveReserve: 'Protect a cash reserve',
+  proportional: 'Proportional withdrawals',
 };
 
 export function fieldLabel(key) {

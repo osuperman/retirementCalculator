@@ -43,6 +43,10 @@ export function FinancialTimeline({inputs, results, real, onYear, onPage, onSect
   const display = getDisplayInputs(inputs);
   const events = timelineEvents(inputs, results, real);
   const open = target => {
+    if (target.rothOwner) {
+      onSelectYear(target.conversionYear);
+      return onGo({tab:'roth',mode:'current',view:target.rothOwner});
+    }
     if (target.lifestyle) return onBudget();
     if (target.setting) return onSetting(target.setting);
     if (target.cost) return onCost(target.cost);

@@ -70,7 +70,7 @@ export function ExplainNumbers(props) {
         <p>{note}</p>
         {detail && <p>{detail}</p>}
         {available && <p className="explain-basis">
-          Open plan · {topic==='market'?'Full projection':yearLabel(year,yearlyData)+' · '+(real?'Today’s':'Future')+' dollars, rounded. Parts may differ slightly from totals.'}
+          Current plan · {topic==='market'?'Full projection':yearLabel(year,yearlyData)+' · '+(real?'Today’s':'Future')+' dollars, rounded. Parts may differ slightly from totals.'}
           {summary.modelNotices?.length>0?' Some of these figures depend on estimates.':''}
         </p>}
         {noSpending && <p className="explain-flag">How much do you expect to spend in retirement? Add that amount to see how long your portfolio could last.</p>}

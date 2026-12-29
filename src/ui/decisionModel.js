@@ -3,6 +3,7 @@ import { yearLabel } from './yearLabels.js';
 import { computeShortfallInfo, fmtMoneyFull as money, getDisplayInputs, simulatePlan } from '../finance/engine.js';
 import { inputError } from '../finance/inputValidation.js';
 import { decisionLimits, decisionMetrics } from '../finance/decisionSearch.js';
+import { withdrawalOrders } from '../finance/fieldLabels.js';
 import { budgetForLevel } from '../finance/lifestyle.js';
 
 export function decisionOwners(inputs) {
@@ -109,8 +110,8 @@ export function scenarioIdeas(inputs,results) {
       'Test a lifestyle budget of '+money(baseExpenses)+' a year. Your other costs for health, housing and care stay the same.');
   }
   const strategy=shared.cashStrategy==='cashFirst'?'cashLast':'cashFirst';
-  if (shared.balanceCash>0) offer(edit(inputs,household,{cashStrategy:strategy}),strategy==='cashFirst'?'Use cash first':'Use cash last',
-    'Try using your accounts in a different order while keeping your cash reserve settings. Compare both income taxes and the amount left at the end.');
+  if (shared.balanceCash>0) offer(edit(inputs,household,{cashStrategy:strategy}),withdrawalOrders[strategy],
+    strategy==='cashFirst' ? 'This withdrawal order sets no cash aside. Compare income taxes and your ending portfolio value.' : 'Use brokerage and pre-tax retirement accounts before cash. Compare income taxes and your ending portfolio value.');
   if (expectsInheritance(shared))
     offer(edit(inputs,household,inheritanceScenario(shared)),'Without an inheritance','Exclude future inheritances and leave all current account balances unchanged.');
   if (shared.retirementShockRate==null && shared.postReturn>-.2)

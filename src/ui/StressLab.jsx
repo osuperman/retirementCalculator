@@ -6,7 +6,7 @@ import { Impact, StressRange, ReturnOrder } from './StressAnalysis.jsx';
 import './StressLab.css';
 
 function TrialResults({inputs,results,report,real,onSave,onYear}) {
-  const trials = [{name:'Open plan',plan:inputs,results},...report];
+  const trials = [{name:'Current plan',plan:inputs,results},...report];
   const figures = trials.map(trial => stressFigures(trial.results,trial.plan,real));
   const tested = trials.at(-1);
   const [index,select]=useState(report.length-1);
@@ -46,7 +46,7 @@ function TrialResults({inputs,results,report,real,onSave,onYear}) {
       <button type="button" className="primary-action" onClick={() => onSave(tested.plan,tested.name)}>Save {report.length > 1 ? 'combined test' : 'test'} as a new plan</button>
       {figures[0].firstGap && <button type="button" onClick={() => onYear(figures[0].firstGap)}>See {yearLabel(figures[0].firstGap,results)} in your current plan →</button>}
     </div>
-    <label className="stress-choice">Compare with open plan
+    <label className="stress-choice">Compare with current plan
       <select value={index} onChange={event=>select(Number(event.target.value))}>
         {report.map((trial,i)=><option key={trial.name} value={i}>{trial.name}</option>)}
       </select>

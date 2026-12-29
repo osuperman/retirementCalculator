@@ -5,18 +5,18 @@ import {fieldLabel} from './fieldLabels.js';
 // The projection reads the existing balance fields only. A breakdown is an
 // optional companion to each total and never a second source of assets.
 export const accountTypes = [
-  {field:'balanceCash', label:'Cash and bank accounts', series:'cash', shared:true},
+  {field:'balanceCash', label:fieldLabel('balanceCash'), series:'cash', shared:true},
   {field:'balanceTaxable', label:fieldLabel('balanceTaxable'), series:'taxable', shared:true,
-    hint:'The plan uses one combined cost basis percentage. Check it in Balances and contributions after changing the total.'},
+    hint:'The plan uses one combined cost basis percentage. Check it in Edit balances & contributions after changing the total.'},
   {field:'balance401k', label:fieldLabel('balance401k'), series:'k401',
     hint:'Include only pre-tax money. Employer status, withdrawal rules and investment assumptions apply to the whole group.'},
   {field:'balanceRoth401k', label:fieldLabel('balanceRoth401k'), series:'roth',
-    hint:'Check the Roth workplace contribution basis and first year in Tax & HSA settings. Keep Roth IRA money separate.'},
+    hint:'Check the Roth workplace contribution basis and first year in Tax, Roth & HSA settings. Keep Roth IRA money separate.'},
   {field:'balanceTradIra', label:'Traditional IRA', series:'tradIra',
     hint:'Review the combined after-tax basis and any early-payment allocation after changing IRA balances.'},
   {field:'balanceRoth', label:'Roth IRA', series:'roth',
     hint:'The combined contribution basis and first contribution year stay unchanged. Review those details after changing the balance.'},
-  {field:'balanceHsa', label:'Health savings account', series:'hsa'},
+  {field:'balanceHsa', label:fieldLabel('balanceHsa'), series:'hsa'},
   {field:'balanceInherited', label:'Inherited account', series:'inherited', singleOnly:true,
     hint:'Manage inherited accounts and payment dates in Inheritances & other changes.'},
 ];
@@ -48,7 +48,7 @@ export function restoreAccounts(plan,owner='individual') {
 
 function listError(type, rows, structureOnly=false) {
   if (!Array.isArray(rows) || !rows.length) return 'Add a named account or remove the breakdown.';
-  if (type.singleOnly && rows.length > 1) return 'Enter each inherited account separately in Special situations.';
+  if (type.singleOnly && rows.length > 1) return 'Enter each inherited account separately in Inheritances & other changes.';
   const names = new Set();
   for (const row of rows) {
     if (!row || typeof row.name !== 'string' || !row.name.trim() || row.name.length > 80 ||

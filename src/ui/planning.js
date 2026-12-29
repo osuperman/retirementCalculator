@@ -1,3 +1,4 @@
+import { withdrawalOrders } from '../finance/fieldLabels.js'
 import { scaledBudget } from '../finance/fundingStatus.js'
 import { budgetForLevel } from '../finance/lifestyle.js'
 import { computeShortfallInfo, isCoupleMode, normalizeCoupleInputs, PROJECTION_START_YEAR, simulatePlan } from '../finance/engine.js'
@@ -8,8 +9,8 @@ import { FILING_STATUS_PARAMS, getFederalTaxParams, totalTax } from '../finance/
 export const studies = {
   retirement: 'When to retire',
   social: 'When to start Social Security',
-  roth: 'Moving money to a Roth',
-  cash: 'Which accounts to use first',
+  roth: 'Roth conversion amounts',
+  cash: 'Compare withdrawal orders',
   spending: 'Spending less',
   pension: 'Keep a pension or take one payment',
   harvest: 'Selling investments at a loss to save tax',
@@ -23,11 +24,11 @@ export function bestChoice(kind, [now, best], until) {
   if (!best.funded) return `Every option leaves a gap in what you’d need to cover your expenses through age ${until}. “${best.label}” leaves the smallest shortfall.`
   if (!best.meetsGoal) return `Your money lasts to age ${until}, but no choice we tried leaves as much as you want to leave behind.`
   if (kind === 'retirement') return `The fewest years of work where your money lasts to age ${until}: “${best.label}”.`
-  if (now.valid && !now.meetsGoal) return `“${best.label}” works, and your plan now does not. It leaves the most money of the choices we tried.`
+  if (now.valid && !now.meetsGoal) return `“${best.label}” works, and your current plan does not. It leaves the most money of the choices we tried.`
   const extra = Math.round(best.end - now.end)
   return !now.valid ? `“${best.label}” leaves the most money of the choices we tried.`
-    : extra > 0 ? `“${best.label}” leaves the most money: $${extra.toLocaleString('en-US')} more than your plan now, at today’s prices.`
-      : 'No choice we tried leaves more money than your plan now.'
+    : extra > 0 ? `“${best.label}” leaves the most money: $${extra.toLocaleString('en-US')} more than your current plan, at today’s prices.`
+      : 'No choice we tried leaves more money than your current plan.'
 }
 
 // Approximate Schedule D with only eligible long-term losses. Contrast identical
@@ -145,11 +146,9 @@ export function comparePlans(inputs, options) {
       score: kind === 'retirement' ? workYears : -end,
     })
   }
-  add('Your plan now')
+  add('Current plan')
   if (kind === 'cash') {
-    for (const [cashStrategy, label] of Object.entries({
-      cashFirst: 'Cash first', cashLast: 'Cash last', preserveReserve: 'Keep some cash untouched', proportional: 'Use a bit from each account',
-    })) add(label, {}, {}, { cashStrategy })
+    for (const [cashStrategy, label] of Object.entries(withdrawalOrders)) add(label, {}, {}, { cashStrategy })
   } else if (kind === 'spending') {
     add('Essentials only', {}, {}, shared.lifestyleBudget?.enabled
       ? budgetForLevel(shared,'essential') : scaledBudget(shared,shared.baseExpenses * options.essential / 100))

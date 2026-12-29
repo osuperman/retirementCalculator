@@ -1,5 +1,5 @@
 import { yearLabel } from './yearLabels.js';
-import { fieldLabel } from '../finance/fieldLabels.js';
+import { fieldLabel, withdrawalOrders } from '../finance/fieldLabels.js';
 import { HOME_COSTS } from '../finance/policy.js';
 // Presentation-only comparison of the inputs used by the active planning mode.
 // Inactive individual/couple settings remain saved but are not explanations of
@@ -10,7 +10,7 @@ const MONEY_FIELDS = new Set([...HOME_COSTS,'mortgageBalance','netProceeds','inh
 for (const key of ['workingExpenses','workingContribution','tradIraBasis','careCost','expenseAmount','debtAnnualPayment','withholding']) MONEY_FIELDS.add(key);
 const ENUMS = {
   single: 'Individual', couple: 'Married couple', mfj: 'Married filing jointly', unknown: 'Not entered',
-  cashFirst: 'Cash first', preserveReserve: 'Keep some cash untouched', proportional: 'Use a bit from each account', cashLast: 'Cash last',
+  ...withdrawalOrders,
   self: 'Self-only', family: 'Family', none: 'None', own: 'Treat as own accounts',
   qualified: 'Qualified retirement account', nonqualified: 'Nonqualified annuity', lifeExpectancy: 'Life expectancy',
   tenYear: 'Ten-year rule', spouse: 'Surviving spouse', nonSpouse: 'Non-spouse beneficiary',

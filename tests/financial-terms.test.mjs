@@ -44,9 +44,9 @@ test('Glossary matches planner vocabulary, abbreviations, partial names and cate
     ['SS','Social Security'],['conversion roth','Roth conversion'],['Part D','Medicare'],
     ["today's dollars",'Today’s dollars'],['sequence of returns risk','Sequence risk'],
   ]) assert.equal(searchFinancialTerms(query)[0]?.term,expected,query);
-  const filtered=searchFinancialTerms('Roth','Accounts and contributions');
+  const filtered=searchFinancialTerms('Roth',PAGE_TITLES.accounts);
   assert.ok(filtered.some(item=>item.term==='Roth IRA'));
-  assert.ok(filtered.every(item=>item.category==='Accounts and contributions'));
+  assert.ok(filtered.every(item=>item.category===PAGE_TITLES.accounts));
   assert.deepEqual(searchFinancialTerms('XYZQQZ'),[]);
   assert.equal(searchFinancialTerms('').length,financialTerms.length);
   assert.ok(!searchFinancialTerms('age').some(item=>item.term==='Mortgage'));

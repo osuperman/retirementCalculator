@@ -3,6 +3,7 @@ import { makeScenarioId } from './scenarioStore.js';
 import { localDate, readTracking, validBalance } from './trackingStore.js';
 import { timelineEvents } from './timelineModel.js';
 import { inheritancesFor } from './inheritance.js';
+import { editAccountsTitle } from './accountSections.js';
 
 export const newYear = () => ({custom:[],done:[],note:''});
 export const months=Array.from({length:12},(_,i)=>new Date(2020,i,1).toLocaleString('en-US',{month:'long'}));
@@ -19,7 +20,7 @@ export function annualTasks(inputs,results,year,real=false) {
   const page=id=>({tab:'settings',page:id});
   if (!results.summary.calculationValid) {
     add('review','Resolve the projection warning',results.summary.blockers?.[0]?.message ||
-      results.summary.modelNotices?.[0] || 'Update missing inputs before using projected amounts.','Review details',{tab:'history'});
+      results.summary.modelNotices?.[0] || 'Update missing inputs before using projected amounts.','Open Things to check',{tab:'history'});
     return tasks;
   }
   if (isShortfallYear(row,results.summary))
@@ -35,7 +36,7 @@ export function annualTasks(inputs,results,year,real=false) {
     add('saving','Check your paycheck and contributions',applied>0
       ? 'Your plan includes '+value(applied)+' in workplace contributions, including any employer match. Does that match your statements?'
       : 'Compare your pay and workplace contributions with a recent statement.',
-      'Review balances and contributions',page('savings'));
+      editAccountsTitle,page('savings'));
   }
   if (row.rmdAmount>0 || row.inheritedRmdAmount>0) {
     const items=[];

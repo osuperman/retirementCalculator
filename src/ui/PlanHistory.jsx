@@ -61,7 +61,7 @@ function BalanceChart({balances,open,snapshot}) {
   };
   const series=[
     ['recorded','Recorded balance','var(--chart-savings)'],
-    ['plan','Open plan · Dec 31','var(--chart-comparison)','5 4'],
+    ['plan','Current plan · Dec 31','var(--chart-comparison)','5 4'],
     ['saved','Snapshot · Dec 31','var(--chart-milestone)','2 3'],
   ].filter(([key])=>rows.some(row=>row[key]!=null));
   return <>
@@ -241,7 +241,8 @@ function History({inputs,results,onSave,onYear,onGo,group,update}) {
   const figures=projectionFigures(results,inputs);
   const open=figures && {...figures,inputs};
   const previous=snapshots.find(s=>s.id===compare && s!==snapshot);
-  const second=previous ?? (open && {...open,title:'Open plan'});
+  const currentTitle=snapshot?.title.toLowerCase()==='current plan' ? 'Current plan (live)' : 'Current plan';
+  const second=previous ?? (open && {...open,title:currentTitle});
   function capture(event) {
     event.preventDefault();
     const form=new FormData(event.currentTarget);
@@ -275,14 +276,14 @@ function History({inputs,results,onSave,onYear,onGo,group,update}) {
       </div>
       {error && <p role="alert">{error}</p>}
     </form>
-    {!open && <p role="alert">Check your plan details before saving a new snapshot. <button onClick={()=>onGo({tab:'history'})}>Review details →</button></p>}
+    {!open && <p role="alert">Check your plan details before saving a new snapshot. <button onClick={()=>onGo({tab:'history'})}>Open Things to check →</button></p>}
     {snapshot && <>
       <div className="track-entry">
         <label>Snapshot ({snapshots.length})<select value={snapshot.id} onChange={e=>{pick(e.target.value);against('');}}>
           {snapshots.map(s=><option key={s.id} value={s.id}>{dateText(s.time)} · {s.title}</option>)}
         </select></label>
         <label>Compare with<select value={previous?.id || ''} onChange={e=>against(e.target.value)}>
-          <option value="">Open plan</option>
+          <option value="">{currentTitle}</option>
           {snapshots.filter(s=>s!==snapshot).map(s=><option key={s.id} value={s.id}>{dateText(s.time)} · {s.title}</option>)}
         </select></label>
       </div>

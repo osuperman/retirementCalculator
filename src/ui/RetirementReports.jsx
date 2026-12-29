@@ -90,7 +90,7 @@ function ReportSection({block,report,props,year,pick}) {
     <p className="rr-basis">{report.title} · {period(report)} · {dollars(report)} · Projected amounts</p>
     <SaleNotice sale={block.sale} onSelect={key==='estate' || data.length===1 ? onYear : pick}/>
     <InheritanceNotice deposit={block.deposits} onSelect={data.length===1 ? onYear : pick}/>
-    {(block.sale || block.inheritance) && key==='spending' && <p>Deposits go to cash or brokerage. We show them separately from regular income and withdrawals. Spending and investment returns also affect your year-end balance.</p>}
+    {(block.sale || block.inheritance) && key==='spending' && <p>Deposits go to cash or your brokerage account. We show them separately from regular income and withdrawals. Spending and investment returns also affect your year-end balance.</p>}
     {block.sale && key==='estate' && <p>After the sale, the estimate leaves out your main home and its mortgage. The portfolio already reflects the deposit.</p>}
     {!data.length ? <div className="rr-empty">
       <p>{key==='property'?'There are no additional properties or loans to show for these years.':
@@ -139,7 +139,7 @@ export function RetirementReports(props) {
 
   if (!results.summary.calculationValid || !years.length) return <div className="rr-page rr-panel">
     <p>Please check the warnings in your plan before creating a report.</p>
-    <button onClick={()=>onGo({tab:'history'})}>Review details →</button>
+    <button onClick={()=>onGo({tab:'history'})}>Open Things to check →</button>
   </div>;
   const report=sections.length?retirementReport(props,{sections,title,from,to}):null;
   const index=report?.blocks.findIndex(b=>b.key===active);

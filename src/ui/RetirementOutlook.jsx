@@ -12,11 +12,11 @@ import './RetirementOutlook.css';
 
 export function CompactOutlook({ hasShock, rows, shortfall, summary, scenario, isCouple, onDashboard, onReview, simulationStatus, missingBudget }) {
   const outlook = buildOutlook(rows, shortfall, summary.calculationValid, missingBudget);
-  return <div className="workspace-status print:hidden" aria-label="Active plan status">
+  return <div className="workspace-status print:hidden" aria-label="Current plan status">
     <span><strong>{scenario}</strong> · {hasShock ? 'Market shock' : 'Steady returns'} · {outlook.headline}{outlook.age != null && ` ${outlook.age}${isCouple ? ' (first person in your plan)' : ''}`}{outlook.tone === 'caution' && outlook.age != null && (outlook.shortfallRow || summary.calculationValid === false ? ' · Needs checking' : ', but it’s close')}</span>
     {simulationStatus && <span>{simulationStatus}</span>}
     <button onClick={onDashboard}>Full outlook</button>
-    {summary.modelNotices?.length > 0 && <button onClick={onReview}>Review {summary.modelNotices.length} financial {summary.modelNotices.length === 1 ? 'note' : 'notes'}</button>}
+    {summary.modelNotices?.length > 0 && <button onClick={onReview}>Open Things to check ({summary.modelNotices.length})</button>}
   </div>;
 }
 
@@ -105,6 +105,6 @@ export function OutlookNotices({notices, onReview}) {
       <details><summary>{notices.length} financial {notices.length === 1 ? 'note' : 'notes'} may affect this estimate</summary>
         <ul>{notices.map(notice => <li key={notice}>{notice}</li>)}</ul>
       </details>
-      <button className="print:hidden" onClick={onReview}>Review details</button>
+      <button className="print:hidden" onClick={onReview}>Open Things to check</button>
     </div>;
 }

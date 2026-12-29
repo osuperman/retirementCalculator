@@ -98,7 +98,7 @@ function Checklist({tasks,record,year,date,save,onGo,onYear}) {
 function Actions({inputs,results,real,onYear,onGo,group,update,initialYear}) {
   const rows=results.yearlyData;
   const [picked,choose]=useState(initialYear);
-  if (!rows.length) return <p>Check the plan’s inputs to see annual actions. <button onClick={()=>onGo({tab:'history'})}>Review details →</button></p>;
+  if (!rows.length) return <p>Check the plan’s inputs to see annual actions. <button onClick={()=>onGo({tab:'history'})}>Open Things to check →</button></p>;
   const index=Math.max(0,rows.findIndex(r=>r.year===(picked ?? new Date().getFullYear())));
   const row=rows[index];
   const {year}=row;

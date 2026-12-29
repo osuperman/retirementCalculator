@@ -1,13 +1,16 @@
 import { useState } from 'react';
+import { fieldLabel } from '../finance/fieldLabels.js';
 import { startPlan } from './startPlan.js';
 import './PlanStart.css';
+
+const ageFields=['currentAge','retirementAge','planThroughAge'];
 
 function Ages({owner,title}) {
   return <fieldset>
     <legend>{title}</legend>
     <div className="start-ages">
-      {Object.entries({currentAge:'Current age',retirementAge:'Retirement age',planThroughAge:'Plan through age'}).map(([key,label])=>
-        <label key={key}>{label}
+      {ageFields.map(key=>
+        <label key={key}>{fieldLabel(key)}
           <input name={owner+key} type="number" inputMode="numeric" required min={1} max={125} step={1}/>
         </label>)}
     </div>
@@ -20,7 +23,7 @@ export function PlanStart({onCreate,onSample,onImport,onBack,onBackup,onReading,
   function submit(event) {
     event.preventDefault();
     const data=new FormData(event.currentTarget);
-    const ages=owner=>Object.fromEntries(['currentAge','retirementAge','planThroughAge'].map(key=>[key,Number(data.get(owner+key))]));
+    const ages=owner=>Object.fromEntries(ageFields.map(key=>[key,Number(data.get(owner+key))]));
     try { onCreate(startPlan(ages('primary'),couple ? ages('spouse') : null)); }
     catch (err) { setError(err.message); }
   }
@@ -42,7 +45,7 @@ export function PlanStart({onCreate,onSample,onImport,onBack,onBackup,onReading,
           </div>
           <Ages owner="primary" title="Your ages"/>
           {couple && <Ages owner="spouse" title="Your spouse’s ages"/>}
-          <p>If already retired, enter the age you retired. “Plan through age” is the last age you want to include.</p>
+          <p>If you’re already retired, enter the age you retired. “{fieldLabel('planThroughAge')}” is the last age you want to include.</p>
           {error && <p role="alert">{error}</p>}
           <button className="primary-action">Continue to Basics →</button>
           <p>You’ll start with zero balances, income and expenses. Check the rates in Basics, then enter your own numbers. Choose Save plan to keep your work in this browser.</p>
@@ -60,7 +63,7 @@ export function PlanStart({onCreate,onSample,onImport,onBack,onBackup,onReading,
           <button type="button" onClick={onImport}>Import a plan →</button>
           <button type="button" onClick={onBackup}>Back up or restore everything →</button>
           <button type="button" onClick={onSample}>Explore the sample plan →</button>
-          {onBack && <button type="button" onClick={onBack}>Back to the open plan</button>}
+          {onBack && <button type="button" onClick={onBack}>Back to your current plan</button>}
         </aside>
       </div>
     </main>

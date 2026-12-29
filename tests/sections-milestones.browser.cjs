@@ -91,7 +91,7 @@ async function check() {
     await report.locator('.pv-inheritance-marker, .sale-notice').waitFor({state:'hidden'});
     await search('Quick guide','Quick guide');
     await p.locator('.rx-guide > details[open]').waitFor();
-    await search('Breakdown','Breakdown');
+    await search('Breakdown','How the estimate was calculated');
     await p.locator('.estate-highlight + details[open]').waitFor();
     await search('inheritance','Inheritances');
     await entry.waitFor();

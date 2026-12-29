@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DEFAULT_INPUTS } from '../src/finance/engine.js';
-import { fieldLabel } from '../src/finance/fieldLabels.js';
+import { DEFAULT_INPUTS, parseSettingsText } from '../src/finance/engine.js';
+import { fieldLabel, withdrawalOrders } from '../src/finance/fieldLabels.js';
+import { accountSections } from '../src/ui/accountSections.js';
 import { PLANNER_MENU, workingSection, healthcareHeading, healthcareShortcut } from '../src/ui/navigation.js';
 import { pageGuide } from '../src/ui/pageGuides.js';
 import { pageLinks } from '../src/ui/pageLinks.js';
@@ -76,6 +77,45 @@ test('the new menu names and previous labels lead to the matching destinations',
     assert.equal(find('Will my money last?').results[0].tab,'plan');
     assert.equal(find('All years · Full detail').results[0].table,'full');
     assert.equal(find('All years · Compact view').results[0].table,'compact');
+  }
+});
+
+test('cash reserve searches open the amount when available or its section when disabled',()=>{
+  const {title}=accountSections.reserve;
+  for (const couple of [true,false]) {
+    const plan={cashReserveFloor:30000};
+    const inputs=couple?{mode:'couple',couple:{shared:plan}}:plan;
+    for (const enabled of [true,false]) {
+      const fields=['cashStrategy',...(enabled?['cashReserveFloor']:[])];
+      const labels=new Map([[title,fields.map(key=>({page:'savings',label:fieldLabel(key),key}))]]);
+      const index=searchIndex(searchCatalog({couple}),labels,inputs);
+      for (const query of ['cash reserve','where do I set up my cash reserve?','cash reserve amount',
+        'cash you want to keep untouched','emergency fund','cash floor','cash buffer']) {
+        const [first]=predict(index,query).results;
+        assert.equal(first?.section,title,query);
+        assert.equal(first.key,enabled?'cashReserveFloor':undefined,query);
+        if (enabled) assert.equal(first.value,'$30,000');
+      }
+      assert.equal(predict(index,'What is a cash reserve?').results[0].term,'Cash reserve');
+      assert.equal(predict(index,'withdrawal order').results[0].key,'cashStrategy');
+      assert.equal(predict(index,'When to spend your cash').results[0].section,title);
+    }
+  }
+});
+
+test('old and current text settings restore the same withdrawal order and cash reserve',()=>{
+  const former={cashFirst:'Use cash first (default)',cashLast:'Use cash last',
+    proportional:'Use a bit from each account',preserveReserve:'Keep some cash untouched'};
+  for (const [key,label] of Object.entries(withdrawalOrders)) {
+    for (const text of [
+      'Cash Withdrawal Strategy: '+former[key]+'\nMinimum Cash Reserve: $30,000\nAllow Reserve As Last Resort: Yes',
+      fieldLabel('cashStrategy')+': '+label+'\n'+fieldLabel('cashReserveFloor')+': $30,000\n'+fieldLabel('allowReserveAsLastResort')+': Yes',
+    ]) {
+      const {updates}=parseSettingsText(text);
+      assert.equal(updates.cashStrategy,key);
+      assert.equal(updates.cashReserveFloor,30000);
+      assert.equal(updates.allowReserveAsLastResort,true);
+    }
   }
 });
 

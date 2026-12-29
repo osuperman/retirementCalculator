@@ -38,7 +38,7 @@ export function timelineEvents(inputs, results, real=false) {
     };
     const ages = section('Your ages','ages');
     const income = section('Income','income');
-    const roth = section('Moving money to a Roth IRA','required withdrawals and Roth conversions');
+    const roth = {rothOwner:owner, conversionYear:first('conversion')};
     const retirement = yearAt(person.retirementAge);
     milestone('retirement', Math.max(start,retirement), retirement < start ? 'Already retired' : 'Retirement', ages,
       retirement < start ? null : ageEdit('retirementAge'));

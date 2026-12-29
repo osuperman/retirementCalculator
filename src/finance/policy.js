@@ -230,13 +230,13 @@ export function financialNotices(inputs,rows=[],includeAdvisories=true) {
   }
   if (includeAdvisories && shared.inheritances?.some(missingInheritanceAmount))
     add('An inheritance you selected has no amount. Enter an amount above $0 or uncheck “Include in calculations”.');
-  if (shared.useAcaSubsidyEstimate && (!shared.acaEligible || !(shared.acaAnnualPremium>0 && shared.acaBenchmarkPremium>0))) add('Help paying for health insurance is on, but some answers are missing. Fill them in, or turn this help off.');
+  if (shared.useAcaSubsidyEstimate && (!shared.acaEligible || !(shared.acaAnnualPremium>0 && shared.acaBenchmarkPremium>0))) add('Marketplace premium assistance is on, but some answers are missing. Fill them in or turn off the estimate.');
   if (couple && death(people[0])!==death(people[1]) && people.some(p=>p.deathYear != null && p.deathYear<=through) && shared.survivorBaseExpenses==null) add('Yearly spending for the surviving spouse is missing. We assume it stays the same as for two people.');
     const working = people.some(p=>p.currentAge < p.retirementAge || (p.currentAge === p.retirementAge && p.retirementMonth>1));
   if (includeAdvisories && working && shared.workingBudgetVersion===1)
     add('This saved plan uses an older rule for leftover pay. Review it in Spending.');
   else if (includeAdvisories && people.every(p=>p.currentAge<p.retirementAge || (p.currentAge===p.retirementAge && p.retirementMonth>1)) && shared.workingExpenses == null)
-    add('What you spend while working is not entered. We assume your leftover pay covers it. Enter it under Spending → Before retirement.');
+    add('What you spend while working is not entered. We assume your leftover pay covers it. Enter it under Spending → Everyday costs and healthcare before retirement.');
   if (includeAdvisories && shared.debtAnnualPayment > 0 && shared.debtAnnualPayment < (shared.creditCardDebt || 0) * (shared.creditCardApr || 0))
     add('Your yearly card payment may be less than the interest. If so, your card debt will keep growing.');
   if (includeAdvisories && couple && people.some((p,i)=>!p.ssIncludesSpousal && p.ssIncome < people[1-i].ssIncome/2))

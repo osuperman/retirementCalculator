@@ -96,12 +96,12 @@ test('all plotted amounts come from the corresponding report values for both pri
 });
 
 test('the summary highlights a peak only when it is distinct and positive',()=>{
-  const rows=[{Year:'2031',Withdrawals:2000},{Year:'2032',Withdrawals:4000}];
+  const rows=[{Year:'2031','Account withdrawals':2000},{Year:'2032','Account withdrawals':4000}];
   const describe=list=>reportInsight('spending',list,n=>'$'+n);
   assert.match(describe(rows),/2032.*\$4000/);
   assert.equal(describe([rows[1]]),'');
   assert.equal(describe([rows[0],rows[0]]),'');
-  assert.equal(describe([{Withdrawals:0},{Withdrawals:0}]),'');
+  assert.equal(describe([{'Account withdrawals':0},{'Account withdrawals':0}]),'');
 });
 
 test('report dates use both projected ages for display and retain year fields in CSV',()=>{
@@ -111,7 +111,7 @@ test('report dates use both projected ages for display and retain year fields in
   const [summary,spending]=report.blocks;
   assert.equal(reportHeading(summary.data.at(-1)[0],results.yearlyData),'Portfolio value at end of 2029 · Ages 63 / 61');
   assert.equal(reportHeading('A number',results),'A number');
-  assert.match(reportInsight('spending',[{Year:'2027',Withdrawals:20},{Year:'2028',Withdrawals:40}],String,results.yearlyData),/2028 \(ages 62 \/ 60\)/);
+  assert.match(reportInsight('spending',[{Year:'2027','Account withdrawals':20},{Year:'2028','Account withdrawals':40}],String,results.yearlyData),/2028 \(ages 62 \/ 60\)/);
   assert.equal(reportSeries(spending).data[0].Year,'2027');
   assert.match(reportCsv(report),/\r\n"2027",\d+/);
   assert.match(reportCsv(report),/"2027",[^\r\n]*,"Ages 61 \/ 59"/);

@@ -18,7 +18,7 @@ export function inheritancesFor(inputs,results,real=false) {
     const parts=(row.schedule?.bequests?.details??[]).map(item=>
       item.date+' · '+(item.label===item.reason?'':item.label+' · ')+
       (item.reason==='Cash'?'':item.reason+' ')+fmtMoneyFull(item.amount/factor)+
-      (item.destination==='cash'?' to cash':item.destination==='taxable'?' to brokerage':''));
+      (item.destination==='cash'?' to cash':item.destination==='taxable'?' to your brokerage account':''));
     if (!parts.length) parts.push(fmtMoneyFull(amount)+' added to cash at the start of the year');
     return {year:row.year,date:yearLabel(row.year,row),amount,
       detail:parts.join(' • ')+' ('+(real?'today’s':'future')+' dollars)'};

@@ -4,7 +4,7 @@ import { indexDestinations, searchDestinations } from './plannerSearch.js';
 const tools = [
   ['help','Help','Choose Guided or Compact view, find a guide or adjust reading preferences.','beginner advanced help view instructions',['Beginner','Beginner view','Advanced','Advanced view','Guided','Guided view','Compact','Compact view','Help & view']],
   ['guide','Page guide','Read the steps for the current page.','help instructions'],
-  ['numbers','Explain my numbers','Trace the figures in your open plan.','how calculated calculation breakdown explanation results'],
+  ['numbers','Explain my numbers','Trace the figures in your current plan.','how calculated calculation breakdown explanation results open plan'],
   ['glossary','Financial glossary','Look up a financial term or abbreviation.','definitions dictionary meaning terminology'],
 ];
 const index = indexDestinations([

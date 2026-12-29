@@ -1,4 +1,4 @@
-import { COST_SECTIONS, healthcareSection } from './navigation.js';
+import { COST_SECTIONS, healthcareSection, healthcareShortcut, pageAction } from './navigation.js';
 import { yearInText } from './yearLabels.js';
 import { computeShortfallInfo, simulatePlan } from '../finance/engine.js';
 import { inputError } from '../finance/inputValidation.js';
@@ -18,7 +18,7 @@ const choices = [
   ['gift','Can I give money to my family now?', 'Try a one-time cash gift and see how it affects your portfolio.', 'gift grandchildren help child afford', {tab:'budget',section:COST_SECTIONS[1]}],
   ['adjust','What could I change to cover a shortfall?', 'Look for small changes to spending or retirement dates that could help cover your bills.', 'run out money savings last', {tab:'decisions',mode:'optimize'}],
   ['dates','What should I do in the next few years?', 'See upcoming milestones and open your checklist for each year.', 'roadmap reminders tasks retirement timeline', {tab:'timeline'}],
-  ['order','Which accounts should I use first?', 'Compare withdrawal orders and the cash you keep in reserve.', 'savings cash withdrawals', {tab:'strategies',kind:'cash'}],
+  ['order','Which accounts should I use first?', 'Compare withdrawal orders and see how each treats your cash reserve.', 'savings cash withdrawals', {tab:'strategies',kind:'cash'}],
 ];
 
 export function questionList(couple) {
@@ -40,9 +40,9 @@ export function questionCatalog(couple) {
       ['questions','Retirement questions','Choose a question and find the right tool.','help common questions','Help',['Questions about my retirement']],
       ['reading','Reading preferences','Change text size, contrast, spacing or table detail.','accessibility large fonts high contrast simplify','Help'],
       ['ai','Ask AI about this plan','Review what would be shared before you ask a question.','AI consent privacy','Help',['Ask about this plan']],
-      ['changes','Quick edits','Adjust ages or growth rates in your open plan. You can undo these changes.','sliders draft retirement','Edit my plan',['Try changes']],
+      ['changes','Quick edits','Adjust ages or growth rates in your current plan. You can undo these changes.','sliders draft retirement','Edit my plan',['Try changes']],
       ['save','Save plan','Go to the Save button or check whether your plan is already saved.','save status','Current plan',['Save changes','Save my plan']],
-      ['actions','Plan actions','Open the menu to create, copy, rename, delete, import or export plans.','new blank plan save copy restart sample numbers file','Header',
+      ['actions','Plan actions','Open Manage plans or create, copy, rename, delete, import or export a plan.','new blank plan save copy restart sample numbers file','Header',
         ['More','Set up a new plan','Save as new','Start over with sample numbers','Rename plan','Delete plan','Import a plan','Export this plan','New blank plan','Save a copy','Restart with sample numbers']],
       ['backup','Back up or restore everything','Keep a copy of your saved plans, history and preferences on this device.','backup download recover restore files password','Plan actions'],
       ['coverage','How complete is my plan?','Check for missing amounts and estimates.','plan setup completeness defaults review information','Edit my plan'],
@@ -113,22 +113,10 @@ const next = {
   strategies:['roth','stress','savedCompare'],
   risk:['stress','guardrails','decisions'],
 };
-const links = {
-  plan:'Return to my summary',timeline:'See when things change',decisions:'Explore my options',
-  reports:'Put my plan in a report',compare:'Try another retirement date or budget',
-  stress:'Test a market crash or another setback',savedCompare:'Compare saved plans',annual:'Open this year’s checklist',
-  years:'See the numbers year by year',snapshots:'Record my progress',taxReport:'See how much tax I could pay',
-  healthReport:'Review projected healthcare costs',guardrails:'See when I might need to spend less',
-  roth:'Compare Roth conversions',healthcare:'Edit my healthcare costs and Medicare start date',estate:'See what I could leave my family',
-  debts:'Review Debts & Loans',
-  property:'Review property and loans',accounts:'Check my account balances',budget:'Review housing and one-time costs',
-  forecast:'Compare forecasts',center:'Manage my saved plans',risk:'Simulate different markets',
-  lifestyle:'Review my monthly budget',
-};
 export function nextSteps(tab) {
   const targets=next[tab] || [];
   return [...targets,...(tab==='plan'?[]:['plan'])].map(key=>({
-    label:tab==='years' && key==='plan' ? 'Return to plan summary' : links[key],
+    label:key==='healthcare'?healthcareShortcut:pageAction(key),
     route:key==='healthcare'?{tab:'settings',page:'spending',section:healthcareSection}:{tab:key},
   }));
 }

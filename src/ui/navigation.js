@@ -1,11 +1,12 @@
 import { createContext } from 'react';
 
 // Stable tab identifiers are shared by search, the menu, Back and plan links.
-// The first and last rows are direct destinations, not disclosures.
+// A row with one page opens it directly.
 export const NAV_GROUPS = [
   ['Summary', [['plan', 'Summary']]],
   ['Edit my plan', [['settings', 'Edit my plan'], ['accounts', 'Accounts & contributions']]],
-  ['Timeline & results', [['timeline', 'Financial timeline'], ['years', 'Year by year'], ['annual', 'This year’s checklist'], ['estate', 'Estate & beneficiaries']]],
+  ['Timeline & results', [['timeline', 'Financial timeline'], ['years', 'Year by year'], ['annual', 'This year’s checklist']]],
+  ['Estate & beneficiaries', [['estate', 'Estate & beneficiaries']]],
   ['What if?', [
     ['decisions', 'Find changes to try'], ['compare', 'Retirement age & spending'], ['strategies', 'Compare strategies'],
     ['stress', 'Market crash & other setbacks'], ['risk', 'Simulate different markets'], ['forecast', 'Compare forecasts'], ['guardrails', 'When to cut spending'],
@@ -23,7 +24,8 @@ export const healthcareSection = 'Healthcare in retirement';
 export const healthcareHeading = 'Healthcare before and after Medicare starts';
 export const healthcareShortcut = 'Enter healthcare costs';
 export const healthcareHint = 'Where do I enter my Medicare start date and yearly healthcare costs?';
-export const taxSettingsTitle = 'Tax & HSA settings';
+export const rothSettingsTitle = 'Roth conversion settings';
+export const taxSettingsTitle = 'Tax, Roth & HSA settings';
 export const PAGE_TITLES = {...Object.fromEntries(NAV_GROUPS.flatMap(([,items])=>items)),...spendingSections};
 export const PAGE_HINTS = {
   plan:'Will my money last?',
@@ -31,9 +33,9 @@ export const PAGE_HINTS = {
   years:'Where does my money go each year?',
   decisions:'Which changes should I consider first?',
   settings:'Where do I enter my numbers?',
-  budget:'What big costs should I plan for?',
+  budget:'Where do I enter rent, a mortgage or a home sale?',
   lifestyle:'What will I spend each month?',
-  accounts:'What do I have and what do I add?',
+  accounts:'Where do I enter account balances, contributions and my cash reserve?',
   taxReport:'How much tax could I owe?',
   healthReport:'How much could I pay for care each year?',
   roth:'Could paying tax now help later?',
@@ -42,7 +44,7 @@ export const PAGE_HINTS = {
   reports:'What can I print or share?',
   estate:'What could I leave behind?',
   debts:'What will I owe when I retire?',
-  property:'How do rentals and loans affect me?',
+  property:'Where do I enter a rental property or a second home?',
   center:'Where can I make a copy of my plan?',
   savedCompare:'Which plan works better for me?',
   forecast:'How do different rates and inflation affect my plan?',
@@ -57,7 +59,7 @@ export const SETTING_HINTS = {
   savings:PAGE_HINTS.accounts,
   income:'What income can I count on?',
   spending:'Where do I enter everyday expenses, housing costs and debts?',
-  taxes:'Where do I enter tax details and HSA eligibility?',
+  taxes:'Where do I edit Roth conversions, tax details and HSA eligibility?',
   special:'How do I include an inheritance or a benefit cut?',
 };
 export const TIMELINE_SECTIONS = {
@@ -67,13 +69,22 @@ export const YEAR_TABS = {summary:'Year summary',accounts:'Account activity',tax
 export const YEAR_TABLES = {compact:'Compact view',full:'Full detail'};
 
 export const SETTINGS_PAGES = [
-  ['basics', 'Basics', 'Who the plan is for, your ages, and how fast money grows.'],
-  ['savings', PAGE_TITLES.accounts, 'What you have now, what you add each year, and when to use your cash.'],
-  ['income', 'Income', 'Pay, Social Security and pensions.'],
-  ['spending', 'Spending', 'Enter everyday expenses, housing costs and healthcare costs here.'],
-  ['taxes', taxSettingsTitle, 'Enter tax details, health savings account (HSA) eligibility and past income for Medicare surcharges. To set your Medicare start date and yearly costs, choose “'+healthcareShortcut+'”.'],
-  ['special', 'Inheritances & other changes', 'Inheritances, bad markets and possible benefit cuts. Skip anything that doesn’t apply to you.'],
+  ['basics', 'Basics', 'Set your starting year, ages, retirement dates, investment growth and inflation.'],
+  ['savings', PAGE_TITLES.accounts, 'Enter account balances and yearly contributions. Set your cash reserve and withdrawal order.'],
+  ['income', 'Income', 'Enter your pay, retirement month, Social Security benefits and pension.'],
+  ['spending', 'Spending', 'Enter everyday expenses, healthcare, housing, debts and one-time costs. Review your monthly budget.'],
+  ['taxes', taxSettingsTitle, 'Plan Roth conversions, enter tax details, set health savings account (HSA) eligibility and review past income for Medicare surcharges. To set your Medicare start date and yearly costs, choose “'+healthcareShortcut+'”.'],
+  ['special', 'Inheritances & other changes', 'Enter inheritances and inherited accounts. Set market assumptions and possible spending or Social Security cuts.'],
 ];
+
+// Page guides and next steps name destinations the same way as the menu.
+export function pageAction(tab) {
+  const title = PAGE_TITLES[tab];
+  if (tab === 'plan') return 'Return to '+title;
+  if (spendingSections[tab]) return 'Open Spending → '+title;
+  if (['decisions','strategies','risk','forecast','center','savedCompare'].includes(tab)) return title;
+  return 'Open '+title;
+}
 
 // Offer the setup pages directly. The account overview and its entry form
 // share a menu item. Quick edits and the review list are actions, not tabs.
@@ -87,7 +98,7 @@ export const PLANNER_MENU = NAV_GROUPS.map(([title, tabs]) => [
         item, {tab:'settings', section:healthcareSection, label:healthcareShortcut, hint:healthcareHint},
       ] : [item];
     }),
-    {tab:'changes', label:'Quick edits', hint:'Which numbers can I change in my open plan?'},
+    {tab:'changes', label:'Quick edits', hint:'Which numbers can I change in my current plan?'},
     {tab:'history', label:'Things to check', hint:'Which entries need another look?'},
   ] : tabs.map(([tab, label]) => ({tab, label, hint: PAGE_HINTS[tab]})),
 ]);

@@ -2,6 +2,7 @@ import { indexDestinations, searchDestinations, words } from './plannerSearch.js
 import { withHelp } from './helpSearch.js';
 import { fieldDestinations } from './searchFields.js';
 import { healthcareSection } from './navigation.js';
+import { accountSections } from './accountSections.js';
 import { yearLabel } from './yearLabels.js';
 
 const labels={
@@ -11,6 +12,7 @@ const labels={
 };
 
 function category(item) {
+  if (item.tab==='roth' && item.mode==='edit') return 'edit';
   if (item.tool==='changes') return 'edit';
   if (item.tool==='save' || item.tool==='actions' || item.tool==='backup') return 'manage';
   if (item.tool) return 'help';
@@ -101,7 +103,7 @@ function request(text) {
   const intent=define?'help':edit?'edit':stress?'explore':compare?'compare':review?'review':'';
   const year=raw.match(/\b(?:19|20|21|22|23|24)\d\d\b/)?.[0];
   const healthcare=/\b(?:medicare|healthcare|health insurance|turn(?:ing)? 65)\b/.test(raw);
-  const subject=healthcare ? raw.replace(/^(?:where|how) (?:do|can) (?:i|we) /,'').replace(/\bset up\b/g,'set') : raw;
+  const subject=raw.replace(/^(?:where|how) (?:do|can) (?:i|we) /,'').replace(/\bset up\b/g,'set');
   const topic=subject.replace(/\b(?:my|our|the|set|change|edit|enter|show|review|update|open)\b/g,' ').replace(/\s+/g,' ').trim();
   const destination=commonDestinations.find(([pattern])=>pattern.test(topic))?.[1];
   const crash=/^(?:crash|market cra(?:s|sh)?|stock crash)$|\bmarket (?:crash(?:es)?|decline|drop|drops|plunge)\b/.test(raw)
@@ -144,6 +146,13 @@ function priority(item, {raw,topic,phrase,intent,destination,crash}) {
   if (crash && (item.stress==='crash' || item.id==='risk')) return item.stress==='crash'?1100:1050;
   if (item.formerNames?.some(name=>words(name).join(' ')===raw)) return 950;
   if (intent==='help' && item.term) return 1000;
+  // With “Use cash first” the amount is disabled. Open the section so the
+  // reader can choose a different withdrawal order before entering a reserve.
+  if (item.section===accountSections.reserve.title && (!intent || intent==='edit') &&
+      /\b(reserve|emergency fund|cash (floor|buffer|cushion)|keep untouched)\b/.test(topic)) {
+    if (item.key==='cashReserveFloor') return 900;
+    if (!item.key) return 850;
+  }
   if (item.id==='healthReport-1' && /\b(?:medicare|healthcare)\b/.test(raw) &&
       /\b(?:compare|comparison|vs|versus)\b/.test(raw)) return 850;
   if (item.id==='healthReport' && (intent==='review' || /\bby year\b/.test(raw)) &&

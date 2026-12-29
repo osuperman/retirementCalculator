@@ -1,5 +1,6 @@
 import { words } from './plannerSearch.js';
-import { COST_SECTIONS } from './navigation.js';
+import { accountSections } from './accountSections.js';
+import { COST_SECTIONS, PAGE_TITLES } from './navigation.js';
 
 const settings=page=>({tab:'settings',page});
 const cost=index=>({tab:'budget',section:COST_SECTIONS[index]});
@@ -9,7 +10,7 @@ const income=settings('income'), savings=settings('savings'), taxSettings=settin
 const group=category=>(term,aliases,route,definition,example,related)=>({
   category,term,aliases,definition,example,related,route:typeof route==='string'?{tab:route}:route,
 });
-const savingsTerm=group('Accounts and contributions');
+const savingsTerm=group(PAGE_TITLES.accounts);
 const benefits=group('Income');
 const spending=group('Spending');
 const tax=group('Taxes');
@@ -39,8 +40,8 @@ export const financialTerms=[
   savingsTerm('Estimated after-tax portfolio value',['After-tax balance','After-tax savings'],'roth',
     'The projected portfolio value after deducting an estimate of future tax on remaining tax-deferred balances. The estimate depends on the rate you choose.',
     'With a $300,000 portfolio and $100,000 subject to an assumed 20% tax, the estimated after-tax value is $280,000.',['Portfolio','Tax-deferred balances','Roth conversion']),
-  savingsTerm('Cash reserve',['Cash floor','Emergency fund'],savings,
-    'Money you want to set aside for surprises. Your withdrawal settings decide when your plan can use it.',
+  savingsTerm('Cash reserve',['Cash floor','Emergency fund','Minimum cash reserve'],{...savings,section:accountSections.reserve.title},
+    'Cash you choose to set aside. The “Use cash first” withdrawal order leaves no cash reserve. Other withdrawal orders let you set an amount and decide whether to use it as a last resort.',
     'A $15,000 reserve equals three months of $5,000 expenses.',['Withdrawal order','Funding gap']),
   savingsTerm('HYSA',['High-yield savings account','Bank savings'],savings,
     'A high-yield savings account is a bank account that pays interest on your cash. The planner uses the cash return assumption for that balance.',
@@ -111,7 +112,7 @@ export const financialTerms=[
   spending('Withdrawal rate',['First-year withdrawal rate'],'plan',
     'The share of your starting portfolio taken out in a year. The first-year figure includes withdrawals to pay taxes.',
     'Withdrawing $20,000 from $500,000 at the start of the year gives a 4% withdrawal rate.',['Withdrawal order','Portfolio']),
-  spending('Withdrawal order',['Withdrawal strategy','Cash first','Drawdown order'],{tab:'strategies',kind:'cash'},
+  spending('Withdrawal order',['Withdrawal strategy','Cash first','Drawdown order'],{...savings,section:accountSections.reserve.title},
     'Which accounts you use first to pay your bills. Taxes and required payments can affect how much you need to withdraw.',
     'Using cash first may reduce the amount you need from a traditional IRA this year.',['Cash reserve','RMD']),
   spending('Funded years',['Bills covered','Money lasts'],'years',

@@ -331,7 +331,7 @@ function Editor({inputs,results,real,onApply,onSave,cardBalance,onCost,onYear,ex
         {valid ? <>
           <dl>
             <div><dt>First year you could fall short</dt><dd>{gap(projection)}</dd>{changed && <small>Current plan · {gap(results)}</small>}</div>
-          <div><dt>Portfolio value in {yearLabel(last.year,last)}</dt><dd>{money(endValue(projection))}</dd>{changed && <small>Open plan · {money(endValue(results))}</small>}</div>
+          <div><dt>Portfolio value in {yearLabel(last.year,last)}</dt><dd>{money(endValue(projection))}</dd>{changed && <small>Current plan · {money(endValue(results))}</small>}</div>
           <div><dt>Extra net value in {yearLabel(last.year,last)}</dt><dd>{money(held/discount**projection.yearlyData.length)}</dd><small>Outside the portfolio</small></div>
           </dl>
           <p>{real?'Today’s dollars':'Future dollars'}. We keep unsold property and loans separate from your portfolio. The payment schedule assumes you pay every bill.</p>

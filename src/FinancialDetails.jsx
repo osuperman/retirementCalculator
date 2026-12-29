@@ -106,16 +106,16 @@ export default function FinancialDetails({values,onChange,household=false,person
   const title = `${scope || (household ? 'Household' : personOnly ? values.name || 'Owner' : '')}${scope || household || personOnly ? ': ' : ''}Tax and account details`;
   return <details data-review-owner={owner} data-settings-title={title} className="financial-details my-4 rounded border border-slate-200 bg-slate-50 p-3">
     <summary className="cursor-pointer text-sm font-semibold">{title}</summary>
-    <p className="help-note">These details make your plan more accurate. Fill in what you know and leave the rest blank. Enter yearly amounts at today’s prices, unless a past year is shown. For medical bills, HSA payments and Marketplace help, open Edit my plan → {healthcareShortcut}.</p>
+    <p className="help-note">These details make your plan more accurate. Fill in what you know and leave the rest blank. Enter yearly amounts at today’s prices, unless a past year is shown. For medical bills, HSA payments and Marketplace premium assistance, open Edit my plan → {healthcareShortcut}.</p>
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {!household && <>
         <fieldset className="financial-group"><legend>Roth and work accounts</legend>
         {number('rothFirstContributionYear','Year you first put money in a Roth IRA',true)}
-        {number('roth401kBasis','Your contributions to the Roth workplace balance in Balances and contributions ($)')}
+        {number('roth401kBasis','Your contributions to the Roth workplace balance in Accounts & contributions ($)')}
         {number('roth401kFirstYear','Year you first put Roth money in your work plan',true)}
         {number('priorEmployerWages','What this employer paid you last year ($)',true)}
         {check('rothCatchupAvailable','My work plan lets me make additional Roth contributions after age 50')}
-        {check('currentEmployerPlan','My 401k (or similar) is with my current employer')}
+        {check('currentEmployerPlan','My 401(k) or similar workplace plan is with my current employer')}
         {check('fivePercentOwner','I own more than 5% of the company I work for')}
         </fieldset><fieldset className="financial-group"><legend>HSA eligibility and Medicare</legend>
         {select('hsaCoverage','What kind of HSA health plan do you have?',[['unknown','Not entered'],['none','None, I can’t add to an HSA'],['self','High-deductible plan, just me'],['family','High-deductible plan, family']])}

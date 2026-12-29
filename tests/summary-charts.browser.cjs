@@ -19,7 +19,7 @@ async function checkExplanations(page) {
   await load(inputs);
   const funding=page.locator('.dashboard-charts .funding-explanation');
   const items=funding.locator('.funding-order li');
-  assert.deepEqual(await items.allTextContents(),['1. Cash','2. Brokerage account','3. Inherited account','4. 401k','5. Traditional IRA']);
+  assert.deepEqual(await items.allTextContents(),['1. Cash','2. Brokerage account','3. Inherited account','4. Pre-tax 401(k) and similar plans','5. Traditional IRA']);
   const fills=()=>items.evaluateAll(steps=>steps.map(step=>getComputedStyle(step).backgroundColor));
   const [first,...rest]=await fills();
   assert.ok(rest.every(fill=>fill!==first && fill===rest[0]));

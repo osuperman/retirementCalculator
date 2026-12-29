@@ -81,7 +81,7 @@ export function RetirementQuestions({initial,inputs,results,real,blocked,onGo,on
   const heading=useRef(null);
   const showingQuestion=Boolean(selected);
   useEffect(()=>{(showingQuestion?heading:searchRef).current?.focus();},[showingQuestion]);
-  return <ToolDialog title="Questions about my retirement" onClose={onClose}>
+  return <ToolDialog title="Retirement questions" onClose={onClose}>
     {selected?<article className="question-answer">
       <button onClick={()=>pick(null)}>← All questions</button>
       <h3 tabIndex={-1} ref={heading}>{selected.title}</h3>

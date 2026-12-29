@@ -53,7 +53,7 @@ function MatchedMarkets({inputs,trial}) {
       {running && 'Testing '+(done || 0)+' of 500 markets…'}
       {report && <>
         <div className="stress-numbers">{report.map((score,i)=><div key={i}>
-          {i===0?'Open plan':trial.name}<strong>{rateLabel(score)}</strong>
+          {i===0?'Current plan':trial.name}<strong>{rateLabel(score)}</strong>
           {score.funded} of 500 funded{score.unresolved>0 && ' · '+score.unresolved+' unresolved'}
         </div>)}</div>
         <p>Running the same test again uses the same simulated markets. If you see a range, the high end assumes every unfinished test covered all bills.</p>

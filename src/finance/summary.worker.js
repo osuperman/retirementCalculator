@@ -21,7 +21,7 @@ self.onmessage = ({data:{kind,inputs}}) => {
       cutCount:flexible.cutCount, avgCutYears:flexible.avgCutYears,avgCutDollars:flexible.avgCutDollars});
     // Sent second, so the main answer does not wait for these.
     const usable = selected.invalidRunCount < selected.numSims;
-    self.postMessage({fixes: usable ? [{label:'Your plan now',rate:selected.successRate},
+    self.postMessage({fixes: usable ? [{label:'Current plan',rate:selected.successRate},
       ...planFixes(inputs).map(fix => ({label:fix.label,rate:run(flex,fix.inputs).successRate}))] : []});
   } catch (error) {
     self.postMessage({error:error.message});

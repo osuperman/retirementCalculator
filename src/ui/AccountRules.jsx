@@ -1,5 +1,7 @@
 import { yearLabel, ageLabel } from './yearLabels.js';
 import { defaultRmdStartAge } from '../finance/engine.js';
+import { useId } from 'react';
+import { accountSections } from './accountSections.js';
 
 function AccountFields({person, set, couple, year,inputs}) {
   const number = (field,label,factor=1) =>
@@ -38,13 +40,20 @@ function AccountFields({person, set, couple, year,inputs}) {
 }
 
 export default function AccountRules({inputs,onChange,rows=[]}) {
+  const id = useId();
+  const {title,description} = accountSections.additional;
   const couple = inputs.mode==='couple';
   const shared = couple ? inputs.couple.shared : inputs;
   const update = (key,changes) => onChange(couple ? {...inputs,couple:{...inputs.couple,[key]:{...inputs.couple[key],...changes}}} : {...inputs,...changes});
   const year=shared.projectionStartYear ?? new Date().getFullYear();
   const deposits = rows.filter(r=>r.additionalSavingsRequested>0);
-  return <details data-settings-title="Additional contributions and account rules" className="col-span-full my-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
-    <summary className="cursor-pointer font-semibold">Additional contributions and account rules</summary>
+  return <details data-settings-title={title} className="col-span-full my-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
+    <summary className="cursor-pointer font-semibold" aria-labelledby={id} aria-describedby={id+'-description'}>
+      <span className="section-label">
+        <span id={id}>{title}</span>
+        <span className="section-description" id={id+'-description'}>{description}</span>
+      </span>
+    </summary>
     <div className="mt-4 space-y-4">
       {(couple ? ['primary','spouse'] : ['individual']).map(key=><fieldset key={key} data-review-owner={key} className="space-y-2">
         {couple && <legend className="font-semibold">{inputs.couple[key].name || (key==='primary'?'Primary':'Spouse')}</legend>}
@@ -60,7 +69,7 @@ export default function AccountRules({inputs,onChange,rows=[]}) {
         </tbody></table>
       </details>}
       <p className="help-note">The planner uses rules through 2027 for taxes, contribution limits, Social Security, health insurance and Medicare. Later years are estimates. Your plan uses the standard deduction and New York tax rules unless you’ve included a move to another state.</p>
-      <p className="help-note">We calculate tax on brokerage interest and regular dividends from the income rate in Tax & HSA settings. The separate reduction in growth covers taxes on trades within the account.</p>
+      <p className="help-note">We calculate tax on brokerage interest and regular dividends from the income rate in Tax, Roth & HSA settings. The separate reduction in growth covers taxes on trades within the account.</p>
     </div>
   </details>;
 }

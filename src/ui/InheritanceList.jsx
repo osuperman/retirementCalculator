@@ -41,7 +41,7 @@ function Comparison({inputs,plan}) {
     {open && <>
       <p className="help-note">Future dollars over the full plan. We keep assets received before the plan starts. Delays move the expected death, receipt, contract deadline and sale together. Retirement dates stay the same.</p>
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Inheritance comparison">
-        <table><thead><tr><th>Scenario</th><th>First spending gap</th><th>Ending portfolio</th><th>Income taxes</th><th>Portfolio withdrawals</th></tr></thead>
+        <table><thead><tr><th>Scenario</th><th>First year with a shortfall</th><th>Ending portfolio value</th><th>Income taxes</th><th>Total account withdrawals</th></tr></thead>
           <tbody>{scenarios.map(({label,scenario})=>{
             const result=simulatePlan(scenario);
             const gap=computeShortfallInfo(result).firstShortfallYear;

@@ -1,6 +1,7 @@
 import { inheritanceSchedule, migrateCashInheritance, openingInheritance } from './inheritances.js';
 import { emptyProjection, fundingStatus, firstFullYear, scaledBudget, fundingBounds } from './fundingStatus.js';
 import { inputError } from './inputValidation.js';
+import { fieldLabel, withdrawalOrders } from './fieldLabels.js';
 import { restoreAccounts } from './accountList.js';
 import { budgetAtAge, firstLifestyle } from './lifestyle.js';
 import { solveCoverage } from './coverageSolve.js';
@@ -5483,7 +5484,7 @@ function simulate(inputs, options = {}) {
       multipleCredits: priced.multiple,
       lowMarketplaceIncome: !!coverage && priced.acaIncome <= 2*federalPovertyLevel(householdSize, year, inputs.inflation),
       calculationValid: solve.converged && acaConverged && irmaaConverged,
-      calculationNotice: !irmaaConverged ? "We could not work out the extra Medicare charge for this year." : !acaConverged ? "We could not work out the help with health insurance for this year, so we used the full price." : !solve.converged ? "We could not work out the exact tax for this year." : null,
+      calculationNotice: !irmaaConverged ? "We could not work out the Medicare surcharge for this year." : !acaConverged ? "We could not work out Marketplace premium assistance for this year, so we used the full premium." : !solve.converged ? "We could not work out the exact tax for this year." : null,
       earlyPenalty: solve.earlyPenalty,
       cashFloor: cashPolicy.reserveNominal,
       reserveUsed: Math.round(solve.withdrawals.reserveUsed || 0),
@@ -6992,7 +6993,7 @@ function simulateCouple(coupleInputs, options = {}) {
       lowMarketplaceIncome: !!coverage && priced.acaIncome <= 2*federalPovertyLevel(shared.householdSize, year, shared.inflation),
       flexCut, medicalCost: Math.max(0,spending-lifestyleAfterFlex),
       calculationValid: solve.converged && acaConverged && irmaaConverged,
-      calculationNotice: !irmaaConverged ? "We could not work out the extra Medicare charge for this year." : !acaConverged ? "We could not work out the help with health insurance for this year, so we used the full price." : !solve.converged ? "We could not work out the exact tax for this year." : null,
+      calculationNotice: !irmaaConverged ? "We could not work out the Medicare surcharge for this year." : !acaConverged ? "We could not work out Marketplace premium assistance for this year, so we used the full premium." : !solve.converged ? "We could not work out the exact tax for this year." : null,
       earlyPenalty: solve.earlyPenalty,
       cashFloor: coupleCashPolicy.reserveNominal,
       reserveUsed: Math.round(withdrawals.reserveUsed || 0),
@@ -7840,7 +7841,8 @@ const SETTINGS_IMPORT_SPECS = [
         (o) => o.value.toLowerCase() === s,
       );
       if (byValue) return byValue.value;
-      if (s.includes("proportion")) return "proportional";
+      if (s === 'keep some cash untouched') return 'preserveReserve';
+      if (s === 'use a bit from each account' || s.includes("proportion")) return "proportional";
       if (s.includes("only if") || s.includes("last")) return "cashLast";
       if (s.includes("preserve") || s.includes("reserve"))
         return "preserveReserve";
@@ -7975,7 +7977,9 @@ function parseValueForImportSpec(spec, value) {
 function findImportSpec(label, section) {
   for (const spec of SETTINGS_IMPORT_SPECS) {
     if (spec.requireSection && !section.includes(spec.requireSection)) continue;
-    if (spec.labels.some((l) => normImportLabel(l) === label)) return spec;
+    // Accept the current form/export label as well as labels in older text exports.
+    if (normImportLabel(fieldLabel(spec.field)) === label ||
+        spec.labels.some((l) => normImportLabel(l) === label)) return spec;
   }
   return null;
 }
@@ -8234,7 +8238,7 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
       severity: "medium",
       title: `A long wait for Social Security (${gapYears} years)`,
       detail: `Your portfolio and income must pay your bills for ${gapYears} years before Social Security starts. Bad markets in those years do more harm.`,
-      fix: "Try a different Social Security age under “Ways to improve your plan”. Starting earlier means smaller checks for life.",
+      fix: "Try a different Social Security start age in Compare strategies → When to start Social Security. Starting earlier means smaller checks for life.",
     });
   } else if (gapYears <= 7) {
     factors.push({
@@ -8622,10 +8626,10 @@ function generatePlanNarrative(inputs, results, mcResults, maxSustainableSpendin
   }
   if (!mcResults) {
     watchItems.push(
-      "Open “What if markets fall?” to test this plan against bad markets.",
+      "Open “Simulate different markets” to test this plan against bad markets.",
     );
   } else if (!Number.isFinite(mcResults.successRate)) {
-    watchItems.push("The market simulation could not give a success rate. Open “What if markets fall?” to see what needs fixing.");
+    watchItems.push("The market simulation could not give a success rate. Open “Simulate different markets” to see what needs fixing.");
   } else {
     watchItems.push(
       `Monte Carlo success rate is ${fmtPct(mcResults.successRate)}, with a median age-${inputs.planThroughAge} ending portfolio value of ${fmtMoney(mcResults.finalP50)}.`,
@@ -8638,27 +8642,27 @@ function generatePlanNarrative(inputs, results, mcResults, maxSustainableSpendin
 const CASH_STRATEGY_OPTIONS = [
   {
     value: "cashFirst",
-    label: "Use cash first (default)",
+    label: withdrawalOrders.cashFirst,
     blurb:
-      "Before Social Security starts, we spend your cash first. After that, we use inherited and pre-tax retirement accounts first. This choice does not keep any cash aside. The Account activity tab in Year by year shows what we used each year.",
+      "Before Social Security starts, your plan uses cash first. After that, it uses inherited and pre-tax retirement accounts first.",
   },
   {
     value: "preserveReserve",
-    label: "Keep some cash untouched",
+    label: withdrawalOrders.preserveReserve,
     blurb:
-      "We keep the amount below untouched, unless you let us use it when everything else runs out. Before Social Security starts, we spend any cash above it first. After that, we use inherited and pre-tax retirement accounts first.",
+      "Before Social Security starts, your plan uses cash above your reserve first. After that, it uses inherited and pre-tax retirement accounts first.",
   },
   {
     value: "proportional",
-    label: "Use a bit from each account",
+    label: withdrawalOrders.proportional,
     blurb:
-      "Each year we take some from cash, brokerage, and your 401k and IRA. Bigger accounts pay more. We use Roth money last, and never go below the cash you keep untouched, unless you let us use it when everything else runs out.",
+      "Your plan splits withdrawals across cash above your reserve, brokerage accounts and pre-tax retirement accounts. Larger balances cover more. Roth accounts come last.",
   },
   {
     value: "cashLast",
-    label: "Use cash last",
+    label: withdrawalOrders.cashLast,
     blurb:
-      "We use brokerage and retirement accounts first, then cash. We use Roth money last.",
+      "Your plan uses brokerage and pre-tax retirement accounts before cash above your reserve. Roth accounts come last.",
   },
 ];
 

@@ -9,19 +9,19 @@ export function CoupleOwnerDetailGrid({ ownerDetails, iraConversion, activeOnly 
   const spouse = ownerDetails.spouse || {};
   const primaryName = primary.name || "Primary";
   const spouseName = spouse.name || "Spouse";
-  const primaryPlan = primary.employerPlanLabel || "401k";
-  const spousePlan = spouse.employerPlanLabel || "403b";
+  const primaryPlan = primary.employerPlanLabel || "401(k)";
+  const spousePlan = spouse.employerPlanLabel || "403(b)";
   const rows = [
     ...(primary.wages || spouse.wages ? [["Salary", "wages"]] : []),
     ["Pension", "pension"],
     ["Social Security", "ss"],
     ["Part-time", "partTime"],
     [`${primaryPlan} / ${spousePlan} withdrawal`, "from401k"],
-    ["IRA withdrawal", "fromIra"],
-    ["Roth withdrawal", "fromRoth"],
-    ["HSA use", "hsaWithdrawal"],
-    ["RMD", "rmdAmount"],
-    ["Roth transfer", "conversion"],
+    ["Traditional IRA withdrawal", "fromIra"],
+    ["Roth account withdrawal", "fromRoth"],
+    ["HSA withdrawal", "hsaWithdrawal"],
+    ["Required withdrawal (RMD)", "rmdAmount"],
+    ["Roth conversion", "conversion"],
   ];
   const activeRows = rows.filter(([, field]) => primary[field] > 0 || spouse[field] > 0);
   if (!activeRows.length) return null;
@@ -44,10 +44,10 @@ export function CoupleOwnerDetailGrid({ ownerDetails, iraConversion, activeOnly 
       ))}
       {(primary.conversion || spouse.conversion) > 0 && (
         <div className="col-span-3 mt-1 text-slate-600">
-          {primary.conversion > 0 && <>{primaryName} · {conversionSource(primary.conversion, iraConversion?.primary, primaryPlan)} → Roth{' '}
+          {primary.conversion > 0 && <>{primaryName} · {conversionSource(primary.conversion, iraConversion?.primary, primaryPlan)} → Roth IRA{' '}
             <span data-money={fieldMoneyRole('conversion',primary.conversion)}>{fmtMoney(primary.conversion)}</span></>}
           {primary.conversion > 0 && spouse.conversion > 0 ? " | " : ""}
-          {spouse.conversion > 0 && <>{spouseName} · {conversionSource(spouse.conversion, iraConversion?.spouse, spousePlan)} → Roth{' '}
+          {spouse.conversion > 0 && <>{spouseName} · {conversionSource(spouse.conversion, iraConversion?.spouse, spousePlan)} → Roth IRA{' '}
             <span data-money={fieldMoneyRole('conversion',spouse.conversion)}>{fmtMoney(spouse.conversion)}</span></>}
         </div>
       )}

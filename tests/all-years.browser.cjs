@@ -46,9 +46,9 @@ async function checkAllYears() {
     assert.deepEqual(await rows.locator('.projection-value .projection-money').allTextContents(),
       projected.map(row=>fmtMoney(row.total)));
     assert.equal(await rows.first().locator('[data-source=fromCash] dd').innerText(),fmtMoney(projected[0].fromCash));
-    assert.match(await rows.first().locator('.projection-transfer').innerText(),/From 401k/);
-    assert.match(await rows.nth(1).locator('.projection-transfer').innerText(),/401k \+ IRA/);
-    assert.match(await rows.nth(2).locator('.projection-transfer').innerText(),/From IRA/);
+    assert.match(await rows.first().locator('.projection-transfer').innerText(),/From pre-tax workplace plans/);
+    assert.match(await rows.nth(1).locator('.projection-transfer').innerText(),/pre-tax workplace plans \+ Traditional IRA/);
+    assert.match(await rows.nth(2).locator('.projection-transfer').innerText(),/From Traditional IRA/);
     assert.match(await page.locator('.projection-events .cash-deposit').innerText(),/2028.*275,000/);
     assert.match(await page.locator('.projection-gap').last().innerText(),/still needed/);
     const year = rows.nth(2).getByRole('button',{name:/Inspect year/});

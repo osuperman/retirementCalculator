@@ -22,7 +22,7 @@ export function SpendingEstimate({search, rows, summary, age, onSpending, onRevi
     {summary.calculationValid===false && <p className="mt-1 text-amber-800">Check this detail before relying on the estimate. {summary.modelNotices?.[0]}</p>}
     {summary.fullRetirementYear && <p className="mt-1 text-xs">{summary.fullWithdrawalRate==null ? `Your plan shows no portfolio value at the start of ${yearLabel(summary.fullRetirementYear,rows)}, your first full year of retirement.` : `In ${yearLabel(summary.fullRetirementYear,rows)}, your first full year of retirement, you’d withdraw ${percent(summary.fullWithdrawalRate)} of your starting portfolio.`}</p>}
     <button className="metric-jump print:hidden" onClick={review ? onReview : onSpending}>
-      {review ? 'Check missing details' : 'Edit spending'}
+      {review ? 'Open Things to check' : 'Edit spending'}
     </button>
   </section>;
 }
@@ -40,7 +40,7 @@ export function RiskBlocked({blockers, partial = false, onSetting, onReview}) {
       <p className="mt-2">Then come back here and run the test again.</p>
     </> : <>
       <p className="mt-1">We couldn’t finish calculating taxes in any of these market tests. We need a complete result to tell how your plan holds up.</p>
-      <button type="button" className="min-h-11 font-semibold text-indigo-700 underline" onClick={onReview}>Review your financial details</button>
+      <button type="button" className="min-h-11 font-semibold text-indigo-700 underline" onClick={onReview}>Open Things to check</button>
     </>}
   </div>;
 }

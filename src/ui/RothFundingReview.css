@@ -1,0 +1,107 @@
+.rf-review {
+  container: roth-funding / inline-size;
+  color:var(--ink); font-size:var(--read-size,16px); line-height:1.45;
+  overflow-wrap:anywhere; font-variant-numeric:tabular-nums;
+}
+.rf-review .rf-line, .rf-review .rf-picker label, .rf-review .rf-transfer,
+.rf-review .rf-reserve dl > div, .rf-review .rf-total {
+  display:flex; justify-content:space-between; align-items:baseline;
+  gap:8px 16px; flex-wrap:wrap;
+}
+.rf-review .rf-line { align-items:center; }
+.rf-review .rf-line h3, .rf-review h4 {
+  font:650 clamp(21px,2.5cqw,26px)/1.2 var(--display-font);
+  color:var(--ink); letter-spacing:-.02em;
+}
+.rf-review .rf-line h3 { font-size:clamp(25px,3.4cqw,34px); color:var(--primary); }
+.rf-review .rf-picker {
+  margin:12px 0 20px; padding-block:12px; border-block:1px solid var(--line);
+}
+.rf-review .rf-picker label { min-width:0; font-weight:600; align-items:center; gap:8px; }
+.rf-review .rf-picker select {
+  min-width:0; max-width:100%; min-height:44px; padding:8px;
+  color:var(--ink); border:1px solid var(--line-strong); border-radius:var(--radius-control); background:var(--surface);
+}
+.rf-review .rf-sources { padding-inline-start:1.3em; list-style:disc; }
+.rf-review .rf-sources li { margin-block:4px; }
+.rf-review .rf-transfer, .rf-review .rf-reserve {
+  padding:clamp(14px,2cqw,22px); border-radius:var(--radius-card);
+}
+.rf-review .rf-transfer {
+  margin:16px 0 24px; background:var(--withdrawal-band); align-items:center;
+}
+.rf-review .rf-transfer > div { font-weight:600; }
+.rf-review .rf-transfer > div strong:last-child { margin-inline-start:.5em; font-size:1.125em; }
+.rf-review .rf-transfer > span { font-size:.94em; color:var(--ink-secondary); flex:1 1 280px; }
+.rf-review .rf-cash { display:grid; gap:20px; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); align-items:start; }
+.rf-review .rf-reserve { background:var(--brand-surface); }
+.rf-review .rf-reserve.rf-low { background:var(--warning-bg); }
+.rf-review .rf-reserve dl { margin-top:12px; }
+.rf-review .rf-reserve dl > div { padding-block:9px; border-top:1px solid var(--line); }
+.rf-review .rf-reserve dd { margin-inline-start:auto; }
+.rf-review .rf-reserve p { margin:6px 0 0; }
+.rf-review .rf-total, .rf-review .rf-reserve .rf-total {
+  border-top:2px solid var(--ink); font-weight:700; padding-top:12px; font-size:1.06em;
+}
+.rf-review details { margin:8px 0; }
+.rf-review summary, .rf-review button { min-height:44px; }
+.rf-review summary { color:var(--interactive); font-weight:650; cursor:pointer; padding-block:10px; }
+.rf-review details:last-of-type { border-block:1px solid var(--line); margin-block:20px; }
+.rf-review .rf-actions { margin-top:20px; }
+.rf-review .rf-ledger { width:100%; margin-block:10px 14px; line-height:1.3; }
+.rf-review .rf-ledger :is(th,td) { padding:10px; text-align:right; border-bottom:1px solid var(--line); }
+.rf-review .rf-ledger th:first-child { text-align:left; padding-left:0; width:46%; }
+.rf-review .rf-ledger tbody th { font-weight:400; }
+.rf-review .rf-ledger tr > :last-child { background:var(--brand-surface); }
+.rf-review .rf-ledger tbody tr:last-child > * { border-bottom:0; font-weight:650; }
+.rf-review .rf-ledger td > span[aria-hidden] { display:none; }
+.rf-outlook { margin-top:22px; border-top:1px solid var(--line); padding-top:20px }
+.rf-milestone { width:100%; margin-top:14px; }
+.rf-milestone :is(td,th) { text-align:right; padding:4px 14px; border-bottom:1px solid var(--line) }
+.rf-milestone th:first-child { text-align:left }
+.rf-milestone thead th { background:var(--canvas); padding-block:10px }
+.rf-milestone td > span[aria-hidden] { display:none }
+.rf-milestone .rf-first { background:var(--brand-tint); font-weight:650 }
+.rf-milestone .rf-first th { box-shadow:inset 3px 0 var(--primary) }
+.rf-review .rf-at { color:var(--primary) }
+.rf-after { margin-top:16px; padding:16px 20px; background:var(--brand-surface); border-radius:var(--radius-card) }
+.rf-after > strong { color:var(--primary); font-size:1.125em }
+.rf-review .rf-after p { margin:6px 0 }
+.rf-review .rf-target { font-size:.94em; color:var(--ink-secondary); margin-top:4px }
+.rf-review .rf-years { max-height:410px; overflow:auto; margin-bottom:16px; }
+.rf-review .rf-years table { min-width:830px; width:100%; font-size:.94em; }
+.rf-review .rf-years :is(td,th) { padding:10px; vertical-align:top; text-align:left; border-bottom:1px solid var(--line); }
+.rf-review .rf-years tr > :is(:nth-child(2),:last-child) { text-align:right; }
+.rf-review .rf-years tr > :nth-child(5) { width:32%; }
+.rf-review .rf-years th { position:sticky; background:var(--surface); }
+.rf-review .rf-years th:first-child { width:125px; left:0; }
+.rf-review .rf-years thead th { z-index:1; top:0; background:var(--canvas); }
+.rf-review .rf-years thead th:first-child { z-index:2; }
+.rf-review .rf-years [aria-current] > * { background:var(--brand-tint); }
+.rf-review .rf-years [aria-current] th { border-left:3px solid var(--primary); }
+.rf-review .rf-years .rf-sources { padding:0; list-style:none; }
+.rf-review .rf-years button { width:100%; }
+@container roth-funding (max-width:820px) {
+  .rf-review .rf-cash { grid-template-columns:minmax(0,1fr); }
+}
+@container roth-funding (max-width:620px) {
+  .rf-milestone, .rf-milestone tbody { display:block }
+  .rf-milestone thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .rf-milestone tr { display:block; padding:4px 12px 10px; border-top:1px solid var(--line) }
+  .rf-milestone :is(td,th) { padding:0; border:none }
+  .rf-milestone td { display:flex; justify-content:space-between; flex-wrap:wrap; column-gap:6px }
+  .rf-milestone td > span[aria-hidden] { display:block; color:var(--ink-secondary); font-weight:400 }
+  .rf-milestone .rf-first { box-shadow:inset 3px 0 var(--primary) }
+  .rf-milestone .rf-first th { box-shadow:none }
+  .rf-after { padding:12px }
+}
+@container roth-funding (max-width:500px) {
+  .rf-review .rf-ledger, .rf-review .rf-ledger tbody { display:block; }
+  .rf-review .rf-ledger thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .rf-review .rf-ledger tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-top:1px solid var(--line); }
+  .rf-review .rf-ledger th:first-child { grid-column:1/-1; width:100%; font-weight:600; border-bottom:0; }
+  .rf-review .rf-ledger td { border-bottom:0; text-align:left; }
+  .rf-review .rf-ledger td > span[aria-hidden] { display:block; color:var(--ink-tertiary); font-size:.875em; font-weight:400; }
+  .rf-review .rf-picker label { width:100%; }
+  .rf-review .rf-actions > button { width:100%; text-align:center; }
+}

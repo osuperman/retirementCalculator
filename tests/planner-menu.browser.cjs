@@ -50,7 +50,8 @@ async function check() {
     assert.deepEqual(await sidebar.locator('.workspace-nav-title').allTextContents(),
       ['Edit my plan','Timeline & results','What if?','Tax & healthcare projections','Saved plans']);
     assert.equal(await sidebar.locator('.workspace-nav-title[aria-expanded=true]').count(),0);
-    assert.equal(await sidebar.locator('.planner-destination:visible').count(),2);
+    assert.deepEqual(await sidebar.locator('.planner-destination:visible').evaluateAll(nodes=>nodes.map(node=>node.ariaLabel)),
+      ['Summary','Estate & beneficiaries','Reports']);
     assert.equal(await sidebar.locator('.planner-destination').count(),28);
     assert.equal(await sidebar.locator('.workspace-nav-pages .workspace-nav-pages').count(),0);
     assert.ok(await button('Reports').isVisible());
@@ -102,19 +103,19 @@ async function check() {
     await button('Expand groups').click();
 
     await button('Roth conversions').click();
-    const settings = p.getByRole('button',{name:/Open Roth settings/}).first();
+    const settings = p.getByRole('button',{name:/Open Roth conversion settings/}).first();
     await settings.waitFor();
     await scroll('.rx-guide > details');
     await expectLocation('Roth conversions · Quick guide');
     const prior = await position();
     await settings.click();
-    await expectLocation('Tax & HSA settings · Moving money to a Roth IRA');
+    await expectLocation('Tax, Roth & HSA settings · Roth conversion settings');
     await p.locator('.return-back').click();
     await expectLocation('Roth conversions · Quick guide');
     assert.ok(Math.abs(await position()-prior)<2);
     assert.ok(await settings.evaluate(el=>el===document.activeElement));
     await p.goForward();
-    await expectLocation('Tax & HSA settings · Moving money to a Roth IRA');
+    await expectLocation('Tax, Roth & HSA settings · Roth conversion settings');
     await button('Spending').click();
     await scroll('[data-settings-title="Your home"]');
     await expectLocation('Spending · Your home');
@@ -133,6 +134,7 @@ async function check() {
       await toggle.press('Enter');
       const dialog = sidebar.getByRole('dialog',{name:'Planner menu'});
       await dialog.waitFor();
+      assert.ok(await button('Estate & beneficiaries').isVisible());
       const close = button('Close menu');
       assert.ok(await close.evaluate(el=>el===document.activeElement));
       await p.keyboard.press('Shift+Tab');
@@ -160,6 +162,13 @@ async function check() {
       await p.locator('.pv-breakdown[open] > summary:focus').waitFor();
     }
     await p.setViewportSize({width:375,height:812});
+    await toggle.press('Enter');
+    await button('Estate & beneficiaries').press('Enter');
+    await p.locator('.estate-view').waitFor();
+    assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+    assert.equal(await toggle.locator('span').last().innerText(),'Estate & beneficiaries');
+    await p.locator('.return-back').click();
+    await toggle.filter({hasText:'Summary'}).waitFor();
     await openPlannerPage(p,'Spending','Edit my plan');
     await toggle.filter({hasText:'Spending'}).waitFor();
     await openPageSection(p,'Everyday costs in retirement');

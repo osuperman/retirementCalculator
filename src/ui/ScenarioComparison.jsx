@@ -49,7 +49,7 @@ export default function ScenarioComparison({ scenarios, inputs, real, onReal, ad
     </li>)}</ul></details>
 
     <h3>Choose a budget{!retired && ' and retirement age'} to compare with your plan</h3>
-    <p>Choose any box to preview the difference. Your open plan stays the same. You can save a different budget or retirement age as a new plan.</p>
+    <p>Choose any box to preview the difference. Your current plan stays the same. You can save a different budget or retirement age as a new plan.</p>
     <p>Each box shows your portfolio value at age {until} or when expenses could exceed what’s available. A longer bar means a larger ending portfolio.{couple && ` Age ${until} is ${who}’s age when the plan ends.`}</p>
     <p className="help-note">{real
       ? 'Your annual budget and ending portfolio value are in today’s dollars.'
@@ -71,7 +71,7 @@ export default function ScenarioComparison({ scenarios, inputs, real, onReal, ad
               onClick={()=>setPick(selected===s ? null : {age,column:i,source:inputs})}
               className={`scenario-cell is-${kind}${s === base ? ' is-current' : ''}`}>
             <span className="sr-only">Age {age}, {perYear(s)}. </span>
-            {s === base && <span className="scenario-current">Your plan now</span>}
+            {s === base && <span className="scenario-current">Current plan</span>}
             <strong>{shown ? fmtMoney(value(s)) : kind === 'short' && s.shortAge != null ? `Runs short at age ${s.shortAge}` : '—'}</strong>
             {shown && <span className="scenario-bar" aria-hidden="true"><i style={{ width: `${Math.max(2, value(s) / largest * 100)}%` }} /></span>}
             <span className="scenario-status"><b aria-hidden="true">{icon}</b> {text(until)}</span>

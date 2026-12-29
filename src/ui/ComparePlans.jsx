@@ -217,8 +217,8 @@ function Results({plans,names,real,target}) {
           <Row target={target} title="Total still needed" moneyField="unmetCashFlow" values={report.gaps} comparable={report.samePeriod}/>
           <Row target={target} title="Taxes over plan²" moneyField="fullYearTax" values={report.taxes} comparable={report.samePeriod}/>
           <Row target={target} title="Healthcare in retirement" moneyField="medical" values={report.medical} comparable={report.samePeriod}/>
-          <Row target={target} title="Total withdrawals" moneyField="grossWithdrawal" values={report.withdrawals} comparable={report.samePeriod}/>
-          <Row target={target} title="Ending portfolio" values={report.totals} comparable={report.samePeriod} highlight/>
+          <Row target={target} title="Total account withdrawals" moneyField="grossWithdrawal" values={report.withdrawals} comparable={report.samePeriod}/>
+          <Row target={target} title="Ending portfolio value" values={report.totals} comparable={report.samePeriod} highlight/>
         </tbody>
       </table></div>
       <p>¹ Today’s dollars, excluding healthcare. ² Includes income tax on wages and modeled penalties, excluding payroll tax. Projected totals use {real ? 'today’s' : 'future'} dollars. Healthcare includes modeled retirement medical expenses. Separate long-term care costs are part of other spending.</p>

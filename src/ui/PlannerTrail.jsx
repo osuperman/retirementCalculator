@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { PAGE_TITLES, SETTINGS_PAGES, YEAR_TABS, YEAR_TABLES } from './navigation.js';
-import { pageLinks } from './pageLinks.js';
+import { editAccountsTitle } from './accountSections.js';
+import { pageLinks, rothSteps } from './pageLinks.js';
 import { reportSections } from './retirementReport.js';
 import { usePageLocation } from './pageLocation.js';
 import { CurrentPage } from './PlannerPage.jsx';
@@ -16,10 +17,11 @@ function sectionName(route) {
 }
 
 function label(route) {
+  if (route.activeTab==='roth') return rothSteps[route.searchTarget?.mode] || PAGE_TITLES.roth;
   if (route.reviewOpen) return 'Things to check';
   if (route.activeTab==='years' && route.showAllYears) return 'All years';
   if (route.activeTab==='accounts') return 'Review balances';
-  if (route.activeTab==='settings') return route.settingsPage==='savings' ? 'Edit balances & contributions' : sectionName(route) || PAGE_TITLES.settings;
+  if (route.activeTab==='settings') return route.settingsPage==='savings' ? editAccountsTitle : sectionName(route) || PAGE_TITLES.settings;
   if (route.activeTab==='years' && route.selectedYear) return 'Year '+(route.selectedYearLabel || route.selectedYear);
   return PAGE_TITLES[route.activeTab];
 }
@@ -98,8 +100,8 @@ export function usePlannerTrail(enabled,route,restore,heading) {
   const prev=entries[position-1],next=entries[position+1];
   const currentSection=sectionName(route);
   const destination=target=>{
-    if (route.activeTab==='years' && target.activeTab==='plan') return 'plan summary';
     if (target.activeTab!==route.activeTab || target.reviewOpen) return label(target);
+    if (route.activeTab==='roth' && target.searchTarget?.mode!==route.searchTarget?.mode) return label(target);
     const section=sectionName(target);
     if (section && section!==currentSection) return section;
     if (route.anchor && !target.anchor) return target.top===0?'the top':'your previous spot';

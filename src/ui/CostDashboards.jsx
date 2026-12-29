@@ -3,7 +3,7 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceDot, ReferenceL
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { getDisplayInputs } from '../finance/engine.js';
 import { marketplaceStatus } from '../finance/marketplaceStatus.js';
-import { COST_SECTIONS, healthcareSection } from './navigation.js';
+import { COST_SECTIONS, healthcareSection, PAGE_TITLES } from './navigation.js';
 import { costRows, costSeries, costSummary, periodRows } from './costModel.js';
 import { MoneyYearPanel } from './MoneyYearPanel.jsx';
 import { fieldMoneyRole, moneyRole } from './moneyRoles.js';
@@ -26,7 +26,7 @@ const taxViews = [
     note:'Before retirement, this total includes tax on your salary. For those years, Year by year shows only the extra income tax above what you’d owe on salary alone.'},
   {label:'Retirement tax breakdown',retired:true,series:[['ordinary','Federal ordinary'],['gains','Federal gains'],['investment','Net investment income tax'],['state','State'],['penalties','Penalties and recapture']],total:['tax','Income tax and penalties'],
     note:'You can see the full breakdown for retirement years. Rounding can make the numbers add up to slightly more or less than the total. Payroll tax is separate.'},
-  {label:'Income and transfers',lines:true,series:[['magi','Modified adjusted gross income'],['taxableBenefits','Taxable Social Security'],['conversion','Roth conversions'],['rmd','Required withdrawals'],['inheritedRmd','Required from inherited accounts']],
+  {label:'Income and transfers',lines:true,series:[['magi','Modified adjusted gross income'],['taxableBenefits','Taxable Social Security'],['conversion','Roth conversions'],['rmd','Required withdrawals'],['inheritedRmd','Required withdrawals from inherited accounts']],
     note:'These amounts can affect your taxes. Some are already part of your modified adjusted gross income, so don’t add them together.'},
 ];
 const healthViews = [
@@ -124,7 +124,7 @@ function ReviewCosts({health,plan,couple,rows,totals,onYear,onSetting,onPage,onC
       <p>Roth conversions total <strong data-money={costRole('conversion',totals.conversion)}>{money(totals.conversion)}</strong>. The taxable portion depends on your plan’s account details.</p>
       <p>{required ? <>Projected required withdrawals total <strong data-money={moneyRole(totals.rmd + totals.inheritedRmd,'transfer')}>{money(totals.rmd + totals.inheritedRmd)}</strong>, including <span data-money={costRole('inheritedRmd',totals.inheritedRmd)}>{money(totals.inheritedRmd)}</span> from inherited accounts. <button onClick={()=>onYear(required.year)}>Review {yearLabel(required.year,rows)} →</button></> : 'No required withdrawals appear in this period.'}</p>
     </>}
-    <p>Extra Medicare charges (IRMAA) total <strong data-money={costRole('surcharge',totals.surcharge)}>{money(totals.surcharge)}</strong> across {surcharges.length} {surcharges.length===1?'year':'years'}.
+    <p>Medicare surcharges (IRMAA) total <strong data-money={costRole('surcharge',totals.surcharge)}>{money(totals.surcharge)}</strong> across {surcharges.length} {surcharges.length===1?'year':'years'}.
         {surcharges.length>0 && <> The plan normally uses income from two years earlier. Approved amounts or missing history can change the income used. <button onClick={()=>onYear(surcharges[0].year,'taxes')}>See {yearLabel(surcharges[0].year,rows)} →</button></>}
     </p>
     <div className="cost-links">
@@ -153,14 +153,14 @@ function CostDashboard({health=false,inputs,results,real,onPage,onYear,onSetting
   const notices = results.summary.modelNotices ?? [];
   if (!rows.length || !results.summary.calculationValid || !Number.isFinite(totals[totalKey])) return <section className="cost-report">
     <p role="status">We need a few more details before we can show your costs. {results.summary.blockers?.[0]?.message ?? notices[0]}</p>
-    <button onClick={()=>onPage('taxes')}>Review tax & HSA settings →</button>
+    <button onClick={()=>onPage('taxes')}>Review tax, Roth & HSA settings →</button>
   </section>;
   const metrics = health ? [['combinedCare','Health and care'],['medical','Net medical costs'],['care','Long-term care']]
     : [['combinedTax','Total taxes'],['tax','Income tax and penalties'],['payroll','Employee payroll tax']];
   return <div className="cost-report">
     <section>
       <div className="cost-toolbar">
-        <h3>{health?'Projected healthcare costs':'Projected tax bills'}</h3>
+        <h3>{health?PAGE_TITLES.healthReport:PAGE_TITLES.taxReport}</h3>
         <select aria-label="Projection period" value={active} onChange={e=>{
           setPeriod(e.target.value);
           if (view.retired && ['working','all'].includes(e.target.value)) setViewIndex(0);

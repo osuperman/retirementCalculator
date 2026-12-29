@@ -33,7 +33,7 @@ function optionalAnnual(shared) {
 export function decisionLimits(inputs, owner = inputs.mode === 'couple' ? 'primary' : 'individual') {
   const joint = inputs.mode === 'couple';
   if (!(joint ? ['primary','spouse'] : ['individual']).includes(owner))
-    throw Error('Choose a person in the open plan.');
+    throw Error('Choose a person in your current plan.');
   const person = joint ? inputs.couple[owner] : inputs;
   const shared = joint ? inputs.couple.shared : inputs;
   const partner = joint && inputs.couple[owner === 'primary' ? 'spouse' : 'primary'];
@@ -130,7 +130,7 @@ export function searchDecisions(inputs, options, progress) {
         const plan = joint ? {...source,couple:{...source.couple,
           [owner]:{...person,...dates}, shared:{...shared,...budget}}} : {...source,...dates,...budget};
         const metrics = decisionMetrics(plan,simulatePlan(plan),goal);
-        if (!tested && !metrics) throw Error('Review the open plan before comparing changes.');
+        if (!tested && !metrics) throw Error('Review your current plan before comparing changes.');
         if (metrics) {
           const row = {...metrics,delay:work,claim:wait,cut:reduction};
           if (tested) candidates.push(row);

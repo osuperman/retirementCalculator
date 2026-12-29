@@ -15,9 +15,9 @@ const format=value=>typeof value==='number'?currency.format(value):value;
 // reordering. Balances, tax bases and credits have no cash flow direction here.
 const reportRoles = {
   Income:'in', Inflows:'in', [saleColumn]:'in',
-  Withdrawals:'transfer', 'Roth conversions':'transfer', RMDs:'transfer', 'HSA payments':'transfer',
+  'Account withdrawals':'transfer', 'Roth conversions':'transfer', 'Required withdrawals':'transfer', 'Qualified HSA withdrawals':'transfer',
   Spending:'out', Taxes:'out', 'Rent included in spending':'out', 'Income tax':'out', 'Payroll tax':'out',
-  'Net medical':'out', 'Long-term care':'out', 'Medicare extra':'out', Costs:'out',
+  'Net medical costs':'out', 'Long-term care':'out', 'Medicare surcharge':'out', Costs:'out',
   'Total income and payroll taxes':'out', 'Net medical and care costs':'out',
   'Annual retirement budget at today’s prices':'out',
   'Deferred tax estimate':'out', 'Settlement costs':'out', Giving:'out',

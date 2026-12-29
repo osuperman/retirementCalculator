@@ -59,11 +59,17 @@ Avoid “savings” by itself. A person looking for a bank account, a paycheck d
 - Say whether a number is monthly, annual, a balance at a point in time or a total for the full plan. Name the year or age, the person in a couple, and whether the figure uses **today’s dollars** or **future dollars**.
 - If a plan covers expenses to the chosen final age, stop there. A last modeled year tells us nothing about the following year. If there is no spending estimate, explain what’s missing before drawing a conclusion.
 - Distinguish **a bill**, **a payment source** and **a transfer**. For example, a Roth conversion moves money between accounts. The tax it may create can affect available cash.
+- For Roth comparisons, name the baseline, year and direction. Use “Income tax rises by $1,200 compared with your current plan.” Identify a single source only when it covers the full difference. If several withdrawals shift, show the amounts by account and any expenses still unpaid. Make clear that editing a projection does not move money.
+- Say **At reserve** when all remaining cash is set aside. Show the balance, the target and the first year this happens. Explain how inflation affects the target and how much of any new withdrawal replaces a reduction elsewhere. Use an inherited contract’s name and type when the withdrawal belongs to that account. Once a payment goes into cash or brokerage, identify the account used for spending.
 - Give comparison results a clear reference. Say “$200 more each month than your current plan.” A ranking reflects the goal, limits and options tested. Mention the trade-off and let the reader decide.
 - Explain simulated results as counts or shares of completed tests, with the actual denominator used. If a range includes unfinished tests, explain the endpoints. Identify any automatic spending cuts and keep a single setback separate from a probability.
 - Explain an unfamiliar term where it first matters, then offer the glossary or a short example. Keep exact names in financial reports. Avoid unexplained abbreviations on buttons and status messages.
 
 ## Make the next action clear
+
+- Use the [menu names](../src/ui/navigation.js) and [account section names](../src/ui/accountSections.js) for destinations. Pair each account section title with one sentence naming what the reader can change. Keep that sentence visible in Guided and Compact views when the section is closed.
+- **Cash and savings accounts** records the full balance. **Cash reserve** is the part set aside. Use **Cash reserve and withdrawal order** for the section and **Withdrawal order** for the choice. Explain that **Use cash first** disables the reserve. Keep the old terms searchable.
+- Match the [field labels](../src/finance/fieldLabels.js) across entry forms, Quick edits, plan comparisons and exports. Keep **Roth conversion settings** for the form, **Roth conversions** for the page and **Edit yearly amounts** for the editor.
 
 - Use **current plan** in prose for the plan being edited. **Saved plan** means a stored version. **Preview** is temporary. **Save a copy** keeps an alternative separate. If a control is named differently, quote its actual label.
 - Label actions with a verb and an object. Prefer **Review income**, **Compare Roth options** and **See 2035** over generic “Go” or “Inspect.” Keep navigation names consistent with Search and **Back to…**.

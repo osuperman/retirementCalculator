@@ -11,6 +11,7 @@ import { MoneyYearPanel } from './MoneyYearPanel.jsx';
 import { yearLabel, yearTick } from './yearLabels.js';
 import { estateSteps } from './estateSteps.js';
 import { estateDefaults, estateError, estateReport, setEstate } from '../finance/estate.js';
+import { hasSettingsChanges } from './saveState.js';
 import { COST_SECTIONS } from './navigation.js';
 import { EditSummary } from './EditSummary.jsx';
 import './EstatePlanner.css';
@@ -62,6 +63,8 @@ function Projection({rows,onPick,row,setYear,real,sale,deposits}) {
 }
 
 function Split({settings,change,allocation,issue}) {
+  // setEstate trims names for storage. Preserve spaces while typing a nickname.
+  const [typing,setTyping]=useState(null);
   const list=settings.beneficiaries;
   const assign=beneficiaries=>change({beneficiaries});
   const edit=(index,patch)=>assign(list.map((row,i)=>i===index?{...row,...patch}:row));
@@ -70,7 +73,9 @@ function Split({settings,change,allocation,issue}) {
     <h3>Divide the remaining amount</h3>
     <p>Divide what’s left after your charitable gift. Use nicknames because they appear in saved plans and exports. Changing these shares leaves your actual beneficiaries and accounts untouched.</p>
     {list.map(({label,percent},i)=><div className="estate-recipient" key={i}>
-      <label>Beneficiary {i+1}<input type="text" maxLength={60} value={label} onChange={e=>edit(i,{label:e.target.value})}/></label>
+      <label>Beneficiary {i+1}<input type="text" maxLength={60} value={typing?.index===i?typing.label:label}
+        onChange={e=>{setTyping({index:i,label:e.target.value});edit(i,{label:e.target.value});}}
+        onBlur={()=>setTyping(null)}/></label>
       <label>Share (%)<input type="number" aria-label={'Share (%) '+(i+1)} min={0} max={100} step="any" value={percent} onChange={e=>edit(i,{percent:number(e.target.value)})}/></label>
       <strong>{allocation ? money(allocation.allocations[i].amount) : '—'}</strong>
       <button type="button" aria-label={'Remove beneficiary '+(i+1)} onClick={()=>assign(list.filter((_,j)=>i!==j))}>Remove</button>
@@ -136,8 +141,8 @@ function Estimate({sale,row,shared,settings,real,onYear,onGo}) {
   </>;
 }
 
-function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,setYear}) {
-  const [draft,setDraft]=useState(shared.estatePlan ?? estateDefaults);
+function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,setYear,initialEstate,incomplete,onIncomplete,saveAction}) {
+  const draft=incomplete ?? shared.estatePlan ?? estateDefaults();
   const picker=useRef(null);
   const issue=estateError(draft);
   const financial={...draft,beneficiaries:[]};
@@ -147,8 +152,15 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
   const sale=homeSaleFor(inputs,results,real);
   const report=plan && estateReport(plan,results,real);
   const row=report?.rows.find(item=>item.year===year) ?? report?.last;
-  const change=patch=>setDraft({...draft,...patch});
-  const saved=!!shared.estatePlan && !issue && JSON.stringify(preview)===JSON.stringify(shared.estatePlan);
+  const change=patch=>{
+    const next={...draft,...patch};
+    // An incomplete row must stay editable without invalidating the retirement projection.
+    if (estateError(next)) return onIncomplete(next);
+    onIncomplete(null);
+    // A plan without estate settings stays unconfigured when all edits are undone.
+    const undo=!initialEstate && !hasSettingsChanges(next,estateDefaults());
+    onApply(setEstate(inputs,undo ? null : next));
+  };
   const field=(key,label,max=1e12,min=0)=><label>{label}
     <input type="number" min={min} max={max} step="any" value={label.includes('($)') ? draft[key] || '' : draft[key]} onChange={e=>change({[key]:label.includes('($)') ? Number(e.target.value) : number(e.target.value)})}/>
   </label>;
@@ -182,12 +194,18 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
     <Split settings={draft} change={change} allocation={!issue && row} issue={!invalid && issue}/>
     <section data-jump="save-legacy">
       <h3>Keep these assumptions</h3>
-      <p>{saved?'Your current plan uses these assumptions. Save your plan to keep them.':'This is a preview. To keep these assumptions, apply them to your current plan or save a copy before you leave.'}</p>
+      <p>{issue?'Correct the entries above before saving.'
+        :!shared.estatePlan?'Enter your own assumptions or use the defaults to include this estimate in your plan.'
+        :saveAction?<>Choose <strong>{saveAction}</strong> at the top to keep these assumptions and beneficiary shares.</>
+        :'Your saved plan includes these assumptions and beneficiary shares.'}</p>
       <div className="estate-actions">
-        <button type="button" className="primary-action" disabled={!!issue || !row || saved} onClick={()=>onApply(plan)}>Apply to current plan</button>
+        {!shared.estatePlan && <button type="button" disabled={!!issue || !row} onClick={()=>onApply(plan)}>Use default assumptions</button>}
         <button type="button" disabled={!!issue || !row} onClick={()=>onSave(plan,'Legacy goal')}>Save as new plan</button>
-        {shared.estatePlan && <button type="button" onClick={async()=>{
-          if (await confirmAction('Remove these assumptions and beneficiary shares from your current plan?')) onApply(setEstate(inputs,null));
+        {(shared.estatePlan || incomplete) && <button type="button" onClick={async()=>{
+          if (await confirmAction('Remove these assumptions and beneficiary shares from your current plan?')) {
+            onIncomplete(null);
+            onApply(setEstate(inputs,null));
+          }
         }}>Clear estate assumptions</button>}
       </div>
     </section>
@@ -214,9 +232,9 @@ export function EstatePlanner(props) {
   if (!results.summary.calculationValid || !results.yearlyData.length) return <div className="estate-view">
     <section><h3>Check the plan before estimating a legacy</h3>
       <p>{results.summary.blockers?.[0]?.message || results.summary.modelNotices?.[0] || 'Check your plan details so we can finish this estimate.'}</p>
-      <button type="button" onClick={()=>onGo({tab:'history'})}>Review the plan →</button>
+      <button type="button" onClick={()=>onGo({tab:'history'})}>Open Things to check →</button>
     </section>
   </div>;
   const year=results.yearlyData.some(r=>r.year===selected)?selected:results.yearlyData.at(-1).year;
-  return <Planner key={JSON.stringify([inputs.mode,shared.estatePlan])} shared={shared} year={year} setYear={setYear} {...props}/>;
+  return <Planner shared={shared} year={year} setYear={setYear} {...props}/>;
 }

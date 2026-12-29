@@ -111,7 +111,7 @@ function GuardrailEditor({inputs,real,onApply,onSave,onYear,onPage}) {
     <section>
       <div className="sg-line">
         <h3>When to reduce spending</h3>
-        <span className="sg-status">Open plan · {enabled?'Cut '+original.cut+'% after a drop over '+original.trigger+'%':'Automatic cuts off'}</span>
+        <span className="sg-status">Current plan · {enabled?'Cut '+original.cut+'% after a drop over '+original.trigger+'%':'Automatic cuts off'}</span>
       </div>
       <p>If your portfolio value falls by more than the percentage you choose, you’ll spend less the following year. Your usual budget returns the year after that unless it falls enough to trigger another cut. Withdrawals and deposits count, along with investment returns.</p>
       <form onSubmit={event=>{event.preventDefault();setRule(draft);}}>
@@ -120,7 +120,7 @@ function GuardrailEditor({inputs,real,onApply,onSave,onYear,onPage}) {
           {field('cut','Lifestyle cut (%)')}
           <label>Market test<select value={draft.market} onChange={e=>change('market',e.target.value)}>
             <option value="loss">First retirement loss</option>
-            <option value="plan">Open plan returns</option>
+            <option value="plan">Current plan returns</option>
           </select></label>
           {draft.market==='loss' && field('loss','First-year loss (%)')}
         </div>

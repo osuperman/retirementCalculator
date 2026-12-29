@@ -30,7 +30,7 @@ async function check() {
     const accounts = tab('Account activity');
     const taxes = tab('Income and taxes');
     const back = p.getByRole('button',{name:'Back to Year summary',exact:true});
-    const planBack = p.getByRole('button',{name:'Back to plan summary',exact:true});
+    const planBack = p.getByRole('button',{name:'Back to Summary',exact:true});
     const heading = p.locator('.year-inspector h2');
     const checkTab = async name => {
       await tab(name).and(p.locator('[aria-selected=true]:focus')).waitFor({timeout:3000});
@@ -61,7 +61,7 @@ async function check() {
     await taxes.click();
     await checkTab('Income and taxes');
     assert.ok(await planBack.isVisible());
-    assert.ok(await p.getByRole('button',{name:/Return to plan summary/}).isVisible());
+    assert.ok(await p.getByRole('button',{name:/Return to Summary/}).isVisible());
     assert.ok(await tabs.evaluate(tabs=>tabs.getBoundingClientRect().bottom<=
       document.querySelector('.year-balance').getBoundingClientRect().top));
     await p.getByRole('checkbox',{name:'Show zero values'}).check();

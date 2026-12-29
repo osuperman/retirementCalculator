@@ -24,7 +24,7 @@ function Transfer({ row, raw }) {
   const ira = raw.ownerDetails
     ? (raw.iraConversion?.primary || 0) + (raw.iraConversion?.spouse || 0)
     : raw.iraConversion;
-  const source = conversionSource(raw.conversion, ira, raw.ownerDetails ? 'employer plans' : '401k');
+  const source = conversionSource(raw.conversion, ira, 'pre-tax workplace plans');
   return <span><Amount row={row} field="conversion"/><small>From {source}</small></span>;
 }
 
@@ -54,7 +54,7 @@ function YearEvents({ row, shortfall, span }) {
     row.inheritedRmdAmount > 0 && <span>Required from inherited accounts <Amount row={row} field="inheritedRmdAmount"/></span>,
     row.surplusToCash > 500 && <span>Surplus saved to cash <Amount row={row} field="surplusToCash"/></span>,
     row.irmaaTriggered && <span className="projection-cost">Medicare surcharge (IRMAA) <Amount row={row} field="irmaaSurcharge"/></span>,
-    row.acaSubsidy > 0 && <span>Marketplace assistance <Amount row={row} field="acaSubsidy"/></span>,
+    row.acaSubsidy > 0 && <span>Marketplace premium assistance <Amount row={row} field="acaSubsidy"/></span>,
     row.reserveUsed > 0 && <span className="projection-cost">Cash reserve used <Amount row={row} field="reserveUsed"/> (reserve target {fmtMoney(row.cashFloor)})</span>,
     row.earlyPenalty > 0 && <span className="projection-cost">Early withdrawal penalty <Amount row={row} field="earlyPenalty"/></span>,
   ].filter(Boolean);
@@ -77,7 +77,7 @@ export function FullYearTable({ visible, rows, adjustRow, summary, selectedYear,
   const withdrawals = accounts
     .filter(([key]) => key !== 'fromInherited' || hasInherited || rows.some(row => row.fromInherited))
     .map(([key, account]) => ({
-      key, account, label: account === 'cash' ? accountLabel(account) : withdrawalLabel(account,couple),
+      key, account, label: account === 'cash' ? accountLabel(account) : withdrawalLabel(account),
     }));
   const showTransfer = separate || rows.some(row => row.conversion > 0);
   const span = 5 + Number(showTransfer) + (separate ? income.length + withdrawals.length : 2);
@@ -89,7 +89,7 @@ export function FullYearTable({ visible, rows, adjustRow, summary, selectedYear,
       {couple && <label><input type="checkbox" checked={byPerson} onChange={event => setByPerson(event.target.checked)}/>
         Show figures by person</label>}
     </div>
-    <CompositionLegend rows={rows} couple={couple}/>
+    <CompositionLegend rows={rows}/>
     <div className="year-table-scroll" role="region" aria-label="Year-by-year projection table" tabIndex={separate ? 0 : undefined}>
       <table className={separate ? 'projection separate-sources' : 'projection grouped-sources'}
         aria-label={`Projected retirement years in ${real ? 'today’s' : 'future'} dollars`}>
@@ -137,7 +137,7 @@ export function FullYearTable({ visible, rows, adjustRow, summary, selectedYear,
               </td>}
               <td className="projection-value" data-label="Year-end portfolio value">
                 <Amount row={row} field="total"/>
-                <YearComposition row={row} maximum={maximum} real={real} couple={couple}/>
+                <YearComposition row={row} maximum={maximum} real={real}/>
               </td>
             </tr>
             <YearEvents row={row} shortfall={shortfall} span={span}/>

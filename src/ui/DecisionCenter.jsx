@@ -36,7 +36,7 @@ function Path({inputs,results,choice,real,onYear}) {
     <details><summary>Annual balances and projection notes</summary>
       {trial.summary.modelNotices.map(note=><p key={note}>{note}</p>)}
       <div className="dc-scroll" tabIndex={0} role="region" aria-label="Annual balances">
-        <table><thead><tr><th>Year</th><th>Open plan</th><th>Selected change</th></tr></thead>
+        <table><thead><tr><th>Year</th><th>Current plan</th><th>Selected change</th></tr></thead>
           <tbody>{chart.map(r=><tr key={r.year}><th>{yearLabel(r.year,trial)}{sale?.year===r.year && <SaleAmount sale={sale}/>}</th><td>{money(r.open)}</td><td>{money(r.trial)}</td></tr>)}</tbody>
         </table>
       </div>
@@ -61,7 +61,7 @@ function Comparison({report,options,onApply,onSave,...props}) {
     <div className="dc-scroll" tabIndex={0} role="region" aria-label="Compare outcomes">
       <table><thead><tr><th>Plan</th><th>Result</th><th>First shortfall</th><th>Amount still needed</th><th>Income taxes</th><th>Ending portfolio value</th></tr></thead>
         <tbody>{[baseline,...choices].map((row,i)=><tr key={i} className={row===choice?'dc-active':''}>
-          <th scope="row">{i===0?'Open plan':<button aria-pressed={row===choice} onClick={()=>select(i-1)}>{title(row)}</button>}</th>
+          <th scope="row">{i===0?'Current plan':<button aria-pressed={row===choice} onClick={()=>select(i-1)}>{title(row)}</button>}</th>
           <td>{status(row)}</td><td>{row.firstGap ? yearLabel(row.firstGap,row.plan) : 'None'}</td><td>{money(row.unpaid)}</td>
           <td>{money(row.tax)}</td><td>{money(row.ending)}</td>
         </tr>)}</tbody>
@@ -184,8 +184,8 @@ function Center({initialMode='review',onGo,onYear,...props}) {
   const notes=decisionNotes(inputs,results);
   const notices=results.summary.modelNotices;
   if (!facts) return <div className="dc-panel"><h3>Check your plan details first</h3>
-    <p>{results.summary.blockers?.[0]?.message || notices?.[0] || 'We couldn’t finish the estimate. Review the financial notes in Summary.'}</p>
-    <button className="dc-link" onClick={()=>onGo({tab:'history'})}>Review details →</button></div>;
+    <p>{results.summary.blockers?.[0]?.message || notices?.[0] || 'We couldn’t finish the estimate. Check your entries before trying again.'}</p>
+    <button className="dc-link" onClick={()=>onGo({tab:'history'})}>Open Things to check →</button></div>;
   return <div className="dc-panel">
     <div className="dc-head">
       <div><span>Current projection · today’s dollars</span>
@@ -212,7 +212,7 @@ function Center({initialMode='review',onGo,onYear,...props}) {
     </section>}
     {mode==='optimize' && <Optimizer {...props} onYear={onYear}/>}
     {mode==='ideas' && <Ideas {...props} onYear={onYear}/>}
-    {!!notices.length && <button className="dc-link dc-notices" onClick={()=>onGo({tab:'history'})}>Review {notices.length} financial {notices.length===1?'note':'notes'} behind these results →</button>}
+    {!!notices.length && <button className="dc-link dc-notices" onClick={()=>onGo({tab:'history'})}>Open Things to check ({notices.length}) →</button>}
   </div>;
 }
 

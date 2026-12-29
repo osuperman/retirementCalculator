@@ -39,8 +39,8 @@ export function projectChoice(raw) {
 }
 
 export const measures = {
-  total:'Year-end portfolio', income:'Income for the plan', spending:'Spending',
-  tax:'Taxes', medical:'Healthcare', withdrawal:'Withdrawals', contributions:'Contributions',
+  total:'Year-end portfolio value', income:'Income for the plan', spending:'Spending',
+  tax:'Taxes', medical:'Healthcare', withdrawal:'Account withdrawals', contributions:'Contributions',
   gap:'Amount still needed', inheritance:'Inheritance', homeSale:'Home sale deposit',
 };
 
@@ -107,8 +107,8 @@ function explain(plans, series, target) {
   function ledger(i) {
     const rows = series[i];
     return {
-      'Opening portfolio':plans[i].results.summary.currentTotal,
-      'Contributions and matches':sum(rows,'contributions'),
+      'Starting portfolio value':plans[i].results.summary.currentTotal,
+      'Contributions including employer matches':sum(rows,'contributions'),
       'Income after payroll deductions':sum(rows,'income'),
       'Home sale deposit':sum(rows,'homeSale'),
       'Inheritance and other property inflows':sum(rows,'inheritance') + sum(rows,'otherProperty'),

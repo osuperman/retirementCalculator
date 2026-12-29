@@ -32,7 +32,7 @@ for (const joint of [false,true]) {
     assert.deepEqual(spending.data.map(r=>r[saleColumn]),[null,null,250000,null,null]);
     assert.deepEqual(spending.data.map(r=>r['Year-end portfolio value']),[92000,84000,334000,334000,334000]);
     assert.equal(spending.data[2].Income,0);
-    assert.equal(spending.data[2].Withdrawals,0);
+    assert.equal(spending.data[2]['Account withdrawals'],0);
     assert.equal(spending.series.some(s=>s.field===saleColumn),false);
     assert.deepEqual(blocks.property.data,[['2028',250000]]);
     for(const key of ['spending','assets','outlook','property','estate']) assert.deepEqual(blocks[key].sale,sale);

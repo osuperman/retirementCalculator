@@ -1,5 +1,6 @@
-import { COST_SECTIONS, spendingSections, workingSection, healthcareSection, healthcareHeading, healthcareShortcut,
+import { COST_SECTIONS, spendingSections, workingSection, rothSettingsTitle, healthcareSection, healthcareHeading, healthcareShortcut,
   NAV_GROUPS, PAGE_TITLES, SETTINGS_PAGES, YEAR_TABS } from './navigation.js';
+import { accountSections, editAccountsTitle } from './accountSections.js';
 import { studies } from './planning.js';
 import { stressOptions } from './stressModel.js';
 import { reportSections } from './retirementReport.js';
@@ -36,7 +37,7 @@ const pages = {
     'taxes projection dashboard breakdown annual income tax'],
   healthReport: ['Review projected costs before and after Medicare starts, including long-term care.',
     'healthcare medical insurance premiums credits surcharges by year annual projection dashboard'],
-  roth: ['Compare Roth conversion schedules, tax costs and estimated after-tax portfolio values.',
+  roth: ['Enter an amount or compare Roth conversions by year. See how your plan could pay the tax.',
     'Roth explorer traditional IRA 401k move transfer optimizer strategy schedule conversion ladder annual target tax bracket IRMAA Medicare surcharge ACA Marketplace subsidy RMD required withdrawals break even cash reserve spending limit matched markets'],
   decisions: ['Find priorities and small adjustments that could cover a shortfall.',
     'retirement decision center personalized coaching guidance review priorities recommendations tradeoffs age retire early Social Security claiming spending savings budget goals'],
@@ -60,26 +61,30 @@ const pages = {
 
 // Keep old labels searchable without duplicating destinations or displaying retired menu names.
 const formerNames = {
-  plan:['Review your plan','Your results'],
+  plan:['Review your plan','Your results','Plan summary','Return to plan summary','Return to my summary'],
   'settings-basics':['Your information','Your finances','Set up your plan','Edit my plan'],
   'settings-savings':['Balances and contributions'],
-  'settings-taxes':['Taxes and health','Tax & health settings'],
+  'settings-taxes':['Taxes and health','Tax & health settings','Tax & HSA settings'],
   'settings-special':['Special situations'],
   accounts:['Accounts','Review balances'],
   decisions:['Retirement decision center','More planning tools'],
-  annual:['Annual action plan','Manage retirement'],
-  taxReport:['Tax dashboard','Retirement planning'],
+  annual:['Annual action plan','Manage retirement','Annual actions'],
+  taxReport:['Tax dashboard','Retirement planning','Projected tax bills'],
   healthReport:['Healthcare'],
   roth:['Roth explorer'],
   reports:['Retirement reports','Customize report','Save as PDF'],
   estate:['Estate and legacy'],
-  center:['Scenario center','Scenarios','Plan picker','Switch plans'],
+  center:['Scenario center','Scenarios','Plan picker','Switch plans','Manage my saved plans'],
+  savedCompare:['Compare saved plans','Compare saved alternatives'],
+  history:['Review details','Review entries'],
   forecast:['Economic forecasts','Forecast picker','Switch forecasts'],
   stress:['Stress tests','Stress test'],
   guardrails:['Spending guardrails'],
   compare:['Retire sooner or spend more'],
   strategies:['Ways to improve your plan'],
   risk:['What if markets fall?'],
+  'strategies-cash':['Which accounts to use first'],
+  'strategies-roth':['Moving money to a Roth'],
   sequence:['Order of returns'],
   limits:['Sensitivity tests'],
 };
@@ -103,7 +108,7 @@ const strategyTopics = {
   retirement: ['Compare retirement ages and years of work.', 'what if retire early earliest soon afford retirement date age legacy goals'],
   social: ['Compare claiming ages and the effect on your ending portfolio value.', 'social security claim start age benefit timing'],
   roth: ['Test yearly Roth conversion amounts before Social Security starts.', 'Roth IRA 401k traditional transfers income tax strategy after tax savings'],
-  cash: ['Compare withdrawal orders and keeping cash in reserve.', 'cash first last brokerage spending sequence proportional reserve strategy'],
+  cash: ['Compare withdrawal orders and see how each treats your cash reserve.', 'cash first last brokerage spending sequence proportional reserve strategy'],
   spending: ['Test essential spending and cuts after a market loss.', 'flexible spending guardrails discretionary budget decline crash stress test'],
   pension: ['Compare yearly pension payments with a lump sum.', 'employer retirement income annuity rollover traditional IRA'],
   harvest: ['Estimate the tax reduction from selling an investment at a loss.', 'tax loss harvesting capital gains deduction carryover carryforward wash sale brokerage'],
@@ -128,7 +133,7 @@ const reports = {
   healthReport: [
     ['Health and care costs', 'Review medical expenses and long-term care by year.', 'healthcare dashboard insurance premiums net medical bills LTC'],
     ['Before and after Medicare', 'Compare scheduled healthcare costs around Medicare enrollment.', 'health insurance premiums age 65 pre Medicare post Medicare coverage dashboard expenses'],
-    ['Credits and surcharges', 'Check help with premiums, extra Medicare charges and HSA payments.', 'ACA Marketplace subsidy health insurance IRMAA surcharge HSA qualified withdrawals'],
+    ['Credits and surcharges', 'Check Marketplace premium assistance, Medicare surcharges and qualified HSA withdrawals.', 'ACA Marketplace subsidy health insurance IRMAA surcharge extra Medicare charges HSA qualified withdrawals payments'],
   ],
 };
 
@@ -145,24 +150,25 @@ const health = 'health insurance medical expenses pre post after age 65 enrollme
 // separate so names containing punctuation still resolve to the right topic.
 const personal = {
   ages: ['basics', 'Set a name, current age, retirement age and planning horizon.', 'life expectancy longevity end age retirement date'],
-  'accounts and yearly contributions': ['savings', 'Enter retirement accounts, names, institutions and yearly contributions.', retirementAccounts+' '+workplace+' organize add account list accounts by name Roth workplace'],
+  [accountSections.person.title]: ['savings', accountSections.person.description, accountSections.person.formerName+' '+retirementAccounts+' '+workplace+' organize add account list accounts by name Roth workplace'],
   income: ['income', 'Set pay, retirement month, Social Security and pension details.', pay+' '+pension],
-  'required withdrawals and Roth conversions': ['taxes', 'Set the RMD start age and annual Roth conversions.', 'required minimum distributions IRA 401k move money manual schedule transfer'],
+  'required withdrawals and Roth conversions': ['taxes', 'Set the RMD start age and annual Roth conversions.', 'required minimum distributions IRA 401k move money manual schedule transfer Roth conversion settings moving money to a Roth IRA'],
 };
 
 const individual = {
   'Your ages': ['basics', 'Set your current age, retirement age and how long to plan for.', 'life expectancy longevity end age horizon retirement date'],
-  'What you have now': ['savings', 'Enter balances, names, institutions, Roth contributions and brokerage basis.', debt+' '+retirementAccounts+' organize add account list accounts by name Roth workplace'],
-  'Contributions while you work': ['savings', 'Set workplace contributions, employer match and HSA contributions.', workplace],
+  [accountSections.balances.title]: ['savings', accountSections.balances.description, debt+' '+retirementAccounts+' organize add account list accounts by name Roth workplace'],
+  [accountSections.workplace.title]: ['savings', accountSections.workplace.description, workplace],
   Income: ['income', 'Enter salary, retirement month, part-time pay and Social Security.', pay],
   'Pension (if you have one)': ['income', 'Set the amount, starting age and yearly increase.', pension],
-  'Moving money to a Roth IRA': ['taxes', 'Set yearly Roth conversion amounts or compare strategies.', '401k traditional IRA transfer manual schedule automatic optimizer tax bracket retirement'],
+  [rothSettingsTitle]: ['taxes', 'Set yearly Roth conversion amounts or compare strategies.', '401k traditional IRA transfer manual schedule automatic optimizer tax bracket retirement'],
   'Advanced tax settings': ['taxes', 'Review required withdrawals, household size and early payments.', 'RMD required minimum distribution start age dependents tax return SEPP 72t Medicare IRMAA MAGI'],
   'Tax and account details': ['taxes', 'Review past Roth conversions, HSA eligibility and Medicare surcharges.', personalTax+' '+householdTax+' inherited New York'],
 };
 
 const joint = {
-  'What you have together': ['savings', 'Enter shared cash and brokerage balances.', debt+' organize add account list accounts by name institution'],
+  'Pay available for household bills': ['spending', 'Set how much pay goes toward household bills after one of you retires.', 'working budget spouse salary paycheck income expenses retirement'],
+  [accountSections.shared.title]: ['savings', accountSections.shared.description, debt+' organize add account list accounts by name institution'],
   'Your tax return': ['taxes', 'Enter how many people are on your joint return.', 'dependents household size Marketplace health insurance'],
   'Household: Tax and account details': ['taxes', 'Set the income history Medicare uses.', householdTax+' qualifying surviving spouse'],
   ...Object.fromEntries(['Primary','Spouse'].map(owner=>[owner+': Tax and account details',
@@ -174,8 +180,8 @@ function settingsTopics(couple) {
     'Who this plan is for': ['basics', couple ? 'Switch between individual and married plans.' : 'Choose a household type and filing status.', 'single married joint MFJ couple spouse partner individual mode'],
     'Year your plan starts': ['basics', 'Set the first calendar year of the projection.', 'start date base year'],
     'Growth and inflation': ['basics', 'Set investment returns, cash interest and inflation.', 'assumptions growth rate before after retirement rising prices'],
-    'When to spend your cash': ['savings', 'Choose a withdrawal order. To set a cash reserve, choose any option except “Use cash first”.', 'cash you want to keep untouched minimum cash reserve strategy first last proportional floor emergency savings'],
-    'Additional contributions and account rules': ['savings', 'Set annual Roth IRA, traditional IRA and brokerage contributions.', 'IRA eligibility after tax basis contribution growth limits reinvest surplus SEPP interest rate RMD pension tax exemption'+(couple?' step up beneficiary spouse inheritance':' inherited beneficiary')],
+    [accountSections.reserve.title]: ['savings', 'To set a cash reserve, choose any withdrawal order except “Use cash first”.', 'cash you want to keep untouched minimum amount strategy first last proportional floor emergency savings fund buffer cushion last resort keep on hand use a bit from each account which money should we use first'],
+    [accountSections.additional.title]: ['savings', accountSections.additional.description, 'Roth IRA traditional IRA eligibility after tax basis contribution growth limits reinvest surplus SEPP interest rate RMD pension tax exemption'+(couple?' step up beneficiary spouse inheritance':' inherited beneficiary')],
     [workingSection]: ['spending', 'Enter everyday costs and include insurance under “Healthcare while working”.', 'working budget years salary leftover pay living costs savings medical expenses pre retirement health insurance premiums'],
     [healthcareSection]: ['spending', 'Set your Medicare start date and enter yearly costs before and after Medicare starts.', health+' setup settings requirements needs ACA Marketplace assistance subsidy eligibility Silver plan benchmark HSA payments'+(couple?' primary spouse':'')],
     ...(couple ? {'Surviving spouse':['spending','Replace household expenses after one spouse dies.','retirement budget survivor everyday spending']} : {}),
@@ -212,7 +218,7 @@ export function searchCatalog({sections=[],couple=false,inputs,hasAnchor=()=>fal
     {id:'optimizer',tab:'decisions',mode:'optimize',area:PAGE_TITLES.decisions,title:'Find the smallest changes',
       description:'Test retirement dates, Social Security and spending against a portfolio goal.',keywords:'minimum change plan optimization optimizer delay work longer shortfall fix unpaid bills cuts'},
     {id:'ideas',tab:'decisions',mode:'ideas',area:PAGE_TITLES.decisions,title:'Scenario ideas',
-      description:'Compare changes to your open plan before saving a copy.',keywords:'suggestions alternatives proposals what if scenarios'},
+      description:'Compare changes to your current plan before saving a copy.',keywords:'suggestions alternatives proposals what if scenarios'},
     {id:'priorities',tab:'decisions',mode:'review',area:PAGE_TITLES.decisions,title:'Your priorities',
       description:sectionHint('decisions','Your priorities'),keywords:'priorities recommendations'},
     {id:'setbacks',tab:'stress',mode:'setbacks',area:PAGE_TITLES.stress,title:'Setbacks',
@@ -244,11 +250,14 @@ export function searchCatalog({sections=[],couple=false,inputs,hasAnchor=()=>fal
   }
   // Index direct links to disclosures too, using the same destinations as the menu.
   for (const [tab,links] of Object.entries(pageLinks)) {
-    links.forEach(({label,anchor,conditional,couple:joint},index)=>{
-      if (!anchor || (conditional && !hasAnchor(anchor)) || label===PAGE_TITLES[tab] || (joint!=null && joint!==couple) ||
+    links.forEach(({label,anchor,conditional,couple:joint,formerNames,mode},index)=>{
+      if (!anchor || label===PAGE_TITLES[tab] || (joint!=null && joint!==couple) ||
         entries.some(item=>item.tab===tab && item.anchor===anchor)) return;
-      entries.push({id:tab+'-link-'+index,tab,anchor,title:label,area:PAGE_TITLES[tab],
-        description:sectionHint(tab,label),keywords:label,
+      // The Roth editor and comparison also open directly before their sections mount.
+      const available=!conditional || hasAnchor(anchor);
+      if (!available && !mode) return;
+      entries.push({id:tab+'-link-'+index,tab,mode,anchor:available ? anchor : undefined,title:label,area:PAGE_TITLES[tab],
+        description:sectionHint(tab,label),keywords:label,formerNames,
         alias:tab==='accounts' && label===fieldLabel('balanceTaxable') ? 'Taxable brokerage' : undefined});
     });
   }
@@ -287,7 +296,7 @@ export function searchCatalog({sections=[],couple=false,inputs,hasAnchor=()=>fal
     const onPage=live.filter(item=>item.page===page && !COST_SECTIONS.includes(item.title) && !Object.values(spendingSections).includes(item.title));
     if (!onPage.some(item=>item.title===area)) {
       entries.push({id:'settings-'+page,tab:'settings',page,
-        title:page==='savings'?'Edit balances & contributions':area,
+        title:page==='savings'?editAccountsTitle:area,
         area:page==='savings'?PAGE_TITLES.accounts:PAGE_TITLES.settings,
         description:detail,keywords:page==='savings'?'plan setup savings accounts portfolio':'plan setup'});
     }
@@ -302,9 +311,11 @@ export function searchCatalog({sections=[],couple=false,inputs,hasAnchor=()=>fal
         ownerTopics.add(suffix);
       }
       const healthcare=title===healthcareSection;
+      const previous=title===rothSettingsTitle ? 'Moving money to a Roth IRA'
+        : page==='savings' && Object.values(accountSections).find(section=>section.title===title)?.formerName;
       entries.push({id:'settings-'+page+'-'+index,tab:'settings',page,section:title,title:healthcare?healthcareShortcut:title,
         area:title===area ? PAGE_TITLES.settings : area,description,keywords:keywords+owner,
-        formerNames:healthcare?[healthcareSection,healthcareHeading,'Healthcare costs','Healthcare before and after Medicare']:undefined,
+        formerNames:healthcare?[healthcareSection,healthcareHeading,'Healthcare costs','Healthcare before and after Medicare']:previous ? [previous] : undefined,
         alias:title===workingSection?'Working budget':undefined});
       if (healthcare) entries.push({
         id:'healthcare-example',tab:'settings',page,section:title,anchor:'.healthcare-example',

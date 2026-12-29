@@ -1,5 +1,7 @@
 import {useState} from 'react';
 import {accountGroups, accountSum} from '../finance/accountList.js';
+import {accountSections} from './accountSections.js';
+import {taxSettingsTitle} from './navigation.js';
 import {accountColor} from './accountPalette.js';
 import {yearLabel} from './yearLabels.js';
 import './AccountManager.css';
@@ -32,7 +34,10 @@ export function AccountManager({inputs,results,onSetting,onYear,onPage,onGo}) {
     onGo({tab:'settings',page:'special',section:g.section || 'Inherited retirement account / BCO',anchor});
   };
   return <section className="accounts-view print:hidden" aria-label="Account balances">
-    <h3>What am I starting with?</h3>
+    <div className="accounts-line">
+      <h3>{accountSections.balances.title}</h3>
+      <button type="button" onClick={()=>onGo({tab:'settings',page:'savings',section:accountSections.reserve.title})}>{accountSections.reserve.action} →</button>
+    </div>
     <p>Opening balances · {results.yearlyData.length ? yearLabel(results.yearlyData[0].year,results) : 'Start of the plan'}</p>
     <div className="accounts-change">
       <div>Account balances<strong>{money(total)}</strong></div>
@@ -89,7 +94,7 @@ export function AccountManager({inputs,results,onSetting,onYear,onPage,onGo}) {
     </section>)}
     <div className="accounts-actions">
       <button type="button" onClick={()=>onGo({tab:'settings',page:'special',section:'Inheritances'})}>Manage inheritances →</button>
-      <button type="button" onClick={()=>onPage('taxes')}>Tax and account details →</button>
+      <button type="button" onClick={()=>onPage('taxes')}>{taxSettingsTitle} →</button>
       {first && <button type="button" onClick={()=>onYear(first.year,'accounts')}>See projected accounts in {yearLabel(first.year,results)} →</button>}
     </div>
     <p>Accounts listed under one combined balance share the same growth, withdrawal and tax assumptions. Inheritances have their own dates and terms.</p>

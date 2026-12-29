@@ -8,7 +8,7 @@ import { groupResults, predict, searchAction, searchIndex } from './predictiveSe
 import { questionCatalog } from './retirementQuestions.js';
 import './PlannerSearch.css';
 
-const suggestions = ['Social Security', 'Retirement age', 'Roth', 'Medicare', 'Healthcare costs', 'Pension', 'Mortgage', 'Inheritance', 'Withdrawal order', 'Market crash'];
+const suggestions = ['Social Security', 'Retirement age', 'Roth', 'Medicare', 'Healthcare costs', 'Pension', 'Mortgage', 'Inheritance', 'Cash reserve', 'Withdrawal order', 'Market crash'];
 const apple = /Mac|iPhone|iPad/.test(navigator.platform);
 function Magnifier() {
   return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">

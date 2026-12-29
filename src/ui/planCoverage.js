@@ -51,7 +51,7 @@ export function planCoverage(inputs,notes={},invalid=false) {
       defaulted?'Check defaults':missing?'Needs attention':optional?'Check if relevant':'Entered';
     rows.push({id,name,detail,status,attention:required || (!accepted && !choice && defaulted),optional,page});
   }
-  add('basics','Ages and assumptions',invalid?'There’s a problem with the projection. Check any warnings before relying on these numbers.':
+  add('basics','Basics',invalid?'There’s a problem with the projection. Check any warnings before relying on these numbers.':
     defaults?'Growth and inflation match the starting assumptions. See whether they fit your plan.':'Check your ages and how quickly you expect prices and investments to grow.',
     {missing:invalid,defaulted:defaults});
   add('savings','Accounts & contributions',savings?'Check that each balance appears only once.':'Your starting balances are all zero. Is that what you intended?',
@@ -59,7 +59,7 @@ export function planCoverage(inputs,notes={},invalid=false) {
   add('income','Income',needsPay?'The plan includes working years without confirmed pay. Check your salary or confirm you won’t receive one.':
     income?'Review pay, pensions and when benefits begin.':'You haven’t included pay, Social Security or a pension.',
     {missing:needsPay || !income,optional:!income && !needsPay});
-  add('spending','Retirement spending',base?'Review everyday costs in Spending. The plan adds other bills separately.':
+  add('spending','Everyday costs in retirement',base?'Review everyday costs in Spending. The plan adds other bills separately.':
     'Your everyday retirement budget is zero. Add a spending estimate before relying on the forecast.',{missing:!base});
   add('healthcare',healthcareHeading,before.length?
     'You have retirement years before Medicare with no health costs entered. Check how you’ll pay for coverage then.':

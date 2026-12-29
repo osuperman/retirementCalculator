@@ -41,7 +41,7 @@ const sections = [
   ]],
   [COST_SECTIONS[3], 'Fees come out of your investments each year. The stock shares are used only in the detailed tests under “Simulate different markets”. The rest is in bonds, reset once a year. Leave a box blank to use the overall mix.', [
     ['investmentFee', 'Yearly fee (%)', 100], ['taxableStockWeight', 'Brokerage account in stocks (%)', 100],
-    ['employerStockWeight', 'Work plan in stocks (%)', 100], ['iraStockWeight', 'Traditional IRA in stocks (%)', 100],
+    ['employerStockWeight', 'Workplace plan in stocks (%)', 100], ['iraStockWeight', 'Traditional IRA in stocks (%)', 100],
     ['rothStockWeight', 'Roth accounts in stocks (%)', 100], ['hsaStockWeight', 'HSA in stocks (%)', 100],
   ]],
 ];
@@ -57,7 +57,7 @@ function BudgetActivity({ row }) {
     ['Primary home sale', row.schedule.proceeds],
     ['Other property sales after costs and payoff', extra?.sale],
   ].filter(([, amount]) => amount > 0);
-  const later = [['Cash',gifts?.closingCash],['Brokerage',gifts?.closingTaxable]].filter(([, amount])=>amount>0);
+  const later = [['Cash',gifts?.closingCash],['Brokerage account',gifts?.closingTaxable]].filter(([, amount])=>amount>0);
   const costs = [
     ['Ownership costs', extra?.annualCosts], ['Mortgage and installment payments', extra?.payments],
     ['January purchase cash', extra?.purchaseCash], ['January sale shortfall', extra?.saleDeficit],
@@ -140,14 +140,15 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
       <summary className="cursor-pointer font-semibold">{COST_SECTIONS[4]}</summary>
       <p>Some accounts have contribution limits. Compare what you entered with the amounts the planner counted for {yearLabel(first.year,first)}.</p>
       <div className="planning-scroll"><table>
-        <thead><tr><th>Account</th><th>You entered</th><th>We count</th></tr></thead>
+        <thead><tr><th>Contribution</th><th>You entered</th><th>We count</th></tr></thead>
         <tbody>{owners.map(owner => {
           const person = couple ? inputs.couple[owner] : inputs;
           const amounts = couple ? first.ownerDetails?.[owner] : first;
-          return [['401(k)', person.contrib401k, amounts?.contribution401kApplied],
+          const name = person.name || (owner==='primary' ? 'Primary' : 'Spouse');
+          return [[person.employerPlanLabel || 'Workplace plan', person.contrib401k, amounts?.contribution401kApplied],
             ['Employer match', person.contribMatch, amounts?.contributionMatchApplied],
-            ['HSA', person.contribHsa, amounts?.contributionHsaApplied]].map(([label, request, applied]) =>
-              <tr key={owner + label}><td>{couple ? person.name + ' ' : ''}{label}</td>
+            ['HSA', person.contribHsa, amounts?.contributionHsaApplied]].map(([label, request, applied],index) =>
+              <tr key={owner + index}><td>{couple ? name + ' · ' : ''}{label}</td>
                 <td>{amountText(request || 0,'transfer')}</td><td>{amountText(applied || 0,'transfer')}</td></tr>);
         })}
         {(first.additionalSavingsRequested > 0 || first.additionalSavings > 0) &&
@@ -169,9 +170,9 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
         <p>Take-home pay is what’s left after taxes and any contributions deducted from your paycheck.</p>
         <dl className="grid grid-cols-2 gap-1">{[
           ['Salary before tax',row.grossSalary,'in'], ['Social Security and Medicare tax',row.ficaTax,'out'],
-          ['Income tax on your salary',row.salaryIncomeTax,'out'], ['401(k) contributions',contributions('contribution401kApplied'),'transfer'],
+          ['Income tax on your salary',row.salaryIncomeTax,'out'], ['Workplace contributions',contributions('contribution401kApplied'),'transfer'],
           ['HSA contributions',contributions('contributionHsaApplied'),'transfer'], ['Additional IRA and brokerage contributions',row.payrollSavings,'transfer'],
-          ['Employer contributions',contributions('contributionMatchApplied'),'transfer'],
+          ['Employer match',contributions('contributionMatchApplied'),'transfer'],
           ['Take-home pay',row.netSalary,'in'], ['Pay we assume you spend',row.unassignedPay,'out'],
           ['Pay used for bills',row.wageContribution,'in'], ['Living costs while working',row.workingCosts,'out'],
           ['Rent paid',row.schedule.rentPaid,'out'],

@@ -43,6 +43,7 @@ import { applyForecast, editRate, forecastNames } from './ui/forecasts.js';
 import { FinancialTimeline } from './ui/FinancialTimeline.jsx';
 import { InlineAccounts } from './ui/InlineAccounts.jsx';
 import { AccountManager } from './ui/AccountManager.jsx';
+import { accountSections, editAccountsTitle } from './ui/accountSections.js';
 import { RothExplorer } from './ui/RothExplorer.jsx';
 import { RetirementBudget } from './ui/RetirementBudget.jsx';
 import { budgetScale, firstLifestyle } from './finance/lifestyle.js';
@@ -83,12 +84,12 @@ import { moneyMetric } from './ui/metricPresentation.js';
 import { FundingExplanation } from './ui/FundingExplanation.jsx';
 import { NumericField, PlanMenu, WorkspaceNav, ScenarioDialog, SettingsPage, SettingsWorkspace, BaselineControls, ExploreDetails, YearInspector, CompactMetric } from './ui/PlannerWorkspace.jsx';
 import { collapseSections, findSection, revealSection, scrollToWorkspaceElement, workspaceScrollOffset } from './ui/revealSection.js';
-import { PAGE_TITLES, SETTINGS_PAGES, YEAR_TABLES, spendingSections } from './ui/navigation.js';
+import { PAGE_TITLES, SETTINGS_PAGES, YEAR_TABLES, spendingSections, rothSettingsTitle } from './ui/navigation.js';
 import { captureBaseline, baselineSeries, compareBaseline } from './ui/planComparison.js';
 import { hasSettingsChanges } from './ui/saveState.js';
 import { browserStorage, openStore, writeStore, STORE_KEY } from './ui/scenarioStore.js';
 import { inputError } from './finance/inputValidation.js';
-import { fieldLabel } from './finance/fieldLabels.js';
+import { fieldLabel, withdrawalOrders } from './finance/fieldLabels.js';
 import { entryConflict, isCard } from './finance/entryConflicts.js';
 import { AnnualExpenses } from './ui/AnnualExpenses.jsx';
 import { chatProfile as buildChatProfile } from './finance/chatFields.js';
@@ -151,11 +152,11 @@ const TERM_HELP = {
   hsa:
     "An account for health costs. You pay no tax on money you take out for eligible medical bills.",
   hysa:
-    "Money in checking, savings or high-yield savings accounts. It earns the interest rate you enter under “Interest on cash and bank accounts”.",
+    "Money in checking, savings or high-yield savings accounts. It earns the interest rate you enter under “Interest on cash and savings accounts”.",
   irmaa:
     "An extra monthly charge for Medicare if your income is above certain limits. Its official name is IRMAA.",
   magi:
-    "The income figure the government uses to decide on health insurance help and extra Medicare charges. Its official name is MAGI. Moving money to a Roth raises it.",
+    "The income figure the government uses to decide on Marketplace premium assistance and Medicare surcharges. Its official name is MAGI. Moving money to a Roth raises it.",
   mfj:
     "Married Filing Jointly. Couple mode always uses married-joint brackets and thresholds; Individual mode uses your selected filing status (Single or Married joint).",
   niit:
@@ -163,7 +164,7 @@ const TERM_HELP = {
   rmd:
     "Money you must take out of most pre-tax retirement accounts each year once you reach a certain age. Also called required minimum distributions (RMDs).",
   ruleOf55:
-    "If you leave your job in or after the year you turn 55, you can take money from that employer’s 401k or 403b without the 10% early-withdrawal penalty, if the plan allows it. It does not work for IRAs or accounts from past employers.",
+    "If you leave your job in or after the year you turn 55, you can take money from that employer’s 401(k) or 403(b) without the 10% early-withdrawal penalty, if the plan allows it. It does not work for IRAs or accounts from past employers.",
   sepp:
     "A way to take money from a retirement account before 59½ without the 10% penalty. You agree to a fixed payment every year for 5 years or until 59½, whichever is longer. If you break the schedule, you owe the penalties you avoided. Check with a tax professional first. Its official name is SEPP, or rule 72(t).",
 };
@@ -440,6 +441,7 @@ function SelectInput({ label, value, onChange, options, hint, info }) {
 
 function Section({
   title,
+  description,
   owner,
   children,
   badge,
@@ -453,20 +455,23 @@ function Section({
       <button
         onClick={() => setOpen(!open)}
         data-section-toggle
+        aria-labelledby={description ? `${sectionId}-title`+(badge ? ` ${sectionId}-badge` : '') : undefined}
+        aria-describedby={description ? `${sectionId}-description` : undefined}
         aria-expanded={open}
         aria-controls={`${sectionId}-body`}
         type="button"
       >
         <div className="section-label">
-          <h3>
+          <h3 id={`${sectionId}-title`}>
             {info ? <TermLabel info={info}>{title}</TermLabel> : title}
           </h3>
           {badge && (
-            <span className="section-badge">
+            <span className="section-badge" id={`${sectionId}-badge`}>
               {badge}
               {badgeInfo && <TermInfo text={badgeInfo} />}
             </span>
           )}
+          {description && <span className="section-description" id={`${sectionId}-description`}>{description}</span>}
         </div>
         <svg
           className={`w-5 h-5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
@@ -543,8 +548,8 @@ function PlanStatusBanner({
             )}
             {shortfall.protectedReserveCash > 1000 && (
               <p className="text-sm mt-1 font-semibold text-white print:text-rose-700">
-                Note: about {fmtMoney(shortfall.protectedReserveCash)} sits in
-                your protected cash reserve. To let the plan use it, tick “Use this cash if everything else runs out” under Accounts & contributions → Edit balances & contributions → “When to spend your cash”.
+                About {fmtMoney(shortfall.protectedReserveCash)} remains in your protected cash reserve.
+                To let the plan use it, select “{fieldLabel('allowReserveAsLastResort')}” under {PAGE_TITLES.accounts} → {editAccountsTitle} → {accountSections.reserve.title}.
               </p>
             )}
           </div>
@@ -667,7 +672,7 @@ function PlanNarrative({ narrative }) {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Plan Summary
+            Summary
           </p>
           <h2 className={`mt-1 text-xl font-bold ${style.heading}`}>
             {narrative.headline}
@@ -948,9 +953,9 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
         title: `${title} Timing`,
         rows: [
           ["Name", person.name || title],
-          ["Current Age", fmtNum(person.currentAge)],
-          ["Retirement Age", fmtNum(person.retirementAge)],
-          ["Plan Through Age", fmtNum(person.planThroughAge)],
+          [fieldLabel('currentAge'), fmtNum(person.currentAge)],
+          [fieldLabel('retirementAge'), fmtNum(person.retirementAge)],
+          [fieldLabel('planThroughAge'), fmtNum(person.planThroughAge)],
         ],
       },
       {
@@ -960,36 +965,36 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
           [`${planLabel} Balance`, fmtMoney(person.balance401k)],
           ["Traditional IRA", fmtMoney(person.balanceTradIra)],
           ["Roth IRA", fmtMoney(person.balanceRoth)],
-          ["Roth Contributions to Date", fmtMoney(person.rothBasis || 0)],
-          ["HSA", fmtMoney(person.balanceHsa)],
+          [fieldLabel('rothBasis'), fmtMoney(person.rothBasis || 0)],
+          [fieldLabel('balanceHsa'), fmtMoney(person.balanceHsa)],
         ],
       },
       {
         title: `${title} Contributions`,
         rows: [
           [`${planLabel} Employee`, fmtMoney(person.contrib401k)],
-          ["Employer Match", fmtMoney(person.contribMatch)],
-          ["HSA Contribution", fmtMoney(person.contribHsa)],
+          [fieldLabel('contribMatch'), fmtMoney(person.contribMatch)],
+          [fieldLabel('contribHsa'), fmtMoney(person.contribHsa)],
         ],
       },
       {
         title: `${title} Income`,
         rows: [
-          ["Annual Salary (Gross)", fmtMoney(person.salaryIncome || 0)],
-          ["Part-Time Income / Year", fmtMoney(person.partTimeIncome)],
-          ["Years of Part-Time Work", fmtNum(person.partTimeYears)],
-          ["Social Security at FRA / Year", fmtMoney(person.ssIncome)],
-          ["Age to Claim SS", fmtNum(person.ssAge)],
-          ["Annual Pension", fmtMoney(person.pensionIncome)],
-          ["Pension Start Age", fmtNum(person.pensionStartAge)],
-          ["Pension COLA", fmtPct(person.pensionCola)],
+          [fieldLabel('salaryIncome'), fmtMoney(person.salaryIncome || 0)],
+          [fieldLabel('partTimeIncome'), fmtMoney(person.partTimeIncome)],
+          [fieldLabel('partTimeYears'), fmtNum(person.partTimeYears)],
+          [fieldLabel('ssIncome'), fmtMoney(person.ssIncome)],
+          [fieldLabel('ssAge'), fmtNum(person.ssAge)],
+          [fieldLabel('pensionIncome'), fmtMoney(person.pensionIncome)],
+          [fieldLabel('pensionStartAge'), fmtNum(person.pensionStartAge)],
+          [fieldLabel('pensionCola'), fmtPct(person.pensionCola)],
           ["NY State Tax Exempt Pension", fmtBool(person.pensionNyExempt !== false)],
         ],
       },
       {
         title: `${title} Strategy`,
         rows: [
-          ["RMD Start Age", fmtNum(person.rmdStartAge || defaultRmdStartAge(person.currentAge))],
+          [fieldLabel('rmdStartAge'), fmtNum(person.rmdStartAge || defaultRmdStartAge(person.currentAge))],
           ...(person.rothSchedule?.amounts ? [
             ["Roth strategy",person.rothSchedule.name || "Annual targets"],
             ["Other ages", "$0"],
@@ -1012,19 +1017,19 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
       rows: [["Mode", "Married Couple"]],
     },
     {
-      title: "Household Shared Assets",
+      title: "Household shared account balances",
       rows: [
-        ["Cash / HYSA", fmtMoney(coupleExport.shared.balanceCash)],
-        ["Taxable Brokerage", fmtMoney(coupleExport.shared.balanceTaxable)],
-        ["Taxable Cost Basis %", fmtPct(coupleExport.shared.taxableBasisPct)],
-        ["Credit Card Debt", fmtMoney(coupleExport.shared.creditCardDebt)],
+        [fieldLabel('balanceCash'), fmtMoney(coupleExport.shared.balanceCash)],
+        [fieldLabel('balanceTaxable'), fmtMoney(coupleExport.shared.balanceTaxable)],
+        [fieldLabel('taxableBasisPct'), fmtPct(coupleExport.shared.taxableBasisPct)],
+        [fieldLabel('creditCardDebt'), fmtMoney(coupleExport.shared.creditCardDebt)],
         [
-          "Cash Withdrawal Strategy",
-          (CASH_STRATEGY_OPTIONS.find((o) => o.value === (coupleExport.shared.cashStrategy || "cashFirst"))?.label || "Use cash first (default)"),
+          fieldLabel('cashStrategy'),
+          withdrawalOrders[coupleExport.shared.cashStrategy] || withdrawalOrders.cashFirst,
         ],
-        ["Minimum Cash Reserve", fmtMoney(coupleExport.shared.cashReserveFloor || 0)],
+        [fieldLabel('cashReserveFloor'), fmtMoney(coupleExport.shared.cashReserveFloor || 0)],
         [
-          "Allow Reserve As Last Resort",
+          fieldLabel('allowReserveAsLastResort'),
           fmtBool(coupleExport.shared.allowReserveAsLastResort === true),
         ],
       ],
@@ -1032,21 +1037,21 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
     {
       title: "Household Spending",
       rows: [
-        ["Base Lifestyle Expenses", fmtMoney(coupleExport.shared.baseExpenses)],
-        ["Household Size", fmtNum(coupleExport.shared.householdSize)],
+        [fieldLabel('baseExpenses'), fmtMoney(coupleExport.shared.baseExpenses)],
+        [fieldLabel('householdSize'), fmtNum(coupleExport.shared.householdSize)],
         ["Flexible Spending", fmtBool(coupleExport.shared.flexibleSpending !== false)],
-        ["ACA Subsidy Estimate", fmtBool(coupleExport.shared.useAcaSubsidyEstimate === true)],
+        [fieldLabel('useAcaSubsidyEstimate'), fmtBool(coupleExport.shared.useAcaSubsidyEstimate === true)],
       ],
     },
     {
       title: "Household Returns & Risk",
       rows: [
-        ["Pre-Retirement Return", fmtPct(coupleExport.shared.preReturn)],
-        ["Post-Retirement Return", fmtPct(coupleExport.shared.postReturn)],
-        ["Cash / HYSA Return", fmtPct(coupleExport.shared.cashReturn)],
+        [fieldLabel('preReturn'), fmtPct(coupleExport.shared.preReturn)],
+        [fieldLabel('postReturn'), fmtPct(coupleExport.shared.postReturn)],
+        [fieldLabel('cashReturn'), fmtPct(coupleExport.shared.cashReturn)],
         ["Inflation", fmtPct(coupleExport.shared.inflation)],
         ["Portfolio Volatility", fmtPct(coupleExport.shared.portfolioVolatility)],
-        ["Taxable Annual Tax Drag", fmtPct(coupleExport.shared.taxableAnnualTaxDrag)],
+        [fieldLabel('taxableAnnualTaxDrag'), fmtPct(coupleExport.shared.taxableAnnualTaxDrag)],
       ],
     },
     ...personGroups("Primary", coupleExport.primary),
@@ -1061,23 +1066,23 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
             ? "Married filing jointly"
             : "Single",
         ],
-        ["Current Age", fmtNum(exportInputs.currentAge)],
-        ["Retirement Age", fmtNum(exportInputs.retirementAge)],
-        ["Plan Through Age", fmtNum(exportInputs.planThroughAge)],
+        [fieldLabel('currentAge'), fmtNum(exportInputs.currentAge)],
+        [fieldLabel('retirementAge'), fmtNum(exportInputs.retirementAge)],
+        [fieldLabel('planThroughAge'), fmtNum(exportInputs.planThroughAge)],
       ],
     },
     {
-      title: "Current Balances",
+      title: accountSections.balances.title,
       rows: [
-        ["Cash / HYSA", fmtMoney(exportInputs.balanceCash)],
-        ["Taxable Brokerage", fmtMoney(exportInputs.balanceTaxable)],
-        ["Taxable Cost Basis %", fmtPct(exportInputs.taxableBasisPct)],
-        ["401k / 403b", fmtMoney(exportInputs.balance401k)],
+        [fieldLabel('balanceCash'), fmtMoney(exportInputs.balanceCash)],
+        [fieldLabel('balanceTaxable'), fmtMoney(exportInputs.balanceTaxable)],
+        [fieldLabel('taxableBasisPct'), fmtPct(exportInputs.taxableBasisPct)],
+        [fieldLabel('balance401k'), fmtMoney(exportInputs.balance401k)],
         ["Traditional IRA", fmtMoney(exportInputs.balanceTradIra)],
         ["Roth IRA", fmtMoney(exportInputs.balanceRoth)],
-        ["Roth Contributions to Date", fmtMoney(exportInputs.rothBasis || 0)],
-        ["HSA", fmtMoney(exportInputs.balanceHsa)],
-        ["Credit Card Debt", fmtMoney(exportInputs.creditCardDebt)],
+        [fieldLabel('rothBasis'), fmtMoney(exportInputs.rothBasis || 0)],
+        [fieldLabel('balanceHsa'), fmtMoney(exportInputs.balanceHsa)],
+        [fieldLabel('creditCardDebt'), fmtMoney(exportInputs.creditCardDebt)],
       ],
     },
     ...((exportInputs.balanceInherited || 0) > 0
@@ -1138,48 +1143,48 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
         ]
       : []),
     {
-      title: "Cash Strategy",
+      title: accountSections.reserve.title,
       rows: [
         [
-          "Cash Withdrawal Strategy",
-          (CASH_STRATEGY_OPTIONS.find((o) => o.value === (exportInputs.cashStrategy || "cashFirst"))?.label || "Use cash first (default)"),
+          fieldLabel('cashStrategy'),
+          withdrawalOrders[exportInputs.cashStrategy] || withdrawalOrders.cashFirst,
         ],
-        ["Minimum Cash Reserve", fmtMoney(exportInputs.cashReserveFloor || 0)],
+        [fieldLabel('cashReserveFloor'), fmtMoney(exportInputs.cashReserveFloor || 0)],
         [
-          "Allow Reserve As Last Resort",
+          fieldLabel('allowReserveAsLastResort'),
           fmtBool(exportInputs.allowReserveAsLastResort === true),
         ],
       ],
     },
     {
-      title: "Returns & Inflation",
+      title: "Growth and inflation",
       rows: [
-        ["Pre-Retirement Return", fmtPct(exportInputs.preReturn)],
-        ["Post-Retirement Return", fmtPct(exportInputs.postReturn)],
-        ["Cash Return", fmtPct(exportInputs.cashReturn)],
+        [fieldLabel('preReturn'), fmtPct(exportInputs.preReturn)],
+        [fieldLabel('postReturn'), fmtPct(exportInputs.postReturn)],
+        [fieldLabel('cashReturn'), fmtPct(exportInputs.cashReturn)],
         ["Inflation", fmtPct(exportInputs.inflation)],
       ],
     },
     {
-      title: "Risk Assumptions (Monte Carlo)",
+      title: "Market ups and downs",
       rows: [
         ["Portfolio Volatility", fmtPct(exportInputs.portfolioVolatility)],
-        ["Taxable Annual Tax Drag", fmtPct(exportInputs.taxableAnnualTaxDrag)],
+        [fieldLabel('taxableAnnualTaxDrag'), fmtPct(exportInputs.taxableAnnualTaxDrag)],
         ["Flexible Spending", fmtBool(exportInputs.flexibleSpending !== false)],
       ],
     },
     {
-      title: "Contributions (Pre-Retirement)",
+      title: accountSections.workplace.title,
       rows: [
-        ["401k Employee", fmtMoney(exportInputs.contrib401k)],
-        ["Employer Match", fmtMoney(exportInputs.contribMatch)],
-        ["HSA Contribution", fmtMoney(exportInputs.contribHsa)],
+        [fieldLabel('contrib401k'), fmtMoney(exportInputs.contrib401k)],
+        [fieldLabel('contribMatch'), fmtMoney(exportInputs.contribMatch)],
+        [fieldLabel('contribHsa'), fmtMoney(exportInputs.contribHsa)],
       ],
     },
     {
       title: "Spending (Today's $)",
       rows: [
-        ["Base Expenses", fmtMoney(exportInputs.baseExpenses)],
+        [fieldLabel('baseExpenses'), fmtMoney(exportInputs.baseExpenses)],
         [fieldLabel('healthcarePre65'), fmtMoney(exportInputs.healthcarePre65)],
         [fieldLabel('healthcarePost65'), fmtMoney(exportInputs.healthcarePost65)],
       ],
@@ -1187,19 +1192,19 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
     {
       title: "Income",
       rows: [
-        ["Annual Salary (Gross)", fmtMoney(exportInputs.salaryIncome || 0)],
-        ["Part-Time Income / Year", fmtMoney(exportInputs.partTimeIncome)],
-        ["Years of Part-Time Work", fmtNum(exportInputs.partTimeYears)],
-        ["Social Security at FRA / Year", fmtMoney(exportInputs.ssIncome)],
-        ["Age to Claim SS", fmtNum(exportInputs.ssAge)],
+        [fieldLabel('salaryIncome'), fmtMoney(exportInputs.salaryIncome || 0)],
+        [fieldLabel('partTimeIncome'), fmtMoney(exportInputs.partTimeIncome)],
+        [fieldLabel('partTimeYears'), fmtNum(exportInputs.partTimeYears)],
+        [fieldLabel('ssIncome'), fmtMoney(exportInputs.ssIncome)],
+        [fieldLabel('ssAge'), fmtNum(exportInputs.ssAge)],
       ],
     },
     {
       title: "Pension",
       rows: [
-        ["Annual Pension", fmtMoney(exportInputs.pensionIncome)],
-        ["Pension Start Age", fmtNum(exportInputs.pensionStartAge)],
-        ["Pension COLA", fmtPct(exportInputs.pensionCola)],
+        [fieldLabel('pensionIncome'), fmtMoney(exportInputs.pensionIncome)],
+        [fieldLabel('pensionStartAge'), fmtNum(exportInputs.pensionStartAge)],
+        [fieldLabel('pensionCola'), fmtPct(exportInputs.pensionCola)],
         ["NY State Tax Exempt", fmtBool(exportInputs.pensionNyExempt !== false)],
       ],
     },
@@ -1220,14 +1225,14 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
       title: "Advanced Tax Model",
       rows: [
         [
-          "RMD Start Age",
+          fieldLabel('rmdStartAge'),
           fmtNum(exportInputs.rmdStartAge || defaultRmdStartAge(exportInputs.currentAge)),
         ],
         [
-          "ACA Subsidy Estimate",
+          fieldLabel('useAcaSubsidyEstimate'),
           fmtBool(exportInputs.useAcaSubsidyEstimate === true),
         ],
-        ["Household Size", fmtNum(exportInputs.householdSize)],
+        [fieldLabel('householdSize'), fmtNum(exportInputs.householdSize)],
       ],
     },
   ];
@@ -1252,8 +1257,28 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
       ...phases.map(p=>['From age '+p.age+' · '+p.label,p.percent+'%']),
     ]});
   }
+  const estate=spending.estatePlan;
+  if (estate) {
+    // Estate rates are already in percentage points. The complete scenario below
+    // preserves the exact values for import, including both household modes.
+    const amount=value=>value.toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2});
+    groups.push({title:'Estate & beneficiaries · today’s dollars',rows:[
+      ['Goal for beneficiaries',amount(estate.target)],
+      ['Gift to charity',amount(estate.charity)],
+      ['Main home value today',amount(estate.homeValue)],
+      ['Annual home growth',estate.homeGrowth+'%'],
+      ['Tax on deferred funds',estate.exitRate+'%'],
+      ['Fixed settlement costs',amount(estate.costs)],
+      ['Additional fees',estate.feeRate+'%'],
+      ['Investment decline',estate.shock+'%'],
+    ]});
+    if (estate.beneficiaries.length) groups.push({
+      title:'Beneficiary shares',hideInPrint:true,
+      rows:estate.beneficiaries.map(({label,percent},i)=>['Beneficiary '+(i+1)+' · '+label.replace(/[\r\n]/g,' '),percent+'%']),
+    });
+  }
 
-  // Build a plain-text version for copying (pipe-delimited, easy to paste anywhere)
+  // Copy the readable settings and the complete scenario together.
   const buildPlainText = () => {
     const lines = ["# Retirement Planner Settings", ""];
     for (const g of groups) {
@@ -1326,7 +1351,9 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
         className="settings-export-toggle"
       >
         <strong>Current Settings (Copy/Paste)</strong>{' '}
-        <span>Share your setup with someone else or save it for later.</span>
+        <span>{sourceInputs.estatePlan?.beneficiaries.length || sourceInputs.couple?.shared?.estatePlan?.beneficiaries.length
+          ? 'This plan export includes beneficiary nicknames and shares. Keep it private.'
+          : 'Share your setup with someone else or save it for later.'}</span>
       </button>
       {/* Body is always rendered so "Save as PDF" (window.print) captures the
           full settings table even while the section is collapsed on screen:
@@ -1352,7 +1379,7 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
             {groups.map((g) => (
               <div
                 key={g.title}
-                className="border border-slate-200 rounded overflow-hidden"
+                className={`border border-slate-200 rounded overflow-hidden${g.hideInPrint ? ' print:hidden [overflow-wrap:anywhere]' : ''}`}
               >
                 <div className="bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 border-b border-slate-200">
                   {g.title}
@@ -1427,8 +1454,8 @@ function getSpendableCashBreakdown(row) {
     [withdrawalLabel('taxable'), row.fromTaxable || 0],
     [`${primary.name || "Primary"} ${primaryPlan} withdrawal`, primary.from401k || 0],
     [`${spouse.name || "Spouse"} ${spousePlan} withdrawal`, spouse.from401k || 0],
-    [`${primary.name || "Primary"} IRA withdrawal`, primary.fromIra || 0],
-    [`${spouse.name || "Spouse"} IRA withdrawal`, spouse.fromIra || 0],
+    [`${primary.name || "Primary"} traditional IRA withdrawal`, primary.fromIra || 0],
+    [`${spouse.name || "Spouse"} traditional IRA withdrawal`, spouse.fromIra || 0],
     [`${primary.name || "Primary"} Roth withdrawal`, primary.fromRoth || 0],
     [`${spouse.name || "Spouse"} Roth withdrawal`, spouse.fromRoth || 0],
     [`${primary.name || "Primary"} HSA healthcare use`, primary.hsaWithdrawal || 0],
@@ -1882,7 +1909,7 @@ function EarlyAccessStrategyPanel({
       tone: "good",
     },
     {
-      name: isCouple ? "Employer plans (401k/403b)" : "401k / 403b",
+      name: isCouple ? "Workplace plans (401(k)/403(b))" : "401(k) / 403(b)",
       balance: displayInputs.balance401k,
       status: anyRuleOf55
         ? "Penalty-free before 59½ ONLY under the Rule of 55: just the plan at the employer you leave at 55+, and only if that plan allows post-separation withdrawals. Old employers' plans stay penalized. Otherwise: 10% penalty + income tax."
@@ -1893,7 +1920,7 @@ function EarlyAccessStrategyPanel({
       name: "Traditional IRA",
       balance: displayInputs.balanceTradIra,
       status:
-        "10% penalty + ordinary income tax before 59½. The Rule of 55 NEVER applies to IRAs — rolling a 401k into an IRA before 55 permanently gives up that exception for the rolled money.",
+        "10% penalty + ordinary income tax before 59½. The Rule of 55 NEVER applies to IRAs — rolling a 401(k) into an IRA before 55 permanently gives up that exception for the rolled money.",
       tone: "bad",
     },
     {
@@ -1954,7 +1981,7 @@ function EarlyAccessStrategyPanel({
               The Rule of 55 can help you, but it is narrower than most people
               think.
             </span>{" "}
-            It covers only the 401k/403b at the employer you leave at 55 or
+            It covers only the 401(k)/403(b) at the employer you leave at 55 or
             later — never IRAs, never old employers' plans — and only if the
             plan allows partial withdrawals after you leave.{" "}
           </span>
@@ -1985,7 +2012,7 @@ function EarlyAccessStrategyPanel({
             The "{CASH_STRATEGY_OPTIONS.find((o) => o.value === activeStrategy)
               ?.label || activeStrategy}" setting uses {fmtMoney(penaltyDraws)} from retirement accounts in those years.
             The plan estimates {fmtMoney(totalPenalties)} in early withdrawal penalties. The test with “{strategyBestLabel}” shows none.
-            You can check that option in Accounts & contributions → Edit balances & contributions.
+            You can check that option in {PAGE_TITLES.accounts} → {accountSections.reserve.title}.
           </span>
         ) : (
           <span>
@@ -2038,7 +2065,7 @@ function EarlyAccessStrategyPanel({
                 <em>in or after the calendar year you turn 55</em>, so it will
                 not apply to any of{" "}
                 {isCouple ? `${p.label}'s` : "your"} retirement accounts for
-                this retirement. Every 401k/IRA dollar withdrawn before 59½
+                this retirement. Every 401(k)/traditional IRA dollar withdrawn before 59½
                 carries a 10% penalty on top of income tax, and this
                 projection includes those penalties. (Returning to work later
                 and separating again at 55+ could re-open the rule for that
@@ -2182,9 +2209,9 @@ function EarlyAccessStrategyPanel({
           {strategyBest && strategyCurrent && strategyCurrent.penaltyTotal > 0 && (
             <li>
               <span className="font-medium">
-                Change the cash withdrawal order
+                Change the withdrawal order.
               </span>{" "}
-              In Accounts & contributions → Edit balances & contributions, changing “When to spend your cash” to "
+              In {PAGE_TITLES.accounts} → {editAccountsTitle} → {accountSections.reserve.title}, choosing "
               {strategyBestLabel}"{" "}
               {strategyBest.penaltyTotal <= 0
                 ? "eliminates the projected early-withdrawal penalties entirely."
@@ -2445,7 +2472,7 @@ function scaleOwnerDetails(ownerDetails, factor) {
   };
 }
 
-function CouplePersonInputs({ title, person, onChange, shared, onSetting }) {
+function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth }) {
   const contributionLimits = getContributionLimits(
     person.currentAge,
     shared.projectionStartYear ?? PROJECTION_START_YEAR,
@@ -2461,28 +2488,28 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting }) {
       <SettingsPage id="basics"><Section owner={variant} title={`${who}: ages`}>
       <TextInput label="Name" value={person.name} onChange={onChange("name")} />
       <NumberInput
-        label="Age now"
+        label={fieldLabel('currentAge')}
         value={person.currentAge}
         onChange={onChange("currentAge")}
       />
       <NumberInput
-        label="Age you retire"
+        label={fieldLabel('retirementAge')}
         value={person.retirementAge}
         onChange={onChange("retirementAge")}
       />
       <NumberInput
-        label="Plan until age"
+        label={fieldLabel('planThroughAge')}
         value={person.planThroughAge}
         onChange={onChange("planThroughAge")}
       />
       </Section></SettingsPage>
-      <SettingsPage id="savings"><Section owner={variant} title={`${who}: accounts and yearly contributions`}>
+      <SettingsPage id="savings"><Section owner={variant} title={`${who}: ${accountSections.person.title}`} description={accountSections.person.description}>
       <BalanceInstructions/>
       <TextInput
         label="Name of the work retirement account"
         value={employerPlanLabel}
         onChange={onChange("employerPlanLabel")}
-        hint="For example 401k, 403b or TSP. This name appears in your results."
+        hint="For example 401(k), 403(b) or TSP. This name appears in your results."
       />
       <BalanceInput owner={variant} field="balance401k"
         label={`${employerPlanLabel} pre-tax balance`}
@@ -2516,7 +2543,7 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting }) {
         hint="This is part of the Roth IRA balance above. Include only this person’s contributions. Leave it blank if you’re unsure."
       />
       <BalanceInput owner={variant} field="balanceHsa"
-        label="Health Savings Account (HSA)"
+        label={fieldLabel('balanceHsa')}
         value={person.balanceHsa}
         onChange={onChange("balanceHsa")}
         prefix="$"
@@ -2532,14 +2559,14 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting }) {
         hint={`The most this person can put in for ${yearInText(shared.projectionStartYear ?? PROJECTION_START_YEAR,person)} is ${fmtMoneyFull(contributionLimits.k401Employee)}.`}
       />
       <NumberInput
-        label="Employer match per year"
+        label={fieldLabel('contribMatch')}
         value={person.contribMatch}
         onChange={onChange("contribMatch")}
         prefix="$"
         step={500}
       />
       <NumberInput
-        label="HSA contributions per year"
+        label={fieldLabel('contribHsa')}
         value={person.contribHsa}
         note={!['family','self'].includes(person.hsaCoverage)}
         hint={['family','self'].includes(person.hsaCoverage) ? `The most for a full year is ${fmtMoneyFull(contributionLimits.hsa)}. Couples may have to share one limit.` : 'Not counted yet. Choose the HSA coverage under “Tax and account details”.'}
@@ -2627,14 +2654,7 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting }) {
         hint={person.rmdOverride ? `You changed this. The age set by law is ${defaultRmdStartAge(person.currentAge,shared.projectionStartYear ?? PROJECTION_START_YEAR)}.` : 'Set by law, based on birth year.'}
       />
       {person.rmdOverride && <button type="button" onClick={() => onChange('rmdStartAge')(null)}>Use the age set by law</button>}
-      {person.rothSchedule?.amounts ? <div className="help-note">
-        <p>An annual Roth schedule replaces the usual conversion amounts for {who}.</p>
-        <details><summary>Planned conversions in today’s dollars</summary>
-                {Object.entries(person.rothSchedule.amounts).map(([age,amount])=><p key={age}>Age {age} · <span data-money={moneyRole(amount,'transfer')}>{fmtMoneyFull(amount)}</span></p>)}
-          <p>Other ages · $0</p>
-        </details>
-        <button type="button" className="metric-jump" onClick={()=>onChange('rothSchedule')(null)}>Clear schedule and use manual amounts</button>
-      </div> : <>
+      <RothOptimizer inputs={person} owner={variant} onRoth={onRoth} apply={onChange("rothSchedule")} start={shared.projectionStartYear}>
       <NumberInput
         label="Move to Roth each year from retirement through age 59"
         value={person.conversionBridge}
@@ -2657,7 +2677,7 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting }) {
         prefix="$"
         step={5000}
       />
-      </>}
+      </RothOptimizer>
       </Section></SettingsPage>
     </>
   );
@@ -2736,7 +2756,7 @@ function KeyLevers({ inputs, isCouple, update, updateCouple }) {
             step={1}
           />
           <LeverRow
-            label="Growth after you retire %"
+            label={fieldLabel('postReturn')+' (%)'}
             value={couple.shared.postReturn}
             onChange={updateCouple("shared", "postReturn")}
             min={2}
@@ -2748,7 +2768,7 @@ function KeyLevers({ inputs, isCouple, update, updateCouple }) {
       ) : (
         <>
           <LeverRow
-            label="Retirement age"
+            label={fieldLabel('retirementAge')}
             value={inputs.retirementAge}
             onChange={update("retirementAge")}
             min={50}
@@ -2756,7 +2776,7 @@ function KeyLevers({ inputs, isCouple, update, updateCouple }) {
             step={1}
           />
           <LeverRow
-            label="Start Social Security at"
+            label={fieldLabel('ssAge')}
             wholeRange={claimAgeRange}
             value={inputs.ssAge}
             onChange={update("ssAge")}
@@ -2765,7 +2785,7 @@ function KeyLevers({ inputs, isCouple, update, updateCouple }) {
             step={1}
           />
           <LeverRow
-            label="Growth before you retire %"
+            label={fieldLabel('preReturn')+' (%)'}
             value={inputs.preReturn}
             onChange={update("preReturn")}
             min={2}
@@ -2774,7 +2794,7 @@ function KeyLevers({ inputs, isCouple, update, updateCouple }) {
             isPercent
           />
           <LeverRow
-            label="Growth after you retire %"
+            label={fieldLabel('postReturn')+' (%)'}
             value={inputs.postReturn}
             onChange={update("postReturn")}
             min={2}
@@ -2819,7 +2839,7 @@ function CashStrategyInputs({
     <>
       <div className="mb-3">
         <label htmlFor={strategyId} className="block text-xs font-medium text-slate-600 mb-1">
-          Which money should we use first? </label>
+          {fieldLabel('cashStrategy')}</label>
         <select
           id={strategyId}
           value={strategy}
@@ -2861,7 +2881,7 @@ function CashStrategyInputs({
                 Your cash, brokerage money and income are enough to reach 59½ without touching retirement accounts. You pay this penalty only because of the choice
                 {strategy !== "cashFirst" &&
                 (values.cashReserveFloor || 0) > 0
-                  ? " and the cash you keep untouched"
+                  ? " and the cash reserve"
                   : ""}{" "}
                 you made here.
               </p>
@@ -2878,7 +2898,7 @@ function CashStrategyInputs({
                 {fmtMoney(current.endBalance)} → {fmtMoney(best.endBalance)}).
                 {best.value === "cashFirst" &&
                 (values.cashReserveFloor || 0) > 0
-                  ? ' “Use cash first” would also spend the cash you wanted to keep. If keeping it matters more to you, that is fine. The numbers above show what it costs.'
+                  ? ' “Use cash first” would also let your plan spend your cash reserve.'
                   : ""}
               </p>
             ) : (
@@ -2893,7 +2913,7 @@ function CashStrategyInputs({
         )}
       </div>
       <NumberInput
-        label="Cash you want to keep untouched"
+        label={fieldLabel('cashReserveFloor')}
         value={values.cashReserveFloor || 0}
         onChange={onChange("cashReserveFloor")}
         disabled={!reserveActive}
@@ -2902,8 +2922,8 @@ function CashStrategyInputs({
         note={!reserveActive}
         hint={
           reserveActive
-            ? "At today’s prices. We raise it for inflation each year."
-            : '“Use cash first” sets no cash aside. Choose another option above to use this amount.'
+            ? "Enter the amount to set aside in today’s dollars. Your plan adjusts it for inflation each year."
+            : '“Use cash first” sets no cash aside. Choose another withdrawal order to set your cash reserve.'
         }
       />
       {reserveActive && (values.cashReserveFloor || 0) > 0 && (
@@ -2919,9 +2939,9 @@ function CashStrategyInputs({
             />
             <div>
               <div className="text-xs font-medium text-slate-700">
-                Use this cash if everything else runs out </div>
+                {fieldLabel('allowReserveAsLastResort')}</div>
               <div className="text-xs text-slate-500 mt-0.5">
-                When this is off, the plan keeps that cash in reserve even if you need more money for expenses.
+                Leave this unchecked to protect your cash reserve even if other accounts can’t cover your expenses.
               </div>
             </div>
           </label>
@@ -2931,7 +2951,7 @@ function CashStrategyInputs({
   );
 }
 
-function CoupleInputs({ couple, updateCouple, onSetting, penaltyImpact = null }) {
+function CoupleInputs({ couple, updateCouple, onSetting, onRoth, penaltyImpact = null }) {
   const { primary, spouse, shared } = normalizeCoupleInputs(couple);
   const sharedChange = (key) => updateCouple("shared", key);
   return (
@@ -2945,10 +2965,10 @@ function CoupleInputs({ couple, updateCouple, onSetting, penaltyImpact = null })
           </span>
         </div>
       </SettingsPage>
-      <SettingsPage id="savings"><Section title="What you have together" badge="Shared">
+      <SettingsPage id="savings"><Section title={accountSections.shared.title} description={accountSections.shared.description}>
         <BalanceInstructions/>
         <BalanceInput owner="shared" field="balanceCash"
-          label="Cash and savings accounts"
+          label={fieldLabel('balanceCash')}
           value={shared.balanceCash}
           onChange={sharedChange("balanceCash")}
           prefix="$"
@@ -2991,6 +3011,7 @@ function CoupleInputs({ couple, updateCouple, onSetting, penaltyImpact = null })
       })()}
       <CouplePersonInputs
         title="Primary"
+        onRoth={onRoth}
         person={primary}
         onSetting={onSetting}
         shared={shared}
@@ -2998,12 +3019,13 @@ function CoupleInputs({ couple, updateCouple, onSetting, penaltyImpact = null })
       />
       <CouplePersonInputs
         title="Spouse"
+        onRoth={onRoth}
         person={spouse}
         onSetting={onSetting}
         shared={shared}
         onChange={(key) => updateCouple("spouse", key)}
       />
-      <SettingsPage id="savings"><Section title="When to spend your cash" badge="Shared">
+      <SettingsPage id="savings"><Section title={accountSections.reserve.title} description={accountSections.reserve.description} badge="Shared">
         <CashStrategyInputs
           values={shared}
           onChange={sharedChange}
@@ -3026,7 +3048,7 @@ function CoupleInputs({ couple, updateCouple, onSetting, penaltyImpact = null })
           onChange={sharedChange("postReturn")}
         />
         <PctInput
-          label="Interest on cash and bank accounts"
+          label={fieldLabel('cashReturn')}
           value={shared.cashReturn}
           onChange={sharedChange("cashReturn")}
           info={TERM_HELP.hysa}
@@ -3273,6 +3295,11 @@ export default function RetirementPlanner() {
   const available = useMemo(() => visiblePlans(savedScenarios),[savedScenarios]);
   const [activeScenarioId, setActiveScenarioId] = useState(null);
   const [setupDraftKey, setSetupDraftKey] = useState(0);
+  const editorKey = JSON.stringify([activeScenarioId,setupDraftKey,inputs.mode]);
+  // Keep unfinished estate fields out of the validated plan, even across page changes.
+  const [estateDraft,setEstateDraft] = useState(null);
+  const incompleteEstate = estateDraft?.key===editorKey ? estateDraft.settings : null;
+  const estateReviewLink = useRef(null);
   const [saveBaseline, setSaveBaseline] = useState(() => normalizeInputs(PERSONAL_DEFAULTS));
   // New and imported plans still need a first save, even at their starting figures.
   const [draftStart, setDraftStart] = useState(null);
@@ -3300,17 +3327,18 @@ export default function RetirementPlanner() {
   const [canRestore, setCanRestore] = useState(false);
   const validationIssue = useMemo(() => inputError(inputs), [inputs]);
   const conflict = validationIssue ? entryConflict(inputs) : null;
-  const isDirty = (!activeScenarioId && !!draftStart) || hasSettingsChanges(working, saveBaseline);
+  const hasPlanChanges = (!activeScenarioId && !!draftStart) || hasSettingsChanges(working, saveBaseline);
+  const isDirty = hasPlanChanges || !!incompleteEstate;
   useLayoutEffect(()=>{
     if (entry!=='workspace' || !storeReady) return;
-    const changed=isDirty || profiles || previewing;
+    const changed=hasPlanChanges || profiles || previewing;
     const kept=writeDraft(changed?{working,id:activeScenarioId,baseline:saveBaseline,start:activeScenarioId?null:draftStart,forecast,profiles}:null);
     if (changed && (!kept || validationIssue)) setDraftMessage('Save or export a valid plan before reloading. This tab may not recover these edits.');
     else if (!changed) setDraftMessage('');
     else setDraftMessage(previous=>previous.startsWith('Save or export')?'':previous);
-  },[entry,storeReady,isDirty,working,activeScenarioId,draftStart,saveBaseline,validationIssue,forecast,profiles,previewing]);
+  },[entry,storeReady,hasPlanChanges,working,activeScenarioId,draftStart,saveBaseline,validationIssue,forecast,profiles,previewing]);
   const restorePoint = activeScenario ? saveBaseline : draftStart ?? saveBaseline;
-  const canRevert = hasSettingsChanges(working, restorePoint);
+  const canRevert = !!incompleteEstate || hasSettingsChanges(working, restorePoint);
   const revertDialog = useRef(null);
   const saveStateRef = useRef(null);
   function revertChanges() {
@@ -3318,6 +3346,7 @@ export default function RetirementPlanner() {
     revertDialog.current.close();
     saveStateRef.current.focus();
     resetForecast();
+    setEstateDraft(null);
     setInputs(captureBaseline(restorePoint));
     setMcResults(null);
     setDiagnostics(null);
@@ -3350,7 +3379,8 @@ export default function RetirementPlanner() {
       window.removeEventListener('resize',measure);
     };
   }, [entry]);
-  const canCreate = storeReady && !validationIssue && saveStatus !== 'saving';
+  const invalidForSave = !!validationIssue || !!incompleteEstate;
+  const canCreate = storeReady && !invalidForSave && saveStatus !== 'saving';
   const showSave = isDirty || previewing || !activeScenario;
   const canSave = canCreate && showSave;
   const saveLabel = activeScenario?.isBase || previewing ? 'Save a copy' : activeScenario ? 'Save changes' : 'Save plan';
@@ -3515,9 +3545,10 @@ export default function RetirementPlanner() {
   };
 
   const saveSnapshot = (source, name) => {
+    if (incompleteEstate) return estateReviewLink.current?.focus();
     const issue = inputError(source);
     if (!storeReady || issue) {
-      setSaveError(issue || 'Saving is unavailable. Export your working plan first.');
+      setSaveError(issue || 'Saving is unavailable. Export your current plan first.');
       return;
     }
     setScenarioRequest({kind:'snapshot', initial:name.slice(0,100), source});
@@ -3740,6 +3771,7 @@ export default function RetirementPlanner() {
     const preview=previewMode(working,mode);
     if (!preview || !await confirmAction(preview.message)) return;
     resetForecast();
+    setEstateDraft(null);
     setInputs(normalizeInputs(preview.next));
     setMcResults(null);
     setDiagnostics(null);
@@ -3763,7 +3795,7 @@ export default function RetirementPlanner() {
     const result = buildAppliedInputChanges(inputs, changes);
     if (result.applied.length > 0) {
       const lines=result.applied.map(({field,previousValue,value}) => `${field}   ${previousValue ?? 'unknown'} → ${value}`);
-      if (!await confirmAction(['Apply these edits to the active plan? Rates are shown as decimals.',...lines].join('\n'))) {
+      if (!await confirmAction(['Apply these edits to the current plan? Rates are shown as decimals.',...lines].join('\n'))) {
         return {applied:[],skipped:['Changes cancelled.']};
       }
       applyWorkingEdit(normalizeInputs({ ...inputs, ...result.updates }));
@@ -3813,10 +3845,7 @@ export default function RetirementPlanner() {
     requestAnimationFrame(() => { window.scrollTo({top:0}); document.querySelector('.year-inspector h2')?.focus({preventScroll:true}); });
   };
   const openSetting = ({owner,fields,accountIndex}) => { navigate('settings',true); setSettingsTarget({owner,fields,accountIndex}); };
-  const openWithdrawalSettings = () => {
-    navigate('settings');
-    setSettingsTarget({ title: 'When to spend your cash' });
-  };
+  const openWithdrawalSettings = () => openSection('settings', accountSections.reserve.title);
   // Convert a nominal value to today's dollars based on the year it occurs
   const adjust = (val, year) => {
     if (!showRealDollars) return val;
@@ -3880,7 +3909,7 @@ export default function RetirementPlanner() {
     };
   };
 
-  const employerPlanChartKey = isCouple ? "Employer Plans" : "401k";
+  const employerPlanChartKey = isCouple ? "Workplace plans" : "401(k)";
   const baselineValues = baselineSeries(baseline, results.yearlyData, showRealDollars);
   const chartData = results.yearlyData.map((raw, index) => { const d = adjustRow(raw); return ({
     ...d,
@@ -3987,6 +4016,7 @@ export default function RetirementPlanner() {
   const scenarioLabel = activeScenario?.name ?? (isSample ? (isDirty ? 'Edited sample plan' : 'Sample plan') : 'Unsaved plan');
   function saveMessage() {
     if (saveStatus === 'saving') return 'Saving…';
+    if (incompleteEstate) return 'Check estate entries';
     if (canRevert) return 'Unsaved changes';
     if (validationIssue) return 'Check your entries';
     if (previewing) return 'Forecast preview';
@@ -4122,6 +4152,7 @@ export default function RetirementPlanner() {
     }
     if (link.anchor==='.pv-breakdown') setSavingsView({table:false,expanded:false});
     navigate(tab,true);
+    if (tab==='roth' && activeTab==='roth' && findPageAnchor(link.anchor)) setSearchTarget(searchTarget);
     setAnchor(link.anchor);
     setJumpNote('');
     function revealTarget() {
@@ -4163,9 +4194,10 @@ export default function RetirementPlanner() {
     }
     requestAnimationFrame(revealTarget);
   }
+  const openRoth = (mode,owner) => openSearchResult({tab:'roth',mode,view:owner});
   const inspectRoth = () => openSection('settings', isCouple
     ? `${inputs.couple.primary.name || 'Primary'}: required withdrawals and Roth conversions`
-    : 'Moving money to a Roth IRA');
+    : rothSettingsTitle);
   const finalYear = results.yearlyData.at(-1)?.year ?? currentYear;
   const endingValue = Number.isFinite(s.portfolioAtEnd) ? adjust(s.portfolioAtEnd,finalYear+1) : null;
   const finalYearPrices = Math.pow(1 + displayInputs.inflation, displayInputs.planThroughAge - displayInputs.currentAge);
@@ -4175,7 +4207,6 @@ export default function RetirementPlanner() {
   const planningProps = {inputs, results, real:showRealDollars, onYear:inspectYear, onPage:openSettingsPage,
     selectedYear:inspectedRow?.year,onSelectYear:setSelectedYear,onGo:openSearchResult, scenarioId:activeScenarioId,scenarioLabel,isSample,draftKey:setupDraftKey,
     onSetting:openSetting, onCost:title=>openSection('budget',title), onApply:applyWorkingEdit, onSave:saveSnapshot};
-  const editorKey = JSON.stringify([activeScenarioId,setupDraftKey,inputs.mode]);
   const missingBudget = !validationIssue && results.yearlyData.length>0 && !hasRetirementSpending(inputs,results);
   const noExpenses = missingBudget && !displayInputs.baseExpenses &&
     !results.yearlyData.some(row=>row.phase!=='accumulation' && row.spending>0);
@@ -4199,7 +4230,7 @@ export default function RetirementPlanner() {
       label={`Portfolio value at age ${displayInputs.planThroughAge} (end)`} value={moneyMetric(endingValue, {depleted})} basis={dollarBasis} tone={depleted ? 'negative' : ''} detail={`This is what is left in your portfolio${Number.isFinite(endingValue) ? `: ${fmtMoneyFull(endingValue)}` : ''}. You could still have money left after a year when your income and available funds fell short. Check the outlook above for any gaps.`} />
     <CompactMetric action="See withdrawals" onOpen={() => inspectYear(firstRetired?.year, 'accounts')} onExplain={()=>explain('rate')}
       label="First-year withdrawal rate" value={fmtPct(s.year1WithdrawalRate)} basis="Of your starting portfolio" tone="caution" detail={'This is the share of your starting portfolio you’d withdraw in your first retirement year, including money for taxes. For a '+shortfall.retirementYears+'-year retirement, the planner uses '+fmtPct(shortfall.guideline)+' as a rough guide. Your actual spending and returns will matter too.'} />
-    <CompactMetric action="Roth settings" onOpen={inspectRoth} onExplain={()=>explain('roth')} role={moneyRole(s.totalConverted,'transfer')}
+    <CompactMetric action="Compare Roth options" onOpen={()=>openRoth('compare')} onExplain={()=>explain('roth')} role={moneyRole(s.totalConverted,'transfer')}
           label="Total moved to Roth" value={moneyMetric(s.totalConverted, {none:true})} basis="Whole plan · future dollars" detail={'By age '+displayInputs.planThroughAge+', you’d move a total of '+fmtMoneyFull(s.totalConverted)+' to Roth accounts. The plan estimates '+fmtMoney(s.totalTaxesPaid)+' in income taxes and penalties over that time, excluding payroll taxes. Both amounts are in future dollars.'} />
   </>;
 
@@ -4270,7 +4301,7 @@ export default function RetirementPlanner() {
               day: "numeric",
             })}</p>
             <p>
-              Retirement age {displayInputs.retirementAge} → Plan through age{" "}
+              Retirement age {displayInputs.retirementAge} → Plan until age{" "}
               {displayInputs.planThroughAge}
             </p>
           </div>
@@ -4292,11 +4323,12 @@ export default function RetirementPlanner() {
         </div>
         <div className="scenario-toolbar">
           <label className="active-plan-label" htmlFor="scenario-picker">Plan</label>
-          <select id="scenario-picker" aria-label="Active plan" title={scenarioLabel} value={activeScenarioId ?? ''} onChange={event => handleSelectScenario(event.target.value)}>
+          <select id="scenario-picker" aria-label="Current plan" title={scenarioLabel} value={activeScenarioId ?? ''} onChange={event => handleSelectScenario(event.target.value)}>
             {(!hasSavedScenarios || !activeScenarioId) && <option value="">{scenarioLabel}</option>}
             {available.map(item => <option key={item.id} value={item.id}>{item.isBase ? 'Base · ' : ''}{item.name}</option>)}
           </select>
           <PlanMenu>
+            <button onClick={()=>navigate('center')}>{PAGE_TITLES.center}</button>
             <button disabled={saveStatus==='saving'} onClick={async()=>{
               if ((isDirty || profiles) && !await confirmAction('Starting another plan will replace unsaved changes and forecast settings. Continue?')) return;
               setChangesOpen(false);
@@ -4312,7 +4344,7 @@ export default function RetirementPlanner() {
               if ((isDirty || profiles) && !await confirmAction('Opening an imported plan will replace unsaved changes and forecast settings. Continue?')) return;
               setShowImport(true);
             }}>Import a plan</button>
-            <button disabled={!!validationIssue} onClick={()=>openMenuLink('plan',planExport)}>{planExport.label}</button>
+            <button disabled={invalidForSave} onClick={()=>openMenuLink('plan',planExport)}>{planExport.label}</button>
             <button onClick={reset}>Restart with sample numbers</button>
             <button className="delete-plan" onClick={handleDeleteScenario} disabled={!activeScenario || activeScenario.isBase}>Delete plan</button>
           </PlanMenu>
@@ -4344,7 +4376,7 @@ export default function RetirementPlanner() {
           <button type="button" className="save-now" onClick={revertChanges}>Revert changes</button>
         </div>
       </dialog>
-      <SavePrompt saving={saveStatus==='saving'} invalid={!!validationIssue} {...{canSave,saveLabel,previewing}}
+      <SavePrompt saving={saveStatus==='saving'} invalid={invalidForSave} {...{canSave,saveLabel,previewing}}
         pending={pendingPlan} onCancel={()=>setPendingPlan(null)} onDiscard={()=>loadScenario(pendingPlan,savedScenarios)}
         onSave={()=>handleSaveScenario(pendingPlan ? plans=>loadScenario(pendingPlan,plans) : undefined)}/>
       {tools}
@@ -4356,11 +4388,14 @@ export default function RetirementPlanner() {
         onGo={openSearchResult} onYear={inspectYear} onClose={()=>setHelp(null)}/>}
       {scenarioRequest && <ScenarioDialog fromSample={isSample} request={scenarioRequest} error={saveError} onSubmit={submitScenarioName} onClose={() => setScenarioRequest(null)} />}
       <div className="workspace-notices print:hidden">
-      {saveStatus === 'copy' && <p role="status" className="copy-notice print:hidden">Copy saved. Your working plan is still open. <button onClick={()=>navigate('center')}>Manage plans →</button></p>}
+      {saveStatus === 'copy' && <p role="status" className="copy-notice print:hidden">Copy saved. Your current plan is still open. <button onClick={()=>navigate('center')}>Manage plans →</button></p>}
       {draftMessage && <p role="status" className="copy-notice print:hidden">{draftMessage}</p>}
       {isSample && activeTab==='settings' && <p className="copy-notice print:hidden"><span>This plan started with sample amounts. To start with empty balances and expenses, choose <strong>Plan actions → New blank plan</strong>.</span></p>}
       </div>
       {saveError && <p role="alert" className="save-error">{saveError}</p>}
+      {incompleteEstate && activeTab!=='estate' && <p role="alert" className="save-error">
+        Finish your estate entries before saving. <button ref={estateReviewLink} className="underline" onClick={()=>navigate('estate')}>Review Estate &amp; beneficiaries →</button>
+      </p>}
       {validationIssue && <p role="alert" className="save-error">{validationIssue} Correct the entry before calculating or saving.{' '}
         {conflict && <button className="underline" onClick={()=>conflict.page?openSettingsPage(conflict.page):navigate(conflict.tab)}>{conflict.label} →</button>}</p>}
 
@@ -4385,8 +4420,8 @@ export default function RetirementPlanner() {
       {(activeTab==='settings' ? settingsPage!=='spending' : ['compare','strategies'].includes(activeTab)) && spendingNotice}
       {previewing && <div className="preview-note">
         <span><strong>{forecastNames[forecast]} preview</strong> · {activeTab === 'savedCompare' || activeTab === 'center'
-          ? 'Saved plans use their own rates. The preview applies to the working plan only.'
-          : 'Rate changes stay in this preview. Other edits affect the working plan.'}</span>
+          ? 'Saved plans use their own rates. The preview applies to the current plan only.'
+          : 'Rate changes stay in this preview. Other edits affect the current plan.'}</span>
         <button className="print:hidden" onClick={()=>setForecast('expected')}>Return to my expected forecast</button>
       </div>}
       {hasShock && <div className="preview-note">
@@ -4533,11 +4568,19 @@ export default function RetirementPlanner() {
               )}
             </Section></SettingsPage>
             <SettingsPage id="savings"><button type="button" className="pd-add" onClick={()=>navigate('debts')}>Review credit cards in Debts &amp; Loans →</button></SettingsPage>
+            <SettingsPage id="taxes">
+              <div className="rx-shortcut">
+                <strong>Roth conversions</strong>
+                <button type="button" className="primary-action" onClick={()=>openRoth('compare')}>Compare Roth options</button>
+                <button type="button" className="metric-jump" onClick={()=>openRoth('edit')}>Edit yearly amounts</button>
+              </div>
+            </SettingsPage>
             <SettingsPage id="basics"><PlanStartYear inputs={inputs} update={isCouple ? key=>updateCouple('shared',key) : update} /></SettingsPage>
             <SettingsPage id="spending"><Spending key={editorKey} planning={planningProps} {...{update,updateCouple}} onTest={()=>navigate('risk')}/></SettingsPage>
             {isCouple ? (
               <CoupleInputs
                 couple={inputs.couple}
+                onRoth={openRoth}
                 updateCouple={updateCouple}
                 onSetting={openSetting}
                 penaltyImpact={cashStrategyImpact}
@@ -4548,28 +4591,28 @@ export default function RetirementPlanner() {
             <SettingsPage id="taxes"><FinancialDetails values={inputs} onChange={update} onSetting={openSetting} /></SettingsPage>
             <SettingsPage id="basics"><Section title="Your ages">
               <NumberInput
-                label="Age now"
+                label={fieldLabel('currentAge')}
                 value={inputs.currentAge}
                 onChange={update("currentAge")}
               />
               <NumberInput
-                label="Age you retire"
+                label={fieldLabel('retirementAge')}
                 value={inputs.retirementAge}
                 onChange={update("retirementAge")}
                 hint="The age you want to stop working full time. Already retired? Enter the age you retired."
               />
               <NumberInput
-                label="Plan until age"
+                label={fieldLabel('planThroughAge')}
                 value={inputs.planThroughAge}
                 onChange={update("planThroughAge")}
                 hint="How long your money needs to last. Many people use 95 to be safe."
               />
             </Section></SettingsPage>
 
-            <SettingsPage id="savings"><Section title="What you have now">
+            <SettingsPage id="savings"><Section title={accountSections.balances.title} description={accountSections.balances.description}>
               <BalanceInstructions/>
               <BalanceInput field="balanceCash"
-                label="Cash and savings accounts"
+                label={fieldLabel('balanceCash')}
                 value={inputs.balanceCash}
                 onChange={update("balanceCash")}
                 prefix="$"
@@ -4622,7 +4665,7 @@ export default function RetirementPlanner() {
                 hint="This is part of the Roth IRA balance above. Include only your contributions. Leave it blank if you’re unsure."
               />
               <BalanceInput field="balanceHsa"
-                label="Health Savings Account (HSA)"
+                label={fieldLabel('balanceHsa')}
                 value={inputs.balanceHsa}
                 onChange={update("balanceHsa")}
                 prefix="$"
@@ -4708,7 +4751,7 @@ export default function RetirementPlanner() {
                     value={inputs.inheritedContractLabel || ""}
                     onChange={update("inheritedContractLabel")}
                     hint={
-                      'For your own reference. It is on your statement.'
+                      'Use a name you recognize from your statement. The Roth comparison shows it when this account helps pay expenses.'
                     }
                   />
                   {(inputs.inheritedPlanType || "qualifiedOther") ===
@@ -4964,7 +5007,7 @@ export default function RetirementPlanner() {
               </InheritanceEntry>}
             </InheritanceInputs></SettingsPage>
 
-            <SettingsPage id="savings"><Section title="When to spend your cash">
+            <SettingsPage id="savings"><Section title={accountSections.reserve.title} description={accountSections.reserve.description}>
               <CashStrategyInputs
                 values={inputs}
                 onChange={update}
@@ -4986,7 +5029,7 @@ export default function RetirementPlanner() {
                 onChange={update("postReturn")}
               />
               <PctInput
-                label="Interest on cash and bank accounts"
+                label={fieldLabel('cashReturn')}
                 value={inputs.cashReturn}
                 onChange={update("cashReturn")}
                 hint="Used for your cash every year of the plan."
@@ -5036,9 +5079,9 @@ export default function RetirementPlanner() {
               </div>
             </Section></SettingsPage>
 
-            <SettingsPage id="savings"><Section title="Contributions while you work">
+            <SettingsPage id="savings"><Section title={accountSections.workplace.title} description={accountSections.workplace.description}>
               <NumberInput
-                label="Your 401(k) contributions per year"
+                label={fieldLabel('contrib401k')}
                 value={inputs.contrib401k}
                 onChange={update("contrib401k")}
                 prefix="$"
@@ -5046,7 +5089,7 @@ export default function RetirementPlanner() {
                 hint={`The most you can put in for ${yearInText(inputs.projectionStartYear ?? PROJECTION_START_YEAR,inputs)} is ${fmtMoneyFull(currentContributionLimits.k401Employee)}.`}
               />
               <NumberInput
-                label="Employer match per year"
+                label={fieldLabel('contribMatch')}
                 value={inputs.contribMatch}
                 onChange={update("contribMatch")}
                 prefix="$"
@@ -5054,7 +5097,7 @@ export default function RetirementPlanner() {
                 hint={`You and your employer together can put in up to ${fmtMoneyFull(currentContributionLimits.k401Total)}.`}
               />
               <NumberInput
-                label="HSA contributions per year"
+                label={fieldLabel('contribHsa')}
                 value={inputs.contribHsa}
                 onChange={update("contribHsa")}
                 prefix="$"
@@ -5174,9 +5217,8 @@ export default function RetirementPlanner() {
               )}
             </Section></SettingsPage>
 
-            <SettingsPage id="taxes"><Section title="Moving money to a Roth IRA">
-              <RothOptimizer inputs={inputs} apply={update("rothSchedule")}
-                showCoverage={()=>openSetting({owner:'individual',fields:['useAcaSubsidyEstimate']})}>
+            <SettingsPage id="taxes"><Section title={rothSettingsTitle}>
+              <RothOptimizer inputs={inputs} apply={update("rothSchedule")} onRoth={openRoth}>
               <NumberInput
                 label="Each year from retirement through age 59"
                 value={inputs.conversionBridge}
@@ -5235,7 +5277,7 @@ export default function RetirementPlanner() {
                         Take fixed early payments from a retirement account (SEPP)
                       </div>
                       <div className="text-xs text-slate-500 mt-0.5">
-                        You take the same amount from your 401k or IRA every year for 5 years or until 59½, whichever is longer. There is no 10% penalty on those payments. If you break the schedule, you owe the penalties you avoided, so check with a tax professional first.
+                        You take the same amount from your 401(k) or IRA every year for 5 years or until 59½, whichever is longer. There is no 10% penalty on those payments. If you break the schedule, you owe the penalties you avoided, so check with a tax professional first.
                       </div>
                     </div>
                   </label>
@@ -5252,7 +5294,7 @@ export default function RetirementPlanner() {
                 </div>
               )}
               <div className="mt-2 text-xs text-slate-500 leading-relaxed">
-                <TermLabel info={TERM_HELP.irmaa}>Extra Medicare charges</TermLabel> depend on your{" "} <TermLabel info={TERM_HELP.magi}>income</TermLabel> from two years earlier. If the plan doesn’t have that income yet, it uses the same year’s income, so treat those years as rough estimates.
+                <TermLabel info={TERM_HELP.irmaa}>Medicare surcharges (IRMAA)</TermLabel> depend on your{" "} <TermLabel info={TERM_HELP.magi}>income</TermLabel> from two years earlier. If the plan doesn’t have that income yet, it uses the same year’s income, so treat those years as rough estimates.
               </div>
             </Section></SettingsPage>
               </>
@@ -5497,7 +5539,7 @@ export default function RetirementPlanner() {
               real={showRealDollars} inflation={displayInputs.inflation} firstYear={currentYear}
               onSettings={openWithdrawalSettings} provisional={s.calculationValid === false} missingBudget={missingBudget} />
             {isCouple && <SpendableCashLedger rows={adjustedSpendableRows} />}
-          <details className="plan-explanation"><summary>Plan explanation, retirement phases and withdrawal strategy</summary>
+          <details className="plan-explanation"><summary>Withdrawal order by phase</summary>
           <div className="space-y-6 explanation-body">
           <p className="text-sm text-slate-600">The phase guide below is general background. “How expenses are covered” under Annual cash flow and the Account activity tab in Year by year show the projected withdrawals, required distributions and withdrawal order for your selected year.</p>
           {(!missingBudget || shortfall.status==='danger') && <>
@@ -5542,20 +5584,20 @@ export default function RetirementPlanner() {
                         {retireAge >= 55 ? (
                           <>
                             The <span className="font-medium">Rule of 55</span>{" "}
-                            can make 401k withdrawals penalty-free — but only
+                            can make 401(k) withdrawals penalty-free — but only
                             from your{" "}
                             <span className="font-medium">
                               current employer's plan
                             </span>
                             , and only if that plan allows post-separation
-                            withdrawals. Old 401k's and IRAs stay penalized
+                            withdrawals. Old 401(k)s and IRAs stay penalized
                             before 59½. This model optimistically assumes your
-                            whole 401k qualifies.
+                            whole 401(k) qualifies.
                           </>
                         ) : (
                           <>
                             Retiring before 55 means the Rule of 55 never
-                            applies — 401k/IRA draws in this phase carry a{" "}
+                            applies — 401(k)/traditional IRA draws in this phase carry a{" "}
                             <span className="font-medium">10% penalty</span>{" "}
                             (flagged PENALTY in the table below). See the
                             "Accessing money before 59½" panel for a strategy.
@@ -5580,7 +5622,7 @@ export default function RetirementPlanner() {
                       </div>
                       <p className="text-xs text-slate-700 leading-relaxed">
                         "Flexibility" — all retirement accounts now penalty-free. Draw from{" "}
-                        <span className="font-medium">taxable brokerage</span>{" "}
+                        <span className="font-medium">your brokerage account</span>{" "}
                         (often 0% capital gains tax at this income level).
                         Continue{" "}
                         <span className="font-medium">Roth conversions</span>{" "}
@@ -5625,12 +5667,12 @@ export default function RetirementPlanner() {
                     </div>
                     <p className="text-xs text-slate-700 leading-relaxed">
                       <span className="font-medium">Social Security</span>{" "}
-                      starts at your claim age. SS + 401k/IRA withdrawals
+                      starts at your claim age. Social Security and account withdrawals help
                       cover spending.{" "}
                       <span className="font-medium">Roth comes later in the preset order</span>{" "}
                       and can still be withdrawn if earlier sources do not cover the need.
                       “How expenses are covered” shows the projected withdrawals for each year. At {rmdAge}, RMDs begin from
-                      401k/Traditional IRA.
+                      your 401(k) or traditional IRA.
                     </p>
                   </div>
                 </div>
@@ -5662,7 +5704,7 @@ export default function RetirementPlanner() {
             onReport={year=>openSearchResult({tab:'reports',reportRange:{from:year,to:year,year,section:yearTab==='accounts'?'assets':yearTab==='taxes'?'taxes':'spending'}})}
             onSelect={setSelectedYear} onShowAll={() => { trail.remember(); setShowAllYears(true); window.scrollTo({top:0}); }}
             real={showRealDollars} inflation={displayInputs.inflation} firstYear={currentYear}
-            composition={inspectedRow.total > 0 && <><YearComposition row={adjustRow(inspectedRow)} maximum={retirementCompositionMaximum} real={showRealDollars} couple={isCouple} /><CompositionLegend rows={[inspectedRow]} couple={isCouple} /></>}
+            composition={inspectedRow.total > 0 && <><YearComposition row={adjustRow(inspectedRow)} maximum={retirementCompositionMaximum} real={showRealDollars} /><CompositionLegend rows={[inspectedRow]} /></>}
             fundingExplanation={inspectedRow.phase !== 'accumulation' && <FundingExplanation row={inspectedRow} real={showRealDollars} inflation={displayInputs.inflation} firstYear={currentYear} onSettings={openWithdrawalSettings} provisional={s.calculationValid === false} missingBudget={missingBudget} />}>
             {isCouple && <CoupleOwnerDetailGrid {...adjustRow(inspectedRow)} />}
           </YearInspector>
@@ -5686,7 +5728,7 @@ export default function RetirementPlanner() {
                   <p>Choose a year to see exact amounts. Compare spending and taxes with income and account withdrawals. A shortfall shows how much more you’d need to cover expenses.</p>
                   <p>Income includes spendable pay, Social Security and pensions. A Roth conversion moves money between accounts. It can affect taxes, but it doesn’t pay bills.</p>
                   <p>In Full detail, select a bar to see year-end balances by account and any credit card debt. Longer bars mean more assets. A dash means there’s no amount to show.</p>
-                  <p>RMD means required minimum distribution. IRMAA<TermInfo text={TERM_HELP.irmaa} /> is an extra Medicare charge. Marketplace premium assistance<TermInfo text={TERM_HELP.aca} /> reduces your insurance premiums. Tax includes any early withdrawal penalties.</p>
+                  <p>RMD means required minimum distribution. IRMAA<TermInfo text={TERM_HELP.irmaa} /> is a Medicare surcharge. Marketplace premium assistance<TermInfo text={TERM_HELP.aca} /> reduces your insurance premiums. Tax includes any early withdrawal penalties.</p>
                   {displayInputs.balanceInherited > 0 && <p>Inherited accounts include withdrawals under a Beneficiary Continuation Option (BCO)<TermInfo text={TERM_HELP.bco} />.</p>}
                   {isCouple && <p>Your age appears first, followed by your spouse’s. In Full detail, choose “Show figures by person” for each person’s income, withdrawals and transfers.</p>}
                 </div>
@@ -5704,7 +5746,7 @@ export default function RetirementPlanner() {
 
           </div> : activeTab==='years' && <p className="preview-note">
             We need a few more details to show your yearly figures.
-            <button onClick={()=>navigate('history')}>See what to check →</button>
+            <button onClick={()=>navigate('history')}>Open Things to check →</button>
           </p>}
           <div className="report-notes space-y-6">
           {/* Explaining the ending balance / inheritance — only when the
@@ -5745,7 +5787,7 @@ export default function RetirementPlanner() {
                 <span className="portfolio-figure" aria-hidden="true">{fmtMoney(s.portfolioAtEnd)}</span>
                 <h3>3. What you might leave behind</h3>
                 <p>
-                  The ending portfolio value is a starting point. Debts, taxes and other costs can affect how much your family receives. See Estate and legacy for an estimate.
+                  The ending portfolio value is a starting point. Debts, taxes and other costs can affect how much your family receives. See {PAGE_TITLES.estate} for an estimate.
                 </p>
               </div>
             </div>
@@ -5775,7 +5817,7 @@ export default function RetirementPlanner() {
               <ul>
                 <li><strong>Each year</strong> starts with your balances. We count income and withdrawals before applying investment growth. We use your inflation estimate for future federal thresholds beyond published years and the state schedule for New York.</li>
                 <li><strong>Required withdrawals.</strong> We check workplace plans and IRAs separately for each person. If your spouse is more than ten years younger, check the sole beneficiary setting before using the joint life table.</li>
-                <li><strong>Investment income.</strong> Cash interest and taxable brokerage income can affect taxes on Social Security, net investment income tax, health insurance assistance and Medicare costs. We include ordinary investment income in total returns and adjust the cost basis for reinvestment. Only enter additional tax costs once.</li>
+                <li><strong>Investment income.</strong> Cash interest and taxable brokerage income can affect taxes on Social Security, net investment income tax, Marketplace premium assistance and Medicare costs. We include ordinary investment income in total returns and adjust the cost basis for reinvestment. Only enter additional tax costs once.</li>
                 <li><strong>Healthcare.</strong> We use the income history you enter or look back two years in the projection for Medicare surcharges. Check any missing years. For Marketplace premium assistance we use your eligibility, enrollment and benchmark premium. If we can’t reconcile the estimate, we show the cost without assistance.</li>
               </ul>
               <ul>
@@ -5791,12 +5833,12 @@ export default function RetirementPlanner() {
 
           <footer className="plan-actions">
             {activeTab === 'plan' && <NextSteps tab="plan" onGo={openSearchResult} simple={reading.simple}/>}
-            {!validationIssue && <SettingsExport inputs={displayInputs} sourceInputs={inputs} />}
+            {!invalidForSave && <SettingsExport inputs={displayInputs} sourceInputs={inputs} />}
           </footer>
           </div>
           </div>
 
-          <PlannerPage id="strategies" {...pageProps}>{!validationIssue && <PlanningPanel key={editorKey+(searchTarget?.revision ?? '')} initialKind={searchTarget?.kind} inputs={inputs} />}</PlannerPage>
+          <PlannerPage id="strategies" {...pageProps}>{!validationIssue && <PlanningPanel key={editorKey+(searchTarget?.revision ?? '')} initialKind={searchTarget?.kind} inputs={inputs} onRoth={openRoth}/>}</PlannerPage>
           <PlannerPage id="center" {...pageProps}>{<ScenarioCenter dirty={isDirty} previewing={previewing} plans={savedScenarios} activeId={activeScenarioId}
             real={showRealDollars} busy={!storeReady || saveStatus==='saving'} canCreate={canCreate}
             onOpen={item=>item.id===activeScenarioId ? openSettingsPage('basics') : handleSelectScenario(item.id,true)}
@@ -5810,12 +5852,16 @@ export default function RetirementPlanner() {
             inputs={working} value={forecast} onChange={setForecast} real={showRealDollars}
             custom={profiles} onCustom={setProfiles} onSave={saveSnapshot}/>}</PlannerPage>
           <PlannerPage id="accounts" {...pageProps}>{<AccountManager key={editorKey} {...planningProps}/>}</PlannerPage>
-          <PlannerPage id="estate" {...pageProps}><EstatePlanner key={editorKey} {...planningProps}/></PlannerPage>
+          <PlannerPage id="estate" {...pageProps}><EstatePlanner key={editorKey} {...planningProps}
+            saveAction={showSave ? saveLabel : null} initialEstate={isCouple ? restorePoint.couple?.shared?.estatePlan : restorePoint.estatePlan}
+            incomplete={incompleteEstate} onIncomplete={settings=>setEstateDraft(settings ? {key:editorKey,settings} : null)}/></PlannerPage>
           <PlannerPage id="annual" {...pageProps}><AnnualActions key={editorKey+(searchTarget?.actionYear ?? '')} initialYear={searchTarget?.actionYear} {...planningProps}/></PlannerPage>
           <PlannerPage id="snapshots" {...pageProps}><PlanHistory key={editorKey} {...planningProps}/></PlannerPage>
           <PlannerPage id="reports" {...pageProps}><RetirementReports key={editorKey} onReportSection={setReportSection} initialRange={searchTarget?.reportRange} {...planningProps}/></PlannerPage>
           <PlannerPage id="guardrails" {...pageProps}>{!validationIssue && <SpendingGuardrails key={editorKey} {...planningProps}/>}</PlannerPage>
-          <PlannerPage id="roth" {...pageProps}>{!validationIssue && <RothExplorer key={editorKey} {...planningProps} onSettings={inspectRoth}/>}</PlannerPage>
+          <PlannerPage id="roth" {...pageProps}>{!validationIssue && <RothExplorer key={editorKey} {...planningProps} onSettings={inspectRoth}
+            step={searchTarget?.mode} owner={searchTarget?.view} onStep={openRoth} initialYear={selectedYear}
+            missingBudget={missingBudget} saveAction={showSave ? saveLabel : null} onFinish={()=>navigate("roth")}/>}</PlannerPage>
           <PlannerPage id="taxReport" {...pageProps}>{!validationIssue && <TaxDashboard key={searchTarget?.revision} initialView={searchTarget?.view} {...planningProps}/>}</PlannerPage>
           <PlannerPage id="healthReport" {...pageProps}>{!validationIssue && <HealthcareDashboard key={searchTarget?.revision} initialView={searchTarget?.view} {...planningProps}/>}</PlannerPage>
           <PlannerPage id="timeline" {...pageProps}>{!validationIssue && <FinancialTimeline key={JSON.stringify([activeScenarioId,setupDraftKey,inputs.mode])}
@@ -5861,7 +5907,7 @@ export default function RetirementPlanner() {
         </div>
         {showChanges && <aside className="changes-panel print:hidden" aria-label="Quick edits" onKeyDown={event => { if (event.key === 'Escape') closeChanges(); }}>
           <div className="changes-heading"><h2 ref={focusOnOpen} tabIndex={-1}>Quick edits</h2><button type="button" onClick={closeChanges}>Close</button></div>
-          <p className="help-note"><strong>These edits change your open plan.</strong> You can undo them below. Your saved plan stays unchanged until you save.</p>
+          <p className="help-note"><strong>These edits change your current plan.</strong> You can undo them below. Your saved plan stays unchanged until you save.</p>
           <button type="button" className="underline" onClick={()=>{closeChanges();navigate('lifestyle');}}>Edit retirement costs in Spending →</button>
           <KeyLevers inputs={inputs} isCouple={isCouple} update={update} updateCouple={updateCouple} />
           <BaselineControls comparison={comparison} baseline={baseline} inputs={inputs} results={results} previewing={previewing}
@@ -5869,7 +5915,7 @@ export default function RetirementPlanner() {
             onEdit={next=>{applyWorkingEdit(next);setMcResults(null);setDiagnostics(null);}}
             simulationStatus={mcResults && mcStale ? 'Run the market test again to include these changes.' : undefined}
             onCapture={() => setBaselineInputs(captureBaseline(inputs))}
-            onRestore={() => { resetForecast(); setInputs(captureBaseline(baselineInputs)); setMcResults(null); }} />
+            onRestore={() => { resetForecast(); setEstateDraft(null); setInputs(captureBaseline(baselineInputs)); setMcResults(null); }} />
         </aside>}
       </div>
       <PlannerChat

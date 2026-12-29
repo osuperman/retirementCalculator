@@ -88,7 +88,7 @@ test('proportional explanation reflects the remaining balances after required di
   near(plan.required,200000/24.6,.0001);
   near(ira.required,100000/24.6,.0001);
   near(cash.additional/cash.available,plan.additional/(plan.available-plan.required),.00001);
-  assert.match(plan.reasons.join(' '),/share withdrawn from 401k.*available balance after required distributions/);
+  assert.match(plan.reasons.join(' '),/share withdrawn from Pre-tax 401\(k\) and similar plans.*available balance after required distributions/);
   assert.equal(withdrawalSummary(plan,fmtMoneyFull,true),'');
   assert.ok(model.gap>0);
 });

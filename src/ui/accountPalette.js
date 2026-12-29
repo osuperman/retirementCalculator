@@ -5,18 +5,19 @@ export const ACCOUNT_SERIES = [
   { key: 'cash', label: 'Cash', color: 'var(--account-cash)' },
   { key: 'taxable', label: fieldLabel('balanceTaxable'), color: 'var(--account-taxable)' },
   { key: 'inherited', label: 'Inherited accounts', color: 'var(--account-inherited)' },
-  { key: 'k401', label: '401k', color: 'var(--account-employer)' },
-  { key: 'tradIra', label: 'Trad IRA', color: 'var(--account-ira)' },
-  { key: 'roth', label: 'Roth', color: 'var(--account-roth)' },
-  { key: 'hsa', label: 'HSA', color: 'var(--account-hsa)' },
+  { key: 'k401', label: fieldLabel('balance401k'), color: 'var(--account-employer)' },
+  { key: 'tradIra', label: 'Traditional IRAs', color: 'var(--account-ira)' },
+  { key: 'roth', label: 'Roth accounts', color: 'var(--account-roth)' },
+  { key: 'hsa', label: fieldLabel('balanceHsa'), color: 'var(--account-hsa)' },
 ];
+// The portfolio breakdown and report columns put inherited accounts last.
+export const PORTFOLIO_KEYS = ['cash','taxable','k401','tradIra','roth','hsa','inherited'];
 export const accountColor = key => ACCOUNT_SERIES.find(account => account.key === key)?.color;
-export const accountLabel = (key, couple = false) => key === 'k401' && couple
-  ? 'Employer plans' : ACCOUNT_SERIES.find(account => account.key === key)?.label;
-export function withdrawalLabel(key, couple = false) {
+export const accountLabel = key => ACCOUNT_SERIES.find(account => account.key === key)?.label;
+export function withdrawalLabel(key) {
   if (key === 'taxable') return 'Brokerage account sales';
   if (key === 'cash') return fieldLabel('balanceCash');
-  return accountLabel(key, couple);
+  return accountLabel(key);
 }
 export const INCOME_SERIES = [
   { key: 'wages', label: 'Salary', color: 'var(--income-wages)' },
@@ -28,7 +29,7 @@ export const incomeColor = key => INCOME_SERIES.find(source => source.key === ke
 // The projected total is rounded to whole dollars, while the IRA portion can include cents.
 export function conversionSource(total, ira, plan) {
   if (!ira) return plan;
-  return Math.round(ira) >= Math.round(total) ? 'IRA' : plan + ' + IRA';
+  return Math.round(ira) >= Math.round(total) ? 'Traditional IRA' : plan + ' + Traditional IRA';
 }
 export const GAP_LABEL = 'Not covered';
 export const GAP_FILL = 'repeating-linear-gradient(45deg, var(--negative) 0 2px, var(--negative-bg) 2px 4px)';

@@ -41,8 +41,27 @@ async function check() {
       await page.locator('.return-back').click();
       await page.locator('.workspace-plan .outlook-main').waitFor();
       await openPlannerPage(page,'Accounts & contributions','Edit my plan');
+      const reserve=page.locator('[data-settings-title="Cash reserve and withdrawal order"]');
+      await page.locator('.accounts-view').getByRole('button',{name:/Edit cash reserve and withdrawal order/}).press('Enter');
+      await reserve.locator('[data-section-toggle][aria-expanded=true]:focus').waitFor();
+      await activate(accounts,'Review balances');
       await activate(accounts,'Edit balances & contributions');
-      await openPageSection(page,'What you have now');
+      const previews=page.locator('[data-settings-page=savings] .section-description');
+      assert.equal(await previews.count(),4);
+      for (const [index,topic] of [/brokerage/i,/cash to set aside/i,/employer match/i,/IRA and brokerage/i].entries()) {
+        const preview=previews.nth(index);
+        assert.ok(await preview.isVisible());
+        assert.match(await preview.innerText(),topic);
+        assert.ok(await preview.evaluate(el=>{
+          const toggle=el.closest('button,summary');
+          return toggle.getAttribute('aria-describedby')===el.id && el.scrollWidth<=el.clientWidth+1 &&
+            (toggle.tagName==='SUMMARY' ? !toggle.parentElement.open : toggle.getAttribute('aria-expanded')==='false');
+        }));
+      }
+      await previews.last().click();
+      await page.locator('details[data-settings-title="Additional contributions and account rules"][open] > summary').press('Space');
+      await page.locator('details[data-settings-title="Additional contributions and account rules"]:not([open])').waitFor();
+      await openPageSection(page,'Account balances');
       await page.locator('[data-settings-page=savings] :focus').waitFor();
       await activate(accounts,'Review balances');
       await page.locator('.accounts-view').waitFor();
@@ -56,7 +75,7 @@ async function check() {
       await expectHealthcare();
       await openPageSection(page,'Everyday costs in retirement');
       await sidebar.locator('[aria-current=page][aria-label="Spending"]').waitFor({state:'attached'});
-      for (const [name,group] of [['Tax & HSA settings','Edit my plan'],['Projected healthcare costs','Tax & healthcare projections']]) {
+      for (const [name,group] of [['Tax, Roth & HSA settings','Edit my plan'],['Projected healthcare costs','Tax & healthcare projections']]) {
         await openPlannerPage(page,name,group);
         await page.locator('.page-navigation').getByRole('button',{name:/Enter healthcare costs before and after Medicare starts/}).click();
         await expectHealthcare();

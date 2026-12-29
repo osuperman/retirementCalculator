@@ -1,13 +1,8 @@
 import { yearInText } from './yearLabels.js';
+import { withdrawalOrders } from '../finance/fieldLabels.js';
 import { accountLabel } from './accountPalette.js';
 const EPSILON = 0.01;
 const accountList = new Intl.ListFormat('en-US');
-const STRATEGIES = {
-  cashFirst: 'Cash first before Social Security',
-  preserveReserve: 'Protect a cash reserve',
-  cashLast: 'Cash only if required',
-  proportional: 'Proportional withdrawals',
-};
 
 export function withdrawalSummary(account, money, costsCovered) {
   const {label, remainingBefore, additional, mandatoryUsed} = account;
@@ -34,7 +29,7 @@ export function buildFundingExplanation(row) {
   const withdrawn = trace.accounts.reduce((sum,a) => sum+a.used,0);
   const gap = Math.max(0,cost-incomeTotal-required-scheduled-medical);
   const labels = new Map(trace.accounts.map(({key,label}) => {
-    if (key !== 'cash' && key !== 'taxable') return [key,label];
+    if (key !== 'cash' && key !== 'taxable' && key !== 'k401') return [key,label];
     const name = accountLabel(key);
     return [key,trace.couple ? 'Shared '+name.toLowerCase() : name];
   }));
@@ -122,7 +117,7 @@ export function buildFundingExplanation(row) {
   const surplus = (row.surplusToCash || 0)+(row.surplusToTaxable || 0);
   return {
     trace, accounts, income, incomeTotal, cost, required, scheduled, medical, withdrawn, gap,
-    strategy: STRATEGIES[trace.strategy] ?? trace.strategy,
+    strategy: withdrawalOrders[trace.strategy] ?? trace.strategy,
     phase, order: trace.order.main.map(key => labels.get(key)),
     rothOrder: trace.order.roth.map(key => labels.get(key)),
     surplus, surplusDestination:row.surplusToTaxable ? 'brokerage':'cash', shortfall: row.unmetCashFlow || 0,

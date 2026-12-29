@@ -2,16 +2,16 @@ import { accountColor, withdrawalLabel, INCOME_SERIES, GAP_LABEL, GAP_FILL } fro
 
 const WITHDRAWALS = [['fromCash','cash'],['fromTaxable','taxable'],['fromInherited','inherited'],['from401k','k401'],['fromIra','tradIra'],['fromRoth','roth'],['hsaWithdrawal','hsa']];
 const SPOKEN = {wages:'salary', partTime:'part-time work', pension:'your pension', inherited:'your inherited account',
-  k401:'your 401(k)', tradIra:'your traditional IRA', roth:'your Roth accounts', hsa:'your health savings account'};
+  k401:'your pre-tax workplace plan', tradIra:'your traditional IRA', roth:'your Roth accounts', hsa:'your health savings account'};
 const total = items => items.reduce((sum, item) => sum + item.amount, 0);
 const join = parts => parts.flatMap((part,i)=>i ? [i===parts.length-1 ? ' and ' : ', ', ...part] : part);
 const cents = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 const highlightRoles = {gap:'gap', cost:'out', deposit:'in', transfer:'transfer'};
 
 // Splits one engine row into where the money came from and where it went.
-export function yearFlow(row, couple = false) {
+export function yearFlow(row) {
   const income = INCOME_SERIES.map(({key,label,color}) => ({key, label, color, amount: row[key] || 0}));
-  const withdrawals = WITHDRAWALS.map(([field,key]) => ({key, label: withdrawalLabel(key,couple), color: accountColor(key), amount: row[field] || 0}));
+  const withdrawals = WITHDRAWALS.map(([field,key]) => ({key, label: withdrawalLabel(key), color: accountColor(key), amount: row[field] || 0}));
   const trace = row.fundingTrace;
   const healthcare = Math.min(row.spending || 0, trace?.healthcare ?? row.medicalCost ?? 0);
   const surplus = trace?.surplus ?? ((row.surplusToCash || 0)+(row.surplusToTaxable || 0));
@@ -50,7 +50,7 @@ export function roundingNote({received,costs,saved}, factor) {
 
 // Plain-language answer for one year. `short` marks a material shortfall, as in the year list.
 export function yearAnswer(row, { money, closingMoney, couple = false, short = false, missingBudget = false, homeSale = row.schedule?.proceeds>0 }) {
-  const flow = yearFlow(row, couple);
+  const flow = yearFlow(row);
   const highlights = [];
   // Keep the formatted value separate so the UI never has to parse money or
   // infer the type of event from the wording of a sentence.
@@ -69,7 +69,7 @@ export function yearAnswer(row, { money, closingMoney, couple = false, short = f
   const gap = row.unmetCashFlow || 0;
   if (short) highlight('Spending gap','gap',gap,'',' is not covered by the income and withdrawals available this year.');
   if (row.earlyPenalty >= 1) highlight('Early withdrawal','cost',row.earlyPenalty,'Your taxes include a ',' penalty for taking money out early.');
-  if (row.inheritanceReceived >= 1) highlight('Inheritance','deposit',row.inheritanceReceived,'',row.schedule?.bequests?.details.length?' deposited into cash or brokerage. See inheritance activity for dates and amounts.':' added to cash. This is a one-time deposit, separate from your regular income.');
+  if (row.inheritanceReceived >= 1) highlight('Inheritance','deposit',row.inheritanceReceived,'',row.schedule?.bequests?.details.length?' deposited into cash or your brokerage account. See inheritance activity for dates and amounts.':' added to cash. This is a one-time deposit, separate from your regular income.');
   const extra = row.schedule?.additional;
   if (homeSale) highlight('Home sale','deposit',row.schedule.proceeds,'',' added to cash in January. Your plan stops counting this home’s mortgage payments and ownership costs that year. Cash you take out to cover expenses appears in withdrawals.');
   if (extra?.sale >= 1) highlight('Other property sales','deposit',extra.sale,'',' from other property sales goes into cash.');
@@ -87,7 +87,7 @@ export function yearAnswer(row, { money, closingMoney, couple = false, short = f
     const amount = figure(item.amount,flow.income.includes(item)?'in':'transfer');
     if (item.key === 'cash') return [amount,' in cash'];
     if (item.key === 'taxable') return [amount,` from selling investments in your ${couple ? 'shared ' : ''}brokerage account`];
-    const source = couple && item.key === 'k401' ? 'your employer plans' : SPOKEN[item.key] ?? item.label;
+    const source = couple && item.key === 'k401' ? 'your pre-tax workplace plans' : SPOKEN[item.key] ?? item.label;
     return [amount,' from '+source];
   };
   const parts = sources.length <= 4 ? sources.map(describeSource)

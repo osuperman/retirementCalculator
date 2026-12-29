@@ -57,7 +57,7 @@ const assert=require('node:assert/strict');
   const workplace=page=>page.locator('[data-balance="individual-balanceRoth401k"]');
   async function showBalances(page){
     await editBalances(page);
-    const toggle=page.locator('[data-settings-title="What you have now"] [data-section-toggle]').first();
+    const toggle=page.locator('[data-settings-title="Account balances"] [data-section-toggle]').first();
     if(await toggle.getAttribute('aria-expanded')==='false') await toggle.click();
   }
   try {

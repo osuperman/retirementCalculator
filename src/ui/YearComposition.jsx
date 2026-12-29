@@ -4,17 +4,16 @@ import { yearLabel } from './yearLabels.js';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import './YearComposition.css';
-import { ACCOUNT_SERIES, accountLabel } from './accountPalette.js';
+import { ACCOUNT_SERIES } from './accountPalette.js';
 
 const accounts = ACCOUNT_SERIES.map(({key, label, color}) => [key, label, color]);
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
-const labelFor = (key, label, couple) => accountLabel(key, couple) || label;
 
-export function CompositionLegend({ rows, couple }) {
-  return <div className="composition-legend"><strong>Composition</strong>{accounts.filter(([key]) => rows.some(row => row[key] > 0)).map(([key, label, color]) => <span key={key}><i style={{ background: color }} />{labelFor(key, label, couple)}</span>)}</div>;
+export function CompositionLegend({ rows }) {
+  return <div className="composition-legend"><strong>Composition</strong>{accounts.filter(([key]) => rows.some(row => row[key] > 0)).map(([key, label, color]) => <span key={key}><i style={{ background: color }} />{label}</span>)}</div>;
 }
 
-export function YearComposition({ row, maximum, real, couple }) {
+export function YearComposition({ row, maximum, real }) {
   const [position, setPosition] = useState(null);
   const trigger = useRef(null);
   const tooltip = useRef(null);
@@ -70,7 +69,7 @@ export function YearComposition({ row, maximum, real, couple }) {
       {row.homeSale && <SaleAmount sale={row.homeSale}/>}
       <InheritanceAmount deposit={row.inheritanceDeposit}/>
       <p>Year-end balances and share of total assets</p>
-      {segments.length ? segments.map(([key, label, color]) => <div className="composition-tooltip-account" key={key}><span><i style={{ background: color }} />{labelFor(key, label, couple)}</span><strong>{money.format(row[key])}</strong><small>{(row[key] / assets * 100).toFixed(1)}%</small></div>) : <p>These accounts have no money left at year end.</p>}
+      {segments.length ? segments.map(([key, label, color]) => <div className="composition-tooltip-account" key={key}><span><i style={{ background: color }} />{label}</span><strong>{money.format(row[key])}</strong><small>{(row[key] / assets * 100).toFixed(1)}%</small></div>) : <p>These accounts have no money left at year end.</p>}
       {row.debtBalance>0 && <div className="composition-tooltip-account"><span>Credit card debt</span><strong>{money.format(-row.debtBalance)}</strong></div>}
       <div className="composition-tooltip-total"><span>Year-end portfolio value</span><strong>{money.format(row.total || 0)}</strong></div>
     </div>, document.body)}

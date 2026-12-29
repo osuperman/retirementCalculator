@@ -1,5 +1,6 @@
 import { useId, useRef, useState, useSyncExternalStore } from 'react';
 import { PAGE_TITLES, PAGE_HINTS, healthcareHeading, healthcareSection, healthcareShortcut } from './navigation.js';
+import { editAccountsTitle } from './accountSections.js';
 import { pageLinks } from './pageLinks.js';
 import { sectionHint } from './sectionHints.js';
 import './PageNavigation.css';
@@ -12,7 +13,7 @@ function RelatedViews({active, page, navigate, onPage}) {
   if (!accounts && !projections.includes(active)) return null;
   const views = accounts ? [
     ['accounts', 'Review balances', 'What are my starting balances?'],
-    ['settings', 'Edit balances & contributions', 'Where do I enter balances and contributions?'],
+    ['settings', editAccountsTitle, 'Where do I enter balances, contributions and my cash reserve?'],
   ] : projections.map(id => [id, PAGE_TITLES[id], PAGE_HINTS[id]]);
   return <nav className="related-views" aria-label={accounts ? 'Account views' : 'Plan views'}>
     {views.map(([id,label,hint])=><button type="button" key={id} title={hint}

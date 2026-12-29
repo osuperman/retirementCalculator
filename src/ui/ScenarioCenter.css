@@ -3,9 +3,9 @@
 .scenario-library p, .scenario-library dt { color:var(--ink-tertiary); font-size:13px; line-height:1.6; }
 .scenario-library > p { margin:10px 0 16px; }
 .scenario-library li { border-top:1px solid var(--line); padding:18px 0 12px; }
-.library-heading, .library-line, .library-actions, .library-name, .scenario-library dl { display:flex; align-items:center; gap:12px; }
-.library-heading, .library-line, .scenario-library dl { justify-content:space-between; }
-.library-actions, .library-heading { flex-wrap:wrap; }
+.library-heading, .library-saved, .library-line, .library-name, .scenario-library dl { display:flex; align-items:center; gap:12px; }
+.library-heading, .library-saved, .library-line, .scenario-library dl { justify-content:space-between; }
+.library-saved, .library-heading { flex-wrap:wrap; }
 .library-name { min-width:0; align-items:baseline; overflow-wrap:anywhere; }
 .library-name input { width:18px; height:18px; flex:none; accent-color:var(--primary); transform:translateY(3px); }
 .library-name strong { font-size:16px; }
@@ -16,14 +16,14 @@
 }
 .scenario-library dl { flex:none; gap:clamp(10px,4cqw,60px); }
 .scenario-library dd { font-weight:650; font-size:16px; font-variant-numeric:tabular-nums; }
-.library-actions { gap:0 20px; margin-top:8px; }
-.library-actions button, .scenario-library summary { color:var(--interactive); font-weight:600; font-size:13px; padding:9px 0; }
-.library-actions button:hover { text-decoration:underline; }
-.scenario-library form { padding:14px; background:var(--brand-surface); }
+.scenario-library summary { color:var(--interactive); font-weight:600; font-size:15px; padding:9px 0; }
+.scenario-library form { margin-top:14px; padding:16px; background:var(--brand-surface); border-radius:var(--radius-control); }
 .scenario-library form input, .scenario-library textarea { display:block; background:var(--surface); border:1px solid var(--line-strong); padding:8px; border-radius:6px; width:100%; margin:4px 0 12px; }
 .scenario-library {overflow-wrap:anywhere}
 .scenario-library h3 {font:700 22px/1.3 var(--display-font);color:var(--brand-header)}
-.scenario-library > h3 {margin-top:20px;border-top:1px solid var(--line);padding-top:18px}
+.library-saved {margin-top:20px;border-top:1px solid var(--line);padding-top:12px;row-gap:4px}
+.library-saved label {display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;font-weight:600;color:var(--interactive);cursor:pointer}
+.library-saved input {width:18px;height:18px}
 .scenario-library .library-draft {border-left:3px solid var(--chart-milestone);padding:12px;background:var(--paper);margin:12px 0;font-size:14px}
 .library-selection {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;color:var(--brand-emphasis);background:var(--brand-tint);padding:12px 16px;font-size:14px}
 .library-selection button {font-weight:650;text-decoration:underline}
@@ -36,8 +36,60 @@
 .scenario-library dl {max-width:65%;gap:clamp(12px,2.5cqw,48px)}
 .scenario-library dd {font-variant-numeric:tabular-nums}
 .scenario-library details {margin-top:15px}
-@container (max-width:680px) {
+
+.library-actions, .library-form-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.library-action {position:relative;max-width:100%;min-width:0}
+.library-action button, .library-form-actions button {
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  min-height:44px;max-width:100%;font-size:15px;line-height:1.35;font-weight:600;
+}
+.library-action button {width:100%;height:100%}
+.library-action svg {flex:none}
+.scenario-library .library-actions button, .scenario-library .library-form-actions button {padding:9px 13px}
+.scenario-library :is(.library-action,.library-form-actions) button:not(.primary-action) {
+  border:1px solid var(--line-strong);background:var(--surface);color:var(--interactive);
+}
+.scenario-library :is(.library-action,.library-form-actions) button:not(.primary-action):enabled:is(:hover,[aria-expanded=true]) {
+  background:var(--brand-tint);border-color:var(--interactive);
+}
+.library-tip {font-size:var(--read-size,14px);line-height:1.45;color:var(--ink-secondary)}
+.library-tip[role=tooltip] {
+  position:absolute;z-index:20;bottom:calc(100% + 9px);left:var(--tip-left);
+  width:min(308px,100vw - 32px);padding:10px 14px;border-radius:var(--radius-control);
+  background:var(--brand-header);color:var(--ink-inverse);box-shadow:0 4px 12px var(--shadow-menu);
+}
+/* Skip buttons the pointer is only passing over. Keyboard tips appear immediately. */
+.library-action button:not(:focus-visible) + [role=tooltip] {animation:library-hover .25s step-end}
+@keyframes library-hover {from {visibility:hidden} to {visibility:visible}}
+/* Bridge the gap so the pointer can move onto the explanation. */
+.library-tip[role=tooltip]::before {content:"";position:absolute;inset:100% 0 auto;height:10px}
+.library-tip[role=tooltip]::after {
+  content:"";position:absolute;left:var(--tip-center);bottom:-5px;
+  width:10px;height:10px;transform:translateX(-50%) rotate(45deg);background:inherit;
+}
+.library-tip[data-below] {bottom:auto;top:calc(100% + 9px)}
+.library-tip[data-below]::before {inset:auto 0 100%}
+.library-tip[data-below]::after {bottom:auto;top:-5px}
+.scenario-library[data-tips] .library-actions {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.scenario-library[data-tips] .library-actions .library-action {
+  display:grid;grid-template-columns:minmax(200px,15em) minmax(0,1fr);align-items:center;gap:14px;
+}
+.scenario-library[data-tips] .library-action button {height:auto;justify-content:flex-start;text-align:left}
+.scenario-library[data-tips] .library-heading .library-action {max-width:340px;display:grid;gap:6px}
+@container (min-width:55em) {
+  .library-actions .primary-action {min-width:11.5em}
+}
+@container (width < 55em) {
+  .library-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .library-actions .library-action:first-child:nth-last-child(odd) {grid-column:1/-1}
+}
+@container (max-width:42.5em) {
   .library-line { display:block; }
   .scenario-library dl { margin-top:12px; max-width:100%;flex-wrap:wrap; }
-  .library-actions button { min-height:44px; }
+  .scenario-library[data-tips] .library-actions .library-action {grid-template-columns:1fr;gap:4px}
+}
+@container (max-width:29em) {
+  .library-actions {grid-template-columns:1fr}
+  .scenario-library .library-action button {justify-content:flex-start;text-align:left}
+  .library-heading .library-action {width:100%}
 }

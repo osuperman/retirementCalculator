@@ -1,4 +1,5 @@
 import { yearLabel } from './yearLabels.js';
+import { ChartNoAxesColumn, FileText, Folder, HeartPulse, House, Menu, Pencil, SlidersHorizontal, UsersRound } from 'lucide-react';
 import { useHeaderMenu } from './useHeaderMenu.js';
 import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { fmtMoneyFull } from '../finance/engine.js';
@@ -52,13 +53,26 @@ export function NumericField({ value, onValue, nullable = false, emptyZero = fal
 }
 
 const groupTitles = PLANNER_MENU.filter(([,items]) => items.length > 1).map(([title]) => title);
+const menuIcons = {
+  Summary:House, 'Edit my plan':Pencil, 'Timeline & results':ChartNoAxesColumn,
+  [PAGE_TITLES.estate]:UsersRound,
+  'What if?':SlidersHorizontal, 'Tax & healthcare projections':HeartPulse,
+  'Saved plans':Folder, Reports:FileText,
+};
+
+function MenuLabel({title}) {
+  const Icon = menuIcons[title];
+  return Icon ? <span className="planner-menu-label">
+    <Icon size={20} strokeWidth={1.9} aria-hidden="true" focusable="false"/>{title}
+  </span> : title;
+}
 
 function NavGroup({title, open, current, onToggle, children}) {
   const id = useId();
   return <div className="workspace-nav-group" role="group" aria-label={title} data-current={current || undefined}>
     <button type="button" className="workspace-nav-title" aria-expanded={open} aria-controls={id}
       aria-current={current && !open ? 'true' : undefined} onClick={onToggle}>
-      {title}
+      <MenuLabel title={title}/>
       <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 8l5 5 5-5"/></svg>
     </button>
     <div className="workspace-nav-pages" id={id} hidden={!open}>{children}</div>
@@ -75,7 +89,7 @@ function NavPage({item, current, onOpen, reviewCount, changesOpen}) {
       id={changes ? 'try-changes-button' : undefined} aria-expanded={changes ? changesOpen : undefined}
       aria-label={reviews ? label+' '+reviewCount : label} aria-describedby={id}
       aria-current={current ? 'page' : undefined} disabled={reviews && !reviewCount}>
-      <span>{label}{reviews && <span className="workspace-nav-badge">{reviewCount}</span>}</span>
+      <span><MenuLabel title={label}/>{reviews && <span className="workspace-nav-badge">{reviewCount}</span>}</span>
       <small id={id}>{reviews && !reviewCount ? 'Nothing needs a second look.' : hint}</small>
     </button>
   </div>;
@@ -189,7 +203,7 @@ export function WorkspaceNav({beginner, active, onNavigate, location, reviewCoun
     <button ref={toggle} type="button" className="planner-menu-toggle" aria-haspopup="dialog"
       aria-expanded={expanded} aria-controls={menu} aria-label="Menu" aria-describedby={menu+'-page'}
       onClick={() => setExpanded(true)}>
-      <span>Menu</span><span id={menu+'-page'}>{pageName}</span>
+      <span className="planner-menu-label"><Menu size={20} aria-hidden="true"/>Menu</span><span id={menu+'-page'}>{pageName}</span>
       <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 8l5 5 5-5"/></svg>
     </button>
     <Panel id={menu} ref={panel} className="planner-menu-pages" aria-label={mobile ? 'Planner menu' : undefined}
@@ -232,7 +246,7 @@ export function ScenarioDialog({ request, onSubmit, onClose, error, fromSample }
       <h2 id={id}>{request.kind === 'delete' ? 'Delete this plan?' : request.kind === 'rename' ? 'Rename plan' : 'Save a new plan'}</h2>
       <p>{request.kind === 'delete' ? `Delete “${request.initial}” and its action plans, snapshots and balance history from this browser? This cannot be undone. A plan export does not include these records.` : 'Your plan is saved in this browser only.'}</p>
       {fromSample && ['new','snapshot'].includes(request.kind) && <p>This copy keeps all sample amounts you haven’t changed. To start with blank amounts, choose Plan actions → New blank plan.</p>}
-      {request.kind === 'snapshot' && <p>This saves a separate copy. Your working plan stays open.</p>}
+      {request.kind === 'snapshot' && <p>This saves a separate copy. Your current plan stays open.</p>}
       {error && <p role="alert" className="save-error">{error}</p>}
       {request.kind !== 'delete' && <><label htmlFor={`${id}-name`}>Plan name</label>
       <input id={`${id}-name`} autoFocus value={name} maxLength={100} onChange={event => setName(event.target.value)} /></>}
@@ -339,10 +353,10 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
 }
 
 const YEAR_GROUPS = [
-  ['Income and spending', [['wagesAvailable','Salary allocated to the plan'],['partTimeGross','Part-time gross pay'],['partTime','Part-time spendable income'],['ss','Social Security'],['pension','Pension'],['spending','Spending'],['fullYearTax','Income taxes and penalties'],['ficaTax','Employee payroll tax'],['unmetCashFlow','Unfunded need']]],
-  ['Withdrawals and transfers', [['fromCash',withdrawalLabel('cash')],['fromTaxable',withdrawalLabel('taxable')],['from401k','Employer plan'],['fromIra','Traditional IRA (including SEPP)'],['fromRoth','Roth accounts'],['fromRoth401k','Included employer Roth'],['fromInherited','Inherited account'],['hsaWithdrawal','HSA'],['seppIncome','Included SEPP income'],['qcd','Direct charitable IRA gifts'],['debtPayment','Credit card payments'],['debtInterest','Credit card interest'],['conversion','Roth conversion (transfer)'],['surplusToCash','Surplus saved to cash'],['surplusToTaxable','Added to brokerage account'],['flexCut','Lifestyle reduction']]],
-  ['Tax detail', [['magi','Modified adjusted gross income'],['federalOrdinary','Federal ordinary income tax'],['federalGains','Federal capital gains tax'],['investmentTax','Net investment income tax'],['stateTax','State income tax'],['recaptureTax','SEPP recapture and interest'],['taxableSs','Taxable Social Security'],['realizedGain','Realized capital gains'],['rmdAmount','Required distributions'],['inheritedRmdAmount','Inherited required distribution'],['taxableHsaWithdrawal','Taxable HSA withdrawal'],['irmaaSurcharge','IRMAA surcharge'],['acaSubsidy','Marketplace premium assistance'],['earlyPenalty','Early withdrawal penalty']]],
-  ['End-of-year accounts', [['cash','Cash'],['taxable',fieldLabel('balanceTaxable')],['k401',fieldLabel('balance401k')],['tradIra','Traditional IRA (including SEPP)'],['roth','Roth accounts'],['roth401k','Included employer Roth'],['hsa','HSA'],['inherited','Inherited account'],['seppBalance','Included SEPP account'],['debtBalance','Remaining credit card debt'],['total','Year-end portfolio value']]],
+  ['Income and spending', [['wagesAvailable','Salary allocated to the plan'],['partTimeGross','Part-time gross pay'],['partTime','Part-time spendable income'],['ss','Social Security'],['pension','Pension'],['spending','Spending'],['fullYearTax','Income taxes and penalties'],['ficaTax','Employee payroll tax'],['unmetCashFlow','Amount still needed']]],
+  ['Withdrawals and transfers', [['fromCash',withdrawalLabel('cash')],['fromTaxable',withdrawalLabel('taxable')],['from401k',withdrawalLabel('k401')],['fromIra','Traditional IRA (including SEPP)'],['fromRoth','Roth accounts'],['fromRoth401k','Included Roth workplace withdrawals'],['fromInherited','Inherited account'],['hsaWithdrawal','HSA'],['seppIncome','Included SEPP income'],['qcd','Direct charitable IRA gifts'],['debtPayment','Credit card payments'],['debtInterest','Credit card interest'],['conversion','Roth conversion (transfer)'],['surplusToCash','Surplus saved to cash'],['surplusToTaxable','Added to brokerage account'],['flexCut','Everyday spending cut']]],
+  ['Tax detail', [['magi','Modified adjusted gross income'],['federalOrdinary','Federal ordinary income tax'],['federalGains','Federal capital gains tax'],['investmentTax','Net investment income tax'],['stateTax','State income tax'],['recaptureTax','SEPP recapture and interest'],['taxableSs','Taxable Social Security'],['realizedGain','Realized capital gains'],['rmdAmount','Required withdrawals'],['inheritedRmdAmount','Required withdrawals from inherited accounts'],['taxableHsaWithdrawal','Taxable HSA withdrawal'],['irmaaSurcharge','Medicare surcharge (IRMAA)'],['acaSubsidy','Marketplace premium assistance'],['earlyPenalty','Early withdrawal penalty']]],
+  ['Year-end accounts', [['cash','Cash'],['taxable',fieldLabel('balanceTaxable')],['k401',fieldLabel('balance401k')],['tradIra','Traditional IRA (including SEPP)'],['roth','Roth accounts'],['roth401k','Included Roth workplace balance'],['hsa','HSA'],['inherited','Inherited account'],['seppBalance','Included SEPP account'],['debtBalance','Remaining credit card debt'],['total','Year-end portfolio value']]],
 ];
 
 const yearTabs = Object.entries(YEAR_TABS);
@@ -448,7 +462,7 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
     </div>
   </div>;
   return <section className={`year-inspector${hidden ? ' is-closed' : ''}`} aria-label="Selected year breakdown">
-    <YearList years={choices} selected={row.year} onSelect={onSelect} onShowAll={onShowAll} valueLabel="Year-end balance" />
+    <YearList years={choices} selected={row.year} onSelect={onSelect} onShowAll={onShowAll} valueLabel="Year-end portfolio value" />
     <div className="year-detail">
       <div className="year-view-header">
         <div className="year-inspector-heading">
@@ -468,7 +482,7 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
       {choice.events.length > 0 && <div className="year-notes">{choice.events.map(({tag,text}) =>
         <p key={tag}>{text}</p>)}</div>}
       <dl className="year-balance">
-        <div><dt>Year-end balance</dt><dd>{fmtMoneyFull(balance)}</dd></div>
+        <div><dt>Year-end portfolio value</dt><dd>{fmtMoneyFull(balance)}</dd></div>
         <div><dt>Change from last year</dt><dd>{change == null ? 'First year' : (Math.round(change) > 0 ? '+' : Math.round(change) < 0 ? '−' : '') + fmtMoneyFull(Math.abs(Math.round(change)))}</dd></div>
       </dl>
       {answer.highlights.length>0 && <ul className="year-highlights" aria-label="Important changes this year" aria-live="polite">

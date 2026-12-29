@@ -8,7 +8,7 @@ const descriptions = {
   retirement: 'We compare retirement ages up to 75. We show the fewest years of work that could still cover your bills first. For a couple, we count both people’s years of work together. Pension dates stay the same.',
   social: 'We try starting Social Security at each age from 62 to 70. The choice that leaves you the most money comes first. If you already started, your start age stays the same.',
   roth: 'A Roth conversion moves money from a 401(k) or traditional IRA to a Roth account. You generally pay tax on the untaxed amount now. We compare yearly conversions from retirement until Social Security starts and show the option with the highest estimated after-tax portfolio value first.',
-  cash: 'We try using your portfolio in a different order. The choice that leaves you the most money comes first. “Keep some cash untouched” uses the cash amount you set under Edit my plan.',
+  cash: 'Compare withdrawal orders. “Use cash first” sets no cash aside. The other options use the cash reserve you set in Accounts & contributions.',
   spending: 'See what happens if you spend less. The “Big loss” rows show your investments dropping 30% in the first year of retirement.',
   pension: 'Compare getting your pension every year with taking one payment today and putting it all in a traditional IRA. Your employer can tell you the payment amount.',
   harvest: 'If you sell an investment for less than you paid, the loss can lower your taxes. Enter only losses on investments you owned for more than a year, outside retirement accounts.',
@@ -81,7 +81,7 @@ function LossSchedule({ rows, inputs }) {
   </>
 }
 
-export default function PlanningPanel({ inputs, initialKind='retirement' }) {
+export default function PlanningPanel({ inputs, initialKind='retirement', onRoth }) {
   const couple = isCoupleMode(inputs)
   const display = getDisplayInputs(inputs)
   const start = display.projectionStartYear ?? PROJECTION_START_YEAR
@@ -121,7 +121,11 @@ export default function PlanningPanel({ inputs, initialKind='retirement' }) {
   return (
     <section className="planning-study" data-page-view={kind} aria-label="Compare strategies">
       <h2>Pick one thing to compare</h2>
-      <p>Comparing these options leaves your open plan unchanged.</p>
+      <p>Comparing these options leaves your current plan unchanged.</p>
+      {kind==='roth' && <div className="help-note">
+        <button type="button" className="primary-action" onClick={()=>onRoth('compare')}>Compare Roth options</button>
+        <p>See yearly transfers and how you’d pay the taxes. Use the form below to test a specific annual limit.</p>
+      </div>}
       <form onSubmit={run} onChange={() => setJob(null)}>
         <label>What do you want to compare?
           <select value={kind} onChange={event => setSelection(event.target.value)}>
@@ -174,7 +178,7 @@ export default function PlanningPanel({ inputs, initialKind='retirement' }) {
         </details>}
         <div className="planning-scroll" role="region" tabIndex={0} aria-label="All choices compared with your plan">
           <table>
-            <thead><tr>{['Choice', `Does the money last to age ${display.planThroughAge}?`, `Money left at age ${display.planThroughAge}`, 'Amount still needed', 'Total taxes', 'Extra Medicare charges', 'Help paying for health insurance', 'Total spending'].map(title => <th key={title}>{title}</th>)}</tr></thead>
+            <thead><tr>{['Choice', `Does the money last to age ${display.planThroughAge}?`, `Money left at age ${display.planThroughAge}`, 'Amount still needed', 'Total taxes', 'Medicare surcharges', 'Marketplace premium assistance', 'Total spending'].map(title => <th key={title}>{title}</th>)}</tr></thead>
             <tbody>{output.rows.map(row => <tr key={row.label}>
               <th scope="row">{row.label}</th>
               {row.valid ? <>

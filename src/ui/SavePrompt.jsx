@@ -20,7 +20,7 @@ export function SavePrompt({canSave, saveLabel, saving, previewing, invalid, onS
     <h2 id={title}>Save before opening “{pending?.name}”?</h2>
     <p id={title+'-detail'}>Opening another plan replaces your current edits and resets any custom forecast settings.</p>
     {previewing && <p>Saving creates a new plan using the forecast you’re previewing.</p>}
-    {!canSave && !saving && <p role="alert">{invalid?'Correct the highlighted entries before saving.':'Saving is unavailable. Use More to export your plan before leaving.'}</p>}
+    {!canSave && !saving && <p role="alert">{invalid?'Correct the highlighted entries before saving.':'Saving is unavailable. Choose Cancel, then Plan actions → Export this plan before leaving.'}</p>}
     <div className="dialog-actions">
       <button type="button" onClick={close}>Cancel</button>
       {pending && <button type="button" className="discard-edits" onClick={()=>{close();onDiscard();}}>Discard edits and open</button>}

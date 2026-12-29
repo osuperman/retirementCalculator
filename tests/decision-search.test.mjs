@@ -141,5 +141,5 @@ test('Metrics distinguish opening-price bills and income taxes from closing-pric
 test('Bounds and unresolved projections fail closed',()=>{
   for (const edits of [{goal:-1},{goal:Infinity},{delay:1.5},{claim:4},{cut:2010},{cut:2},{priority:'other'},{owner:'spouse'}])
     assert.throws(()=>searchDecisions(plan,{...options,...edits}));
-  assert.throws(()=>searchDecisions({...plan,workingBudgetVersion:1},options),/Review the open plan/);
+  assert.throws(()=>searchDecisions({...plan,workingBudgetVersion:1},options),/Review your current plan/);
 });

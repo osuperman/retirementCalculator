@@ -1,0 +1,64 @@
+.roth-year-schedule {
+  container: roth-years / inline-size;
+  min-width: 0;
+  margin-block: 24px 16px;
+  font-size: 1rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.rys-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+.rys-layout .rys-schedule h3, .rys-detail h4 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.rys-layout p { margin: 8px 0; color: var(--ink-secondary) }
+.rys-layout .rys-note { font-size: .9em }
+.rys-picker { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0; font-weight: 600 }
+.rys-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .64fr) minmax(0, 1.23fr);
+  align-items: center;
+  gap: 4px 12px;
+  font-size: .9375rem;
+  padding: 9px 8px;
+}
+.rys-head { font-weight: 650; color: var(--ink-secondary) }
+.rys-columns > :nth-child(2) { text-align: right }
+.rys-list { position: relative; max-height: 23rem; overflow-y: auto }
+.rys-list label { min-height: 46px; border-top: 1px solid var(--line); cursor: pointer }
+.rys-list label > :first-child { display: flex; align-items: center; gap: 8px; font-weight: 600 }
+.rys-list label > :last-child { color: var(--ink-secondary) }
+.rys-list input { flex: none; width: 17px; height: 17px; margin: 0 }
+.rys-list label:hover { background: var(--row-hover) }
+.rys-list label:has(:checked) { box-shadow: inset 4px 0 var(--primary); background: var(--brand-tint) }
+.rys-list label:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px }
+.rys-detail { background: var(--brand-surface); border-radius: var(--radius-control); padding: 18px }
+.rys-detail h4:not(:first-child) { margin-top: 20px; font-size: 1.125rem; color: var(--primary) }
+.rys-detail dl > div, .rys-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 6px 0;
+}
+.rys-detail dd, .rys-total > :last-child { margin-left: auto; text-align: right; font-weight: 700; flex-shrink: 0; max-width: 60% }
+.rys-detail .metric-jump { margin-top: 8px; text-align: left; text-decoration: underline; color: var(--interactive) }
+.rys-layout .rys-total { margin-top: 4px; border-top: 2px solid var(--ink); padding: 10px 0; font-weight: 700 }
+@container roth-years (max-width: 845px) {
+  .rys-layout { grid-template-columns: minmax(0, 1fr); gap: 12px }
+  .rys-list { max-height: 17rem }
+}
+@container roth-years (max-width: 525px) {
+  .rys-columns { grid-template-columns: minmax(0, 1fr) minmax(0, .65fr) }
+  .rys-head span:last-child { display: none }
+  .rys-list label > :last-child { grid-column: 1 / -1; padding-left: 25px }
+  .rys-detail { padding: 14px }
+  .rys-detail dl > div, .rys-total { flex-wrap: wrap }
+  .rys-detail dd, .rys-total > :last-child { max-width: 100% }
+}

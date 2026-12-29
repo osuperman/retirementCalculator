@@ -54,12 +54,12 @@ test('strategy grids use real projections, check legacy and rank earliest funded
 
 test('the one-sentence answer never recommends a choice that is worse or runs short', () => {
   const row = (label, end, more = {}) => ({ label, end, valid: true, funded: true, meetsGoal: true, ...more })
-  const now = row('Your plan now', 100)
+  const now = row('Current plan', 100)
   assert.match(bestChoice('social', [now, row('Start at 70', 350)]), /Start at 70.*\$250 more/)
   assert.match(bestChoice('cash', [now, row('Cash last', 100)]), /No choice/)
   assert.match(bestChoice('roth', [now, row('$0 a year', 0, { funded: false, meetsGoal: false })], 95), /Every option leaves a gap .* through age 95\. .*leaves the smallest shortfall/)
   assert.match(bestChoice('roth', [now, row('$0 a year', 0, { meetsGoal: false })]), /leave behind/)
-  assert.match(bestChoice('cash', [row('Your plan now', 0, { funded: false, meetsGoal: false }), row('Cash last', 9)]), /your plan now does not/)
+  assert.match(bestChoice('cash', [row('Current plan', 0, { funded: false, meetsGoal: false }), row('Cash last', 9)]), /your current plan does not/)
   assert.match(bestChoice('cash', [now, { label: 'x', valid: false }]), /could not/)
   assert.equal(bestChoice('pension', [now, row('x', 1)]), null)
 })
