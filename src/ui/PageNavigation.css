@@ -19,6 +19,10 @@
   text-align:left; font-weight:700; gap:12px; justify-content:space-between;
 }
 .page-navigation button.healthcare-shortcut:hover {background:var(--brand-tint-hover)}
+@media screen and (max-width:760px) {
+  /* The mobile heading has a smaller bottom margin. Keep the two tracks apart. */
+  .workspace-heading > .page-navigation {margin-top:12px;row-gap:8px}
+}
 @container workspace (max-width:870px) {
   .page-navigation button.healthcare-shortcut {flex:1 0 100%}
 }

@@ -71,6 +71,11 @@ html:has(.planner-workspace), .planner-search .search-results {
   .planner-app .planner-workspace:not(.has-changes) {padding-bottom:calc(var(--cue-height,60px) + 20px)}
   html:has(.planner-workspace) {scroll-padding-bottom:calc(var(--cue-height,60px) + 8px)}
 }
+/* Leave the space reserved during entry so moving between fields doesn't
+   resize the page. The search dialog has its own scrolling controls. */
+@media screen and (max-width:760px), screen and (pointer:coarse) and (max-width:1199px) {
+  .planner-app:has(:is(input,textarea):read-write:focus) .planner-actions .scroll-cue {visibility:hidden}
+}
 @media screen and (max-width:760px), screen and (max-height:430px) {
   .planner-search .scroll-cue {gap:4px}
   .planner-search .scroll-track {flex:1;max-width:220px;min-width:16px}

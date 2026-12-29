@@ -1,0 +1,137 @@
+// Run against dist with the sample plan. Set WEBKIT_PATH to exercise WebKit too.
+const assert = require('node:assert/strict');
+const { chromium, webkit } = require('playwright');
+const { openPlannerPage } = require('./menu-helpers.cjs');
+
+async function check() {
+  const browser = process.env.WEBKIT_PATH
+    ? await webkit.launch({executablePath:process.env.WEBKIT_PATH})
+    : await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  try {
+    const page = await browser.newPage({
+      viewport:{width:430,height:932}, isMobile:true, hasTouch:true, reducedMotion:'reduce',
+    });
+    const errors = [];
+    page.on('pageerror',error=>errors.push(error.message));
+    page.setDefaultTimeout(10000);
+    await page.route('http://localhost/**',route=>{
+      const path = new URL(route.request().url()).pathname;
+      return route.fulfill({path:'dist'+(path==='/'?'/index.html':path)});
+    });
+    await page.goto('http://localhost/');
+    await page.getByText(/Explore the sample plan/).first().click();
+    const frame = ()=>page.evaluate(async()=>{
+      await document.fonts.ready;
+      await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+    });
+    const cue = page.locator('.planner-actions .scroll-cue');
+    const views = page.locator('.related-views:visible');
+    const checkSpacing = async()=>{
+      await views.waitFor();
+      await frame();
+      const dollars = await page.locator('.dollar-switch:visible').boundingBox();
+      const tabs = await views.boundingBox();
+      assert.ok(tabs.y-dollars.y-dollars.height>=8,'Separate the two groups of choices');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    };
+    await checkSpacing();
+    for (const name of ['Financial timeline','Year by year']) {
+      await views.getByRole('button',{name,exact:true}).click();
+      await checkSpacing();
+    }
+    await openPlannerPage(page,'Accounts & contributions','Edit my plan');
+    await checkSpacing();
+    await views.getByRole('button',{name:'Edit balances & contributions'}).click();
+    for (const width of [320,375,440,760,430]) {
+      await page.setViewportSize({width,height:932});
+      await checkSpacing();
+    }
+    const toggle = page.locator('[data-settings-title="Account balances"] [data-section-toggle]').first();
+    if (await toggle.getAttribute('aria-expanded')==='false') await toggle.click();
+    const reserve = ()=>page.evaluate(()=>[
+      document.documentElement.style.getPropertyValue('--cue-height'),
+      getComputedStyle(document.querySelector('.planner-workspace')).paddingBottom,
+    ]);
+    // Simulate the keyboard moving a fixed bar independently of innerHeight.
+    // The rail itself has the same height and CSS safe-area inset.
+    const displace = async pixels=>{
+      await cue.evaluate((el,pixels)=>{
+        if (pixels) {
+          el.getBoundingClientRect = ()=>{
+            const r = Element.prototype.getBoundingClientRect.call(el);
+            return new DOMRect(r.x,r.y-pixels,r.width,r.height);
+          };
+        } else delete el.getBoundingClientRect;
+        window.dispatchEvent(new Event('resize'));
+      },pixels);
+      await frame();
+    };
+    const edit = async(field,value)=>{
+      await field.waitFor();
+      await frame();
+      const before = await reserve();
+      assert.ok(parseFloat(before[0])>=44);
+      await field.tap();
+      assert.ok(await field.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16));
+      await displace(378);
+      assert.ok(await cue.isHidden());
+      assert.deepEqual(await reserve(),before);
+      await field.fill('');
+      await field.pressSequentially(value);
+      await frame();
+      assert.equal(await field.inputValue(),value);
+      assert.ok(await field.evaluate(el=>el===document.activeElement));
+      assert.deepEqual(await reserve(),before);
+      await field.blur();
+      await displace(0);
+      await cue.waitFor();
+      assert.deepEqual(await reserve(),before);
+    };
+    for (const name of ['balanceCash','balanceTaxable','balance401k']) {
+      await edit(page.locator('[data-balance="individual-'+name+'"] input[type=number]'),'20000');
+    }
+    // A percentage outside the permitted range blocks saving, even on another
+    // page. Keep other edits intact while correcting the percentage.
+    const basis = page.locator('[data-brokerage-basis] input');
+    const save = page.locator('#save-current-plan');
+    await basis.fill('100.001');
+    await basis.blur();
+    assert.ok(Number(await basis.inputValue())>100);
+    assert.equal(await basis.getAttribute('aria-invalid'),'true');
+    await openPlannerPage(page,'Spending','Edit my plan');
+    assert.equal(await save.innerText(),'Fix to save');
+    await save.tap();
+    await page.locator('[data-brokerage-basis] input:focus').waitFor();
+    await frame();
+    const menu = await page.locator('.planner-menu-toggle').boundingBox();
+    assert.ok((await basis.boundingBox()).y>=menu.y+menu.height);
+    await basis.fill('85');
+    await basis.blur();
+    assert.equal(await basis.getAttribute('aria-invalid'),null);
+    assert.equal(await save.innerText(),'Save plan');
+    await save.tap();
+    const dialog = page.getByRole('dialog',{name:'Save a new plan'});
+    await dialog.getByLabel('Plan name').fill('Phone example');
+    await dialog.getByRole('button',{name:'Save plan'}).tap();
+    await dialog.waitFor({state:'hidden'});
+    const { STORE_KEY } = await import('../src/ui/scenarioStore.js');
+    const saved = await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).scenarios[0].inputs,STORE_KEY);
+    assert.equal(saved.balanceCash,20000);
+    assert.equal(saved.taxableBasisPct,0.85);
+    await page.keyboard.press('Control+k');
+    const search = page.locator('.planner-search').getByRole('combobox');
+    await search.fill('SS age');
+    await search.press('Enter');
+    await edit(page.locator('label[data-search-key=ssAge] + div input:visible'),'65');
+    await openPlannerPage(page,'Market crash & other setbacks','What if?');
+    await page.getByRole('button',{name:'Test a range',exact:true}).click();
+    await edit(page.locator('.stress-extra').getByLabel('From',{exact:true}),'-25');
+    await openPlannerPage(page,'Quick edits','Edit my plan');
+    await edit(page.locator('.changes-panel input[type=number]').first(),'49');
+    assert.deepEqual(errors,[]);
+  } finally {
+    await browser.close();
+  }
+}
+
+check().catch(error=>{console.error(error);process.exitCode=1;});

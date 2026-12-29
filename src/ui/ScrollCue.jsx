@@ -2,6 +2,13 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { workspaceScrollOffset } from './revealSection.js';
 import './ScrollCue.css';
 
+// A phone keyboard can move the fixed buttons up without shrinking the layout
+// viewport. Only the horizontal bar and its safe-area inset take up page space.
+function bottomSpace(rail) {
+  if (!rail.offsetHeight || rail.offsetWidth<=rail.offsetHeight) return 0;
+  return rail.offsetHeight + (parseFloat(getComputedStyle(rail).bottom) || 0);
+}
+
 // The thumb represents the visible fraction, even before the first scroll.
 // Observe content resizes so unfolding a group or loading a report updates it.
 export function ScrollCue({panel}) {
@@ -16,9 +23,8 @@ export function ScrollCue({panel}) {
     function measure() {
       frame=null;
       if (!box) {
-        const rect=rail.current.getBoundingClientRect();
-        const space=rect.width>rect.height ? window.innerHeight-rect.top+6 : 0;
-        document.documentElement.style.setProperty('--cue-height',space+'px');
+        const space=bottomSpace(rail.current);
+        document.documentElement.style.setProperty('--cue-height',(space ? space+6 : 0)+'px');
       }
       const height=viewport.clientHeight;
       const distance=viewport.scrollHeight-height;
@@ -51,9 +57,7 @@ export function ScrollCue({panel}) {
 
   function move(top) {
     const box=panel?.current;
-    const bottom=rail.current.getBoundingClientRect();
-    const reserved=!box && bottom.width>bottom.height ? window.innerHeight-bottom.top : 0;
-    const height=box ? box.clientHeight : window.innerHeight-workspaceScrollOffset()-reserved;
+    const height=box ? box.clientHeight : window.innerHeight-workspaceScrollOffset()-bottomSpace(rail.current);
     const offset=box ? box.scrollTop : window.scrollY;
     const behavior=window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
     (box || window).scrollTo({top:top ? 0 : offset+Math.max(60,height-48),behavior});

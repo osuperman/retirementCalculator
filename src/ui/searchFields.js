@@ -56,6 +56,7 @@ const fields = {
   balanceRoth:['Change the Roth IRA balance','ira account','money'],
   balanceCash:['Change cash and savings balances','bank checking hysa account','money'],
   balanceTaxable:['Change the brokerage balance','taxable investment account','money'],
+  taxableBasisPct:['Change the brokerage cost basis percentage','brokerage percentage money put in percent','percent'],
   balanceHsa:['Change the HSA balance','health savings account','money'],
   conversionBridge:['Change Roth conversions through age 59','start amount annual retirement','annual'],
   conversionMid:['Change Roth conversions from age 60 to 64','amount annual','annual'],

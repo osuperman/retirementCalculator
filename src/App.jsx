@@ -252,7 +252,7 @@ function EditResult({before,now}) {
   </p>;
 }
 
-function NumberInput({ label, value, onChange, prefix, suffix, step = 1, hint, note = false, info, nullable = false, wholeRange, disabled = false, review, searchKey }) {
+function NumberInput({ label, value, onChange, prefix, suffix, step = 1, min, max, error, hint, note = false, info, nullable = false, wholeRange, disabled = false, review, searchKey }) {
   const id = useId();
   const outcome=useContext(EditContext);
   const [before,remember]=useState(null);
@@ -274,9 +274,12 @@ function NumberInput({ label, value, onChange, prefix, suffix, step = 1, hint, n
           emptyZero={prefix==='$' && !nullable}
           wholeRange={wholeRange}
           data-needs-review={review ? true : undefined}
-          aria-describedby={[review?.noteId, hint && `${id}-hint`].filter(Boolean).join(' ') || undefined}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={[error && `${id}-error`, review?.noteId, hint && `${id}-hint`].filter(Boolean).join(' ') || undefined}
           value={value}
           onValue={onChange}
+          min={min}
+          max={max}
           step={step}
           className={`w-full rounded-md border border-slate-300 bg-white text-slate-900 text-sm py-1.5 ${
             prefix ? "has-prefix" : "pl-3"
@@ -290,7 +293,8 @@ function NumberInput({ label, value, onChange, prefix, suffix, step = 1, hint, n
           </span>
         )}
       </div>
-      {before && before.value!==value && <EditResult before={before.outcome} now={outcome}/>}
+      {error ? <p className="field-error" id={`${id}-error`}>{error}</p>
+        : before && before.value!==value && <EditResult before={before.outcome} now={outcome}/>}
       {outcome && /^Year (you expect|the account|they died)/.test(label) && value>=1900 &&
         <p className="help-note">{ageLabel(value,outcome.rows)}</p>}
       {hint && <p id={`${id}-hint`} className={note ? "help-note" : "text-xs text-slate-500 mt-1"}>{hint}</p>}
@@ -403,6 +407,22 @@ function WorkTiming({ person, change }) {
     {person.currentAge < person.retirementAge && !person.salaryIncome && (person.contrib401k || person.contribHsa || person.contribMatch) > 0 &&
       <p className="text-sm text-amber-800 mb-3">Enter your salary. Without it, we count $0 for your workplace contributions and employer match.</p>}
   </>;
+}
+
+function invalidBasis(value) {
+  return value!=null && (!Number.isFinite(value) || value<0 || value>1);
+}
+
+function BrokerageBasis({value,onChange}) {
+  const invalid=invalidBasis(value);
+  // An out-of-range value such as 100.001% must never look like a valid 100%.
+  return <div data-brokerage-basis="">
+    <NumberInput label={fieldLabel('taxableBasisPct')} suffix="%" min={0} max={100} step={0.1}
+      value={invalid ? value*100 : Math.round(value*10000)/100}
+      onChange={percent=>onChange(percent/100)}
+      error={invalid && 'Enter a percentage from 0 to 100 before saving. Enter the account balance in the dollar field above.'}
+      hint="Divide your cost basis by the account value and multiply by 100. For example, if your cost basis is $7,000 and the account is worth $10,000, enter 70. The starting assumption is 70%."/>
+  </div>;
 }
 
 function PctInput({ label, value, onChange, hint, info }) {
@@ -2958,12 +2978,7 @@ function CoupleInputs({ couple, updateCouple, onSetting, onRoth, penaltyImpact =
           prefix="$"
           step={1000}
         />
-        <PctInput
-          label="How much of the brokerage account is money you put in"
-          value={shared.taxableBasisPct}
-          onChange={sharedChange("taxableBasisPct")}
-          hint="You pay tax only on the growth when you sell. Divide your cost basis by your account value and multiply by 100. The starting assumption is 70%."
-        />
+        <BrokerageBasis value={shared.taxableBasisPct} onChange={sharedChange("taxableBasisPct")}/>
       </Section></SettingsPage>
       {(() => {
         // Staggered retirement: the household starts drawing down when the
@@ -3379,6 +3394,11 @@ export default function RetirementPlanner() {
   }, [saveStatus,showSave,scenarioRequest]);
   const isCouple = isCoupleMode(inputs);
   const displayInputs = useMemo(() => getDisplayInputs(inputs), [inputs]);
+  const basisNeedsCorrection = invalidBasis(displayInputs.taxableBasisPct);
+  function fixBrokerageBasis() {
+    openSearchResult({tab:'settings',page:'savings',anchor:'[data-brokerage-basis]',
+      section:isCouple ? accountSections.shared.title : accountSections.balances.title});
+  }
   const hasShock = displayInputs.retirementShockRate != null;
   const results = useMemo(() => simulatePlan(inputs, {explainFunding:true}), [inputs]);
   const baseline = useMemo(() => ({inputs: baselineInputs, results: simulatePlan(baselineInputs)}), [baselineInputs]);
@@ -3755,6 +3775,9 @@ export default function RetirementPlanner() {
   };
 
   const updateMode = async (mode) => {
+    // Both household versions are saved together. Don't strand an invalid
+    // percentage in a hidden version or copy it into a new household.
+    if (basisNeedsCorrection) return fixBrokerageBasis();
     const preview=previewMode(working,mode);
     if (!preview || !await confirmAction(preview.message)) return;
     resetForecast();
@@ -4005,8 +4028,8 @@ export default function RetirementPlanner() {
   function saveMessage() {
     if (saveStatus === 'saving') return 'Saving…';
     if (incompleteEstate) return 'Check estate entries';
-    if (canRevert) return 'Unsaved changes';
     if (validationIssue) return 'Check your entries';
+    if (canRevert) return 'Unsaved changes';
     if (previewing) return 'Forecast preview';
     if (!storeReady) return 'Saving paused';
     if (!activeScenario) return isSample ? 'Sample plan' : scenarioLabel;
@@ -4313,10 +4336,12 @@ export default function RetirementPlanner() {
       {saveMessage()}
     </span>
     {canRevert && <button type="button" className="revert-changes" aria-haspopup="dialog" disabled={saveStatus==='saving'} onClick={()=>revertDialog.current.showModal()}>Revert changes</button>}
-    {showSave && <button type="button" id="save-current-plan" onClick={()=>handleSaveScenario()} disabled={!canSave}>
+    {showSave && (basisNeedsCorrection
+      ? <button type="button" id="save-current-plan" onClick={fixBrokerageBasis} aria-describedby="plan-validation">Fix to save</button>
+      : <button type="button" id="save-current-plan" onClick={()=>handleSaveScenario()} disabled={!canSave}>
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3zM7 3v6h9V3M7 21v-8h10v8"/></svg>
       {saveLabel}
-    </button>}
+    </button>)}
   </div>;
   return (
     <div className={`planner-app min-h-screen${compact ? ' compact-layout' : ''}`} style={{ '--sidebar-width': `${sidebarSize.width}px` }}>
@@ -4424,7 +4449,7 @@ export default function RetirementPlanner() {
       {scenarioRequest && <ScenarioDialog fromSample={isSample} request={scenarioRequest} error={saveError} onSubmit={submitScenarioName} onClose={() => setScenarioRequest(null)} />}
       <div className="workspace-notices print:hidden">
       {saveStatus === 'copy' && <p role="status" className="copy-notice print:hidden">Copy saved. Your current plan is still open. <button onClick={()=>navigate('center')}>Manage plans →</button></p>}
-      {draftMessage && <p role="status" className="copy-notice print:hidden">{draftMessage}</p>}
+      {draftMessage && !validationIssue && <p role="status" className="copy-notice print:hidden">{draftMessage}</p>}
       {isSample && activeTab==='settings' && <p className="copy-notice print:hidden"><span>This plan started with sample amounts. To start with empty balances and expenses, choose <strong>Plan actions → New blank plan</strong>.</span></p>}
       </div>
       <div className={compact ? 'workspace-alerts' : 'contents'}>
@@ -4432,8 +4457,13 @@ export default function RetirementPlanner() {
         {incompleteEstate && activeTab!=='estate' && <p role="alert" className="save-error">
           Finish your estate entries before saving. <button ref={estateReviewLink} className="underline" onClick={()=>navigate('estate')}>Review Estate &amp; beneficiaries →</button>
         </p>}
-        {validationIssue && <p role="alert" className="save-error">{validationIssue} Correct the entry before calculating or saving.{' '}
-          {conflict && <button className="underline" onClick={()=>conflict.page?openSettingsPage(conflict.page):navigate(conflict.tab)}>{conflict.label} →</button>}</p>}
+        {validationIssue && <p id="plan-validation" role="alert" className="save-error">
+          {basisNeedsCorrection ? 'The brokerage percentage must be between 0 and 100.' : validationIssue}{' '}
+          {isDirty ? 'Keep this tab open until you correct the entry and save.' : 'Correct the entry before calculating or saving.'}{' '}
+          {basisNeedsCorrection
+            ? <button type="button" className="underline" onClick={fixBrokerageBasis}>Fix brokerage percentage →</button>
+            : conflict && <button className="underline" onClick={()=>conflict.page?openSettingsPage(conflict.page):navigate(conflict.tab)}>{conflict.label} →</button>}
+        </p>}
       </div>
 
       {/* Load-from-text modal — reachable from the toolbar on any tab */}
@@ -4652,12 +4682,7 @@ export default function RetirementPlanner() {
                 prefix="$"
                 step={1000}
               />
-              <PctInput
-                label="How much of the brokerage account is money you put in"
-                value={inputs.taxableBasisPct}
-                onChange={update("taxableBasisPct")}
-                hint="You pay tax only on the growth when you sell. Divide your cost basis by your account value and multiply by 100. The starting assumption is 70%."
-              />
+              <BrokerageBasis value={inputs.taxableBasisPct} onChange={update("taxableBasisPct")}/>
               <BalanceInput field="balance401k"
                 label="Pre-tax 401(k) or similar workplace balance"
                 value={inputs.balance401k}

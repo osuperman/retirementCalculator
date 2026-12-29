@@ -146,6 +146,8 @@
 .workspace-dialog input { width:100%; border:1px solid var(--line-strong); border-radius:5px; padding:10px; }
 .dialog-actions { display:flex; justify-content:flex-end; gap:20px; margin-top:24px; }
 .save-error { padding:12px 28px; background:var(--negative-bg); color:var(--negative-ink); }
+.planner-app .settings-view input[aria-invalid=true] {border-color:var(--negative-ink)}
+.settings-view .field-error {margin-top:6px;font-weight:600;color:var(--negative-ink)}
 @media (max-width:1100px) {
   .planner-workspace { padding-inline:14px 72px; }
   .planner-workspace.has-changes { grid-template-columns:var(--sidebar-width,196px) 16px minmax(0,1fr); }
@@ -188,8 +190,14 @@
   .planner-app .dollar-switch button,.planner-app .settings-workspace input[type=number],
   .planner-app .settings-workspace select,.planner-app .setup-bar button,
   .start-page .start-layout aside button {min-height:44px}
-  .planner-app .settings-workspace input[type=number],.start-layout .start-ages input {font-size:16px}
   .planner-app .workspace-content :is(button,input,select,textarea,a,summary) {
     scroll-margin-top:calc(var(--workspace-header-height,0px) + 10px);
+  }
+}
+/* Keep phone keyboards from triggering a zoom into small fields, including
+   Quick edits, dialogs and forms outside the plan editor. */
+@media screen and (max-width:760px), screen and (pointer:coarse) and (max-width:1199px) {
+  html:not([data-reading]) :is(.planner-app,.start-page,.planner-search,dialog) :is(input:read-write,textarea,select) {
+    font-size:1rem;
   }
 }
