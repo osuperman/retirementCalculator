@@ -34,6 +34,12 @@ async function check(viewport) {
     };
     const position = () => p.evaluate(()=>window.scrollY);
     await button('Summary').waitFor();
+    const back=p.locator('.overview-heading .return-back');
+    const forward=p.locator('.overview-heading .return-forward');
+    const recent=p.locator('.overview-heading .return-current');
+    assert.equal(await back.count(),1,'Every page heading reserves space for Back');
+    assert.ok(await back.isDisabled() && await forward.isDisabled());
+    const searchX=(await p.locator('.planner-header .search-launch').boundingBox()).x;
     const resize = p.getByRole('separator',{name:'Resize sidebar'});
     const collapse = p.getByRole('button',{name:'Collapse sidebar'});
     for (const control of [resize,collapse]) {
@@ -52,7 +58,7 @@ async function check(viewport) {
     assert.equal(await sidebar.locator('.workspace-nav-title[aria-expanded=true]').count(),0);
     assert.deepEqual(await sidebar.locator('.planner-destination:visible').evaluateAll(nodes=>nodes.map(node=>node.ariaLabel)),
       ['Summary','Estate & beneficiaries','Reports']);
-    assert.equal(await sidebar.locator('.planner-destination').count(),28);
+    assert.equal(await sidebar.locator('.planner-destination').count(),29);
     assert.equal(await sidebar.locator('.workspace-nav-pages .workspace-nav-pages').count(),0);
     assert.ok(await button('Reports').isVisible());
     await button('Edit my plan').press('Enter');
@@ -89,7 +95,8 @@ async function check(viewport) {
 
     // The local section list leaves the global menu intact.
     await parts.click();
-    assert.equal(await local.locator('li button').count(),14);
+    assert.equal(await local.locator('li button').count(),13);
+    assert.equal(await local.getByRole('button',{name:'Portfolio over time',exact:true}).count(),0);
     assert.equal(await local.locator('[aria-current=location]').count(),1);
     assert.ok(await local.locator('[aria-current=location]').getAttribute('aria-describedby'));
     await local.locator('[aria-current=location]').press('Escape');
@@ -102,7 +109,7 @@ async function check(viewport) {
     await scroll('.dashboard-charts .explore-details');
     await expectLocation('Summary · Explore the details');
     await button('Expand groups').click();
-    assert.equal(await sidebar.locator('.planner-destination:visible').count(),28);
+    assert.equal(await sidebar.locator('.planner-destination:visible').count(),29);
     await button('Collapse groups').click();
     assert.equal(await sidebar.locator('.workspace-nav-title[aria-expanded=true]').count(),0);
     await button('Expand groups').click();
@@ -115,23 +122,38 @@ async function check(viewport) {
     const prior = await position();
     await settings.click();
     await expectLocation('Tax, Roth & HSA settings · Roth conversion settings');
-    // Cover both the planner control and browser history. On the tall screen
-    // browser Back keeps the section toggle as the source for Forward.
-    if (viewport.height===1100) await p.goBack();
-    else await p.locator('.return-back').click();
+    // Back in the page heading can take focus away from the editor on any layout.
+    await back.click();
     await expectLocation('Roth conversions · Quick guide');
     assert.ok(Math.abs(await position()-prior)<2);
     assert.ok(await settings.evaluate(el=>el===document.activeElement));
+    assert.match(await forward.getAttribute('aria-label'),/Forward to Roth conversion settings/);
+    await forward.press('Enter');
+    await expectLocation('Tax, Roth & HSA settings · Roth conversion settings');
+    assert.equal(await p.locator('[data-settings-title="Roth conversion settings"] > .section-row:focus').count(),1);
+    await p.goBack();
+    await expectLocation('Roth conversions · Quick guide');
     await p.goForward();
     await expectLocation('Tax, Roth & HSA settings · Roth conversion settings');
-    if (viewport.height===800) {
-      assert.equal(await p.locator('[data-settings-title="Roth conversion settings"] > .section-row:focus').count(),1);
-    }
+    assert.equal((await p.locator('.planner-header .search-launch').boundingBox()).x,searchX);
     await button('Spending').click();
     await scroll('[data-settings-title="Your home"]');
     await expectLocation('Spending · Your home');
     await p.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
     await expectLocation('Spending · Your budget month by month');
+    await openPageSection(p,'Your budget month by month');
+    const january=p.locator('[data-budget-month="1"]');
+    await january.click();
+    const year=await p.getByLabel('Budget year',{exact:true}).inputValue();
+    const origin=await position();
+    await button('Income').click();
+    assert.equal(await back.getAttribute('aria-label'),'Back to Monthly budget, January '+year);
+    await back.hover();
+    await back.locator('.return-hint').waitFor();
+    await back.press('Enter');
+    await p.locator('[data-budget-month="1"][aria-expanded=true]:focus').waitFor();
+    assert.equal(await p.getByLabel('Budget year',{exact:true}).inputValue(),year);
+    assert.ok(Math.abs(await position()-origin)<2);
     await button('Collapse groups').click();
     await button('Summary').click();
 
@@ -162,12 +184,16 @@ async function check(viewport) {
       assert.equal(await toggle.getAttribute('aria-expanded'),'false');
       assert.ok(await toggle.evaluate(el=>el===document.activeElement));
       assert.ok(Math.abs(await position()-before)<2);
-      await openPageSection(p,'Portfolio over time');
-      await expectLocation('Summary · Portfolio over time');
+      await openPlannerPage(p,'Portfolio over time','Timeline & results');
+      await p.locator('.portfolio-chart:visible').waitFor();
+      assert.equal(await toggle.locator('span').last().innerText(),'Portfolio over time');
       assert.equal(await toggle.getAttribute('aria-expanded'),'false');
-      assert.ok(await p.locator('.dashboard-charts > div:first-child').evaluate(el=>
+      await openPageSection(p,'Where does the money go?');
+      await expectLocation('Portfolio over time · Where does the money go?');
+      assert.ok(await p.locator('.portfolio-chart .chart-explainer[open] > summary:focus').evaluate(el=>
         el.getBoundingClientRect().top>=document.querySelector('.planner-menu-toggle').getBoundingClientRect().bottom));
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+      await openPlannerPage(p,'Summary');
       await openPageSection(p,'Portfolio breakdown');
       await expectLocation('Summary · Portfolio breakdown');
       await p.locator('.pv-breakdown[open] > summary:focus').waitFor();
@@ -185,6 +211,18 @@ async function check(viewport) {
     await openPageSection(p,'Everyday costs in retirement');
     await p.locator('.spending-editor details[open] > summary:focus').waitFor();
     assert.equal(await toggle.locator('span').last().innerText(),'Spending');
+    await p.locator('.healthcare-shortcut').click();
+    await p.locator('.retirement-healthcare[open] > summary:focus').waitFor();
+    assert.equal(await back.getAttribute('aria-label'),'Back to Everyday costs in retirement');
+    await recent.click();
+    await p.locator('.return-list').getByRole('button',{name:'Back to Everyday costs in retirement',exact:true}).click();
+    await p.locator('.spending-editor details[open] > summary:focus').waitFor();
+    assert.match(await forward.getAttribute('aria-label'),/Forward to Healthcare/);
+    await recent.press('Enter');
+    await p.keyboard.press('Escape');
+    assert.ok(await recent.evaluate(el=>el===document.activeElement));
+    assert.equal(await recent.getAttribute('aria-expanded'),'false');
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await openPlannerPage(p,'Summary');
     await p.evaluate(()=>window.scrollTo(0,0));
     await more.locator('summary').click();

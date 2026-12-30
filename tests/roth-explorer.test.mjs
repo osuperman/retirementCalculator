@@ -33,7 +33,7 @@ test('individual previews preserve original optimizer output and reproduce appli
   assert.ok(Math.abs(custom.conversion-10000)<1);
   assert.equal(custom.series[0].conversion,0);
   assert.equal(exploreRoth(custom.plan).find(c=>c.name==='Manual settings').plan.rothSchedule,null);
-  assert.throws(()=>withSchedules(inputs,{individual:{68:-1}}),/Invalid Roth schedule/);
+  assert.throws(()=>withSchedules(inputs,{individual:{68:-1}}),/conversion amount of \$0 or more.*Roth schedule/);
 });
 
 test('household previews preserve owner amounts after claims, skip missing ages and restore manual windows',()=>{
@@ -60,7 +60,7 @@ test('household previews preserve owner amounts after claims, skip missing ages 
   }
   const cleared = withSchedules(custom.plan,null);
   assert.deepEqual(simulatePlan(cleared).yearlyData,simulatePlan(inputs).yearlyData);
-  assert.throws(()=>withSchedules(inputs,{spouse:{70:-1}}),/Invalid Roth schedule/);
+  assert.throws(()=>withSchedules(inputs,{spouse:{70:-1}}),/Spouse.*conversion amount of \$0 or more.*Roth schedule/);
   const paired = pairedMarkets([inputs,cleared],0,4);
   assert.deepEqual(paired[0],paired[1]);
 });

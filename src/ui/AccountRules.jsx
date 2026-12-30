@@ -3,8 +3,11 @@ import { defaultRmdStartAge } from '../finance/engine.js';
 import { accountSections } from './accountSections.js';
 import { SectionRow } from './SectionRow.jsx';
 import { additionalSummary } from './sectionSummaries.js';
+import { useContext } from 'react';
+import { ReviewLinkContext } from './ReviewContext.js';
 
-function AccountFields({person, set, couple, year,inputs}) {
+function AccountFields({person, set, couple, year,inputs,owner}) {
+  const onSetting = useContext(ReviewLinkContext);
   const number = (field,label,factor=1) =>
     <label data-review-field={field} className="block">{label} {field.endsWith("Year") && person[field]>=1900 && ageLabel(person[field],inputs)}
       <input type="number" min="0" max={factor===100 ? 100 : undefined} step="any"
@@ -13,7 +16,7 @@ function AccountFields({person, set, couple, year,inputs}) {
         onChange={e=>set({[field]:e.target.value==='' && factor===100 ? null : Math.max(0,Number(e.target.value))/factor})}/>
     </label>;
   const check = (field,label) =>
-    <label className="block"><input type="checkbox" checked={!!person[field]} onChange={e=>set({[field]:e.target.checked})}/> {label}</label>;
+    <label data-review-field={field} className="block"><input type="checkbox" checked={!!person[field]} onChange={e=>set({[field]:e.target.checked})}/> {label}</label>;
   return <div className="space-y-3">
     <div className="grid gap-3 sm:grid-cols-2">
       {number('tradIraBasis','After-tax money in your traditional IRA ($)')}
@@ -34,7 +37,8 @@ function AccountFields({person, set, couple, year,inputs}) {
       <p className="help-note">Select only the accounts your spouse would inherit in full. If your spouse is more than 10 years younger, this could lower your required withdrawals.</p></>}
     {person.useSepp && <>{number('seppRateCeiling','Federal rate limit you confirmed (120% of the mid-term rate) (%)',100)}
       <p className="help-note">This is for early retirement account payments (SEPP). You can use up to 5%, or this limit if it is higher. Use the rate from one of the two months before payments start.</p></>}
-    {person.balanceRoth>0 && !person.rothFirstContributionYear && <p className="help-note">We don’t know when you first put money in a Roth IRA, so we assume {yearLabel(year,inputs)}. Enter the real year under “Tax and account details” if you know it.</p>}
+    {person.balanceRoth>0 && !person.rothFirstContributionYear && <p className="help-note">We don’t know when you first put money in a Roth IRA, so we assume {yearLabel(year,inputs)}.{' '}
+      <button className="text-action" type="button" onClick={()=>onSetting({owner,fields:['rothFirstContributionYear']})}>Enter first Roth IRA year</button></p>}
     {(person.rmdOverride || person.rmdStartAge!==defaultRmdStartAge(person.currentAge,year)) &&
       <button type="button" className="underline text-indigo-700" onClick={()=>set({rmdOverride:false,rmdStartAge:defaultRmdStartAge(person.currentAge,year)})}>Use the age set by law for required withdrawals ({defaultRmdStartAge(person.currentAge,year)})</button>}
   </div>;
@@ -52,7 +56,7 @@ export default function AccountRules({inputs,onChange,rows=[]}) {
     <div className="mt-4 space-y-4">
       {(couple ? ['primary','spouse'] : ['individual']).map(key=><fieldset key={key} data-review-owner={key} className="space-y-2">
         {couple && <legend className="font-semibold">{inputs.couple[key].name || (key==='primary'?'Primary':'Spouse')}</legend>}
-        <AccountFields inputs={inputs} person={couple ? inputs.couple[key] : inputs} set={changes=>update(key,changes)} year={year} couple={couple}/>
+        <AccountFields inputs={inputs} owner={key} person={couple ? inputs.couple[key] : inputs} set={changes=>update(key,changes)} year={year} couple={couple}/>
       </fieldset>)}
       {couple && <label className="block">Share of the brokerage account whose gains become tax-free when one spouse dies (%)
         <input className="ml-2 rounded border p-1" type="number" min="0" max="100" value={Number(((shared.stepUpShare||0)*100).toFixed(3))} onChange={e=>update('shared',{stepUpShare:Math.max(0,Math.min(100,Number(e.target.value)))/100})}/>

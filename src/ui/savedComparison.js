@@ -1,19 +1,24 @@
 import { computeShortfallInfo, getDisplayInputs, normalizeInputs, simulatePlan } from '../finance/engine.js';
 import { inputError } from '../finance/inputValidation.js';
 
-export function comparisonChoices(saved, activeId, draft, selected = [], draftLabel) {
+export function comparisonChoices(saved, activeId, draft, selected = [], draftLabel, preview) {
   const choices = saved.map((item, i) => ({
     ...item, key: 'saved:' + item.id,
     label: saved.some(other => other !== item && other.name === item.name)
       ? item.name + ' (#' + (i+1) + ')' : item.name,
   }));
   if (draft) choices.push({ key:'draft', label:draftLabel || 'Current edits (unsaved)', inputs:draft });
+  if (preview) choices.push({key:'preview', label:preview.label, inputs:preview.inputs});
+  // Keep the slot until the user replaces it. The usual fallback to another
+  // plan would put unrelated projections under the same report letters.
+  const expired = !preview && selected.includes('preview');
+  if (expired) choices.push({key:'preview',label:'Choose a plan',expired:true});
   const byKey = key => choices.find(item => item.key === key);
   const active = byKey('saved:' + activeId);
   const a = byKey(selected[0]) ?? choices.find(item=>item.isBase) ?? active ?? choices[0];
   const b = [byKey(selected[1]), byKey('draft'), active, ...choices].find(item => item && item !== a);
   const items = [...new Set([a, b, ...selected.slice(2).map(byKey)].filter(Boolean))].slice(0,4);
-  return { choices, a, b, items };
+  return { choices, a, b, items, expired };
 }
 
 export function projectChoice(raw) {

@@ -1,5 +1,27 @@
-import { setBudget } from '../finance/lifestyle.js';
-import { hasRetirementSpending } from './planStories.js';
+import { annualTotal, budgetAtAge, setBudget } from '../finance/lifestyle.js';
+import { confirmedZeroSpending, hasRetirementSpending } from './planStories.js';
+
+const cents = n => Math.round(n*100)/100;
+export function monthlyPreview(plan,budget) {
+  const age=Math.max(plan.currentAge,plan.retirementAge);
+  const year=plan.projectionStartYear+age-plan.currentAge;
+  const first=budgetAtAge(plan,age)?.amount ?? plan.baseExpenses;
+  const draft=budgetAtAge({lifestyleBudget:budget,baseExpenses:annualTotal(budget,budget.level)},age);
+  const essential=draft?.essential/12;
+  const desired=draft?.desired/12;
+  const total=draft?.amount;
+  const change=cents((total-first)/12);
+  return {year,first,essential,desired,total,change,hasCurrent:first>0 || !!plan.lifestyleBudget?.enabled || confirmedZeroSpending(plan)};
+}
+
+// An annual estimate belongs to the household. Retain any dormant category schedule.
+export function annualBudget(inputs,amount) {
+  const shared=inputs.mode==='couple'?inputs.couple.shared:inputs;
+  if (shared.lifestyleBudget?.enabled || !Number.isFinite(amount) || amount<0) return null;
+  const changed={...shared,baseExpenses:amount,retirementSpendingZeroConfirmed:amount===0};
+  if (changed.lifestyleBudget) changed.lifestyleBudget={...changed.lifestyleBudget,simpleAnnual:amount};
+  return inputs.mode==='couple'?{...inputs,couple:{...inputs.couple,shared:changed}}:changed;
+}
 
 // A positive category total can still be outside every retirement year.
 // Check both proposed budgets, even when they haven't been applied.
@@ -7,7 +29,7 @@ export function budgetComparisonWarning(inputs,budget) {
   if (!hasRetirementSpending(setBudget(inputs,{...budget,level:'desired'})))
     return 'No everyday costs fall in your retirement years. Check the category ages and spending phases before comparing markets.';
   if (!hasRetirementSpending(setBudget(inputs,{...budget,level:'essential'})))
-    return 'Your desired budget includes extras, but essentials total $0 throughout retirement. Add an essential cost in those years to compare the two budgets.';
+    return 'Your budget includes extras, but essentials total $0 throughout retirement. Add an essential cost in those years to compare the two spending levels.';
   return '';
 }
 

@@ -6,39 +6,86 @@
   padding:7px 16px;background:var(--paper);border-bottom:1px solid var(--line);
   font-size:15px;line-height:1.3;color:var(--brand-header);
 }
-.return-path,.plan-save,:is(.planner-actions,.return-path,.plan-save) button {
+.plan-save,:is(.planner-actions,.plan-save) button {
   display:flex;align-items:center;gap:14px;min-width:0;overflow-wrap:anywhere;
 }
-:is(.planner-actions,.return-path,.plan-save) button {
+:is(.planner-actions,.plan-save) button {
   min-height:44px;gap:8px;justify-content:center;border-radius:8px;
   padding:8px 16px;font-weight:700;border:2px solid currentColor;
 }
-:is(.planner-actions,.return-path,.plan-save) svg {flex:none}
-.planner-actions:not(:has(.plan-save,.return-back,.return-forward)) {
+:is(.planner-actions,.plan-save) svg {flex:none}
+.planner-actions:not(:has(.plan-save)) {
   padding:0; height:0; border:0;
-}
-.planner-actions:not(:has(.plan-save,.return-back,.return-forward)) .return-path {
-  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
 }
 .planner-header .plan-save { margin-left:auto; color:var(--ink-tertiary); border:0; padding:0; max-width:100% }
 .planner-header .plan-save + .plan-selectors .forecast-toolbar { margin-left:0 }
 .plan-save .save-state:focus { outline:3px solid var(--focus); outline-offset:3px }
-.return-back {color:var(--interactive);background:var(--paper);text-align:left}
-.return-back:hover {background:var(--primary);color:var(--paper)}
-.return-current {font-weight:700;min-width:0}
-.return-current span {display:block;font-size:.92em;font-weight:400;color:var(--ink-secondary)}
-/* Keep Back and Save in place as the section label changes while scrolling. */
-@media(min-width:761px) {
-  .return-current {width:clamp(148px,17vw,256px);text-align:center}
+/* Keep the arrows in the same two slots, even on the first page. */
+.trail-heading {
+  --trail-size:44px;
+  position:relative; display:flex; flex-grow:2; gap:6px; align-items:center; min-width:0; max-width:100%;
 }
-.return-path .return-forward {padding-inline:10px;border:1px solid var(--line-strong)}
-.return-forward:hover {background:var(--surface-muted)}
-.plan-save {padding-left:clamp(20px,4vw,72px);border-left:1px solid var(--line);flex-shrink:0;max-width:100%}
+.trail-heading h2 {min-width:0;overflow-wrap:anywhere}
+.return-path {display:flex;flex:none;gap:2px}
+.trail-heading button {
+  display:flex;align-items:center;justify-content:center;
+  min-height:var(--trail-size);min-width:var(--trail-size);
+  border-radius:var(--radius-control);color:var(--interactive);
+  font:600 14px/1.35 var(--body-font);
+}
+.trail-heading button:enabled:is(:hover,:focus-visible) {background:var(--brand-tint)}
+.trail-heading button:focus-visible {outline:2px solid var(--focus);outline-offset:1px}
+.planner-app .trail-heading .return-path button {width:var(--trail-size);height:var(--trail-size);min-height:var(--trail-size)}
+.return-path button:disabled {opacity:.42;color:var(--ink-muted)}
+.return-hint,.return-list {
+  position:absolute;z-index:28;top:calc(100% + 4px);left:0;
+  max-width:min(340px,100vw - 48px);overflow-wrap:anywhere;text-align:left;
+  border-radius:var(--radius-control);box-shadow:0 6px 18px var(--shadow-menu);
+}
+.return-hint {
+  display:none;background:var(--brand-header);color:var(--ink-inverse);
+  padding:8px 12px;width:max-content;pointer-events:none;
+}
+.return-path button:is(:hover,:focus-visible) .return-hint {display:block}
+/* Focus can change the section name between pointer down and up. Size this
+   slot from the available space so the toolbar never wraps under a click. */
+.return-recent {
+  container:recent / inline-size;
+  min-width:var(--trail-size);flex:1 1 var(--trail-size);max-width:clamp(175px,19vw,310px);
+}
+.return-current {max-width:100%;gap:4px;padding-inline:6px}
+.return-current span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ink-secondary)}
+.return-current svg {flex:none}
+@container recent (width < 128px) {
+  .return-current span,.return-current span + svg {display:none}
+}
+@container recent (width >= 128px) {
+  .return-current:has(span) .return-icon {display:none}
+  @media (max-width:760px) {
+    html:not([data-reading],[data-space]) .return-current span {
+      display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;text-align:left;
+    }
+  }
+}
+.return-list {
+  padding:6px;width:300px;border:1px solid var(--line);background:var(--surface);
+  max-height:min(50dvh,395px);overflow-y:auto;overscroll-behavior:contain;
+}
+.return-list strong {display:block;padding:6px 10px;font-size:15px}
+.return-list button {width:100%;text-align:left;justify-content:start;padding:8px 10px;min-height:44px}
+.return-list p {margin:4px 10px 12px;font-size:14px}
+.plan-save {flex-shrink:0;max-width:100%}
 .plan-save button {background:var(--brand-header);color:var(--ink-inverse);border-color:var(--brand-header)}
 .plan-save button.revert-changes:not(:hover) {background:var(--paper);color:var(--brand-header)}
 .plan-save button:hover:enabled {background:var(--brand-header-control);text-decoration:underline;text-underline-offset:3px}
 .planner-app .plan-save button:disabled {background:var(--surface-muted);border-color:var(--line);color:var(--ink-tertiary);opacity:1}
 .save-state {color:var(--ink-secondary);font-size:14px}
+.budget-guidance {line-height:1.25}
+.budget-guidance > span {display:block;font-weight:500}
+.planner-app .plan-save .save-state .budget-guidance button {
+  display:inline-block;min-height:24px;padding:0;border:0;color:var(--interactive);background:transparent;
+  font:inherit;text-decoration:underline;text-underline-offset:3px;
+}
 :is(.planner-actions,.planner-header):has(.plan-save[data-dirty=true]) {background:var(--warning-bg);border-color:var(--warning-border)}
 .save-state[data-dirty=true] {display:flex;align-items:center;gap:6px;color:var(--warning-ink);font-size:16px;font-weight:750}
 .save-state[data-dirty=true]::before {
@@ -51,34 +98,25 @@
 .save-question .save-now {padding:8px 14px;background:var(--brand-header);color:var(--ink-inverse);border-radius:8px;text-decoration:none}
 .save-question .discard-edits {color:var(--negative)}
 @media(max-width:960px) {
-  .plan-save {flex-direction:column-reverse;gap:2px}
+  .plan-save {flex-flow:row wrap;justify-content:center;gap:4px 12px}
   .save-state,.save-state[data-dirty=true] {font-size:13px}
-  .planner-actions,.return-path {gap:10px}
-  .plan-save {padding-left:10px}
+  .planner-actions {gap:10px}
 }
 @media(max-width:760px) {
   .planner-actions {flex-wrap:nowrap}
-  .return-path {max-width:100%}
-  .return-back span {min-width:0;text-wrap:balance}
-  .return-path:has(button) .return-current,.return-current span,.return-forward span {display:none}
+  .trail-heading {width:100%;gap:3px}
+  .planner-app .trail-heading h2 {flex:none;min-width:0;overflow-wrap:anywhere;max-width:calc(100% - 144px)}
+  .trail-heading .return-recent {margin-left:auto;max-width:44%}
   .planner-actions {font-size:14px;padding:6px 10px}
   .planner-actions button {padding:7px 10px}
-  .planner-actions .return-forward {min-width:44px;font-size:20px}
-  .plan-save {max-width:45%;text-align:center}
-  /* Menu already names the current page. Leave room for the first result. */
-  .return-path:not(:has(button)) {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .return-path:not(:has(button)) + .plan-save {
-    max-width:100%; flex-flow:row wrap; justify-content:center; gap:4px 12px; padding:0; border:0;
-  }
+  .plan-save {text-align:center}
 }
 @media(max-width:760px) and (max-height:520px) {
   .planner-actions {position:relative;top:0}
 }
 @media(max-width:460px) {
-  .planner-actions,.return-path {gap:6px}
+  .planner-actions {gap:6px}
   .planner-actions button {padding:6px;gap:4px}
-  .plan-save {padding-left:6px}
   .plan-save svg {display:none}
-  html[data-reading] .return-back svg {display:none}
 }
 @media print {.planner-actions {display:none!important}}

@@ -38,7 +38,7 @@ const assert=require('node:assert/strict');
       const include=item.getByRole('checkbox',{name:/Include in calculations/});
       assert.ok(await include.isChecked());
       assert.match(await item.innerText(),/Not counted yet. Enter an amount above \$0/);
-      const badge=item.locator('xpath=ancestor::section[1]').getByText('1 to check',{exact:true});
+      const badge=item.locator('xpath=ancestor::section[1]').locator('.section-check').filter({hasText:'Review inheritance'});
       assert.ok(await badge.isVisible());
       await include.uncheck();
       assert.ok(await badge.isHidden());

@@ -63,7 +63,7 @@ async function check() {
     const budget=first.locator('details[data-settings-title="Everyday costs in retirement"][open]');
     await budget.waitFor();
     await budget.getByLabel('Category 1',{exact:true}).selectOption('Groceries');
-    await budget.getByLabel('Essential ($) 1',{exact:true}).fill('500');
+    await budget.locator('[data-budget-field=essential][data-budget-index="0"]').fill('500');
     await budget.getByRole('button',{name:'Apply budget',exact:true}).click();
     await first.getByRole('button',{name:/Back to Year (by year|2026)/}).click();
     await first.getByRole('heading',{name:'Age 55 in 2026'}).waitFor();

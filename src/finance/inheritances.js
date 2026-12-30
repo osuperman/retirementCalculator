@@ -20,11 +20,16 @@ const yearOf = s=>Number(s.slice(0,4));
 const monthOf = s=>Number(s.slice(5,7));
 const sells = e=>e.kind==='stocks' || (e.kind==='property' && e.action==='sell');
 
+export const invalidNyExclusion = value => value != null &&
+  (!Number.isFinite(value) || value < 0 || value > 20000);
+
 export function inheritanceError(e) {
   if (!e || typeof e.kind!=='string' || !Object.hasOwn(inheritanceTypes,e.kind) || typeof e.name!=='string' || typeof e.included!=='boolean')
     return 'Check the inheritance type and name.';
   for (const key of ['date','death','birth','sale','deadline'])
     if (e[key]!=='' && !validDate(e[key])) return 'Check the inheritance dates.';
+  if (invalidNyExclusion(e.nyExclusionLimit))
+    return 'Enter your annual New York exclusion for this account from $0 to $20,000.';
   for (const key of ['amount','share','rate','basis','costs','mortgage','rent','minimum','fee','annual']) {
     if (key==='basis' && e[key]===null) continue;
     if (!Number.isFinite(e[key]) || e[key]<(key==='rate'?-100:0) ||
@@ -90,6 +95,33 @@ export function openingInheritance(plan,start) {
   return openingHoldings(plan,start).reduce((total,e)=>total+e.amount*e.share/100,0);
 }
 
+// NY IT-201 line 29. Only apply a legacy confirmation if the plan identifies
+// one whole IRA unambiguously. An entered limit is already the person's share.
+export function nyInheritedLimit(plan, entry) {
+  if (entry.account==='annuity') return 0;
+  if (entry.nyExclusionLimit != null) return entry.nyExclusionLimit;
+  if (plan.inheritedNyEligible!==true || plan.balanceInherited>0 ||
+      entry.account!=='ira' || entry.share!==100) return 0;
+  return plan.inheritances?.filter(e=>e.kind==='retirement').length===1 ? 20000 : 0;
+}
+
+// A distribution has to occur after the decedent would have reached 59½.
+// Only the amount the beneficiary confirms as available may be excluded.
+function nyEligibleDate(birth) {
+  const date = new Date(birth+'T00:00:00Z');
+  const day = date.getUTCDate();
+  date.setUTCMonth(date.getUTCMonth()+714,1);
+  const last = new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();
+  date.setUTCDate(Math.min(day,last));
+  return date.toISOString().slice(0,10);
+}
+
+export function inheritedPositions(flows, openingBalance=0, openingBasis=0) {
+  const contracts = flows?.contracts || [];
+  if (!contracts.length) return undefined;
+  return openingBalance>0 ? [...contracts, {owner:'primary',balance:openingBalance,basis:openingBasis}] : contracts;
+}
+
 // Old files stored one January cash payment. A matching dated entry replaces it,
 // including its exact date and inclusion choice. Never merge two list entries.
 export function migrateCashInheritance(plan) {
@@ -108,11 +140,14 @@ export function migrateCashInheritance(plan) {
 // fund that year's expenses. Later deposits settle after withdrawals and growth.
 export function inheritanceSchedule(plan,start,required) {
   const entries=(plan.inheritances??[]).filter(e=>e.included && !pendingInheritance(e,start,Infinity))
-    .map(e=>({e,balance:e.amount*e.share/100,basis:(e.basis??(e.account==='annuity'?0:e.amount))*e.share/100}));
+    .map(e=>({e,balance:e.amount*e.share/100,basis:(e.basis??(e.account==='annuity'?0:e.amount))*e.share/100,
+      nyLimit:e.kind==='retirement'?nyInheritedLimit(plan,e):0,
+      nyDate:e.kind==='retirement'?nyEligibleDate(e.birth):null}));
   return (schedule,year,age,marketReturn,spouseAge)=>{
     if (!entries.length) return;
     const flows={cash:0,taxable:0,closingCash:0,closingTaxable:0,ordinary:0,gain:0,investmentIncome:0,
-      stocks:0,stockBasis:0,retirement:0,annuityBasis:0,required:0,property:0,payments:0,rent:0,details:[]};
+      stocks:0,stockBasis:0,retirement:0,annuityBasis:0,required:0,property:0,payments:0,rent:0,details:[],
+      nyEligible:{primary:0,spouse:0},contracts:[]};
     schedule.bequests=flows;
     for (const state of entries) {
       const {e}=state;
@@ -153,10 +188,14 @@ export function inheritanceSchedule(plan,start,required) {
         if (e.account==='annuity') flows.investmentIncome+=taxable;
         if (gross) {
           flows.payments+=gross;
-          deposit(first?e.date:year+'-01-01',gross*(1-e.fee/100),'Account payment after fees');
+          const paid = first?e.date:year+'-01-01';
+          if (paid>=state.nyDate) flows.nyEligible[e.owner]+=Math.min(taxable,state.nyLimit);
+          deposit(paid,gross*(1-e.fee/100),'Account payment after fees');
         }
         state.balance=(state.balance-gross)*(1+marketReturn)**(months/12);
         flows.retirement+=state.balance;
+        flows.contracts.push({owner:e.owner,balance:state.balance,basis:annuity?state.basis:0,
+          payment:gross,taxable,fee:gross*e.fee/100});
         // Unrecovered cost offsets only this contract, never another inherited account.
         if (annuity) flows.annuityBasis+=Math.min(state.balance,Math.max(0,state.basis));
         continue;

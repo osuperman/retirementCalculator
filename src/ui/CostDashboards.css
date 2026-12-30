@@ -63,6 +63,7 @@
 .cost-review { padding-top:18px; border-top:1px solid var(--line); margin-top:12px; }
 .cost-links { margin-top:12px; gap:4px 22px; }
 .cost-links button { padding:8px 0; }
+.cost-conversions button {margin-inline-end:12px; min-height:28px; text-align:left; white-space:normal}
 @container (max-width:790px) {
   .cost-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .cost-metrics dd { font-size:18px; }

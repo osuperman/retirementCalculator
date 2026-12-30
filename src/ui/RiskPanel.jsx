@@ -64,6 +64,7 @@ function Comparison({rows,label,inputs}) {
 
 export default function RiskPanel({inputs, age, onSetting, onReview}) {
   const worker = useRef(null);
+  const form = useRef(null);
   const [result, setResult] = useState(null);
     const [busy, setBusy] = useState(false);
   const [matchPlan, setMatchPlan] = useState(true);
@@ -96,7 +97,7 @@ export default function RiskPanel({inputs, age, onSetting, onReview}) {
     };
     task.onerror = () => {
       setBusy(false);
-      setResult({error:'We couldn’t finish this test. Check the amounts you entered and try again.'});
+      setResult({error:'We couldn’t finish the detailed tests. Your plan is unchanged.'});
       task.terminate();
     };
     task.postMessage({inputs, settings});
@@ -109,7 +110,7 @@ export default function RiskPanel({inputs, age, onSetting, onReview}) {
     <details>
     <summary className="cursor-pointer text-base font-bold">More detailed tests (optional)</summary>
     <p className="help-note">How would your plan have held up in past markets? These tests follow stocks, bonds, cash and inflation separately while you work and after you retire. They start with the growth rates above. Results can differ because cash interest and inflation can change each year, too.</p>
-    <form onSubmit={run} onChange={() => setResult(null)}>
+    <form ref={form} onSubmit={run} onChange={() => setResult(null)}>
       <fieldset disabled={busy} className="space-y-3">
         {detailed && <p>Essentials follow the categories and phases in your retirement budget.</p>}
         <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-3">{fields(detailed ? main.slice(1) : main)}
@@ -137,7 +138,9 @@ export default function RiskPanel({inputs, age, onSetting, onReview}) {
         : <button className="rounded bg-slate-800 px-4 py-2 text-white" type="submit">Run the detailed tests</button>}
     </form>
     {busy && <p role="status">Running the tests… <progress aria-label="Running the tests"/></p>}
-    {result?.error && <p role="alert">{result.error}</p>}
+    {result?.error && <p role="alert">{result.error}{' '}
+      <button type="button" className="underline" onClick={()=>form.current.requestSubmit()}>Retry detailed tests</button>
+    </p>}
     {empty && <RiskBlocked blockers={result.rows[0].blockers} onSetting={onSetting} onReview={onReview}/>}
     {result?.rows && !empty && <>
       <SpendingResults rows={result.rows}/>

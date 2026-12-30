@@ -16,7 +16,7 @@ const pages = {
     'How long could your income and portfolio cover your bills?',
     [
       'Check the plan name. If you see the sample, enter your own numbers before relying on the results.',
-      'Review “Things to check” for missing amounts. A missing salary or expense can change the answer.',
+      'Open “Things to check” under “Edit my plan”. Follow the link in a numbered item to review the field or year it describes.',
       'Check whether your income and portfolio cover your expenses each year. Open “Simulate different markets” to see how often your plan covers expenses when returns vary.',
     ],
     ['Funding gap','Withdrawal rate','Today’s dollars'], 'decisions'),
@@ -36,6 +36,14 @@ const pages = {
       'If you choose “Change year,” double-check the new date. “Update plan” changes your current plan.',
     ],
     ['Claiming age','Cash flow','RMD'], 'years'),
+  portfolio: guide(
+    'How much could you have in each account as you save and spend?',
+    [
+      'Follow the colors on the chart to see which accounts grow or shrink over time.',
+      'Choose a year on the chart or use the arrows by the year to see each account’s projected balance at year-end.',
+      'Open “Year by year” and choose “Account activity” to see what went into each account and what came out.',
+    ],
+    ['Portfolio','Withdrawal order','Today’s dollars'], 'years'),
   years: guide(
     'Where would the money come from to pay your bills, and how much might you have left?',
     [
@@ -47,9 +55,9 @@ const pages = {
   lifestyle: guide(
     'Start with what you need each month. Then add the things you’d like to spend money on.',
     [
-      'For $400 of essentials plus $100 of extras, enter $400 under Essential and $100 under Extras. We calculate the $500 total.',
-      'Choose monthly or yearly amounts. Applying the categories replaces your previous everyday budget. Each category can appear only once at any age.',
-      'Choose a spending level in “Monthly preview”. You can compare both levels in the same markets. Use “Apply budget” in the bottom bar to update your current plan or “Save as new plan” to keep a separate copy.',
+      'In “Edit categories”, choose “Per month” or “Per year”. For $500 of groceries including $100 of extras, enter $400 for essentials and $100 for extras.',
+      'In “Choose what to include”, select “Essentials only” or “Essentials and extras”. Use “Change spending by age” to adjust your budget for later years.',
+      '“Test a different budget” previews spending without changing your plan. Choose “Apply budget” to use your category edits, or “Save as new plan” to keep a separate copy.',
     ],
     ['Essential spending','Today’s dollars','Spending guardrails'], 'guardrails'),
   accounts: guide(
@@ -97,14 +105,14 @@ const pages = {
     [
       'Capture a snapshot before making a change. Its figures include unsaved edits and the selected forecast.',
       'Compare two snapshots, or compare one with your current plan. Check which settings changed and how much you’d have at year-end.',
-      'Record account totals minus card debt. Exclude property. Save the plan to keep this history in your browser.',
+      'Use Update balances manually to enter each balance, or record a single portfolio value. Deduct only combined card debt. Individual cards stay in Your loans. Save the plan to keep this history in your browser.',
     ],
     ['Snapshot','Portfolio','Future dollars'], 'annual'),
   reports: guide(
     'What would you like your report to show? You can focus on something as specific as next year’s spending.',
     [
-      'Choose a preset, then set the title and year range. Annual review starts with a single year.',
-      'Choose sections to include. Each new section opens right away. Switch between the chart and the exact amounts, or pick a year to explore it.',
+      'Choose Decision summary to compare two full plans on one page without names or personal notes. Pick a year to review their balances.',
+      'For other reports, set the title, years and sections. Annual review starts with one year. Switch between the chart and the exact amounts.',
       'Check the preview for names and personal tasks. Print or save a PDF to read, or download CSV for a spreadsheet.',
     ],
     ['Today’s dollars','Future dollars','Cash flow'], 'annual'),
@@ -143,7 +151,7 @@ const pages = {
     [
       'Use your starting plan as Plan A. For Plan B, try changing just one thing, like the age you retire.',
       'Check for years when expenses exceed available funds before comparing ending portfolio value. Look at Different settings for changes you may have missed.',
-      'Use plans with the same dates. Run 500 matched simulations to see how often each plan pays all bills under the same markets.',
+      'Use plans with the same dates. Test both in the same markets to see how often each covers bills without cuts. Preview the decision summary to print one page.',
     ],
     ['Scenario','Market path','Probability of success'], 'center'),
   forecast: guide(
@@ -183,7 +191,7 @@ const pages = {
     [
       'Find “Current plan” in the grid. The yearly spending amount excludes healthcare and separately entered big costs.',
       'Compare spending levels within one row. If you are still working, compare retirement ages down a column.',
-      'Read the status in each box. A close result means bills are covered with little room left for setbacks.',
+      'A low ending balance means bills are covered with less than five years of the everyday budget left at today’s prices.',
     ],
     ['Planning horizon','Funding gap','Future dollars'], 'risk'),
   strategies: guide(
@@ -232,7 +240,7 @@ const settings = {
   spending: guide(
     'How much do you spend now? Think about which costs you expect to change when you retire.',
     [
-      'Before retirement, enter yearly costs or we assume you spend your remaining pay. In retirement, choose Apply budget to include your everyday costs or confirm $0 if you have none.',
+      'Before retirement, enter yearly costs or we assume you spend your remaining pay. For retirement, use “Edit categories” and “Apply budget”, enter one annual amount or confirm $0.',
       'Open “'+healthcareHeading+'” and check your start month and year. Enter a full year of costs for each type of coverage you’ll use. Keep these costs separate from your everyday budget.',
       'Enter housing, loans, care and one-time bills once. The dates you choose can cover both periods.',
     ],

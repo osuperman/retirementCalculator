@@ -9,8 +9,11 @@ export function collapseSections(root) {
   if (!root) return;
   // Only reset the destination. The trail keeps other pages mounted to preserve drafts.
   const inPage = item => !item.closest('.planner-page[hidden], [data-settings-page][hidden], .settings-view.hidden, .plan-report.hidden, dialog');
-  for (const item of root.querySelectorAll('details[open]')) {
-    if (inPage(item)) item.open=false;
+  // Start the category editor open inside the folded retirement budget.
+  // This reset only runs on fresh visits, so an in-page toggle still sticks.
+  const categories='details[data-jump="categories"]';
+  for (const item of root.querySelectorAll('details[open], '+categories)) {
+    if (inPage(item)) item.open=item.matches(categories);
   }
   const toggles='button:is([data-section-toggle], [data-collapse-on-visit], .accounts-toggle, .setup-toggle)[aria-expanded=true]';
   for (const toggle of root.querySelectorAll(toggles)) {
@@ -34,14 +37,24 @@ export function revealSection(element, focusInput = false) {
   });
   requestAnimationFrame(() => {
     if (!element.isConnected || !element.getClientRects().length) return;
-    scrollToWorkspaceElement(element);
+    // A sticky action can already be at the bottom of the screen even when
+    // its preview is far below it. Show the preview and focus the action.
+    const preview=element.matches('[data-budget-apply]') && element.closest('.rb-editor')?.querySelector('[data-jump="apply-budget"]');
+    scrollToWorkspaceElement(preview || element);
     spotlight?.cancel();
     spotlight = element.animate([
       { outline: '3px solid var(--interactive)', outlineOffset: '2px' },
       { outline: '3px solid var(--interactive)', outlineOffset: '2px', offset: .7 },
       { outline: '3px solid transparent', outlineOffset: '2px' },
     ], 2500);
-    const target = focusInput ? element.querySelector('input[data-needs-review=true], select[data-needs-review=true], input, select, textarea, button, summary')
+    const editable='input:not([type=hidden]):enabled, select:enabled, textarea:enabled';
+    // A link to a budget group lands on its title. A link to a specific field
+    // inside that group still lands directly on the field.
+    const target = element.matches('details.rb-disclosure') ? element.querySelector(':scope > summary') :
+      element.matches('button:enabled, [data-month-topic]') ? element :
+      focusInput ? (element.matches(editable) ? element :
+      element.querySelector('input[data-needs-review=true]:enabled, select[data-needs-review=true]:enabled') ??
+      element.querySelector(editable) ?? element.querySelector('button:enabled, summary'))
       : element.querySelector(':scope > button, :scope > summary') ?? element.querySelector('h3[tabindex], button, input');
     target?.focus({ preventScroll: true });
   });

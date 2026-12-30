@@ -35,7 +35,7 @@ async function check() {
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     };
     await checkSpacing();
-    for (const name of ['Financial timeline','Year by year']) {
+    for (const name of ['Financial timeline','Portfolio over time','Year by year']) {
       await views.getByRole('button',{name,exact:true}).click();
       await checkSpacing();
     }
@@ -133,19 +133,28 @@ async function check() {
     await page.locator('.spending-editor details[data-settings-title="Everyday costs in retirement"] > summary').press('Enter');
     const editor=page.locator('.rb-editor');
     await editor.getByLabel('Category 1',{exact:true}).selectOption('Groceries');
-    await editor.getByLabel('Essential ($) 1',{exact:true}).fill('850');
+    const essential=editor.locator('[data-budget-field=essential][data-budget-index="0"]');
+    await essential.fill('850');
+    await essential.evaluate(el=>el.scrollIntoView({block:'center'}));
+    await frame();
+    assert.ok(await cue.isHidden());
+    const apply=editor.getByRole('button',{name:'Apply budget',exact:true});
+    await apply.tap();
+    assert.ok(await apply.isDisabled(),'A single tap must apply the draft before the scroll controls return');
+    assert.match(await editor.locator('.rb-feedback').innerText(),/Choose Save changes/);
+    await essential.fill('860');
     await page.evaluate(()=>{
       document.documentElement.dataset.reading='extra';
       document.documentElement.dataset.space='true';
     });
     for (const height of [812,480]) {
       await page.setViewportSize({width:375,height});
-      await editor.getByRole('button',{name:/All of retirement for Groceries/}).focus();
+      await editor.getByLabel('When, Groceries, category 1',{exact:true}).focus();
       await frame();
-      for (const name of ['Extras ($) 1','Essential ($) 1']) {
+      for (const name of ['extra','essential']) {
         await page.keyboard.press('Shift+Tab');
         await frame();
-        const field=editor.getByLabel(name,{exact:true});
+        const field=editor.locator('[data-budget-field="'+name+'"][data-budget-index="0"]');
         assert.ok(await field.evaluate(el=>el===document.activeElement));
         const label=await field.locator('..').boundingBox();
         const menu=await page.locator('.planner-menu-toggle').boundingBox();

@@ -18,11 +18,28 @@ export function localDate(date=new Date()) {
   return [date.getFullYear(),date.getMonth()+1,date.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
 }
 
+// A statement uses cents throughout. A positive debt balance reduces the
+// portfolio, even when the statement's net amount is negative.
+export function statementTotal(accounts) {
+  let total=0;
+  for (const {amount,debt} of accounts) {
+    total+=(debt?-1:1)*Math.round(amount*100);
+    if (!Number.isSafeInteger(total)) return null;
+  }
+  return total/100;
+}
+
 export function validBalance(row) {
   return record(row) && /^\d{4}-\d\d-\d\d$/.test(row.date) &&
     localDate(new Date(row.date+'T12:00:00'))===row.date &&
     Number.isFinite(row.amount) && Number.isSafeInteger(Math.round(row.amount*100)) &&
-    Math.round(row.amount*100)/100===row.amount && text(row.note,400);
+    Math.round(row.amount*100)/100===row.amount && text(row.note,400) &&
+    (row.separateCards===undefined || typeof row.separateCards==='boolean') &&
+    (row.accounts===undefined || (Array.isArray(row.accounts) && row.accounts.length>0 &&
+      row.accounts.every(a=>record(a) && typeof a.id==='string' && a.id && typeof a.label==='string' &&
+        a.label && typeof a.debt==='boolean' && Number.isFinite(a.amount) && a.amount>=0 &&
+        Math.round(a.amount*100)/100===a.amount) && unique(row.accounts,'id') &&
+      statementTotal(row.accounts)===row.amount));
 }
 
 function validActions(row) {

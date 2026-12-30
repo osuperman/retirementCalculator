@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { OptionChart } from './OptionChart.jsx';
 import { homeSaleFor } from './homeSale.js';
 import { comparisonInheritances } from './inheritance.js';
 import { SaleAmount } from './HomeSale.jsx';
 import { baselineChanges } from './baselineChanges.js';
+import { differenceTarget } from './editSources.js';
+import { buildReviewItems } from './reviewModel.js';
+import { ReviewActions } from './ReviewActions.jsx';
 import { comparisonStory, hasRetirementSpending } from './planStories.js';
-import { comparisonChoices, groupReport, measures, projectChoice } from './savedComparison.js';
+import { groupReport, measures } from './savedComparison.js';
+import { matchedResult } from './decisionReview.js';
 import { fieldMoneyRole } from './moneyRoles.js';
 import './ComparePlans.css';
 import { ageLabel, yearLabel, yearSpan, yearTick } from './yearLabels.js';
@@ -41,48 +45,24 @@ function Head({title, names, target}) {
   </tr></thead>;
 }
 
-function MarketTest({plans, names, target, samePeriod}) {
-  const [source,setSource] = useState(0);
-  const [job,setJob] = useState(null);
-  const [state,setState] = useState({});
-  const current = job?.plans === plans ? state : {};
-  const running = job?.plans === plans && !current.scores && !current.error;
-  useEffect(() => {
-    if (!job || job.plans !== plans) return;
-    let worker;
-    try {
-      worker = new Worker(new URL('../finance/pairedMarkets.worker.js',import.meta.url),{type:'module'});
-      worker.onmessage = ({data}) => {
-        setState(data);
-        if (data.scores || data.error) worker.terminate();
-      };
-      worker.onerror = () => { setState({error:'Unable to run the market test.'}); worker.terminate(); };
-      worker.postMessage({inputs:plans.map(p => p.inputs), source:job.source});
-    } catch (error) {
-      setState({error:error.message});
-    }
-    return () => worker?.terminate();
-  }, [job,plans]);
+function MarketTest({plans, names, target, samePeriod, test:current}) {
+  const {source,setSource,running,scores,toggle} = current;
   const market = plans[source].display;
-  const scores = current.scores;
-  const complete = scores && !scores[0].unresolved && !scores[target].unresolved;
-  const delta = complete ? scores[target].funded-scores[0].funded : null;
+  const delta = matchedResult(current,target,samePeriod)?.difference;
   return <section className="cp-market" aria-label="Matched market test">
     <div className="cp-flex">
       <h3>Chance of paying every bill</h3>
       <div className="cp-flex print:hidden">
-        <label>Markets from <select value={source} onChange={e => {setJob(null); setSource(Number(e.target.value));}}>
+        <label>Markets from <select value={source} onChange={e => setSource(Number(e.target.value))}>
           {names.map((_,i) => <option value={i} key={i}>Plan {letters[i]}</option>)}
         </select></label>
-        <button type="button" className="primary-action" onClick={() => {
-          setState({}); setJob(running ? null : {plans,source});
-        }}>{running ? 'Cancel test' : scores ? 'Run again' : 'Run 500 matched simulations'}</button>
+        <button type="button" className="primary-action" onClick={toggle}>{running ? 'Cancel test' : scores ? 'Run again' : 'Run 500 matched simulations'}</button>
       </div>
     </div>
     <p>All plans use Plan {letters[source]}’s market assumptions for each calendar year. Each keeps its own fees and inflation. The test counts a plan as successful only if it covers every bill without spending cuts.</p>
     {plans.some(p=>p.display.retirementShockRate != null) && <p className="cp-warning">Matched simulations replace the one-time retirement shock with a simulated return in that year.</p>}
     <details><summary>Market assumptions</summary>
-      <p>Average return of {percent(market.preReturn)} before {market.projectionStartYear + Math.max(0,market.retirementAge-market.currentAge)} and {percent(market.postReturn)} from then on. Annual volatility is {percent(market.portfolioVolatility ?? .09)}. Cash earns {percent(market.cashReturn)}. All investment accounts use the same simulated return before fees.</p>
+      <p>Average return of {percent(market.preReturn)} before {yearLabel(market.projectionStartYear + Math.max(0,market.retirementAge-market.currentAge),plans[source].results)} and {percent(market.postReturn)} from then on. Annual volatility is {percent(market.portfolioVolatility ?? .09)}. Cash earns {percent(market.cashReturn)}. All investment accounts use the same simulated return before fees.</p>
     </details>
     <div role="status">
       {running && <div className="cp-flex"><progress value={current.done || 0} max={500}/>{current.done || 0} of 500 paired runs</div>}
@@ -91,7 +71,7 @@ function MarketTest({plans, names, target, samePeriod}) {
         <div className="cp-grid"><table aria-label="Full budget success"><Head title="Matched markets" names={names} target={target}/>
           <tbody><tr className="cp-highlight"><th scope="row">All bills paid</th>
             {scores.map((s,i) => <td key={i}>{rate(s)}</td>)}
-            <td>{complete && samePeriod ? sign(delta)+(Math.abs(delta)*100/scores[0].count).toFixed(1)+' pp' : '—'}</td></tr>
+            <td>{delta!=null ? sign(delta)+Math.abs(delta).toFixed(1)+' pp' : '—'}</td></tr>
             <tr><th scope="row">95% sampling interval</th>
               {scores.map((s,i) => <td key={i}>{s.sampling?.map(percent).join('–') ?? '—'}</td>)}<td>—</td></tr>
           </tbody>
@@ -103,7 +83,7 @@ function MarketTest({plans, names, target, samePeriod}) {
   </section>;
 }
 
-function AnnualComparison({report, plans, names, real, target}) {
+function AnnualComparison({report, plans, names, real, target, selectedYear, onSelectYear}) {
   const [metric,setMetric] = useState('total');
   const moneyField = {withdrawal:'grossWithdrawal', gap:'unmetCashFlow', inheritance:'inheritanceAmount', homeSale:'netProceeds'}[metric] ?? metric;
   const sales=plans.flatMap((plan,i)=>{
@@ -134,6 +114,7 @@ function AnnualComparison({report, plans, names, real, target}) {
     </div>
     {differentAges && <p>These plans use different ages. The letter on each date identifies the plan used for the age on the chart. Choose a year to see every plan’s ages.</p>}
     <OptionChart title={measures[metric]} moneyField={moneyField} rows={rows} real={real} labelYear={yearCaption} tickYear={tick}
+      selectedYear={selectedYear} onSelectYear={onSelectYear}
       sales={metric==='total' || metric==='homeSale' ? sales : []}
       deposits={metric==='total' || metric==='inheritance' ? comparisonInheritances(plans.map((p,i)=>({...p,plan:'Plan '+letters[i]})),real) : []}
       series={names.map((name,i)=>[letters[i],letters[i]+' · '+name])}
@@ -179,7 +160,35 @@ function Explanation({bridge, target, real}) {
   </section>;
 }
 
-function Results({plans,names,real,target}) {
+function reveal(selector) {
+  const field=document.querySelector('.cp-view '+selector);
+  field?.focus({preventScroll:true});
+  field?.scrollIntoView({block:'center'});
+}
+
+function MarketSummary({test, plans, target, samePeriod, onReport}) {
+  const match=matchedResult(test,target,samePeriod);
+  return <div className="cp-result">
+    <div role="status">
+      {match ? <>
+        <strong>All bills paid · Plan A {match.rates[0]} · Plan {letters[target]} {match.rates[1]}</strong>
+        <p>{match.message}</p><small>{match.caption}</small>
+      </> : <small>{test.running ? 'Testing '+(test.done || 0)+' of ' : test.error || ''}
+        {!test.error && <>500 matched markets · Plan {letters[test.source]} returns · No spending cuts</>}</small>}
+      {plans.some(p=>p.display.retirementShockRate!=null) && <p>Matched markets replace the one-time retirement shock with simulated returns.</p>}
+    </div>
+    <div className="cp-actions print:hidden">
+      <button type="button" onClick={test.toggle}>{test.running?'Cancel market test':match?'Test again':
+        plans.length===2?'Test both in the same markets':'Test all in the same markets'}</button>
+      <button type="button" onClick={()=>reveal('.cp-market select')}>Full market test</button>
+      <button type="button" onClick={()=>reveal('.cp-annual .option-years select')}>Review selected year</button>
+      <button type="button" onClick={onReport}>Preview decision summary</button>
+    </div>
+  </div>;
+}
+
+function Results({plans,items,names,real,target,test,onReport,onOpenSetting,onPreview,forecastPreview}) {
+  const [year,setYear]=useState(null);
   const a = plans[0];
   const b = plans[target];
   const changes = useMemo(() => baselineChanges(a.inputs,b.inputs), [a,b]);
@@ -187,11 +196,28 @@ function Results({plans,names,real,target}) {
   const missing = plans.map(plan=>!plan.issue && !hasRetirementSpending(plan.inputs,plan.results));
   const report = useMemo(() => valid ? groupReport(plans,real,target) : null,[plans,valid,real,target]);
   const story = report && comparisonStory(plans,report,target,real);
-  const notices = plans.flatMap((plan,i) => (plan.results?.summary.modelNotices ?? []).map(text => letters[i]+' · '+text));
+  const notices = plans.flatMap((plan,i) =>
+    buildReviewItems(plan.results?.summary.modelNotices,plan.inputs).map(review=>({i,review})));
+  function editLink(i,destination,label) {
+    const item=items[i];
+    if (item.key==='preview') return <button type="button" className="text-action print:hidden" onClick={onPreview}>Review retirement age &amp; spending →</button>;
+    if (item.key==='draft' && forecastPreview) return 'Choose Expected under Forecast before editing your plan.';
+    return <button type="button" className="text-action print:hidden"
+      aria-label={label+' in Plan '+letters[i]+' · '+names[i]}
+      onClick={()=>onOpenSetting(item,destination)}>{label} in Plan {letters[i]} →</button>;
+  }
+  function reviewLinks(i,review) {
+    const item=items[i];
+    if (!review.targets.length || item.key==='preview' || (item.key==='draft' && forecastPreview))
+      return editLink(i,{review:true},'Review details');
+    const targets=review.targets.map(target=>({...target,name:[target.name,'Plan '+letters[i]].filter(Boolean).join(' · ')}));
+    return <ReviewActions item={{...review,targets}} onSetting={target=>onOpenSetting(item,target)}/>;
+  }
   const couples = plans.some(p=>p.spouseAge != null);
   return <>
     {plans.map((plan,i) => plan.issue && <p className="cp-warning" role="alert" key={i}>
-      <strong>{letters[i]} · {names[i]}</strong> — {plan.issue} Review this plan before comparing results.
+      <strong>{letters[i]} · {names[i]}</strong> — {plan.issue}{' '}
+      {reviewLinks(i,buildReviewItems([plan.issue],plan.inputs)[0])}
     </p>)}
     {valid && <>
       <section className="comparison-story" aria-label="What you gain and give up">
@@ -204,10 +230,19 @@ function Results({plans,names,real,target}) {
             <div>Income tax and penalties<strong>{difference(report.taxes[0],report.taxes[target])}</strong><span>{real?'Today’s dollars':'Future dollars'}</span></div>
           </>}
         </div>
+        {!missing.some(Boolean) && <MarketSummary test={test} plans={plans} target={target}
+          samePeriod={report.samePeriod} onReport={()=>onReport(year ?? report.years.at(-1).year)}/>}
         <p>{story.join(' ')}</p>
         {changes.length > 1 && <small>These estimates include all the differences between the plans. Open “Different settings” below to see each one.</small>}
       </section>
-      {report.unequalPeriods && <p className="cp-warning">These plans cover different years. Each result uses its own dates. Differences in totals and success rates are hidden for mismatched periods.{real && ' Each plan uses its own start year for today’s dollars.'}</p>}
+      {missing.some(Boolean) && <div className="cp-warning">
+        <strong>Enter everyday costs before comparing market tests.</strong>
+        {missing.map((flag,i)=>flag && <p key={i}>Plan {letters[i]} · {names[i]} — {plans[i].display.baseExpenses
+          ? 'Check that the spending categories cover your retirement years.'
+          : 'Enter an annual budget or confirm $0 if you expect no everyday costs.'}{' '}
+          {editLink(i,{budget:true},'Edit everyday costs')}</p>)}
+      </div>}
+      {report.unequalPeriods && <p className="cp-warning">These plans cover different years. Each result uses its own dates. Use plans with matching start and end years to compare totals and success rates.{real && ' Each plan uses its own start year for today’s dollars.'}</p>}
       <div className="cp-grid" tabIndex={0} role="region" aria-label="Plan outcomes"><table aria-label="Plan outcomes"><Head title="Projected outcomes" names={names} target={target}/>
         <tbody>
           <Row target={target} title="Plan years" values={plans.map(p => yearSpan(p.start,p.end,p.results))} format={number} comparable={false}/>
@@ -226,7 +261,9 @@ function Results({plans,names,real,target}) {
       <p>¹ Today’s dollars, excluding healthcare. ² Includes income tax on wages and modeled penalties, excluding payroll tax. Projected totals use {real ? 'today’s' : 'future'} dollars. Healthcare includes modeled retirement medical expenses. Separate long-term care costs are part of other spending.</p>
       {couples && <p>For couples, we show the primary person’s age first, then the spouse’s.</p>}
       {notices.length > 0 && <details><summary>Assumptions to review ({notices.length})</summary>
-        <ul>{notices.map((n,i) => <li key={i}>{n}</li>)}</ul></details>}
+        <ul>{notices.map(({i,review}) => <li key={i+'-'+review.id}>
+          Plan {letters[i]} · {review.message} {reviewLinks(i,review)}
+        </li>)}</ul></details>}
     </>}
     <details className="cp-diff"><summary>Different settings ({changes.length}) · {letters[target]} vs A</summary>
       {changes.length ? <div className="cp-scroll" tabIndex={0} role="region" aria-label="Changed settings">
@@ -234,34 +271,36 @@ function Results({plans,names,real,target}) {
           {[0,target].map(i=><th scope="col" key={i} className={classFor(i)}>{letters[i]} · {names[i]}</th>)}
         </tr></thead>
           <tbody>{changes.map(c => <tr key={c.path}><th scope="row">{c.label}</th>
-            <td>{settingLabel(c.path,c.before,a.inputs)}</td><td>{settingLabel(c.path,c.after,b.inputs)}</td></tr>)}</tbody>
+            {[0,target].map(i=>{
+              const item=items[i];
+              const destination=item.key==='preview' || (item.key==='draft' && forecastPreview)
+                ? null : differenceTarget(c.path,plans[i].inputs);
+              return <td key={i}>{settingLabel(c.path,i===0 ? c.before : c.after,plans[i].inputs)}
+                {destination && <button type="button" className="text-action print:hidden"
+                  aria-label={'Open Plan '+letters[i]+' to edit '+c.label+' in '+names[i]}
+                  onClick={()=>onOpenSetting(item,destination)}>Open Plan {letters[i]} to edit</button>}
+              </td>;
+            })}</tr>)}</tbody>
         </table>
       </div> : <p>The settings match.</p>}
     </details>
     {valid && <>
-      <AnnualComparison report={report} plans={plans} names={names} real={real} target={target}/>
+      <AnnualComparison report={report} plans={plans} names={names} real={real} target={target}
+        selectedYear={year} onSelectYear={setYear}/>
       {report.bridge && <Explanation bridge={report.bridge} target={target} real={real}/>}
-      {missing.some(Boolean)
-        ? <p className="cp-warning">Review everyday retirement costs in {missing.flatMap((flag,i)=>flag ? ['Plan '+letters[i]] : []).join(', ')} before comparing market tests.</p>
-        : <MarketTest plans={plans} names={names} target={target} samePeriod={report.samePeriod}/>}
+      {!missing.some(Boolean) && <MarketTest plans={plans} names={names} target={target} samePeriod={report.samePeriod} test={test}/>}
     </>}
   </>;
 }
 
-export default function ComparePlans({saved,activeId,draft,draftLabel,real,onEdit,onSave,initialIds}) {
-  const [selected,setSelected] = useState(() => (initialIds ?? []).map(id=>'saved:'+id));
-  const [focus,setFocus] = useState(1);
-  const {choices,items} = comparisonChoices(saved,activeId,draft,selected,draftLabel);
-  const [a,b,c,d] = items.map(item=>item.inputs);
-  const plans = useMemo(() => [a,b,c,d].filter(Boolean).map(projectChoice),[a,b,c,d]);
-  if (plans.length < 2) return <section className="cp-view">
+export default function ComparePlans({saved,review,real,onEdit,onSave,onReport,onPreview,onOpenSetting,forecastPreview}) {
+  const {choices,items,plans,keys,target,select:setSelected,setFocus,test,expired}=review;
+  if (!expired && plans.length < 2) return <section className="cp-view">
     <h3>{saved.length ? 'Try a second version' : 'Save your first plan'}</h3>
     <p>{saved.length ? 'Change a setting such as retirement age, then return here to compare your edits with the saved plan. Choose Plan actions → Save a copy to keep both.' :
       'Enter your information and save a plan. Then change a setting and return here to compare the two versions.'}</p>
     <button type="button" className="primary-action" onClick={onSave || onEdit}>{onSave ? 'Save a copy' : 'Edit my plan'}</button>
   </section>;
-  const target = focus < plans.length ? focus : 1;
-  const keys = items.map(item=>item.key);
   const next = choices.find(option=>!keys.includes(option.key));
   const swap = () => setSelected(keys.map((key,i)=>i === target ? keys[0] : i ? key : keys[target]));
   return <div className={`cp-view cp-count-${plans.length}`}>
@@ -269,10 +308,19 @@ export default function ComparePlans({saved,activeId,draft,draftLabel,real,onEdi
     <div className="cp-choices print:hidden">
       {items.map((item,i) => <label key={i} className={classFor(i)}>Plan {letters[i]}
         <select value={item.key} onChange={event => setSelected(keys.map((key,j) => i === j ? event.target.value : key))}>
-          {choices.map(option => <option key={option.key} value={option.key} disabled={item.key !== option.key && keys.includes(option.key)}>{option.label}</option>)}
+          {choices.map(option => <option key={option.key} value={option.key} disabled={option.expired || (item.key !== option.key && keys.includes(option.key))}>{option.label}</option>)}
         </select>
       </label>)}
     </div>
+    {expired ? <>
+      <p className="cp-warning" role="alert">The preview expired when the plan changed. {next
+        ? 'Choose a replacement for Plan '+letters[keys.indexOf('preview')]+' above or start a new preview.'
+        : 'Start a new preview in Retirement age & spending.'}</p>
+      <div className="cp-actions print:hidden">
+        <button onClick={onPreview}>Compare retirement age &amp; spending →</button>
+        {items.length>2 && <button onClick={()=>{setSelected(keys.filter(key=>key!=='preview'));setFocus(1);}}>Remove expired preview</button>}
+      </div>
+    </> : <>
     <div className="cp-actions print:hidden">
       {next && items.length < 4 && <button onClick={()=>{setSelected([...keys,next.key]);setFocus(keys.length);}}>+ Add plan</button>}
       {items.length > 2 && <button onClick={()=>{setSelected(keys.slice(0,-1));setFocus(Math.min(target,items.length-2));}}>Remove Plan {letters[items.length-1]}</button>}
@@ -284,6 +332,8 @@ export default function ComparePlans({saved,activeId,draft,draftLabel,real,onEdi
       </label>}
     </div>
     <p className="print:hidden">Choosing plans here leaves your saved plans and current edits untouched. Differences show Plan {letters[target]} minus Plan A.</p>
-    <Results key={JSON.stringify(keys)} plans={plans} names={items.map(item=>item.label)} real={real} target={target}/>
+    <Results key={JSON.stringify(keys)} plans={plans} names={items.map(item=>item.label)} real={real} target={target}
+      test={test} onReport={onReport} items={items} onOpenSetting={onOpenSetting} onPreview={onPreview} forecastPreview={forecastPreview}/>
+    </>}
   </div>;
 }

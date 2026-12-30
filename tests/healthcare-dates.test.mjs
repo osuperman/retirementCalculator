@@ -126,10 +126,10 @@ test('a partner’s costs do not clear the other person’s remaining months',()
   primary.deathMonth=7;
   assert.equal(review(pair).status,'Partly entered');
   assert.match(review(pair).detail,/Sam.*with Medicare from July 2035 \(ages 65 \/ 73\)/);
-  assert.deepEqual(healthReviews(pair)[0].targets,[{owner:'primary',fields:['healthcarePost65']}]);
+  assert.deepEqual(healthReviews(pair)[0].targets,[{owner:'primary',name:'Sam',fields:['healthcarePost65']}]);
   spouse.name='Sam';
   assert.match(review(pair).detail,/Sam \(Primary\)/);
-  assert.deepEqual(healthReviews(pair)[0].targets,[{owner:'primary',fields:['healthcarePost65']}]);
+  assert.deepEqual(healthReviews(pair)[0].targets,[{owner:'primary',name:'Sam (Primary)',fields:['healthcarePost65']}]);
   pair.couple.primary=updatePerson(primary,{healthcarePost65:0},2030);
   assert.equal(review(pair).status,'Entered');
   assert.match(healthcareSummary(pair).value,/\$0 with Medicare/);

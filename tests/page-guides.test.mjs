@@ -49,3 +49,11 @@ test('Each guide term opens an exact glossary entry',()=>{
     }
   }
 });
+
+test('Spending guidance distinguishes editing a budget from a spending test',()=>{
+  const guide=pageGuide('lifestyle').steps.join(' ');
+  for (const label of ['Edit categories','Choose what to include','Change spending by age','Apply budget','Test a different budget'])
+    assert.ok(guide.includes(label),label);
+  assert.doesNotMatch(guide,/Monthly preview|desired budget/i);
+  assert.match(pageGuide('settings','spending').steps.join(' '),/Edit categories/);
+});

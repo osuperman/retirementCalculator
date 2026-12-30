@@ -5,7 +5,7 @@ import { createContext } from 'react';
 export const NAV_GROUPS = [
   ['Summary', [['plan', 'Summary']]],
   ['Edit my plan', [['settings', 'Edit my plan'], ['accounts', 'Accounts & contributions']]],
-  ['Timeline & results', [['timeline', 'Financial timeline'], ['years', 'Year by year'], ['annual', 'This year’s checklist']]],
+  ['Timeline & results', [['timeline', 'Financial timeline'], ['portfolio', 'Portfolio over time'], ['years', 'Year by year'], ['annual', 'This year’s checklist']]],
   ['Estate & beneficiaries', [['estate', 'Estate & beneficiaries']]],
   ['What if?', [
     ['decisions', 'Find changes to try'], ['compare', 'Retirement age & spending'], ['strategies', 'Compare strategies'],
@@ -31,6 +31,7 @@ export const PAGE_TITLES = {...Object.fromEntries(NAV_GROUPS.flatMap(([,items])=
 export const PAGE_HINTS = {
   plan:'Will my money last?',
   timeline:'What happens when?',
+  portfolio:'How could my account balances change over time?',
   years:'Where does my money go each year?',
   decisions:'Which changes should I consider first?',
   settings:'Where do I enter my numbers?',

@@ -4,6 +4,7 @@ import { samplePlanAction } from './startPlan.js';
 import { computeShortfallInfo, simulatePlan } from '../finance/engine.js';
 import { inputError } from '../finance/inputValidation.js';
 import { stressedPlan } from './stressModel.js';
+import { words } from './plannerSearch.js';
 
 const choices = [
   ['earlier','Can I afford to retire earlier?', 'Compare possible retirement dates and see how much you’d have left.', 'retire early next year sooner age', {tab:'strategies',kind:'retirement'}],
@@ -30,6 +31,29 @@ export function questionList(couple) {
     }
     return {id,title,description,keywords,route};
   });
+}
+
+const questionActions = {
+  earlier:'Compare retirement ages', monthly:'Review monthly spending', crash:'Test a market loss',
+  social:'Compare Social Security ages', roth:'Compare Roth options', home:'Review other properties',
+  survivor:'Compare survivor spending', health:'Review healthcare costs', legacy:'Review your estate',
+  life:'Test a longer retirement', gift:'Review one-time costs', adjust:'Find changes to try',
+  dates:'Open your financial timeline', order:'Compare withdrawal orders',
+};
+
+// Keep the guide as a separate keyboard choice. Only a whole question can
+// change the first destination. A topic such as “retirement” keeps its matches.
+export function questionResults(results,query,{couple,blocked}) {
+  const text=words(query).join(' ');
+  const match=questionList(couple).find(q=>words(q.title).join(' ')===text);
+  if (!match) return results;
+  const guide={id:'question-'+match.id,area:'Retirement questions',tool:'questions',
+    title:match.title,description:match.description,question:match.id};
+  const others=results.filter(item=>item.id!==guide.id);
+  if (blocked || (match.id==='survivor' && !couple)) return [guide,...others];
+  const task={id:'open-'+match.id,area:'Retirement questions',title:questionActions[match.id],
+    description:match.description,...match.route};
+  return [task,{...guide,guideFor:task.id,title:'Read the guide',description:match.title},...others];
 }
 
 export function questionCatalog(couple) {
@@ -91,6 +115,7 @@ const next = {
   plan:['timeline','decisions','reports'],
   decisions:['compare','stress','savedCompare'],
   timeline:['annual','years','snapshots'],
+  portfolio:['years','timeline','accounts'],
   years:['timeline','taxReport','reports'],
   lifestyle:['healthReport','guardrails','compare'],
   accounts:['years','taxReport','roth'],

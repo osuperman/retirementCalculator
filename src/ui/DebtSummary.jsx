@@ -69,6 +69,7 @@ export function DebtSummary({projection,display:d,plan,changed,onCost,onGo,valid
 function MarketTest({options}){
   const [running,start]=useState(false);
   const [state,set]=useState({});
+  const [attempt,retry]=useState(0);
   useEffect(()=>{
     if(!running) return;
     let worker;
@@ -79,9 +80,10 @@ function MarketTest({options}){
       worker.postMessage({inputs:options.map(o=>o.plan),source:0});
     }catch{set({error:true});}
     return ()=>worker?.terminate();
-  },[running,options]);
+  },[running,options,attempt]);
   if(!running) return <button className="pd-add" onClick={()=>start(true)}>Test options in 500 matching markets</button>;
-  if(state.error) return <p role="alert">We couldn’t finish the market tests. Try again in a browser that supports workers.</p>;
+  if(state.error) return <p role="alert">We couldn’t finish the market tests. Your loan entries are unchanged.{' '}
+    <button type="button" className="underline" onClick={()=>{set({});retry(attempt+1);}}>Retry market tests</button></p>;
   if(!state.scores) return <p role="status">Testing markets · {state.done||0} of 500</p>;
   return <div role="status"><h4>Tests that covered expenses without spending cuts</h4>
     {state.scores.map(({funded,count,unresolved},i)=><p key={i}>{options[i].label} · {funded} of {count-unresolved} completed · {unresolved} unfinished</p>)}</div>;
@@ -98,7 +100,8 @@ export function PayoffOptions({draft,update,plan,display,onSave}){
       const input=propertyDebtPlan(plan,data);
       if(cashStrategy) propertyHousehold(input).cashStrategy=cashStrategy;
       const result=simulatePlan(input);
-      return {label,data,plan:input,rows:result.yearlyData,stats:result.summary.calculationValid && result.yearlyData.length?figures(result,display):null};
+      return {label,data,plan:input,rows:result.yearlyData,stats:result.summary.calculationValid && result.yearlyData.length?figures(result,display):null,
+        issue:result.summary.blockers?.[0]?.message || result.summary.modelNotices?.[0]};
     }
     return [option('As entered',draft),option('Scheduled payments',base),
       ...strategies.filter(()=>amount>0).map(order=>option(order,{...base,budget:Number(amount),order})),
@@ -115,11 +118,13 @@ export function PayoffOptions({draft,update,plan,display,onSave}){
     <p>{untilRetirement>0 && <>Before retirement pays the remaining balances in month {months} of your plan. </>}Pay now uses month one. Only active loans are settled. Leases and support stay on schedule. “Use cash first” and “Use cash last” change the withdrawal order for the entire plan. “Use cash first” sets no cash aside.</p>
     <div className="pd-table" tabIndex={0} role="region" aria-label="Payoff comparisons"><table>
       <thead><tr>{['Option','Interest','Total tax','First year payments','Cash used in first year','Retirement account withdrawals in first year','Last year with debt','First shortfall','Ending portfolio value','Keep option'].map(h=><th key={h}>{h}</th>)}</tr></thead>
-      <tbody>{options.map(({label,rows,stats,plan:input,data},i)=><tr key={label}><th scope="row">{label}</th>
+      <tbody>{options.map(({label,rows,stats,plan:input,data,issue},i)=><tr key={label}><th scope="row">{label}</th>
         {stats?<><td>{flow(stats.interest,'out')}</td><td>{flow(sum(rows,r=>r.fullYearTax??r.tax),'out')}</td>
           <td>{flow(payments(rows[0]),'out')}</td><td>{flow(rows[0].fromCash,'transfer')}</td><td>{flow(sum(['from401k','fromIra','fromRoth','fromInherited'],key=>rows[0][key]),'transfer')}</td>
           <td>{stats.end}</td><td>{stats.gap}</td><td>{money(rows.at(-1).total)}</td>
-          <td>{i>0 && (i<options.length-2?<button onClick={()=>update(data)} aria-label={'Preview '+label}>Preview</button>:<button onClick={()=>onSave(input,label)} aria-label={'Save a copy · '+label}>Save a copy</button>)}</td></>:<td colSpan={9}>Calculation incomplete</td>}</tr>)}</tbody>
+          <td>{i>0 && (i<options.length-2?<button onClick={()=>update(data)} aria-label={'Preview '+label}>Preview</button>:<button onClick={()=>onSave(input,label)} aria-label={'Save a copy · '+label}>Save a copy</button>)}</td></>:<td colSpan={9}>
+            We couldn’t compare this option. {issue || 'Review the balances and payment dates in Your loans.'}
+          </td>}</tr>)}</tbody>
     </table></div>
     <p>Future dollars across your plan. Withdrawals cover all expenses. A shortfall means some payments may be unaffordable. Ending portfolio value excludes separate loans.</p>
     <MarketTest key={JSON.stringify([plan,amount])} options={options}/>

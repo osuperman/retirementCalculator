@@ -26,10 +26,12 @@ const pages = {
   plan: ['Review your retirement outlook, spending limit and total Roth conversions.',
     'summary dashboard retirement savings final balance year withdrawal rate how much spend afford retirement sustainable safe spending estimated chance success market simulations unpaid bills shortfall legacy inheritance'],
   timeline: ['Find milestones such as retirement, Medicare and the first projected Roth conversion.',
-    'events dates social security claim pension required withdrawal RMD mortgage payoff home sale death inheritance long term care spending phase'],
+    'events dates social security claim pension required withdrawal RMD mortgage payoff home sale death inheritance long term care spending phase preview a travel budget one-time cost gift or property'],
+  portfolio: ['See how much you could have in each account at the end of every year.',
+    'portfolio chart investments savings projected account balances year-end growth withdrawals spending milestones'],
   years: ['Follow income, withdrawals and taxes for one year or compare all years.',
     'yearly details annual table schedule projections'],
-  lifestyle: ['Enter everyday spending by category and age. Compare essentials with your full budget.',
+  lifestyle: ['Enter everyday spending by category and age. Decide whether to include extras.',
     'retirement budget groceries travel utilities daily living expenses annual lifestyle category discretionary needs wants phases flexible cuts matched markets success probability'],
   accounts: ['Review balances by account and open the matching entry to edit it.',
     'bank opening assets portfolio cash savings taxable brokerage employer workplace 401k 403b traditional IRA Roth IRA Roth 401k HSA credit card debt reconcile'],
@@ -62,6 +64,7 @@ const pages = {
 // Keep old labels searchable without duplicating destinations or displaying retired menu names.
 const formerNames = {
   plan:['Review your plan','Your results','Plan summary','Return to plan summary','Return to my summary'],
+  portfolio:['View portfolio by account','Portfolio by account','Account balances over time','Summary · Portfolio over time'],
   'settings-basics':['Your information','Your finances','Set up your plan','Edit my plan'],
   'settings-savings':['Balances and contributions'],
   'settings-taxes':['Taxes and health','Tax & health settings','Tax & HSA settings'],
@@ -254,17 +257,27 @@ export function searchCatalog({sections=[],couple=false,inputs,hasAnchor=()=>fal
     // Opening guardrails creates a preview, unless a pending edit or error hides it.
     // Check the whole workspace because a draft can stay mounted behind another page.
     const canPreviewRule=tab==='guardrails' && hasAnchor('.workspace-main:not(:has(.sg-note))');
-    links.forEach(({label,anchor,conditional,couple:joint,formerNames,mode},index)=>{
+    links.forEach(({label,anchor,conditional,couple:joint,formerNames,mode,budgetPart},index)=>{
       if (!anchor || label===PAGE_TITLES[tab] || (joint!=null && joint!==couple) ||
         entries.some(item=>item.tab===tab && item.anchor===anchor)) return;
       // The Roth editor and comparison also open directly before their sections mount.
       const available=!conditional || canPreviewRule || hasAnchor(anchor);
       if (!available && !mode) return;
+      // Use a single result per budget section. Search focuses its first field or explanation.
+      if (budgetPart) {
+        entries.push({id:'everyday-'+budgetPart,tab,budgetPart,title:label,area:'Spending › Everyday costs',
+          description:sectionHint(tab,label),formerNames,keywords:'retirement spending '+label,
+          action:budgetPart==='test'?'Explain':'Edit'});
+        return;
+      }
       entries.push({id:tab+'-link-'+index,tab,mode,anchor:available ? anchor : undefined,title:label,area:PAGE_TITLES[tab],
         description:sectionHint(tab,label),keywords:label,formerNames,
         alias:tab==='accounts' && label===fieldLabel('balanceTaxable') ? 'Taxable brokerage' : undefined});
     });
   }
+  entries.push({id:'decision-summary',tab:'reports',reportRange:{decision:true},title:'Decision summary',
+    area:PAGE_TITLES.reports,description:'Review two plans side by side on one printed page.',
+    keywords:'comparison household private decision summary report print one page'});
   for (const [reportSection,title] of Object.entries(reportSections)) {
     const keywords={taxes:'Roth RMD withdrawals',health:'medical Medicare insurance HSA',assets:'portfolio value savings balances home sale inheritance',spending:'withdrawals expenses income shortfall home sale net proceeds deposit inheritance',estate:'inheritance giving home sale',property:'mortgage loan home sale net proceeds',timeline:'home sale inheritance',outlook:'home sale inheritance'};
     entries.push({id:'report-'+reportSection,tab:'reports',reportSection,title,area:PAGE_TITLES.reports,
@@ -286,8 +299,29 @@ export function searchCatalog({sections=[],couple=false,inputs,hasAnchor=()=>fal
   }
   COST_SECTIONS.forEach((title,index)=>{
     const [description,keywords]=costs[index];
-    entries.push({id:'budget-'+index,tab:'budget',section:title,title,area:'Spending',description,keywords});
+    entries.push({id:'budget-'+index,tab:'budget',section:title,title,area:'Spending',description,keywords,
+      ...(index===5 ? {action:'View'} : {})});
   });
+  for (const [monthTopic,title,description,formerNames] of [
+    ['bills','Monthly bills','See what makes up the bills for a month and change the contributing expenses.',['Bills','View breakdown','Bills breakdown']],
+    ['tax','Set aside for tax','See when tax is set aside and review withholding.',['Tax set aside','Quarterly tax']],
+    ['withdrawal','Withdrawal needed','See how bills, taxes and income affect the amount needed from savings.',['Withdrawal needed']],
+    ['running','Total so far','Review the running total since January, including any surplus.',['Total so far']],
+    ['income','Monthly income','Check income sources and start dates for a month.',['Income by month']],
+  ]) entries.push({id:'monthly-'+monthTopic,monthTopic,tab:'budget',section:COST_SECTIONS[5],title,
+    area:'Spending › Monthly budget',action:['bills','income'].includes(monthTopic)?'View':'Explain',description,formerNames,
+    keywords:'calendar '+monthTopic});
+  for (const [budgetPart,title,description,formerNames,action='Edit'] of [
+    ['current','Everyday budget in your plan','Change the annual amount or the categories your plan uses.',['Current budget','Edit spending','Annual amount','Everyday spending in retirement']],
+    ['essential','Essentials only','Review essential expenses by category.',['Essentials','Edit essentials']],
+    ['units','Enter amounts','Choose whether to enter category amounts per month or per year.',['Per month','Per year','Monthly amounts','Yearly amounts']],
+    ['draft','Review budget draft','Review changes before applying them or start a draft in Edit categories.',['Apply budget','Use this budget','Fix budget draft']],
+    ['how','How the test works','See which assumptions the spending test uses.',['How the spending test works'],'Explain'],
+    ['travel','Preview extra travel','See how extra travel could affect your plan before deciding whether to add it.',['Travel preview'],'View'],
+  ]) entries.push({id:'everyday-'+budgetPart,budgetPart,tab:'lifestyle',area:'Spending › Everyday costs',
+    title,description,formerNames,keywords:'retirement spending '+title,action});
+  entries.push({id:'everyday-try',budgetPart:'try',tab:'compare',area:PAGE_TITLES.compare,title:'Try another amount',
+    description:'Compare a different spending amount with your current plan.',keywords:'retirement everyday spending budget'});
 
   // Prefer mounted sections. They reflect renamed people and hide settings
   // that no longer apply, such as a working budget after retirement.
@@ -331,6 +365,8 @@ export function searchCatalog({sections=[],couple=false,inputs,hasAnchor=()=>fal
     });
   }
   entries.push({id:'history',tab:'history',title:'Things to check',area:PAGE_TITLES.settings,
-    description:'Review missing details and assumptions behind the projection.',keywords:'warnings notices financial notes blocked errors fixes'});
+    description:'See which items need attention. Follow a link to the field or year you want to review.',
+    formerNames:['Review item','Review items','Items to review','Item to review'],
+    keywords:'warnings notices missing details assumptions financial notes blocked errors must fix fixes'});
   return entries.map(entry=>formerNames[entry.id] ? {...entry,formerNames:formerNames[entry.id]} : entry);
 }

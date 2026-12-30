@@ -27,6 +27,12 @@
 .comparison-story h3 { font:700 21px/1.25 var(--display-font); color:var(--brand-header); }
 .comparison-story p { color:var(--ink-secondary); font-size:16px; line-height:1.55; max-width:82ch; }
 .comparison-story small { font-size:14px; color:var(--ink-muted); }
+.cp-result {border-block:1px solid var(--line);padding-block:10px;overflow-wrap:anywhere}
+.cp-result strong {font-size:17px;color:var(--brand-header)}
+.cp-result p {margin:3px 0;font-size:15px}
+.cp-result .cp-actions {margin-top:6px;gap:4px 16px}
+.cp-result .cp-actions button:not(:first-child) {background:none;border:0;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
+.cp-result .cp-actions button:first-child {background:var(--primary);color:var(--surface)}
 .cp-summary {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,184px),1fr));gap:14px;margin:16px 0}
 .cp-summary > div {border-left:2px solid var(--line);padding-left:12px;color:var(--ink-tertiary);overflow-wrap:anywhere}
 .cp-summary strong {display:block;font-size:18px;color:var(--ink)}
@@ -54,6 +60,12 @@
 .cp-scroll thead th { position:sticky; top:0; }
 .cp-diff td { text-align:left; background:var(--brand-surface); }
 .cp-diff td:last-child { background:var(--positive-bg); }
+@media screen {
+  .cp-diff td .text-action {display:inline-block; text-align:left; margin:0 0 0 .65em; min-height:26px; text-decoration:underline; white-space:normal; line-height:1.4}
+  @container (max-width:510px) {
+    .cp-diff td .text-action {display:block; margin:0; min-height:32px}
+  }
+}
 .cp-diff thead th { text-align:left; }
 .cp-reasons dl { margin-block:16px; }
 .cp-reasons dl > div { display:grid; grid-template-columns:32% 1fr; align-items:center; gap:12px; padding:7px 0; border-bottom:1px solid var(--line-soft); }

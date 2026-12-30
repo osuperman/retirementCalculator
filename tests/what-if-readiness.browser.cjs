@@ -74,11 +74,14 @@ async function check() {
     const editor=partial.locator('.rb-editor:visible');
     const field=name=>editor.getByLabel(name,{exact:true});
     await field('Category 1').selectOption('Groceries');
-    await field('Essential ($) 1').fill('850');
-    await editor.getByRole('button',{name:/All of retirement for Groceries/}).press('Enter');
+    await editor.locator('[data-budget-field=essential][data-budget-index="0"]').fill('850');
+    await field('When, Groceries, category 1').selectOption('Starting at an age');
     await field('From age 1').fill('96');
     assert.match(await editor.locator('.rb-age-warning').innerText(),/Groceries.*96.*95/);
+    await editor.getByRole('button',{name:'Edit ages'}).press('Enter');
+    assert.ok(await field('From age 1').evaluate(el=>el===document.activeElement));
     assert.match(await editor.locator('.rb-coverage').innerText(),/No everyday costs/);
+    await editor.locator('summary').filter({hasText:'Choose what to include'}).press('Enter');
     const compare=editor.getByRole('button',{name:'Compare 500 markets'});
     assert.equal(await compare.count(),0);
     await field('From age 1').fill('60');

@@ -51,7 +51,8 @@ function coupleCandidates(inputs, rate, protect) {
   const years = scheduleYears(inputs);
   const build = (name, amounts) => {
     const plan = withSchedules(inputs,amounts,name,rate,protect);
-    return {name,plan,rows:simulatePlan(plan).yearlyData};
+    const {yearlyData:rows,summary} = simulatePlan(plan);
+    return {name,plan,rows,summary};
   };
   const none = build('No conversions', {});
   const candidates = [none];
@@ -94,7 +95,7 @@ function candidates(inputs, rate, protect) {
   const report = compareRoth(inputs,rate,protect);
   if (report.message) throw Error(report.message);
   return report.choices.filter(c=>c.name!=='Current schedule' && (c.name!=='Manual settings' || inputs.rothSchedule))
-    .map(c=>({name:c.name, rows:c.rows, missed:c.issues.includes('Above target'),
+    .map(c=>({name:c.name, rows:c.rows, summary:c.summary, missed:c.issues.includes('Above target'),
       plan:withSchedules(inputs,c.amounts ? {individual:c.amounts} : null,c.name,rate,protect)}));
 }
 
@@ -105,7 +106,7 @@ function summarize(choice,reference,rate,protect,real) {
   const {inflation,projectionStartYear:start} = getDisplayInputs(plan);
   const issues = [];
   if (choice.missed) issues.push('Above target');
-  if (rows.some(r=>r.unmetCashFlow>1)) issues.push(expenseGap);
+  if (choice.summary.depleted) issues.push(expenseGap);
   if (protect && rows.some((r,i)=>r.cash+1 < Math.min(reference[i]?.cash ?? 0,r.cashFloor))) issues.push('Uses reserve');
   if (rows.some((r,i)=>r.flexCut>(reference[i]?.flexCut || 0)+1)) issues.push('More cuts');
   const totals = {tax:0,medical:0,rmd:0,conversion:0,subsidy:0,surcharge:0,unpaid:0};
@@ -123,7 +124,7 @@ function summarize(choice,reference,rate,protect,real) {
       primary:(r.ownerDetails?.primary?.conversion || 0)/factor,spouse:(r.ownerDetails?.spouse?.conversion || 0)/factor};
   });
   const wealth = series.at(-1)?.wealth;
-  const valid = rows.length === reference.length && !rows.some(row=>row.calculationValid===false) &&
+  const valid = rows.length === reference.length && choice.summary.calculationValid &&
     [wealth,...Object.values(totals)].every(Number.isFinite);
   if (!valid) issues.unshift('Unresolved');
   return {name,plan,issues,valid,series,wealth,...totals};
@@ -141,9 +142,9 @@ export function exploreRoth(inputs, {rate=22,protect=true,real=false,custom=null
     const plan=withSchedules(inputs,custom,name,rate,protect);
     const trial=simulatePlan(plan);
     if (!trial.summary.calculationValid) throw Error('The custom schedule could not be calculated. Review the amounts.');
-    options.push({name,plan,rows:trial.yearlyData});
+    options.push({name,plan,rows:trial.yearlyData,summary:trial.summary});
   }
-  return [{name:'Open plan',plan:inputs,rows:current.yearlyData}, ...options]
+  return [{name:'Open plan',plan:inputs,rows:current.yearlyData,summary:current.summary}, ...options]
     .map(c=>summarize(c,reference,rate,protect,real));
 }
 

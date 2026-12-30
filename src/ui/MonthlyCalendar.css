@@ -1,0 +1,92 @@
+.mc-calendar {
+  container:month / inline-size;
+  color:var(--ink);
+  font-size:var(--read-size, .9375rem);
+  font-variant-numeric:tabular-nums;
+  margin-block:16px;
+  overflow-wrap:anywhere;
+}
+.mc-calendar table { width:100%; table-layout:fixed; border-collapse:collapse }
+.mc-calendar :is(th,td) { text-align:right; vertical-align:middle; padding:1px 6px; border-bottom:1px solid var(--line) }
+.mc-calendar th:first-child { text-align:left; width:20% }
+.mc-calendar thead th { background:var(--surface-muted); font-weight:650; padding-block:10px }
+.mc-calendar .mc-column { display:none }
+.mc-calendar .mc-selected { background:var(--brand-tint); font-weight:650 }
+.mc-calendar .mc-selected th { box-shadow:inset 4px 0 var(--primary) }
+.mc-calendar .mc-row .sale-amount { white-space:normal; padding:0 4px 8px }
+.planning-study .mc-calendar button {
+  display:inline-flex;
+  gap:4px;
+  min-height:32px;
+  align-items:center;
+  color:var(--interactive);
+  background:transparent;
+  border:0;
+  padding:4px 0;
+  font:inherit;
+  font-weight:600;
+  text-align:left;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+.mc-calendar .mc-row button { width:100%; min-height:36px }
+.mc-calendar .mc-row svg { flex:none }
+.mc-calendar .mc-selected svg { transform:rotate(90deg) }
+.mc-calendar [data-month-detail] td { text-align:left; padding:0 }
+.mc-calendar .mc-detail {
+  padding:4px clamp(10px, 3cqw, 24px);
+  background:var(--surface-muted);
+  border-inline-start:4px solid var(--primary);
+}
+.mc-detail [role=status]:not(:empty) { font-weight:650; padding-block:12px; color:var(--positive-ink) }
+.mc-detail section { padding-block:8px }
+.mc-detail section + section,.mc-detail .mc-pair,.mc-detail .mc-pair + section { border-top:1px solid var(--line) }
+.mc-detail :is(h4,h5) { color:var(--ink); font-size:1.075em; font-weight:700 }
+.mc-detail h4 { font-size:1.2em }
+.mc-calendar .mc-detail p { margin:3px 0; color:var(--ink-secondary) }
+.mc-calendar .mc-detail .mc-equation { color:var(--ink); font-weight:550 }
+.mc-detail dl { margin-block:4px }
+.mc-item {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,.65fr) minmax(0,1fr);
+  gap:0 12px;
+  align-items:center;
+  min-height:32px;
+  border-bottom:1px solid var(--line-soft);
+}
+.mc-item dd { text-align:right; margin:0 }
+.mc-item dd:first-of-type { font-weight:600 }
+.mc-links { display:flex; flex-wrap:wrap; gap:0 14px; align-items:center }
+@media screen {
+  @container month (min-width:45rem) {
+    .mc-pair { display:grid; grid-template-columns:1fr 1.2fr; gap:16px }
+    .mc-pair section + section { border:0; border-left:1px solid var(--line); padding-left:16px }
+    .mc-pair .mc-item { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:8px }
+  }
+  /* Keep every measure next to its label without a horizontal scroll area. */
+  @container month (max-width:35rem) {
+    .mc-calendar :is(table,tbody,tr,th,td) { display:block; width:100% }
+    .mc-calendar thead {
+      position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+    }
+    .mc-calendar .mc-row { border-bottom:1px solid var(--line); padding-bottom:10px }
+    .mc-calendar .mc-row th { border:none; width:100% }
+    .mc-calendar .mc-row td {
+      display:flex; flex-wrap:wrap; justify-content:space-between; text-align:left;
+      gap:0 8px; border:0; padding:2px 12px;
+    }
+    .mc-calendar .mc-column { display:inline; color:var(--ink-secondary) }
+    .mc-calendar .mc-item { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:0 6px; padding:2px 0 }
+    .mc-calendar .mc-detail button,.mc-calendar .mc-row button { min-height:44px }
+  }
+  @container month (max-width:21rem) {
+    .mc-calendar .mc-item { grid-template-columns:minmax(0,1fr) minmax(0,1fr) }
+    .mc-item dd:first-of-type { grid-area:2/1; text-align:left }
+    .mc-item dd + dd { grid-area:1/2/3 }
+  }
+}
+@media print {
+  .mc-calendar .mc-detail button,.mc-calendar svg { display:none }
+  .mc-calendar .mc-item { grid-template-columns:1fr auto }
+  .mc-calendar .mc-row,.mc-calendar .mc-item { break-inside:avoid }
+}

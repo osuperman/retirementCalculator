@@ -1,0 +1,54 @@
+# Spending, market tests and Roth decisions
+
+**Withhold the spending limit when the plan has no adjustable costs during retirement.** The search can accept $250,000 a year without charging the household any of it. Four other discrepancies affect what the planner says about debt, benefits, goal attainment and eligible Roth strategies.
+
+This review used fictional plans on December 30, 2026 UTC. Calculation tests began on `b475ed0` with local changes. The engine and funding status files had the same Git file identifiers, `c5ca6e7` and `d91815d`, when we checked RISK-08 in the local Chromium build on `fa6d9e2`. The other checks below cover calculation code and functions used by the interface. We did not test the live site.
+
+## Confirmed failures
+
+Each row has an executable failing assertion in [the independent tests](../../tests/audit-risk-independent.test.mjs). A TODO records an open failure even when the test process exits successfully. Remove that marker when the expected behavior passes.
+
+| ID and impact | Reproduction and observed result | Expected result and correction |
+| --- | --- | --- |
+| RISK-08 · High · Spending estimate | Ages 60–61, $2,400 cash, no growth or income, $1,200 yearly healthcare and groceries of $1,000 a month starting at 62. [spendingSearch](../../src/finance/engine.js) accepts its $250,000 cap. [budgetAtAge](../../src/finance/lifestyle.js) charges $0 for groceries on every trial. An enabled all-zero schedule does the same. [Compare forecasts](../../src/ui/Forecasts.jsx) displays $250,000+ in the annual spending limit column. | Healthcare uses all $2,400. There is no evidence of capacity for additional spending. Return an unavailable estimate with a reason if changing the target cannot change any applicable costs. Check the active categories, level, phases and retirement period before ranking. |
+| RISK-09 · Medium · Legacy and decision goal | One year, $110,000 cash, 10% inflation, zero growth and spending. A $100,000 goal in today's dollars fails in 3 of 3 paths and in [decisionMetrics](../../src/finance/decisionSearch.js). Floating-point division yields $99,999.99999999999. | Equality must count as success. Use a shared comparison with a tolerance for machine precision. The tests check $109,999, $110,000 and $110,001 separately. |
+| RISK-10 · Low dollar impact · Eligibility | Over two years, $4,999 of pension income against $5,000 of annual costs leaves $2 unpaid. The engine flags a shortfall. [compareRoth](../../src/finance/rothOptimizer.js) selects “No conversions” and [rankRoth](../../src/ui/rothAnalysis.js) selects “Open plan” for wealth. Both look only for individual years above $1. | Neither option passes the planner’s cumulative funding rule. Reuse the full projection's funding status for each candidate. |
+| RISK-11 · Medium · Risk explanation | Ages 60–70, $120,000 cash, $10,000 annual costs, claim age 67 and $0 of Social Security. [diagnoseSuccessRate](../../src/finance/engine.js) credits future benefits with reducing withdrawals. | Projected payments total $0. Derive the timing explanation from actual positive benefit rows for the household. |
+| RISK-12 · Medium · Negative ending balances | A $10,000 debt, 15% interest, no payments or assets and one year produce a median of −$11,500 across four paths. [simulateWithReturns](../../src/finance/engine.js) floors each annual balance at zero before [the market chart](../../src/App.jsx) reads it. Its last median is $0. | Preserve the signed net balance in all percentiles. If the chart intentionally shows assets alone, calculate assets separately and show debt alongside them. |
+
+### Where RISK-08 appears
+
+We loaded the RISK-08 fixture as a saved plan in isolated Chromium storage at 1536 × 780. [Summary](../../src/App.jsx) correctly withheld the estimate and reported “Everyday retirement costs are missing.” Opening **Compare forecasts** from the header revealed a different result. Once the calculations finished, the **Expected** row showed “Check everyday costs,” a $0 ending portfolio and a **$250,000+ annual spending limit**. The Optimistic and Custom rows also displayed $250,000+. Changing only the grocery start age from 62 to 60 brought all three limits to $0. The forecast table needs the same [spending check](../../src/ui/planStories.js) as Summary, in addition to a safeguard in the shared search.
+
+## Calculation register
+
+The test IDs refer to [audit-risk-independent.test.mjs](../../tests/audit-risk-independent.test.mjs). The fictional inputs start in 2026. The neutral fixture has zero income, costs, balances, growth, volatility and inflation unless a test specifies otherwise. Dollar outputs match the engine's whole-dollar ledger exactly. The tolerance for converted closing values is $0.000000001.
+
+| ID and status | Calculation, inputs and timing | Independent check |
+| --- | --- | --- |
+| RISK-01 · Verified historical inputs | [risk.js](../../src/finance/risk.js) pairs annual returns with December CPI-U divided by the previous December level minus one. A rolling period of length N uses 99 − N possible starts for 1–98 years. | All 294 published annual return entries and all 99 December levels matched at published precision. A 30-year retirement has 69 full windows. See the source procedure below. |
+| RISK-02 · Verified example | A $100,000 Roth balance funds $10,000 at each year's start in opening-year prices. Rebalance to 60% stocks and 40% bonds each year. | The 2008 and 2009 blends were −13.89% and +11.116%. $90,000 × 0.8611 leaves $77,499. Deduct $10,000 × 210.228 / 210.036, then grow the remainder by 11.116% to get $74,992. Convert the close to $72,938.61 using 210.036 / 215.949. |
+| RISK-03 · Verified example | [simulatePlan](../../src/finance/engine.js) applies investment returns after retirement withdrawals. | With $100,000 and two $10,000 withdrawals, −20% then +25% leaves $77,500. The reverse leaves $82,000. Both end at $100,000 without withdrawals. |
+| RISK-04 · Verified examples | [fundingBounds](../../src/finance/fundingStatus.js) reports funded / total through (funded + unresolved) / total. With all outcomes resolved it supplies a 95% Wilson interval for sampling variation. | 27 funded and 3 unfinished out of 40 give 67.5%–75%. For 0, 1, 38, 50, 99 and 100 successes in 100 paths, each endpoint satisfies the [NIST score test](https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm) equation (successes − 100p)² = 3.841458820694 × 100p(1 − p), within 0.00000001. Four blocked runs yield no point estimate. |
+| RISK-05 · Verified examples | [runMonteCarlo](../../src/finance/engine.js) counts funding, legacy, years of cuts and gaps separately. [pairedMarkets](../../src/finance/pairedMarkets.js) compares budgets over shared calendar years. | A single person and a couple with $100,000 each household, no growth and two $51,000 budgets fall $2,000 short. One 10% cut saves $5,100 and leaves $3,100. All seven paths then fund expenses and miss a $3,101 goal. The uncut one-year version passes all seven. |
+| RISK-06 · Partial | Spending search checks $500 annual steps downward. [searchDecisions](../../src/finance/decisionSearch.js) tries $50 monthly steps and eligible whole-year changes. | $27,900 covers three $9,300 years at zero growth. The highest tested $500 step is $9,000. Against $11,000 per year plus a $300 ending goal, the smallest cut is $5,400 / 36 = $150 monthly. All seven steps through $300 were tested. See RISK-08 and RISK-09. |
+| RISK-07 · Partial | [afterTaxWealth](../../src/finance/accountRules.js) subtracts assumed exit tax on deferred balances after remaining basis, floors the taxable part of each category at zero and discounts the result for every year through the close. | A $220,000 balance includes $40,000 in a 401(k), $60,000 in a traditional IRA with $10,000 basis and $100,000 inherited with $70,000 basis. At a 22% exit rate and 3% inflation, the two-year close is $193,600 / 1.0609. The assumed rate is a scenario input. |
+| RISK-13 · Verified example | [marketGenerator](../../src/finance/risk.js) draws annual returns and [runMonteCarlo](../../src/finance/engine.js) sorts closing balances. The percentile index is the integer part of count × probability, starting at zero. | From seed 721, independently generated 101 one-year paths with integer modular arithmetic and a shifted sine transform. $100,000 at 5% mean growth and 12% volatility matched the 10th, 50th and 90th percentile balances and the share meeting $100,000. |
+
+## Reproduction and limits
+
+Run each command from the project root.
+
+```sh
+node --test tests/audit-risk-independent.test.mjs
+node scripts/replay-audit.mjs
+node scripts/verify-annuity.mjs
+```
+
+- The independent file produced eight passes and five reproduced failures marked TODO.
+- The replay completed 39 scenarios of 500 paths each at seed 721, or 19,500 paths, with zero invalid runs. The reference plan ended at $3,037,728 with steady growth. In simulation 413 of 500 paths funded the plan and the median ending balance was $2,209,171. The script checks validity and finite results. These figures are observations from the engine.
+- The inherited annuity script checked 324 plans and 3,564 strategy results. It independently reconstructs remaining basis from yearly withdrawals and opening gains, then discounts at 3% over 29 years. The largest discrepancy was $0.091 against a $1 limit. There were 147 plans with an eligible strategy. Three winners differed from the old comparison that ignored inherited basis. The script depends on projected account rows, so its scope is the exit calculation.
+
+To refresh history, compare the S&P 500, 10-year Treasury and three-month bill columns of [NYU Stern's January 5, 2026 return table](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html) for 1928–2025 against the three rates in that order. Compare the 1927–2025 December levels with [BLS CPIAUCNS via FRED](https://fred.stlouisfed.org/data/CPIAUCNS) and the [BLS CPI-U table](https://www.bls.gov/regions/northeast/data/consumerpriceindex_us_table.htm). To reproduce the offline control totals, round each decimal return times 10,000 and each December change times one billion. Multiply each rounded value by year minus 1927 and sum each series separately. Check every source row again when updating the dataset. Weighted totals alone can miss offsetting changes.
+
+**Remaining uncertainty.** The tests do not establish the probability of future market outcomes. The historical spot projection covers two retirement years. No full independent recalculation was performed for every historical sequence, the joint distribution of inflation and asset returns, tail frequencies, random longevity, multi-owner Roth schedules or every eligibility and tax threshold. The optimizer compares a limited candidate set. It cannot establish a global optimum.

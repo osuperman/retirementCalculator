@@ -1,5 +1,5 @@
 import { confirmAction } from './confirmAction.js';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { SaleNotice, SaleAmount } from './HomeSale.jsx';
@@ -9,6 +9,8 @@ import { baselineChanges } from './baselineChanges.js';
 import { localDate } from './trackingStore.js';
 import { captureSnapshot, comparisonRows, money, projectionFigures, saveBalance } from './trackingModel.js';
 import { TrackingPanel } from './TrackingPanel.jsx';
+import { BalanceReview } from './BalanceReview.jsx';
+import { hasSeparateCards, separateCardNote } from './balanceReview.js';
 import { yearLabel, yearSpan, yearTick, ageLabel } from './yearLabels.js';
 import { largestChange } from './projectionView.js';
 import { YearControls } from './ProjectionExplorer.jsx';
@@ -89,40 +91,59 @@ function ForecastBalance({plan,date}) {
   return <td>{money(value)}{value!=null && <small>{yearLabel(date.slice(0,4),plan.inputs)}</small>}</td>;
 }
 
-function Balances({group,update,open,snapshot}) {
+function Balances({group,update,open,snapshot,inputs}) {
   const [edit,setEdit]=useState(null);
   const [error,warn]=useState('');
+  const [shown,show]=useState(null);
+  const detailId=useId();
+  const opener=useRef(null);
+  const detail=useRef(null);
   const {balances}=group;
   const active=balances.find(row=>row.date===edit);
+  const separateCards=active?active.separateCards:hasSeparateCards(inputs);
+  const recorded=balances.find(row=>row.date===shown && row.accounts);
   function save(event) {
     event.preventDefault();
+    const fields=Object.fromEntries(new FormData(event.currentTarget));
     try {
-      const next=saveBalance(balances,Object.fromEntries(new FormData(event.currentTarget)),edit);
+      const next=saveBalance(balances,{...fields,separateCards},edit);
       if (update({balances:next},edit?'Balance updated.':'Balance recorded.')) {
+        if (edit && shown===edit) show(fields.date);
         event.currentTarget.reset();
         warn('');
         setEdit(null);
       }
-    } catch (err) { warn(err.message); }
+    } catch (err) {
+      warn({message:err.message, duplicate:balances.some(row=>row.date===fields.date && row.date!==edit)});
+    }
   }
   async function remove(date) {
     if (!await confirmAction('Delete the balance and note recorded for '+date+'?')) return;
-    if (update({balances:balances.filter(row=>row.date!==date)},'Balance removed.') && edit===date) setEdit(null);
+    if (update({balances:balances.filter(row=>row.date!==date)},'Balance removed.')) {
+      if (edit===date) setEdit(null);
+      if (shown===date) show(null);
+    }
   }
   return <section className="track-section track-balances">
     <h3>Actual portfolio values</h3>
-    <p>Add up the balances on your statements and subtract what you owe on credit cards. Leave out real estate. Use the amounts as shown, without adjusting for inflation. Recording a balance here won’t change your plan.</p>
-    <form key={edit || 'new'} onSubmit={save}>
+    <p>If you already have a total, record it here. Leave out real estate and use the amounts as shown, without adjusting for inflation. Recording a balance here won’t change your plan.</p>
+    <p>{separateCards ? separateCardNote : 'Subtract only the combined credit card balance. Leave out cards and other debts listed individually in Your loans.'}</p>
+    {active?.accounts && <p>The total comes from the recorded accounts. You can edit the date and note here.</p>}
+    <form key={edit || 'new'} onSubmit={save} onChange={()=>warn('')}>
       <div className="track-entry">
         <label>Balance date<input type="date" name="date" required max={localDate()} defaultValue={active?.date || localDate()}/></label>
-        <label>Portfolio value ($)<input type="number" name="amount" step=".01" required autoFocus={!!active} defaultValue={active?.amount}/></label>
+        <label>Portfolio value ($)<input type="number" name="amount" step=".01" required readOnly={!!active?.accounts} autoFocus={!!active} defaultValue={active?.amount}/></label>
         <label>Balance note (optional)<input name="note" maxLength={400} defaultValue={active?.note}/></label>
       </div>
       <div className="track-buttons">
         <button className="primary-action">{active?'Update balance':'Record balance'}</button>
         {active && <button type="button" onClick={()=>{setEdit(null);warn('');}}>Cancel edit</button>}
       </div>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{error.message}{' '}
+        <button type="button" className="text-action" onClick={e=>e.currentTarget.form.elements.namedItem('date').focus()}>Edit balance date</button>
+        {!active?.accounts && !error.duplicate && <button type="button" className="text-action"
+          onClick={e=>e.currentTarget.form.elements.namedItem('amount').focus()}>Edit portfolio value</button>}
+      </p>}
     </form>
     {balances.length>0 && <>
       <BalanceChart {...{balances,open,snapshot}}/>
@@ -131,7 +152,19 @@ function Balances({group,update,open,snapshot}) {
           <thead><tr><th>Date</th><th>Actual</th><th>Change since prior entry</th><th>Current plan at year end</th>
             {snapshot && <th>Snapshot at year end</th>}<th>Actions</th></tr></thead>
           <tbody>{balances.map((row,i)=><tr key={row.date}>
-            <th>{row.date}{row.note && <small>{row.note}</small>}</th>
+            <th>{row.date}{row.note && <small>{row.note}</small>}
+              {row.separateCards && <small>Individual cards excluded</small>}
+              {row.accounts && <button className="br-show" aria-controls={detailId} aria-expanded={shown===row.date}
+                aria-label={'View balances for '+row.date} onClick={event=>{
+                  if (shown===row.date) return show(null);
+                  opener.current=event.currentTarget;
+                  show(row.date);
+                  requestAnimationFrame(()=>{
+                    detail.current?.focus({preventScroll:true});
+                    detail.current?.scrollIntoView({block:'center'});
+                  });
+                }}>{shown===row.date?'Hide balances':'View balances'}</button>}
+            </th>
             <td>{actual.format(row.amount)}</td><td>{balances[i+1] ? change.format(row.amount-balances[i+1].amount) : '—'}</td>
             <ForecastBalance plan={open} date={row.date}/>
             {snapshot && <ForecastBalance plan={snapshot} date={row.date}/>}
@@ -139,6 +172,17 @@ function Balances({group,update,open,snapshot}) {
               <button className="track-remove" aria-label={'Delete balance '+row.date} onClick={()=>remove(row.date)}>Delete</button></td>
           </tr>)}</tbody>
         </table>
+      </div>
+      <div id={detailId} hidden={!recorded} className="recorded-accounts">
+        {recorded && <>
+          <h4 ref={detail} tabIndex={-1}>Balances recorded on {recorded.date}</h4>
+          {recorded.separateCards && <p>{separateCardNote}</p>}
+          <dl>
+            {recorded.accounts.map(a=><div key={a.id}><dt>{a.debt?'Less ':''}{a.label}</dt><dd>{actual.format(a.amount)}</dd></div>)}
+            <div><dt>Portfolio value</dt><dd>{actual.format(recorded.amount)}</dd></div>
+          </dl>
+          <button onClick={()=>{show(null);opener.current?.focus();}}>Close balances</button>
+        </>}
       </div>
       <p>Your balance is for the day you chose. The estimate is for December 31, so a midyear statement covers a different period. Deposits and withdrawals also affect the change. A dash means there’s no figure to compare.</p>
     </>}
@@ -232,7 +276,7 @@ function SnapshotComparison({first,second,onYear}) {
   </div>;
 }
 
-function History({inputs,results,onSave,onYear,onGo,group,update}) {
+function History({inputs,results,onSave,onApply,onYear,onGo,onSetting,group,update,scenarioId}) {
   const {snapshots}=group;
   const nameField=useRef(null);
   const snapshotPicker=useRef(null);
@@ -242,6 +286,7 @@ function History({inputs,results,onSave,onYear,onGo,group,update}) {
   const snapshot=snapshots.find(s=>s.id===selected) ?? snapshots[0];
   const figures=projectionFigures(results,inputs);
   const open=figures && {...figures,inputs};
+  const blocker=results.summary.blockers?.[0];
   const previous=snapshots.find(s=>s.id===compare && s!==snapshot);
   const currentTitle=snapshot?.title.toLowerCase()==='current plan' ? 'Current plan (live)' : 'Current plan';
   const second=previous ?? (open && {...open,title:currentTitle});
@@ -271,15 +316,22 @@ function History({inputs,results,onSave,onYear,onGo,group,update}) {
   return <>
     <h3 className="track-snapshots">Plan snapshots</h3>
     <p>A snapshot records your plan as it looks right now, including unsaved changes and the forecast you’re viewing. It keeps your original projections and everything you entered, including account and beneficiary names. We show comparisons in future dollars so you can check them against your statements.</p>
-    <form onSubmit={capture}>
+    <form onSubmit={capture} onChange={()=>warn('')}>
       <div className="track-entry">
         <label>Snapshot name<input ref={nameField} name="title" required maxLength={80} placeholder="Annual review"/></label>
         <label>Snapshot note (optional)<input name="note" maxLength={400} placeholder="What changed?"/></label>
         <button className="primary-action" disabled={!open}>Capture snapshot</button>
       </div>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{error}{' '}
+        <button type="button" className="text-action" onClick={()=>nameField.current.focus()}>Edit snapshot name</button>
+      </p>}
     </form>
-    {!open && <p role="alert">Check your plan details before saving a new snapshot. <button onClick={()=>onGo({tab:'history'})}>Open Things to check →</button></p>}
+    {!open && <p role="alert">
+      A snapshot needs a complete projection. {blocker?.message || results.summary.modelNotices?.[0]}{' '}
+      {blocker?.fields?.length && blocker.owner ?
+        <button type="button" className="text-action" onClick={()=>onSetting(blocker)}>Review the entry →</button> :
+        <button type="button" className="text-action" onClick={()=>onGo({tab:'history'})}>Open Things to check →</button>}
+    </p>}
     {snapshot && <>
       <div className="track-entry">
         <label>Snapshot ({snapshots.length})<select ref={snapshotPicker} value={snapshot.id} onChange={e=>{pick(e.target.value);against('');}}>
@@ -298,7 +350,8 @@ function History({inputs,results,onSave,onYear,onGo,group,update}) {
       </div>
       {second && <SnapshotComparison key={snapshot.id+second.id} first={snapshot} second={second} onYear={onYear}/>}
     </>}
-    <Balances {...{group,update,open,snapshot}}/>
+    <BalanceReview {...{inputs,results,onSave,onApply,onGo,update}} balances={group.balances} temporary={scenarioId==null}/>
+    <Balances {...{group,update,open,snapshot,inputs}}/>
     <div className="track-buttons"><button onClick={()=>onGo({tab:'annual'})}>Review annual actions →</button></div>
   </>;
 }

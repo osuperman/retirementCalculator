@@ -6,49 +6,33 @@ import { costDates } from './projectionView.js';
 import { revealSection } from './revealSection.js';
 import './PlanDetails.css';
 import { NumericField } from './PlannerWorkspace.jsx';
-import { mortgageYear, monthlyBudget } from '../finance/schedule.js';
-import { fmtMoneyFull } from '../finance/engine.js';
+import { mortgageYear } from '../finance/schedule.js';
+import { fmtMoneyFull, getDisplayInputs } from '../finance/engine.js';
 import { moneyRole } from './moneyRoles.js';
 import { COST_SECTIONS } from './navigation.js';
 import { SectionRow } from './SectionRow.jsx';
-import {
-  annualHomeBills, homeSummary, careSummary, movingSummary, feesSummary,
-  contributionEntries, contributionsSummary, budgetSummary,
-} from './sectionSummaries.js';
+import { MonthlyCalendar } from './MonthlyCalendar.jsx';
+import { annualHomeBills, contributionEntries, contributionsSummary, budgetSummary } from './sectionSummaries.js';
+import { sections } from './costFields.js';
+import { personName } from '../finance/fieldLabels.js';
 import './PlanningPanel.css';
 
-const sections = [
-  // Text between the fields is a heading.
-  [COST_SECTIONS[0], homeSummary, 'Enter rent, ownership costs or both if you expect to move. Leave rent dates blank for the whole plan. Rent starts in January at the price you enter and continues through December of the last rental year. Leave the increase blank to use inflation.', [
-    'Rent an apartment or house',
-    ['monthlyRent','Monthly rent in the first rental year ($)'],['rentGrowth','Yearly rent increase (%)',100],
-    ['rentStartYear','First rental year',2450],['rentEndYear','Last rental year',2450],
-    'If you own a home · Yearly bills at today’s prices',
-    ['homeInsurance', 'Home insurance ($)'], ['homeSchoolTax', 'School taxes ($)'],
-    ['homePropertyTax', 'City, town and county taxes ($)'], ['homeFees', 'HOA or condo fees ($)'],
-    ['homeRepairs', 'Repairs and upkeep ($)'],
-    'Your mortgage, if you have one',
-    ['mortgageBalance', 'What you still owe ($)'], ['mortgageApr', 'Interest rate (%)', 100],
-    ['mortgageMonths', 'Months of payments left', 600],
-    'If you plan to sell',
-    ['saleYear', 'Year you sell', 2200], ['netProceeds', 'Money you keep from the sale ($)'],
-  ]],
-  [COST_SECTIONS[1], careSummary, 'Enter yearly care costs at today’s prices. Enter a one-time cost at the price you expect in that year. Leave the health cost rate blank to use your normal inflation rate.', [
-    ['healthInflation', 'How fast health costs rise each year (%)', 100], ['careYear', 'Year care starts', 2200],
-    ['careYears', 'Years of care', 99], ['careCost', 'Yearly cost of care ($)'],
-    ['expenseYear', 'Year of a one-time cost', 2200], ['expenseMonth', 'Month of that cost (1–12)', 12],
-    ['expenseAmount', 'Amount of that cost ($)'],
-  ]],
-  [COST_SECTIONS[2], movingSummary, 'We use New York taxes until the year you move. After that, we use one flat rate on your income. Enter 0 if your new state has no income tax. For gifts sent straight from an IRA to a charity, enter only the yearly amount that qualifies. Gifts start once you are retired and 70½, count toward your required withdrawals, and are capped at $111,000 per person a year.', [
-    ['moveYear', 'Year you move to another state', 2200], ['destinationRate', 'Tax rate in the new state (%)', 100],
-    ['withholding', 'Tax taken out of your payments each year ($)'], ['annualQcd', 'Yearly gift from your IRA to charity ($)'], ['spouseQcd', 'Yearly gift from your spouse’s IRA to charity ($)'],
-  ]],
-  [COST_SECTIONS[3], feesSummary, 'Fees come out of your investments each year. The stock shares are used only in the detailed tests under “Simulate different markets”. The rest is in bonds, reset once a year. Leave a box blank to use the overall mix.', [
-    ['investmentFee', 'Yearly fee (%)', 100], ['taxableStockWeight', 'Brokerage account in stocks (%)', 100],
-    ['employerStockWeight', 'Workplace plan in stocks (%)', 100], ['iraStockWeight', 'Traditional IRA in stocks (%)', 100],
-    ['rothStockWeight', 'Roth accounts in stocks (%)', 100], ['hsaStockWeight', 'HSA in stocks (%)', 100],
-  ]],
-];
+export function CostFields({fields,inputs,update}) {
+  const plan=getDisplayInputs(inputs);
+  return <div className="flex flex-wrap gap-4">{fields.map(field => {
+    if (typeof field === 'string') return <h3 key={field} className="w-full font-semibold">{field}</h3>;
+    const [key, label, max] = field;
+    if (inputs.mode!=='couple' && key === 'spouseQcd') return null;
+    const scale = max === 100 ? 100 : 1;
+    const min = key === 'expenseMonth' ? 1 : max===2450?1900:0;
+    return <label key={key} data-cost-field={key}>{label} {key.endsWith("Year") && plan[key]>=1900 && <small>{ageLabel(plan[key],inputs)}</small>}
+      <NumericField nullable wholeRange={max===2450?[1900,2450]:undefined} value={plan[key] == null ? null : Number((plan[key]*scale).toFixed(6))}
+        min={min} max={max} step={scale === 100 ? 0.01 : 1}
+        onValue={value => update(key)(value == null ? null :
+          Math.min(max ?? 1e12, Math.max(min, scale === 100 ? value : Math.round(value))) / scale)} />
+    </label>;
+  })}</div>;
+}
 
 const amountText = (value,role) => <span data-money={moneyRole(value,role)}>{fmtMoneyFull(value)}</span>;
 const dateRoles = {saleYear:'in',careYear:'out',expenseYear:'out'};
@@ -78,7 +62,8 @@ function BudgetActivity({ row }) {
   </>;
 }
 
-export default function CashFlowPanel({ inputs, results, update, selectedYear:year, onSelectYear:setYear, onGo, onYear, children }) {
+export default function CashFlowPanel({ inputs, results, update, selectedYear:year, onSelectYear:setYear, onGo, onYear, onSetting, children,
+  selectedMonth, onSelectMonth, onMonthlySource, monthlyFeedback }) {
   const couple = inputs.mode === 'couple';
   const plan = couple ? inputs.couple.shared : inputs;
   const root=useRef(null);
@@ -106,28 +91,21 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
       <details data-settings-title={title} className="planning-study my-3 rounded-lg border border-slate-200">
       <SectionRow title={title} {...summarize(inputs)}/>
       <p>{description}</p>
-      <div className="flex flex-wrap gap-4">{fields.map(field => {
-        if (typeof field === 'string') return <h3 key={field} className="w-full font-semibold">{field}</h3>;
-        const [key, label, max] = field;
-        if (!couple && key === 'spouseQcd') return null;
-        const scale = max === 100 ? 100 : 1;
-        const min = key === 'expenseMonth' ? 1 : max===2450?1900:0;
-        return <label key={key} data-cost-field={key}>{label} {key.endsWith("Year") && plan[key]>=1900 && <small>{ageLabel(plan[key],inputs)}</small>}
-          <NumericField nullable wholeRange={max===2450?[1900,2450]:undefined} value={plan[key] == null ? null : Number((plan[key]*scale).toFixed(6))}
-            min={min} max={max} step={scale === 100 ? 0.01 : 1}
-            onValue={value => update(key)(value == null ? null :
-              Math.min(max ?? 1e12, Math.max(min, scale === 100 ? value : Math.round(value))) / scale)} />
-                </label>;
-      })}</div>
+      <CostFields {...{fields,inputs,update}}/>
       {title==='Your home' && <>
         {plan.monthlyRent>0 && <p role="status">Rent is separate from your working and retirement budgets. {homeBills+mortgage>0 && (!plan.saleYear || (plan.rentStartYear||first?.year)<plan.saleYear) && 'You also entered ownership costs. Both apply during overlapping years.'}</p>}
         <SaleNotice sale={sale} onSelect={onYear}/>
         {sale && <p>We add the money you keep to cash once. The balance at year end also reflects withdrawals, transfers and returns.</p>}
-        {first && plan.saleYear>=1900 && (plan.saleYear<first.year || plan.saleYear>rows.at(-1).year) && <p role="status">The sale falls outside your projection. These years include no deposit from the sale.</p>}
-        {!plan.saleYear && plan.netProceeds>0 && <p role="status">Choose a sale year to include this money in your portfolio.</p>}
+        {first && plan.saleYear>=1900 && (plan.saleYear<first.year || plan.saleYear>rows.at(-1).year) && <p role="status">The sale falls outside your projection. These years include no deposit from the sale.{' '}
+          <button type="button" className="underline" onClick={()=>edit('saleYear')}>Review sale year</button></p>}
+        {!plan.saleYear && plan.netProceeds>0 && <p role="status"><button type="button" className="underline" onClick={()=>edit('saleYear')}>Choose a sale year</button> to include this money in your portfolio.</p>}
       </>}
       {title === 'Your home' && !alreadySold && salaryMissing && homeBills + mortgage > 0 && <p role="alert" className="rounded border border-amber-300 bg-amber-50 p-3 text-amber-950">
-        <strong>Enter your salary first.</strong> You have not retired yet, and no salary is entered. Until you add it under Edit my plan → Income, the plan pays these bills from your accounts, so your results look worse than they should.
+        <strong>No salary is included before retirement.</strong> The plan uses your accounts to cover home costs. If you expect pay, add your yearly salary.{' '}
+        {owners.map((owner,index)=>people[index].currentAge < people[index].retirementAge &&
+          <button type="button" key={owner} className="underline mr-3" onClick={()=>onSetting({owner,fields:['salaryIncome']})}>
+            {couple ? 'Enter salary for '+personName(inputs,owner) : 'Enter your salary'}
+          </button>)}
       </p>}
       {title === 'Your home' && <div className="help-note" role="status">
         {!alreadySold && homeBills + mortgage > 0 && <p><strong>Your home costs {amountText(homeBills + mortgage,'out')} in the first year:</strong> {amountText(homeBills,'out')} in bills and {amountText(mortgage,'out')} in mortgage payments.</p>}
@@ -159,13 +137,19 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
     </details>}
     {row && <details data-settings-title={COST_SECTIONS[5]} className="planning-study my-3 rounded-lg border border-slate-200">
       <SectionRow title={COST_SECTIONS[5]} {...valid && budgetSummary(row)}/>
-      <div className="flex items-center gap-4 mt-3">
+      <div className="flex flex-wrap items-center gap-3 mt-3">
         <strong>Year</strong>
-        <select aria-label="Budget year" value={row.year} onChange={event => setYear(Number(event.target.value))}>
+        <select aria-label="Budget year" value={row.year} onChange={event => {
+          onSelectMonth(null);
+          setYear(Number(event.target.value));
+        }}>
           {rows.map(item => <option key={item.year} value={item.year}>{yearLabel(item.year,item)}</option>)}
         </select>
+        <strong>Future dollars</strong>
+        <span>Select a month to see what’s included.</span>
       </div>
-      <p>“Withdrawal needed” shows how much you’d need to withdraw after using that month’s income. A negative amount means you have money left over. Figures are in future dollars. We split most yearly amounts evenly across the months and set aside taxes in four payments.</p>
+      <p>The calendar stays in future dollars when you change the dollar setting. A negative amount under “Withdrawal needed” means income left over.</p>
+      <MonthlyCalendar {...{inputs,plan,row,rows,sale,selectedMonth,onSelectMonth,onMonthlySource,monthlyFeedback}}/>
       {row.grossSalary>0 && <details className="my-3">
         <summary className="cursor-pointer font-semibold">Your pay for the year</summary>
         <p>Take-home pay is what’s left after taxes and any contributions deducted from your paycheck.</p>
@@ -191,17 +175,6 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
       <BudgetActivity row={row} />
       {row.surplusToCash > 0 && <p>Your plan adds {amountText(row.surplusToCash,'transfer')} of leftover income to cash.</p>}
       {row.surplusToTaxable > 0 && <p>Your plan adds {amountText(row.surplusToTaxable,'transfer')} of leftover money to your brokerage account.</p>}
-      <div className="planning-scroll"><table>
-        <thead><tr>{['Month', 'Income', 'Bills', 'Set aside for tax', 'Withdrawal needed', 'Total so far'].map(label => <th key={label}>{label}</th>)}</tr></thead>
-        <tbody>{monthlyBudget(row, plan, inputs).map(month => <tr key={month.month}>
-          <td>{new Date(2000, month.month - 1, 1).toLocaleString('en-US', {month:'long'})}
-            {sale?.year===row.year && month.month===1 && <strong className="sale-amount">Home sale · {amountText(sale.amount,'in')} added to cash</strong>}
-          </td>
-          <td>{amountText(month.income,'in')}</td><td>{amountText(month.expenses,'out')}</td><td>{amountText(month.tax,'out')}</td>
-          {/* These net figures can show a surplus or a need before any withdrawals. */}
-          <td>{fmtMoneyFull(month.need)}</td><td>{fmtMoneyFull(month.running)}</td>
-        </tr>)}</tbody>
-      </table></div>
       {row.schedule.rentPaid>0 && <p>Rent paid this year · {amountText(row.schedule.rentPaid,'out')}</p>}
       <p>Home bills {amountText(row.schedule.home,'out')} · Mortgage payments {amountText(row.schedule.payment,'out')} · Mortgage still owed {fmtMoneyFull(row.schedule.mortgageBalance)} · Gifts from IRAs {amountText(row.qcd || 0,'out')} · Card interest {amountText(row.debtInterest,'out')} · Card debt left {fmtMoneyFull(row.debtBalance)}</p>
     </details>}

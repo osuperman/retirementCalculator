@@ -4,6 +4,7 @@ import { fmtMoneyFull, simulatePlan } from '../finance/engine.js';
 import { compareBaseline } from './planComparison.js';
 import { changeGroups, effectDescription, testSetting } from './changeEffects.js';
 import { hasRetirementSpending } from './planStories.js';
+import { ProjectionBlocker } from './ProjectionNotices.jsx';
 import './ChangeReview.css';
 
 function changeList(changes) {
@@ -48,7 +49,7 @@ function TestOneChange({source, inputs, groups, previewing, onUndo}) {
 }
 
 export function ChangeReview({comparison, baseline, savedInputs, inputs, results, previewing, onEdit,
-  onCapture, onRestore, simulationStatus}) {
+  onCapture, onRestore, simulationStatus, onGo, onSetting}) {
   const [fromSave,setFromSave] = useState(false);
   const [lastUndo,setLastUndo] = useState(null);
   const useSave = Boolean(fromSave && savedInputs);
@@ -64,8 +65,9 @@ export function ChangeReview({comparison, baseline, savedInputs, inputs, results
     setLastUndo({source,inputs:next,previous:inputs,title});
     onEdit(next);
   }
-  const noSpending = diff?.changed && source && (!hasRetirementSpending(inputs,results) ||
-    !hasRetirementSpending(source.inputs,source.results));
+  const prior=useSave?'Your last save':'Your starting point';
+  const next=useSave?'Switch to “My starting point” to compare against a different version.':
+    'Choose “Compare from here instead” to use the current plan as your starting point.';
   const equalDates = source?.results.yearlyData[0]?.year === results?.yearlyData[0]?.year &&
     diff?.beforeEnding != null && diff?.afterEnding != null;
   return <section className="baseline-controls" aria-label="What changed">
@@ -81,8 +83,12 @@ export function ChangeReview({comparison, baseline, savedInputs, inputs, results
       <button type="button" onClick={() => {onEdit(redo.previous);setLastUndo(null);}}>Redo that change</button>
     </div>}
     {!diff?.changed ? <p>{useSave ? 'Your edits match the last save.' : 'Nothing has changed yet. Try adjusting a slider above.'}</p> : <>
-      {diff.provisional ? <p>Check the missing details in Edit my plan before relying on this comparison.</p> :
-        noSpending ? <p>Add retirement spending to both versions before comparing your outlook.</p> :
+      {results.summary.calculationValid===false ?
+        <ProjectionBlocker {...{inputs,results,onSetting,onGo}}>Complete the current projection to compare your changes.</ProjectionBlocker> :
+        !hasRetirementSpending(inputs,results) ? <p>Enter everyday retirement costs or confirm $0 to compare your changes.{' '}
+          <button type="button" className="metric-jump" onClick={()=>onGo({tab:'lifestyle'})}>Review everyday costs</button></p> :
+        diff.provisional ? <p>{prior} has an incomplete projection. {next}</p> :
+        source && !hasRetirementSpending(source.inputs,source.results) ? <p>{prior} has no everyday retirement costs. {next}</p> :
         <>
           {source && <p role="status"><strong>{effectDescription(source.results,results)}</strong></p>}
           <dl className="baseline-impact">

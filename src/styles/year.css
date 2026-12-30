@@ -162,6 +162,12 @@ button.inheritance-notice strong{text-underline-offset:3px;text-decoration:under
 .year-groups dl > div { display:flex; justify-content:space-between; align-items:baseline; gap:14px; padding:12px 0; font-size:14px; border-bottom:1px solid var(--line-soft); }
 .year-groups dl > div[hidden] { display:none; }
 .year-groups dt { color:var(--ink-secondary); line-height:1.5; }
+@media screen {
+  .year-edit-income {display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:0 10px; margin-inline-end:14px; overflow-wrap:anywhere; max-width:100%}
+  .year-edit-income .text-action {min-height:27px; margin:0; text-align:left; text-decoration:underline; line-height:1.4}
+  .year-groups dt:has(.year-edit-income) {display:flex; align-items:baseline; gap:0 10px; flex-wrap:wrap; min-width:0}
+  .year-edit-income strong {font-weight:600}
+}
 .year-groups dd { font-variant-numeric:tabular-nums; white-space:nowrap; font-weight:600; color:var(--ink); }
 .year-groups .is-zero dt,.year-groups .is-zero dd { color:var(--ink-muted); font-weight:400; }
 .year-groups .is-included { padding-left:12px; font-size:14px; }

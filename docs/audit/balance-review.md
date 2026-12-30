@@ -1,0 +1,38 @@
+# Manual account balance review
+
+Reviewed December 30, 2026 (Eastern). This is a local statement reconciliation and an optional opening-balance sensitivity test. The accounting identities below are planner conventions. They set no investment, tax, eligibility or benefit rules.
+
+## Inputs, ownership and timing
+
+Use the active plan and household. A positive combined opening amount provides one row when there is no account list. Otherwise show each named row once, including named zero balances. Require the list and its combined amount to agree to the cent. Reject duplicate names within a group at the same institution. Shared cash and brokerage appear once. Retirement and HSA balances belong to each person. A single plan can have an existing inherited account outside the dated list. Include shares of eligible stocks and retirement accounts received before the projection start. Exclude later receipts, real estate, mortgages and separate installment loans. Deduct the existing combined credit card balance once.
+
+For history, enter a valid local calendar date through today and each statement amount in US dollars. Use a recorded zero for a zero balance. A blank, negative amount, malformed grouping or more than two decimal places blocks a total. The total itself may be negative. The previous column uses the most recent strictly earlier itemized statement if the complete account identities match. Otherwise use the plan’s January 1 opening amounts, even when an older statement predates the projection. Each comparison identifies its reference date. Total-only history remains available.
+
+## Accounting and preview
+
+Individually listed credit cards follow the existing [card classification](../../src/finance/entryConflicts.js) and [loan payment schedule](../../src/finance/propertyDebt.js), reviewed December 30, 2026. Both history entry methods exclude those balances. The schedule pays the bills separately. New records mark the exclusion and preserve it when editing the date or note. Older records without a marker are left untouched.
+
+- Convert amounts to integer cents by rounding dollars times 100. Require safe integers. Add the assets and subtract the positive amount owed on credit cards. Divide by 100 for display and storage. A row change is new minus previous, including the amount owed for a debt. The portfolio change subtracts any increase in debt. Contributions and withdrawals can affect changes.
+- For an inherited opening balance, multiply the account amount by the share percentage and divide by 100. Round each displayed share to cents. In a changed preview recover the underlying balance by multiplying the entered share amount by 100 and dividing by its positive share percentage. A zero excludes that holding. Preserve the date, share percentage, other contract terms and any explicit basis. If rounded statement values and the simulator’s combined opening total disagree to the cent, withhold the preview. Recording is still available.
+- For inherited stocks with a blank basis, the [inheritance editor](../../src/ui/InheritanceList.jsx) and [simulator](../../src/finance/inheritances.js) use the current full amount as the basis before multiplying by the share. Reviewed December 30, 2026. Warn before copying or applying a changed positive balance. An explicit basis, including zero, stays fixed. The sale example below has no growth or expenses.
+- Replace each changed named balance on a private copy and recalculate that group's sum. Replace changed unsplit amounts directly. Keep the start year, ages, contribution schedules, tax settings, return assumptions and other inputs. Run the existing projection and display the opening amount, final year-end amount in future dollars and first shortfall from that run. No midyear time shift or extrapolation takes place. Review cost basis and other account rules separately. Withhold the forecast for missing everyday spending or a blocked calculation.
+- Reject duplicate dates across both entry methods. Recording stores the total and immutable itemization in that plan’s local journal. A draft journal remains temporary until first save. The record's note and date can be edited. Changing inputs clears or flags a preview. Cancel leaves the current and saved plans alone. A saved copy excludes the original journal. Applying requires confirmation and changes the working plan only.
+
+## Independent expected examples
+
+Dollar assertions use exact cents. Dates, identities, exclusions and counts must match exactly. Year-end amounts use whole dollars in the UI. [Model tests](../../tests/balance-review.test.mjs) cover BR01–BR05. [Browser workflow](../../tests/balance-review.browser.cjs) covers BR06.
+
+| ID | Case and expected result |
+| --- | --- |
+| BR01 | Opening cash $50,000, brokerage $230,000, pretax $625,000 and Roth $170,000 total $1,075,000. Enter $50,000, $225,000, $650,000 and $175,000. Expect $1,100,000, up $25,000. With $12,000 paid in cash and no growth or other cash flows, first year-end is $1,088,000. Unchanged entries preserve all source inputs and produce zero change. |
+| BR02 | Shared cash $30, HSAs $10 and $20 and card debt $15 give $45. New shared cash of $1.01 plus $2.02, HSAs $0 and $20.05 and $25 owed give −$1.92. The debt rises by $10 and portfolio value falls $46.92. |
+| BR02 | $10,000 cash and a separately listed $1,200 card leave $10,000 at opening. Twelve $100 payments at zero interest and $1,000 in living expenses leave $7,800 at year end. Both recording methods preserve the $10,000 opening total. |
+| BR03 | A blank, −$1, $0.001, invalid grouping, unsafe amounts, conflicting totals and duplicate names cannot pass. A typed $0 is valid. A formatted $1,234.50 means 123450 cents. |
+| BR04 | Preserve a $1,234 total on January 10, 2024. A January 9, 2025 entry reducing opening cash by $10,000 totals $1,065,000. A later return to the original amounts adds $10,000 relative to that statement. Reject a repeated date, repeated account or inconsistent total. Retain details after note edits and storage round trip. |
+| BR05 | A 25% share of an $8,000 holding contributes $2,000 at opening. Entering $2,250 implies a $9,000 underlying balance. With $9,800 cash the preview opens at $12,050. A January 1 receipt and a property add nothing to opening value. |
+| BR05 | A 25% share increases from $100,000 to $150,000. Full value becomes $600,000. Blank basis produces $150,000 of personal basis and zero projected gain at the following January sale. A full explicit $400,000 basis leaves $100,000 personal basis and $50,000 gain. Explicit zero, unchanged amounts and excluded holdings trigger no blank-basis warning. |
+| BR06 | Three annual $12,000 bills at zero growth leave $1,064,000 from $1,100,000. The original and copy retain distinct balances. For a couple, $50,000 shared cash, $230,000 brokerage, $0 in Lee’s HSA and $2,345.67 in Sam’s HSA give $282,345.67. |
+
+## Sources and locations
+
+The review uses the December 30, 2026 approved report, recommendation 08, page 23, and the [account rules](../ACCOUNT_RULES.md), [household rules](../HOUSEHOLD_RULES.md) and [portfolio vocabulary](../../design/WRITING_GUIDE.md) reviewed that day. Source locations are [balance review](../../src/ui/balanceReview.js), [review controls](../../src/ui/BalanceReview.jsx), [history](../../src/ui/PlanHistory.jsx), [statement validation](../../src/ui/trackingStore.js), [dated entries](../../src/ui/trackingModel.js), [account groups](../../src/finance/accountList.js), [opening holdings](../../src/finance/inheritances.js) and the existing [projection engine](../../src/finance/engine.js).

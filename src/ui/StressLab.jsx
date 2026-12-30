@@ -3,9 +3,10 @@ import {ageLabel, yearLabel} from './yearLabels.js';
 import { fmtMoneyFull, getDisplayInputs } from '../finance/engine.js';
 import { clearShock, stressEffect, stressFigures, stressNotice, stressOptions, stressTrial } from './stressModel.js';
 import { Impact, StressRange, ReturnOrder } from './StressAnalysis.jsx';
+import { ProjectionBlocker, ProjectionNotices } from './ProjectionNotices.jsx';
 import './StressLab.css';
 
-function TrialResults({inputs,results,report,real,onSave,onYear,onIncome}) {
+function TrialResults({inputs,results,report,real,onSave,onYear,onIncome,onGo,onSetting}) {
   const trials = [{name:'Current plan',plan:inputs,results},...report];
   const figures = trials.map(trial => stressFigures(trial.results,trial.plan,real));
   const tested = trials.at(-1);
@@ -52,15 +53,13 @@ function TrialResults({inputs,results,report,real,onSave,onYear,onIncome}) {
     <Impact key={detail.name} open={trials[0]} trial={detail} real={real} onYear={onYear} matched={!detail.unchanged}>
       <p>Each row tests one change to your current plan. {report.length > 1 && 'The last row combines all selected changes.'} These tests show what could happen under those conditions. They can’t tell you how likely each setback is.</p>
       <p>{real ? 'Today’s dollars, using each row’s inflation rate.' : 'Future dollars.'} {figures.some(item => item.end !== figures[0].end) && 'Longer plans cover more years. Compare end dates before using the totals.'}</p>
-      {warnings.length > 0 && <details><summary>Review {warnings.length} financial {warnings.length===1?'note':'notes'} from these tests</summary>
-        <ul>{warnings.map(item => <li key={item}>{item}</li>)}</ul>
-      </details>}
+      <ProjectionNotices {...{inputs,results,onSetting,onGo,onYear}} notices={warnings}/>
       {figures[0].firstGap && <button type="button" onClick={() => onYear(figures[0].firstGap)}>See {yearLabel(figures[0].firstGap,results)} in your current plan →</button>}
     </Impact>
   </section>;
 }
 
-export function StressLab({inputs,results,real,onApply,onSave,onYear,onIncome,initialMode='setbacks',initialStress='crash'}) {
+export function StressLab({inputs,results,real,onApply,onSave,onYear,onIncome,onGo,onSetting,initialMode='setbacks',initialStress='crash'}) {
   const [mode,setMode]=useState(initialMode);
   const [draft,setDraft] = useState(null);
   const options = stressOptions(inputs);
@@ -96,7 +95,7 @@ export function StressLab({inputs,results,real,onApply,onSave,onYear,onIncome,in
       <span>Your plan already uses a {(shock*100).toLocaleString('en-US')}% first-year investment return in retirement. We’ll use that return in the other tests unless you change it below.</span>
       <button type="button" onClick={() => onApply(clearShock(inputs))}>Remove first-year override</button>
     </div>}
-    {blocked && <p role="alert">Check the warnings in your current plan before trying these tests.</p>}
+    {blocked && <ProjectionBlocker {...{inputs,results,onSetting,onGo,onYear}}>We need a projection before we can test a setback.</ProjectionBlocker>}
     {!blocked && mode==='limits' && <StressRange initialStress={first} inputs={inputs} results={results} real={real} onSave={onSave} onYear={onYear} onIncome={onIncome}/>}
     {!blocked && mode==='sequence' && <ReturnOrder key={JSON.stringify(inputs)} inputs={inputs} results={results} real={real} onYear={onYear}/>}
     {mode==='setbacks' && <>
@@ -135,7 +134,7 @@ export function StressLab({inputs,results,real,onApply,onSave,onYear,onIncome,in
         </form>
         {error && <p role="alert">{error}</p>}
         {!error && !blocked && !report && <p className="stress-empty">Your results will appear here. Choose one or more setbacks, then run the test.</p>}
-        {report && <TrialResults inputs={inputs} results={results} report={report} real={real} onSave={onSave} onYear={onYear} onIncome={onIncome}/>}
+        {report && <TrialResults {...{inputs,results,report,real,onSave,onYear,onIncome,onGo,onSetting}}/>}
       </div>
     </>}
   </div>;

@@ -6,6 +6,9 @@ import { saleDash } from './homeSale.js';
 import { YearPlot } from './YearPlot.jsx';
 
 const spacing = 24;
+// A browser can capture the print layout before ResizeObserver runs. Give a
+// newly mounted chart a first frame that fits the summary's letter-size page.
+const printSize = {width:680,height:260};
 const dashes = {sale:saleDash, inheritance:'2 4', social:'2 3', shortfall:undefined};
 
 // Lay out full-size symbols in the strip above the data. Category bars have a
@@ -41,11 +44,12 @@ function Markers({x,top,year,icons}) {
   </g>;
 }
 
-export function MilestoneChart({data,events,bar=false,onClick,onMouseDown,children,...plot}) {
+export function MilestoneChart({data,events,bar=false,printing=false,onClick,onMouseDown,children,...plot}) {
   const [width,setWidth]=useState(600);
-  const {groups,top}=placeEvents(data,events,width,bar);
+  const {groups,top}=placeEvents(data,events,printing ? printSize.width : width,bar);
   return <YearPlot {...plot} style={{'--milestone-space':Math.max(0,top-30)+'px'}}>
-    <ResponsiveContainer width="100%" height="100%" minWidth={0} onResize={setWidth}>
+    <ResponsiveContainer key={printing?'print':'screen'} initialDimension={printing ? printSize : undefined}
+      width="100%" height="100%" minWidth={0} onResize={setWidth}>
       <ComposedChart data={data} margin={{top,left:0,right:24,bottom:4}} onClick={onClick} onMouseDown={onMouseDown}>
         {groups.map(({year,icons})=>{
           const {type}=icons[0];

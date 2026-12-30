@@ -27,5 +27,8 @@ export function MarketOutlook(props) {
     <button className="metric-jump print:hidden" onClick={review ? onReview : onRisk}>
       {review ? 'Open Things to check' : state === 'idle' ? 'Explore 500 market tests' : 'Open market test'}
     </button>
+    {!review && props.onCompare && <button className="metric-jump print:hidden" onClick={props.onCompare}>
+      Compare plans in the same markets →
+    </button>}
   </section>;
 }

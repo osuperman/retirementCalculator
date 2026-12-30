@@ -90,6 +90,10 @@ export function newCustomTask(title,month) {
 
 export function saveBalance(balances,entry,originalDate=null) {
   const row={date:entry.date,amount:Number(entry.amount),note:entry.note.trim()};
+  const original=balances.find(r=>r.date===originalDate);
+  const accounts=original?.accounts ?? entry.accounts;
+  if ((original ?? entry).separateCards) row.separateCards=true;
+  if (accounts) row.accounts=accounts;
   if (!String(entry.amount ?? '').trim() || !validBalance(row) || row.date>localDate())
     throw Error('Enter a valid date through today and a balance with at most two decimal places.');
   if (balances.some(r=>r.date===row.date && row.date!==originalDate))

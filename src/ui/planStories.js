@@ -1,6 +1,7 @@
 import { fmtMoneyFull, getDisplayInputs, computeShortfallInfo } from '../finance/engine.js';
 import { budgetAtAge } from '../finance/lifestyle.js';
 import { yearLabel, yearSpan, yearInText } from './yearLabels.js';
+import { cautionReasons } from './outlookModel.js';
 
 const years = n => n === 1 ? '1 year' : n + ' years';
 const dollars = real => real ? 'today’s dollars' : 'future dollars';
@@ -69,7 +70,7 @@ export function retirementBrief({ inputs, rows, shortfall, results, real }) {
   const outcome = ' Under these assumptions, you could cover your expenses through ' + yearInText(last.year,last) +
     ' and finish with about ' + fmtMoneyFull(last.total) + ' in ' + basis + '.';
   if (shortfall.status === 'warning') {
-    return { text:intro + outcome + ' There’s little room for surprises. Try a stretch of lower returns to see how much that could matter.',
+    return { text:intro + outcome + ' ' + cautionReasons(shortfall).map(item=>item.text).join(' '),
       page:'stress', stress:'returns', action:'Try lower returns' };
   }
   const first = rows.find(row => row.phase !== 'accumulation');

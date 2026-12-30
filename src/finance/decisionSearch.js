@@ -1,6 +1,7 @@
 import { computeShortfallInfo, normalizeInputs, simulatePlan } from './engine.js';
 import { inputError } from './inputValidation.js';
 import { annualTotal, budgetScale } from './lifestyle.js';
+import { meetsPortfolioGoal } from './fundingStatus.js';
 
 // Projected bills and taxes use the prices at the start of each year.
 // A closing savings balance is one inflation period later.
@@ -20,7 +21,7 @@ export function decisionMetrics(plan, results, goal = 0) {
   if (![ending,unpaid,tax].every(Number.isFinite)) return null;
   const gap = computeShortfallInfo(results);
   const funded = gap.status !== 'danger';
-  return {plan, funded, meets:funded && ending >= goal, ending, unpaid, firstGap:gap.firstShortfallYear, tax};
+  return {plan, funded, meets:funded && meetsPortfolioGoal(ending, goal), ending, unpaid, firstGap:gap.firstShortfallYear, tax};
 }
 
 function optionalAnnual(shared) {

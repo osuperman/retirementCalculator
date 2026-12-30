@@ -12,6 +12,7 @@ const labels={
 };
 
 function category(item) {
+  if (item.action==='View' || item.action==='Explain') return 'review';
   if (item.tab==='roth' && item.mode==='edit') return 'edit';
   if (item.tool==='changes') return 'edit';
   if (item.tool==='save' || item.tool==='actions' || item.tool==='backup') return 'manage';
@@ -25,7 +26,7 @@ function category(item) {
 
 export function searchAction(item) {
   const action={edit:'Edit',compare:'Compare',explore:'Test',review:'View',manage:'Manage',help:'Help'};
-  return action[category(item)];
+  return item.action || action[category(item)];
 }
 
 const isHealthcareEntry=item=>item.section===healthcareSection && !item.key && !item.anchor;
@@ -38,7 +39,7 @@ export function groupResults(results) {
     const pair=first.who && item.who && first.key===item.key && first.owner!==item.owner && groups.get('best').length===1;
     const marketChoice=first.stress==='crash' && item.id==='risk';
     const healthcareChoice=first.id==='healthReport' && isHealthcareEntry(item);
-    const group=pair || marketChoice || healthcareChoice ? 'best' : category(item);
+    const group=pair || marketChoice || healthcareChoice || item.guideFor===first.id ? 'best' : category(item);
     if (!groups.has(group)) groups.set(group,[]);
     groups.get(group).push(item);
   }
@@ -109,6 +110,7 @@ function request(text) {
   const crash=/^(?:crash|market cra(?:s|sh)?|stock crash)$|\bmarket (?:crash(?:es)?|decline|drop|drops|plunge)\b/.test(raw)
     && !/\b(?:inflation|social security|spending|other setbacks|order|history|historical)\b/.test(raw);
   let phrase=subject
+    .replace(/^(?:review \d+ items?|\d+ items? to review)$/, 'things to check')
     .replace(/\b(?:collecting|collect|claiming|draw|drawing|begins?|beginning|starts|starting|started|take|receive)\b/g,'start')
     .replace(/\bages\b/g,'age')
     .replace(/\b(?:cost|price) of living\b/g,'inflation')
@@ -158,7 +160,8 @@ function priority(item, {raw,topic,phrase,intent,destination,crash}) {
   if (item.id==='healthReport' && (intent==='review' || /\bby year\b/.test(raw)) &&
       /\b(?:medicare|healthcare)\b/.test(raw) && /\b(?:costs?|premium|spending)\b/.test(raw) &&
       !/\b(?:surcharge|subsidy|irmaa|hsa|report)\b/.test(raw)) return 850;
-  if (item.id==='healthcare-example' && /\b(?:example|estimate|include|calculate)\b/.test(raw)) return 850;
+  if (item.id==='healthcare-example' && (/\b(?:example|estimate|calculate)\b/.test(raw) ||
+      (/\binclude\b/.test(raw) && /\b(?:health|healthcare|medicare|insurance|premiums?)\b/.test(raw)))) return 850;
   if (isHealthcareEntry(item) && intent!=='review' &&
       /^(?:retirement )?(?:healthcare|health insurance)(?: costs?| spending)?(?:(?: in| for| while| after)? retirement)?$/.test(topic.replace(/\b(?:i|we) retirement\b/g,'retirement'))) return 850;
   if (item.key==='creditCardDebt' && /^credit cards?( debt| balance)?$/.test(topic)) return 900;

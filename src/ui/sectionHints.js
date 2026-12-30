@@ -27,7 +27,6 @@ const hints = {
     'Your retirement at a glance':'What stands out in my plan?',
     'Spending and market tests':'How much could I spend if returns change?',
     'Economic forecasts':'How could different forecasts affect my ending portfolio value?',
-    'Portfolio over time':'How will my mix of accounts change?',
     'Explore the details':'Where can I review individual years and check my entries?',
     'Annual cash flow':'How much will I need to withdraw?',
     'How expenses are covered':'Which accounts pay for my expenses?',
@@ -40,6 +39,10 @@ const hints = {
     'Find the smallest changes':'How close am I to my goal?',
     'Scenario ideas':'What could I try next?',
   },
+  portfolio: {
+    'Where does the money go?':'What happens to money I withdraw but don’t spend?',
+    'Balances for the selected year':'How much could I have in each account at the end of the year?',
+  },
   timeline: {
     'Milestone years':'Which big changes happen together?',
     'Your roadmap':'What’s coming up in the next few years?',
@@ -47,9 +50,10 @@ const hints = {
     'All events':'What happens from start to finish?',
   },
   lifestyle: {
-    'Monthly preview':'How would my monthly costs change at each spending level?',
-    'Everyday categories':'How much goes to essentials and extras?',
-    'Spending phases':'When might I spend more or less?',
+    'Edit categories':'How much do I spend on essentials and extras each month or year?',
+    'Choose what to include':'Should I include extras or use essentials only?',
+    'Change spending by age':'When might I spend more or less?',
+    'Test a different budget':'How can I preview a different amount or extra travel without changing my plan?',
     'Annual spending by age':'What’s my budget at each age?',
     'Compare in different markets':'Could I afford this budget in a downturn?',
   },
@@ -105,6 +109,7 @@ const hints = {
   snapshots: {
     'Plan snapshots':'Can I keep a record of today’s plan?',
     'Compare snapshots':'What changed between two dates?',
+    'Update balances manually':'How do I record each balance and preview a change?',
     'Actual portfolio values':'How do my real balances compare?',
   },
   reports: {

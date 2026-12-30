@@ -1,0 +1,44 @@
+name: Financial audit
+
+on:
+  pull_request:
+  push:
+    # Main runs this same job from the Pages workflow before deploying.
+    branches-ignore: [main]
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 10 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: npx playwright install --with-deps chromium
+      - name: Check independent examples, application, projections and browser workflows
+        run: npm run audit:finance
+        env:
+          AUDIT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      - name: Retain synthetic evidence even when checks fail
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: financial-audit
+          path: |
+            audit-runs.local/*/*.log
+            audit-runs.local/*/inventory.md
+            audit-runs.local/*/summary.json
+          retention-days: 30

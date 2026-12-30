@@ -1,5 +1,5 @@
 import { withdrawalOrders } from '../finance/fieldLabels.js'
-import { scaledBudget } from '../finance/fundingStatus.js'
+import { scaledBudget, meetsPortfolioGoal } from '../finance/fundingStatus.js'
 import { budgetForLevel } from '../finance/lifestyle.js'
 import { computeShortfallInfo, isCoupleMode, normalizeCoupleInputs, PROJECTION_START_YEAR, simulatePlan } from '../finance/engine.js'
 import { distributionYears } from '../finance/policy.js'
@@ -20,8 +20,12 @@ export const studies = {
 // One plain sentence for the comparisons that comparePlans ranks best first.
 export function bestChoice(kind, [now, best], until) {
   if (!['retirement', 'social', 'roth', 'cash'].includes(kind) || !best) return null
-  if (!best.valid) return 'We could not work out a result for any of these choices.'
+  if (!best.valid) return 'We could not work out a result for the alternatives.'
+  // A saved plan may fall outside the search (for example, retirement at 77).
+  if (!best.funded && now.valid && now.funded) return `Your current plan covers expenses through age ${until}. All the alternatives we could calculate leave a shortfall.`
+  if (!best.funded && now.valid && now.gap < best.gap) return `Your current plan has the smallest shortfall. You still need more to cover expenses through age ${until}.`
   if (!best.funded) return `Every option leaves a gap in what you’d need to cover your expenses through age ${until}. “${best.label}” leaves the smallest shortfall.`
+  if (!best.meetsGoal && now.valid && now.meetsGoal) return 'Only your current plan covers expenses and leaves as much as you want to leave behind.'
   if (!best.meetsGoal) return `Your money lasts to age ${until}, but no choice we tried leaves as much as you want to leave behind.`
   if (kind === 'retirement') return `The fewest years of work where your money lasts to age ${until}: “${best.label}”.`
   if (now.valid && !now.meetsGoal) return `“${best.label}” works, and your current plan does not. It leaves the most money of the choices we tried.`
@@ -100,7 +104,7 @@ export function comparePlans(inputs, options) {
   const start = shared.projectionStartYear ?? PROJECTION_START_YEAR
   if (kind === 'harvest') {
     const result = simulatePlan(inputs)
-    if (!result.yearlyData.length || result.yearlyData.some(row => row.calculationValid === false)) {
+    if (!result.summary.calculationValid || !result.yearlyData.length || result.yearlyData.some(row => row.calculationValid === false)) {
       throw new Error('Your plan has a problem that must be fixed first. Open “Edit my plan” to see what to fix.')
     }
     if (spouse && (primary.deathYear != null || spouse.deathYear != null)) {
@@ -134,7 +138,9 @@ export function comparePlans(inputs, options) {
       ? afterTaxWealth(years.at(-1),options.exitRate ?? 22,shared.inflation,start)
       : result.summary.portfolioAtEnd / (1 + shared.inflation) ** (years.at(-1).year - start + 1)
     const funded = computeShortfallInfo(result).status !== 'danger'
-    const tax = sum('tax') + sum('ficaTax')
+    // Working-year tax only covers the amount beyond salary withholding.
+    // Compare the full annual liability, including payroll, for every choice.
+    const tax = years.reduce((total, row) => total + (row.fullYearTax ?? row.tax) + (row.ficaTax ?? 0), 0)
     const irmaa = sum('irmaaSurcharge')
     const aca = sum('acaSubsidy')
     const workYears = Math.max(0, a.retirementAge - a.currentAge) +
@@ -142,7 +148,7 @@ export function comparePlans(inputs, options) {
     rows.push({
       label, valid, funded, end, tax, irmaa, aca, spending: sum('spending'),
       notices: result.summary.modelNotices ?? [],
-      meetsGoal: funded && end >= legacy, gap: result.summary.totalUnmetCashFlow,
+      meetsGoal: funded && meetsPortfolioGoal(end, legacy), gap: result.summary.totalUnmetCashFlow,
       score: kind === 'retirement' ? workYears : -end,
     })
   }

@@ -154,6 +154,24 @@
     background:var(--warning-bg); color:var(--warning-ink);
     font-size:var(--read-size,.875rem); font-weight:700;
   }
+  .settings-editor .section-issues {
+    list-style:none; margin:0 0 12px; padding:0 12px; border-radius:var(--radius-control);
+    background:var(--warning-bg); color:var(--warning-ink);
+    font-size:var(--read-size,.9375rem); line-height:1.45; overflow-wrap:anywhere;
+  }
+  .section-issues li {
+    display:flex; flex-wrap:wrap; align-items:center; gap:0 16px; padding-block:8px;
+  }
+  .section-issues li + li {border-top:1px solid var(--warning-border)}
+  .section-issues li > :first-child {flex:1 1 22em}
+  .section-issue-actions {display:flex; flex-wrap:wrap; gap:0 16px; max-width:100%}
+  .section-issue-actions .text-action, .save-state > .text-action, .settings-editor .help-note .text-action {
+    margin:0; text-align:left; overflow-wrap:anywhere; text-decoration:underline; text-underline-offset:3px;
+  }
+  .section-issue-actions .text-action {min-height:36px}
+  @media (pointer:coarse), (max-width:760px) {
+    .section-issue-actions .text-action {min-height:44px}
+  }
   .section-value {
     min-width:0; text-align:right; text-wrap:pretty;
     font-size:var(--read-size,1rem); font-weight:600; font-variant-numeric:tabular-nums;

@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { effectiveSsClaimAge, fmtMoneyFull } from '../finance/engine.js';
 import { moneyRole } from './moneyRoles.js';
@@ -15,7 +15,7 @@ function Transfer({amount}) {
   </strong>;
 }
 
-function AmountField({label, value, onChange, error, compact}) {
+function AmountField({label, value, onChange, error, compact, year}) {
   const id = useId();
   const [focused, setFocused] = useState(false);
   const amount = readRothAmount(value);
@@ -24,7 +24,7 @@ function AmountField({label, value, onChange, error, compact}) {
     const next = Math.max(0, (amount ?? 0) + delta);
     onChange(String(Math.round(next * 100) / 100));
   }
-  return <div className="ra-field">
+  return <div className="ra-field" data-conversion-year={year}>
     <label htmlFor={id}>{label}</label>
     <div className="ra-currency">
       <span aria-hidden="true">$</span>
@@ -58,21 +58,24 @@ function ownerName(plan, owner) {
   return plan.couple[owner].name || (owner === 'primary' ? 'Primary person' : 'Spouse');
 }
 
-export function RothAmountEditor({inputs, results, initial = inputs, year, owner: preferred, onTest, onCompare, onBack}) {
+export function RothAmountEditor({inputs, results, initial = inputs, year, owner: preferred, onTest, onCompare, onBack, reviewRequest, pendingRef}) {
   const form = useRef(null);
   const id = useId();
   const owners = ownersFor(inputs);
   const allYears = scheduleYears(inputs);
   const [amounts, setAmounts] = useState(()=>editableRothAmounts(initial));
+  const [original] = useState(amounts);
   const [owner, setOwner] = useState(()=>{
     if (owners.includes(preferred)) return preferred;
     const ages = (allYears.find(row=>row.year === year) ?? allYears[0])?.ages;
     return owners.find(key=>amounts[key][ages?.[key]] > 0) ?? owners.find(key=>ages?.[key] != null) ?? owners[0];
   });
-  const [selected, setSelected] = useState(year);
+  const [selected, setSelected] = useState(reviewRequest?.actionYear ?? year);
+  const [lastRequest, setLastRequest] = useState(reviewRequest);
+  const [lastOwner, setLastOwner] = useState(preferred);
   const [last, setLast] = useState(null);
   const [typed, setTyped] = useState(null);
-  const [overrides, setOverrides] = useState(null);
+  const [overrides, setOverrides] = useState(reviewRequest ? {} : null);
   const [showErrors, setShowErrors] = useState(false);
 
   const couple = owner !== 'individual';
@@ -89,6 +92,12 @@ export function RothAmountEditor({inputs, results, initial = inputs, year, owner
   const edits = overrides ?? Object.fromEntries(range.map(row=>[row.year, amountText]));
   const draft = editRothYears(amounts, years, owner, edits);
   const empty = !overrides && amountText === '' && !amounts[owner][first?.ages[owner]];
+  const pending=JSON.stringify(empty ? amounts : draft.amounts)!==JSON.stringify(original);
+  useEffect(()=>{
+    if (!pendingRef || !pending) return;
+    pendingRef.current=inputs;
+    return ()=>{pendingRef.current=null;};
+  },[pendingRef,pending,inputs]);
   const calendar = results?.yearlyData?.length ? results : inputs;
   const label = date=>yearLabel(date, calendar);
   const inText = date=>yearInText(date, calendar);
@@ -122,6 +131,33 @@ export function RothAmountEditor({inputs, results, initial = inputs, year, owner
   }
 
   const annual = overrides != null;
+  // A return through Projected taxes can switch owners. Carry an existing
+  // proposal forward just as the in-form selector does, including invalid text.
+  if (reviewRequest!==lastRequest || preferred!==lastOwner) {
+    setLastRequest(reviewRequest);
+    setLastOwner(preferred);
+    if (owners.includes(preferred) && (reviewRequest || owner!==preferred)) {
+      if (empty || draft.amounts) {
+        if (!empty) setAmounts(draft.amounts);
+        setOwner(preferred);
+        setTyped(null);
+        setOverrides(reviewRequest || annual ? {} : null);
+        setSelected(reviewRequest?.actionYear ?? year);
+        setLast(null);
+        setShowErrors(false);
+      } else setShowErrors(true);
+    }
+  }
+  useEffect(()=>{
+    if (!reviewRequest) return;
+    const frame=requestAnimationFrame(()=>{
+      const field=form.current?.querySelector('input[aria-invalid=true]') ??
+        form.current?.querySelector('[data-conversion-year="'+reviewRequest.actionYear+'"] input');
+      field?.focus({preventScroll:true});
+      field?.scrollIntoView({block:'center'});
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[reviewRequest]);
   const totals = owners.map(key=>({
     key,
     total:allYears.reduce((sum,row)=>{
@@ -152,7 +188,7 @@ export function RothAmountEditor({inputs, results, initial = inputs, year, owner
         {annual ? <>
           <p>Enter each year’s target in today’s dollars{couple ? ' for '+namedOwner : ''}. Type 0 to remove a conversion. Years left blank have no conversion.</p>
           <div className="ra-years" role="group" aria-label="Annual Roth targets">
-            {years.map(({year:date,ages})=><AmountField key={date} compact label={label(date)}
+            {years.map(({year:date,ages})=><AmountField key={date} year={date} compact label={label(date)}
               value={overrides[date] ?? amounts[owner][ages[owner]] ?? ''}
               error={showErrors && draft.errors[date]}
               onChange={text=>{

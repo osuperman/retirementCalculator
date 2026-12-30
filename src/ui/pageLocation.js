@@ -30,7 +30,7 @@ function createLocation() {
       return () => listeners.delete(listener);
     },
     update(next) {
-      if (value.section === next.section && value.first === next.first && value.view === next.view && value.scrolled === next.scrolled &&
+      if (value.section === next.section && value.openSection === next.openSection && value.first === next.first && value.view === next.view && value.scrolled === next.scrolled &&
           value.available.length === next.available.length && next.available.every((a,i) => a === value.available[i])) return;
       value = next;
       listeners.forEach(listener => listener());
@@ -65,11 +65,16 @@ export function usePageLocation(enabled, active, page) {
         view = root.querySelector('.planner-page:not([hidden]) [data-page-view]')?.dataset.pageView || '';
       }
       const markers = [];
+      const expanded=[];
       for (const { node, label, nested } of targets) {
         if (node.parentElement.closest('details:not([open])')) continue;
         const { top, bottom, height } = pageAnchorStart(node).getBoundingClientRect();
         if (!height) continue;
         markers.push({ label, top, bottom, nested, focused:node.contains(document.activeElement) });
+        if (active==='settings' && (node.open || node.querySelector(':scope > [data-section-toggle][aria-expanded=true]'))) {
+          const month=node.querySelector('[data-budget-month][aria-expanded=true]');
+          expanded.push({label,detail:month?.dataset.trailLocation || label});
+        }
       }
       markers.sort((a,b) => a.top - b.top);
       const section = readingSection(markers, {
@@ -80,7 +85,8 @@ export function usePageLocation(enabled, active, page) {
       // the first anchor. Other pages start with their first visible heading.
       const first = !view && markers[0]?.top < window.innerHeight ? markers[0].label : null;
       const scrolled = window.scrollY > 0;
-      location.update({ section:section || (scrolled ? first : null), first, view, available, scrolled });
+      const openSection=expanded.find(item=>item.label===section)?.detail || (expanded.length===1 && !section ? expanded[0].detail : null);
+      location.update({ section:section || (scrolled ? first : null), openSection, first, view, available, scrolled });
     }
     function schedule() {
       if (frame == null) frame = requestAnimationFrame(measure);
@@ -96,7 +102,7 @@ export function usePageLocation(enabled, active, page) {
     // Reuse the section nodes while scrolling. Rebuild after conditional
     // content, settings names or a worker's results change the page.
     const changes = new MutationObserver(() => { targets = null; schedule(); });
-    changes.observe(root, { subtree:true, childList:true, attributeFilter:['data-page-view','data-settings-title','open','hidden'] });
+    changes.observe(root, { subtree:true, childList:true, attributeFilter:['data-page-view','data-settings-title','data-trail-location','open','hidden','aria-expanded'] });
     const sizes = new ResizeObserver(schedule);
     sizes.observe(root);
     document.querySelectorAll('.planner-header,.planner-actions,.workspace-notices,.planner-menu-toggle')

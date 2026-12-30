@@ -1,4 +1,5 @@
 import { confirmAction } from './confirmAction.js';
+import { ProjectionBlocker } from './ProjectionNotices.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartTooltip } from './ChartTooltip.jsx';
@@ -133,7 +134,7 @@ function RothResults({choices,goal,onGoal,real,onApply,onSave,onYear,homeSale,ev
   const [failure,setFailure] = useState('');
   const current = choices[0];
   const spending = goal==='spending';
-  const loading = spending && !limits?.complete && !failure;
+  const loading = spending && !missingBudget && !limits?.complete && !failure;
   useEffect(()=>{
     if (!loading) return;
     let worker;
@@ -270,7 +271,7 @@ function reveal(element) {
   scrollToWorkspaceElement(element);
 }
 
-export function RothExplorer({inputs,results,real,onApply,onSave,onPage,onSettings,onYear,onSetting,step='start',owner,onStep,initialYear,missingBudget,saveAction,onFinish}) {
+export function RothExplorer({inputs,results,real,onApply,onSave,onPage,onSettings,onYear,onSetting,onGo,step='start',owner,onStep,initialYear,missingBudget,saveAction,onFinish,reviewRequest,pendingRef}) {
   const comparing=['compare','current','review'].includes(step);
   const assumptions=useRef(null);
   const [editor,setEditor]=useState(null);
@@ -345,10 +346,12 @@ export function RothExplorer({inputs,results,real,onApply,onSave,onPage,onSettin
     {applied && schedules.every((s,i)=>s===applied.schedules[i]) && !comparing && !showEditor &&
       <p role="status" className="rx-outcome">Your plan now uses <strong>{applied.label}</strong>.{' '}
         {saveAction && <>Choose <strong>{saveAction}</strong> above to keep it. </>}No money moved.</p>}
-    {!ready && <p className="rx-caution">Check your plan details before testing conversions. <button className="metric-jump" onClick={()=>onPage('savings')}>{editAccountsTitle}</button></p>}
+    {!ready && <div className="rx-caution"><ProjectionBlocker {...{inputs,results,onSetting,onGo,onYear}}>We need a projection before we can test Roth conversions.</ProjectionBlocker></div>}
     {ready && comparing && !years.length && <p className="rx-caution">Your projection ends before retirement. <button className="metric-jump" onClick={()=>onPage('basics')}>Review ages</button></p>}
+    {editor && !showEditor && !comparing && <button type="button" className="metric-jump"
+      onClick={()=>onStep('edit',owner)}>Resume yearly amounts</button>}
     {!showEditor && !comparing && <RothStart {...{inputs,results,onPage,ready,real}}
-      onCurrent={()=>begin('Open plan')} onEdit={()=>edit(inputs,initialYear)}
+      onCurrent={()=>begin('Open plan')} onEdit={()=>editor ? onStep('edit',owner) : edit(inputs,initialYear)}
       onCompare={()=>begin()}/>}
     {ready && (showEditor || editor) && <div hidden={!showEditor}>
       {editor?.label && <div className="rx-controls rx-preview">
@@ -358,7 +361,7 @@ export function RothExplorer({inputs,results,real,onApply,onSave,onPage,onSettin
           setDraft(null);
         }}>Start over from my current plan</button>
       </div>}
-      <RothAmountEditor key={(editor?.version||0)+'-'+(owner||'')} {...{inputs,results,owner}}
+      <RothAmountEditor key={editor?.version||0} {...{inputs,results,owner,reviewRequest,pendingRef}}
         initial={editor?.plan || inputs} year={editor?.year ?? initialYear}
         onBack={finish} onCompare={()=>begin()} onTest={(schedule,date)=>{
           setDraft({inputs,schedule});

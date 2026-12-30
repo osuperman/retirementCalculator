@@ -17,23 +17,42 @@ import { yearInText, yearLabel } from './yearLabels.js';
 export const reviewSections = {
   working: ['workingExpenses', 'workingBudgetVersion'],
   survivor: ['survivorBaseExpenses'],
-  healthcare: ['healthcarePre65', 'healthcarePost65', 'hsaQualifiedExpenses', 'hsaQualifiedPremiums', 'hsaPremiumType',
+  healthcare: ['healthcarePre65', 'healthcarePost65', 'hsaQualifiedExpenses', 'hsaQualifiedPremiums',
     'acaEligible', 'acaAnnualPremium', 'acaBenchmarkPremium'],
   income: ['salaryIncome'],
-  additional: ['contribRothIra', 'seppRateCeiling'],
+  additional: ['iraRothEligible', 'contribRothIra', 'seppRateCeiling'],
   inheritances: ['inheritanceAmount'],
+  inheritedAccount: ['inheritedEligibleBeneficiary'],
+  debts: ['debtAnnualPayment'],
+  required: ['rmdStartAge'],
   tax: ['currentEmployerPlan', 'rothFirstContributionYear', 'roth401kFirstYear', 'priorEmployerWages',
     'rothCatchupAvailable', 'hsaCoverage', 'birthDate', 'seppStartDate', 'seppAccountAmount',
     'seppAnnualPayment', 'seppRecaptureTax', 'seppRecaptureInterest', 'spouseInheritance',
-    'pensionSurvivorFraction', 'deathYear', 'survivorSsAnnual', 'ssMonthlyEarnings', 'historicalMagi'],
+    'pensionSurvivorFraction', 'deathYear', 'survivorSsAnnual', 'ssMonthlyEarnings', 'historicalMagi', 'ssIncludesSpousal'],
 };
 
-export function sectionCheck(items, section, owner) {
-  const fields = reviewSections[section];
-  const matches = items.filter(item => item.targets.some(target =>
+export function sectionReviews(items, section, owner) {
+  const fields = [section].flat().flatMap(key=>reviewSections[key]);
+  return items.filter(item => item.targets.some(target =>
     (!owner || target.owner === owner) && target.fields.some(field => fields.includes(field))));
-  if (matches.some(item => item.blocking)) return 'Must fix';
-  return matches.length ? matches.length + ' to check' : '';
+}
+
+export function sectionCheck(items, section, owner) {
+  return reviewCaption(sectionReviews(items, section, owner));
+}
+
+export function reviewTopics(items) {
+  const topics=items.slice(0,2).map(item=>{
+    const name=item.targets?.length===1 && item.targets[0].name;
+    return (item.topic || item.title || item.action) + (name ? ' ('+name+')' : '');
+  });
+  return topics.join(' · ') + (items.length>2 ? ' and '+(items.length-2)+' more' : '');
+}
+
+export function reviewCaption(matches) {
+  if (!matches.length) return '';
+  const [first] = matches;
+  return (first.blocking ? 'Must fix · ' : '') + (first.title || first.action) + (matches.length>1 ? ' + '+(matches.length-1)+' more' : '');
 }
 
 export function rothSummary(person) {
@@ -81,7 +100,7 @@ export function workingSummary(plan, beforeRetirement) {
   const summary = beforeRetirement ? annualSummary(plan.workingExpenses)
     : plan.workingExpenses != null || plan.workingContribution == null
       ? { value: 'As much as the bills need' } : annualSummary(plan.workingContribution);
-  return { ...summary, check: plan.workingBudgetVersion === 1 ? 'Update needed' : undefined };
+  return summary;
 }
 
 export function retirementSummary(plan) {
@@ -330,7 +349,7 @@ export function inheritanceSummary(plan, calendar = plan, retirement = false) {
   const detail = excluded ? excluded + ' excluded' : undefined;
   if (!count) return { value: excluded ? 'None included' : 'None added', detail };
   const missing = included.some(missingInheritanceAmount);
-  const section = missing ? 'inheritances' : undefined;
+  const section = held ? (missing ? ['inheritances','inheritedAccount'] : 'inheritedAccount') : missing ? 'inheritances' : undefined;
   const amount = included.reduce((sum, entry) => sum + inheritanceShare(entry), held);
   const start = plan.projectionStartYear ?? PROJECTION_START_YEAR;
   if (count > 1) {

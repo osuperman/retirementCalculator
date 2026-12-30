@@ -16,6 +16,10 @@ export const entryName = value => (value ?? '').normalize('NFKC').toLowerCase().
 // Keep stored labels intact. Match older names to the same category when
 // checking dates, without ever splitting a combined amount by guesswork.
 const categories = new Map(everydayCategories.map(name=>[entryName(name),name]));
+// Preserve a single existing annual amount when adding dated travel. This
+// carryover can be edited or replaced, but is not a new category to add.
+export const carriedBudget = 'Previous everyday budget';
+categories.set(entryName(carriedBudget),carriedBudget);
 for (const [alias,category] of Object.entries({
   food:'Groceries', grocery:'Groceries', restaurants:'Dining out', trips:'Travel', vacations:'Travel',
   transportation:'Transportation and fuel', gas:'Transportation and fuel', entertainment:'Entertainment and subscriptions',

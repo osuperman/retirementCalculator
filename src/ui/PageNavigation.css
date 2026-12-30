@@ -56,6 +56,7 @@
 }
 @container workspace (max-width:475px) {
   .page-navigation {margin-bottom:12px;gap:4px;justify-content:space-between}
+  .plan-views {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .page-navigation button {padding-inline:3px;gap:3px}
   .page-navigation>button svg {display:none}
   .page-navigation>button,.page-sections>button {flex:1 1 0%;text-wrap:balance}

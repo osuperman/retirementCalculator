@@ -126,6 +126,8 @@
   .chart-heading h2,.annual-flow-chart .funding-heading h3 {font:600 clamp(23px,3cqw,28px)/1.15 var(--display-font);letter-spacing:-.02em;color:var(--ink)}
   .chart-heading p {font-size:16px;color:var(--ink-muted);margin-top:6px}
   .chart-heading summary {padding-block:10px;color:var(--interactive);font-size:15px;font-weight:600}
+  .portfolio-chart .chart-heading {display:flex;align-items:center;flex-wrap:wrap;column-gap:24px;max-width:none}
+  .portfolio-chart .chart-heading p {margin-top:0;max-width:72ch}
   .account-plot {margin-top:12px;row-gap:0;align-content:start}
   .account-graph {height:calc(410px + var(--milestone-space,0px));grid-column:1}
   .account-graph .recharts-area-curve {stroke:var(--surface)}

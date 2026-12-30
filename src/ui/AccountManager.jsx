@@ -31,6 +31,12 @@ function AccountMix({groups,total}) {
 }
 
 const isInheritance = group => group.field==='balanceInherited' || !!group.section;
+const accountDetails={
+  balanceTaxable:['taxableBasisPct','Review brokerage cost basis'],
+  balanceTradIra:['tradIraBasis','Review after-tax IRA contributions'],
+  balanceRoth401k:['roth401kBasis','Review Roth workplace contributions'],
+  balanceRoth:['rothFirstContributionYear','Review first Roth IRA year'],
+};
 function editLabel(group) {
   if (!isInheritance(group)) return group.stale?'Review difference':group.amount?'Edit balance':'Enter balance';
   if (group.rows.length>1) return 'Edit inheritances';
@@ -58,6 +64,7 @@ export function AccountManager({inputs,results,onSetting,onYear,onPage,onGo}) {
   return <section className="accounts-view print:hidden" aria-label="Account balances">
     <div className="accounts-line">
       <h3>{accountSections.balances.title}</h3>
+      <button type="button" onClick={()=>onGo({tab:'snapshots',anchor:'.balance-review'})}>Update balances manually →</button>
       <button type="button" onClick={()=>onGo({tab:'settings',page:'savings',section:accountSections.reserve.title})}>{accountSections.reserve.action} →</button>
     </div>
     <div className="accounts-summary">
@@ -79,21 +86,22 @@ export function AccountManager({inputs,results,onSetting,onYear,onPage,onGo}) {
         const difference=listed-g.amount;
         return <div className="accounts-alert" key={id(g)} role="status">
           <div className="accounts-line">
-            <b>Check {g.title} · {g.label}</b>
+            <b>{g.title} · {g.label} balances differ</b>
             <button type="button" onClick={()=>edit(g)}>Review difference →</button>
           </div>
-          The accounts you listed total {money(listed)}. That’s {money(Math.abs(difference))} {difference>0?'more':'less'} than the {money(g.amount)} used in your plan.
+          The accounts you listed total {money(listed)}. That’s {money(Math.abs(difference))} {difference>0?'more':'less'} than the {money(g.amount)} used in your plan. Choose which total to keep.
         </div>;
       })}
       {sections.map(({title,owner,groups,total})=><section className="accounts-owner" key={owner}>
         <div className="accounts-line"><h4>{title}</h4><strong>{money(total)}</strong></div>
         {groups.map(g=>{
           const open=expanded.includes(id(g));
+          const [field,action]=accountDetails[g.field] || [];
           return <div className={'accounts-group'+(g.stale?' accounts-alert':'')} key={g.field} data-account-group={id(g)}>
             <button type="button" className="accounts-toggle" aria-expanded={open} aria-controls={id(g)}
                   onClick={()=>setExpanded(previous=>open?previous.filter(key=>key!==id(g)):[...previous,id(g)])}>
               <i aria-hidden="true" style={{background:accountColor(g.series)}}/>
-              {g.label}{g.stale && ' · Check total'}
+              {g.label}{g.stale && ' · Balances differ'}
             </button>
             <strong>{money(g.amount)}</strong>
             <button type="button" onClick={()=>edit(g)}>
@@ -110,7 +118,8 @@ export function AccountManager({inputs,results,onSetting,onYear,onPage,onGo}) {
               </li>)}</ul> :
                 <p>{g.field==='balanceInherited'?'Choose '+editLabel(g)+' to enter the account details and payment dates.':g.amount?'You entered a combined balance. Choose Edit balance to list individual accounts.':'There are no accounts in this group yet.'}</p>}
               {g.stale && <p><b>Listed total {money(accountSum(g.rows))}</b> · Review both amounts before updating your plan.</p>}
-              {g.hint && <p>{g.hint}</p>}
+              {g.hint && <p>{g.hint}{field && <> <button type="button" className="underline"
+                onClick={()=>onSetting({owner,fields:[field]})}>{action}<span className="sr-only"> · {title}</span></button></>}</p>}
             </div>
           </div>;
         })}

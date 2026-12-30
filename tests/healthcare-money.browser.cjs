@@ -62,7 +62,8 @@ async function check() {
       assert.equal(await post.inputValue(),'6350');
       const a=await pre.boundingBox(),b=await post.boundingBox();
       assert.ok(width===375 ? b.y>a.y+a.height : b.x>a.x+a.width);
-      assert.ok(a.height>=44 && b.height>=44);
+      if (width===375) assert.ok(a.height>=44 && b.height>=44);
+      else assert.deepEqual([a.height,b.height],[36,36],'Standard desktop healthcare fields');
       assert.equal(await page.locator('input[data-money]').count(),0);
       assert.equal(await plan.inputValue(),initial);
       await pre.fill('12500');

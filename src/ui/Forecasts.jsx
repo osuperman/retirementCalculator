@@ -1,12 +1,14 @@
 import { yearLabel } from './yearLabels.js';
-import { useMemo } from 'react';
+import { useId, useMemo, useRef } from 'react';
 import { fmtMoney, fmtMoneyFull, getDisplayInputs } from '../finance/engine.js';
 import { retirementSummary } from './sectionSummaries.js';
+import { ProjectionBlocker, ProjectionNotices } from './ProjectionNotices.jsx';
 import { useSpendingSearch } from './useSpendingSearch.js';
 import { applyForecast, defaultProfiles, forecastEdits, forecastRates as rates, forecastNames, forecastOutcome, salePreview } from './forecasts.js';
 import './Forecasts.css';
 
 const keys = Object.keys(forecastNames);
+const editorFields = [...rates,['homeValue','Home value today',0]];
 const money = n => Number.isFinite(n) ? fmtMoneyFull(n) : 'Unavailable';
 const pct = n => n == null ? '' : Number((100 * n).toFixed(8));
 const shortfall = result => result.issue ? 'Unavailable' : result.gap != null ? 'Shortfall in ' + result.through
@@ -72,7 +74,7 @@ export function ForecastStrip({inputs, custom, real, onOpen, value}) {
 }
 
 function Spending({row, original, baseline}) {
-  const search = useSpendingSearch(row.plan, !row.result.issue && row.plan !== original);
+  const search = useSpendingSearch(row.plan, !row.result.issue && !row.result.missingBudget && row.plan !== original);
   const result = row.plan === original ? baseline : search;
   if (row.result.issue) return '—';
   if (!result) return 'Checking…';
@@ -121,22 +123,26 @@ export function PlanCopyDetails({request}) {
   </dl>;
   return <div className="forecast-copy">
     {recorded ? <p>This copy uses the {copyFrom==='history'?'snapshot’s recorded':'saved plan’s'} figures. Current edits and previews are excluded.</p> : <>
+        {copyFrom==='eventWithoutDraft' && <p>This copy includes the event preview. Your property draft stays in Spending and is excluded from the copy.</p>}
         {copyFrom==='budget' && <p>{budgetPending ? 'This copy includes your unapplied budget entries from Spending.' : 'This copy includes the budget shown in Spending.'}</p>}
       {forecastName && <p><strong>{forecastName} forecast</strong> · {edited ? 'This copy includes your edited rates.'
         : ratesPending ? 'Your unapplied rates are excluded. To include them, cancel and choose Apply rates in Compare forecasts first.'
         : 'This copy uses the rates in the preview.'}</p>}
-      {budgetPending && copyFrom!=='budget' && <p>The everyday budget draft is excluded. To include it, cancel and choose Apply budget in Spending first.</p>}
+      {budgetPending && copyFrom!=='budget' && <p>Saving now leaves out your budget draft. To include it, cancel, choose Apply budget in Spending, then save again.</p>}
     </>}
     {showRates ? figures : <details><summary>Review budget and rates</summary>{figures}</details>}
   </div>;
 }
 
 function RateEditor({inputs, row, custom, onCustom, onSave,expected,real,draft,setDraft}) {
+  const errorId = useId();
   const {key, profile} = row;
   const dirty = Object.keys(draft).length > 0;
   const overrides = custom?.[key] ?? {};
   const editedProfiles = forecastEdits(custom,key,draft);
   const valid = !!editedProfiles;
+  const errors = valid ? [] : editorFields.filter(([field]) =>
+    Object.hasOwn(draft,field) && !forecastEdits(custom,key,{[field]:draft[field]}));
   const preview=dirty && valid ? {key,profile:{...profile,...editedProfiles[key]},
     result:forecastOutcome(applyForecast(inputs,key,editedProfiles))} : row;
   const sale = salePreview(inputs, preview.profile);
@@ -156,11 +162,12 @@ function RateEditor({inputs, row, custom, onCustom, onSave,expected,real,draft,s
     const home = field === 'homeValue';
     const linked = field === 'healthInflation' || field === 'ssCola';
     const value = Object.hasOwn(draft,field) ? draft[field] ?? '' : (home ? profile[field] || '' : pct(profile[field]));
+    const invalid = errors.some(([key])=>field===key);
     return <label key={field}>
       {title}
-      <span><input type="number" aria-label={title} step="any" min={min} max={home ? 1e12 : 100}
+      <span><input type="number" name={field} aria-label={title} step="any" min={min} max={home ? 1e12 : 100}
         required={!linked && !home} value={value} placeholder={linked ? 'Use inflation' : ''}
-        aria-invalid={!valid && Object.hasOwn(draft,field) && !forecastEdits(custom,key,{[field]:draft[field]}) || undefined}
+        aria-invalid={invalid || undefined} aria-describedby={invalid ? errorId+field : undefined}
         onChange={event => setDraft({...draft, [field]:event.target.validity.badInput ? null : event.target.value})} />{home ? '$' : '%'}</span>
     </label>;
   }
@@ -168,11 +175,18 @@ function RateEditor({inputs, row, custom, onCustom, onSave,expected,real,draft,s
     <h3>{forecastNames[key]} assumptions</h3>
     <p>Enter each rate as an annual percentage. Leave healthcare inflation or the cost-of-living adjustment (COLA) blank to follow general inflation. The COLA can’t fall below zero.</p>
     <div className="forecast-fields">
-      {rates.map(args => input(...args))}
-      {input('homeValue', 'Home value today', 0)}
+      {editorFields.map(args => input(...args))}
     </div>
     {valid ? <ForecastImpact expected={expected} preview={preview} real={real} dirty={dirty}/> :
-      <p role="status">Finish entering a valid rate or home value before saving a copy. Check the highlighted field.</p>}
+      <div className="forecast-warning" role="status">
+        Finish entering a valid rate or home value before saving a copy.
+        {errors.map(([field,title,min=-100])=><div key={field}>
+          <button type="button" className="metric-jump" aria-describedby={errorId+field}
+            onClick={event=>event.currentTarget.form.elements.namedItem(field).focus()}>{title}</button>{' · '}
+          <span id={errorId+field}>{field==='homeValue' ? 'Enter $0 to $1 trillion, or leave it blank.' :
+            <>Enter {String(min).replace('-','−')}% to 100%{field==='ssCola' || field==='healthInflation' ? ', or leave it blank to use inflation.' : '.'}</>}</span>
+        </div>)}
+      </div>}
     <p>{sale.eligible ? <>
       Home sale · {yearLabel(sale.year,inputs)}. Enter a home value only if your net proceeds exclude future appreciation.
       We add the change in home value to the proceeds you entered, keeping sale costs fixed.
@@ -189,15 +203,17 @@ function RateEditor({inputs, row, custom, onCustom, onSave,expected,real,draft,s
   </form>;
 }
 
-export function Forecasts({inputs, real, value, onChange, custom, onCustom, onSave, draft, setDraft}) {
+export function Forecasts({inputs, real, value, onChange, custom, onCustom, onSave, draft, setDraft, onSetting, onGo}) {
+  const view=useRef(null);
   const standard = useStandardForecasts(inputs, custom);
   const original = standard.find(row => row.key === 'expected');
   const customRow = useForecastRow(inputs, 'custom', custom?.custom, original.result);
   const rows = [...standard, customRow];
   const selected = rows.find(row => row.key === value);
-  const baseline = useSpendingSearch(inputs, !original.result.issue);
+  const baseline = useSpendingSearch(inputs, !original.result.issue && !original.result.missingBudget);
   const issues = [...new Set(rows.map(row => row.result.issue).filter(Boolean))];
-  return <div className="forecast-view">
+  const notices = [...new Set(rows.flatMap(row=>row.result.notices ?? []))];
+  return <div className="forecast-view" ref={view}>
     <h3>How far could your portfolio go?</h3>
     <p>“Expected” uses your current plan’s rates. Other forecasts are previews. To keep different rates and sale proceeds, save a copy before switching plans or reloading. Changes to other settings, such as your retirement date, still edit your current plan.</p>
     <div className="forecast-grid" role="radiogroup" aria-label="Active forecast">
@@ -214,16 +230,29 @@ export function Forecasts({inputs, real, value, onChange, custom, onCustom, onSa
     </div>
     <p>Ending portfolio value in {real ? 'today’s dollars using each forecast’s inflation rate' : 'future dollars'}.
       {inputs.mode === 'couple' && ' Ages are shown for the primary person first, then the spouse.'} Spending is always in today’s dollars before healthcare. The search uses $500 steps up to $250,000. A plus sign marks the search limit. If you see “partial,” we left out amounts we couldn’t calculate.</p>
-    {issues.map(issue => <p key={issue} className="forecast-warning" role="alert">{issue}</p>)}
-    {rows.some(row => row.result.provisional) && <p className="forecast-warning">Estimates use assumptions flagged in your financial notes.</p>}
+    {rows.some(row => row.result.missingBudget) && <p className="forecast-warning">To see a spending limit, enter everyday costs that apply during retirement or confirm $0.{' '}
+      <button type="button" className="metric-jump" onClick={()=>onGo({tab:'lifestyle'})}>Review everyday costs</button></p>}
+    {original.result.blockers?.length ? <ProjectionBlocker {...{inputs,onSetting,onGo}}
+      results={{summary:{modelNotices:original.result.notices,blockers:original.result.blockers}}}>Complete your plan before comparing forecasts.</ProjectionBlocker> : <>
+      {issues.map(issue => <p key={issue} className="forecast-warning" role="alert">{issue}</p>)}
+      <ProjectionNotices className="forecast-warning" {...{inputs,notices,onSetting,onGo}} currentNotices={original.result.notices}/>
+    </>}
     <details>
       <summary>How the starting rates differ</summary>
       <p>Conservative lowers both investment returns by two percentage points and cash interest and COLA by one. It raises inflation and healthcare growth by one point. Optimistic reverses those changes. Rates stay within the planner’s allowed ranges. Custom starts with your own rates.</p>
       <p>You can see how much changing the rates affects your plan. Any market drop or benefit cuts you set still apply. Try the market tests to see what happens when returns vary each year.</p>
     </details>
     {value === 'expected' ? <section className="forecast-editor">
-      <h3>Expected assumptions</h3>
-      <p>Select a different forecast above to test new rates without replacing these assumptions.</p>
+      <div className="forecast-edit-links">
+        <h3>Expected assumptions</h3>
+        <button type="button" className="text-action" onClick={()=>onSetting({owner:inputs.mode==='couple'?'shared':'individual',fields:['preReturn']})}>Edit current rates</button>
+        <button type="button" className="text-action" onClick={()=>onSetting({owner:inputs.mode==='couple'?'shared':'individual',fields:['healthInflation']})}>Edit healthcare inflation</button>
+        <button type="button" className="text-action" onClick={()=>{
+          onChange('custom');
+          requestAnimationFrame(()=>view.current?.querySelector('.forecast-editor input')?.focus());
+        }}>Try another forecast</button>
+      </div>
+      <p>Growth and inflation come from your current plan. Other forecasts let you preview different rates.</p>
       <dl className="forecast-fields">{rates.slice(0,6).map(([field, title]) =>
         <div key={field}><dt>{title}</dt><dd>{selected.profile[field] == null ? 'Uses inflation' : pct(selected.profile[field])+'%'}</dd></div>)}</dl>
     </section> : <RateEditor key={value} inputs={inputs} row={selected} custom={custom} onCustom={onCustom} onSave={onSave} expected={original} real={real} draft={draft} setDraft={setDraft}/>}

@@ -3,6 +3,7 @@ import { getDisplayInputs, isCoupleMode, PROJECTION_START_YEAR } from '../financ
 import { bestChoice, studies } from './planning.js'
 import './PlanningPanel.css'
 import { ageLabel, yearLabel } from './yearLabels.js'
+import { ProjectionBlocker, ProjectionNotices } from './ProjectionNotices.jsx'
 
 const descriptions = {
   retirement: 'We compare retirement ages up to 75. We show the fewest years of work that could still cover your bills first. For a couple, we count both people’s years of work together. Pension dates stay the same.',
@@ -81,7 +82,7 @@ function LossSchedule({ rows, inputs }) {
   </>
 }
 
-export default function PlanningPanel({ inputs, initialKind='retirement', onRoth }) {
+export default function PlanningPanel({ inputs, results, initialKind='retirement', onRoth, onGo, onSetting }) {
   const couple = isCoupleMode(inputs)
   const display = getDisplayInputs(inputs)
   const start = display.projectionStartYear ?? PROJECTION_START_YEAR
@@ -120,6 +121,7 @@ export default function PlanningPanel({ inputs, initialKind='retirement', onRoth
 
     const names = couple ? [inputs.couple.primary.name, inputs.couple.spouse.name] : []
   const best = active && output?.rows ? bestChoice(kind, output.rows, display.planThroughAge) : null
+  const blocked = !results.summary.calculationValid || !results.yearlyData.length
   return (
     <section className="planning-study" data-page-view={kind} aria-label="Compare strategies">
       <h2>Pick one thing to compare</h2>
@@ -169,7 +171,8 @@ export default function PlanningPanel({ inputs, initialKind='retirement', onRoth
       </form>
       <p>{descriptions[kind]} Your current plan stays the same.</p>
       {best && <p role="status"><b>{best}</b></p>}
-      {active && output?.error && <p role="alert">{output.error}</p>}
+      {blocked && <ProjectionBlocker {...{inputs,results,onSetting,onGo}}>Complete your plan to compare it with these options.</ProjectionBlocker>}
+      {active && output?.error && !blocked && <p role="alert">{output.error}</p>}
       {active && output?.rows && kind === 'harvest' && <LossSchedule rows={output.rows} inputs={inputs}/>}
       {active && output?.rows && kind !== 'harvest' && <>
         <ChoicePreview rows={output.rows} kind={kind} age={display.planThroughAge} index={choiceIndex} select={setChoiceIndex}/>
@@ -185,10 +188,7 @@ export default function PlanningPanel({ inputs, initialKind='retirement', onRoth
             </tr>)}</tbody>
           </table>
         </div>
-        {notices.length > 0 && <details>
-          <summary>{notices.length} {notices.length === 1 ? 'thing' : 'things'} to check that could change these numbers</summary>
-          {notices.map(notice => <p key={notice}>{notice}</p>)}
-        </details>}
+        <ProjectionNotices {...{inputs,results,notices,onSetting,onGo}}/>
         <p className="help-note">“Money left at age {display.planThroughAge}” is at today’s prices{kind === 'roth' ? ', after estimated taxes on your remaining 401(k) and IRA balances' : '. Tax may still be due when it is taken out of a 401(k) or IRA'}. The other amounts are totals for all years combined in future dollars. Taxes include Social Security and Medicare tax taken from pay. This page never changes your plan.</p>
       </>}
     </section>

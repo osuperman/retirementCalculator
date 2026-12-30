@@ -14,7 +14,10 @@ export function planBlockers(inputs, rows) {
   if (shared.workingBudgetVersion===1 && people.some(({p})=>
     p.currentAge<p.retirementAge || (p.currentAge===p.retirementAge && p.retirementMonth>1)))
     add(household,'workingBudgetVersion','This saved plan uses an old rule for your pay. Open Spending and press “Update my working budget”.');
-  if (shared.useAcaSubsidyEstimate && people.some(({p}) => p.retirementAge<65 && p.currentAge<65 && p.healthcarePre65>0)) {
+  const needsMarketplace = rows.some(row=>row.schedule?.medical)
+    ? rows.some(row=>row.schedule?.medical?.some(part=>part.pre>0))
+    : people.some(({p}) => p.retirementAge<65 && p.currentAge<65 && p.healthcarePre65>0);
+  if (shared.useAcaSubsidyEstimate && needsMarketplace) {
     if (!shared.acaEligible) add(household,'acaEligible','Check whether other coverage rules out assistance. Confirm if eligible, or turn off “Estimate Marketplace premium assistance”.');
     if (!(shared.acaAnnualPremium>0)) add(household,'acaAnnualPremium','Enter your yearly Marketplace premium before assistance, or turn off “Estimate Marketplace premium assistance”.');
     if (!(shared.acaBenchmarkPremium>0)) add(household,'acaBenchmarkPremium','Enter the yearly premium for the second-cheapest Silver plan in your area, or turn off “Estimate Marketplace premium assistance”.');
@@ -82,6 +85,14 @@ export function scaledBudget(shared, value) {
     changes.survivorBaseExpensesItems=Object.fromEntries(Object.entries(shared.survivorBaseExpensesItems)
       .map(([name,cost])=>[name,cost*value/shared.baseExpenses]));
   return changes;
+}
+
+// Both amounts are in today's dollars. Allow for compounded floating-point
+// error over a long horizon, always less than half a cent.
+export function meetsPortfolioGoal(ending, goal) {
+  if (!Number.isFinite(ending) || !Number.isFinite(goal)) return false;
+  const tolerance = Math.min(.004, 256 * Number.EPSILON * Math.abs(goal));
+  return ending >= goal || goal - ending <= tolerance;
 }
 
 export function fundingBounds(success, unresolved, total) {

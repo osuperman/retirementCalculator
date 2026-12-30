@@ -2,16 +2,30 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
+async function checkHeaderPickers(page, minimumHeight) {
+  for (const selector of ['#header-forecast', '#scenario-picker']) {
+    const { height } = await page.locator(selector).boundingBox();
+    if (minimumHeight === undefined) assert.equal(height, 36, selector);
+    else assert.ok(height >= minimumHeight, `${selector} is ${height}px high, expected at least ${minimumHeight}px`);
+  }
+}
+
 async function checkBasics(page, compact) {
   const header = page.locator('.planner-header');
   const headerHeight = (await header.boundingBox()).height;
   if (compact) assert.ok(Math.abs(headerHeight - 54) <= 1, 'The sample plan fits one 54px header row');
   else assert.ok(headerHeight > 54);
-  for (const selector of ['.search-launch', '#planner-help-trigger', '.forecast-toolbar button',
-    '#header-forecast', '#scenario-picker', '#plan-actions-trigger', '.return-back']) {
+  await checkHeaderPickers(page);
+  for (const selector of ['.search-launch', '#planner-help-trigger', '.forecast-toolbar button', '#plan-actions-trigger']) {
     const { height } = await page.locator(selector).boundingBox();
     assert.equal(height, compact ? 40 : 44, selector);
   }
+  assert.equal(await header.locator('.return-path').count(),0);
+  const arrows=page.locator('.overview-heading .return-path button');
+  assert.equal(await arrows.count(),2);
+  const [back,forward]=await arrows.evaluateAll(b=>b.map(el=>[el.offsetWidth,el.offsetHeight,el.offsetTop]));
+  assert.deepEqual(back,forward);
+  assert.deepEqual(back.slice(0,2),compact?[40,40]:[44,44]);
   const titleSize = await page.locator('.workspace-heading .overview-heading h2')
     .evaluate(el => parseFloat(getComputedStyle(el).fontSize));
   if (compact) assert.equal(titleSize, 22);
@@ -70,6 +84,8 @@ async function check() {
     assert.equal(await p.locator('.outlook-story h3').evaluate(el=>getComputedStyle(el).fontSize),'28px');
     assert.equal(await p.locator('.plan-setup').count(),1);
     assert.ok(await p.locator('.projection-view').evaluate(el=>el.nextElementSibling.querySelector('.plan-setup')!==null));
+    assert.deepEqual(await p.locator('.pv-period select').evaluateAll(fields=>fields.map(el=>el.offsetHeight)),
+      [36,36], 'Portfolio From and Through match the desktop header pickers');
     await shortcut.press('Enter');
     const panel = p.locator('.workspace-settings .dashboard-overview.is-secondary');
     await panel.waitFor();
@@ -80,11 +96,15 @@ async function check() {
     await checkBasics(p, true);
     await resize(1536,1100,false);
     await checkBasics(p, false);
+    await resize(375,812,false);
+    await checkHeaderPickers(p, 44);
     await resize(1536,780,true);
     assert.equal(await p.locator('.plan-review').isVisible(),false);
     await p.locator('.panel-review-link').press('Enter');
-    const review = p.locator('.plan-review[open] > summary:focus');
+    const review = p.locator('.plan-review:visible .review-close:focus');
     await review.waitFor();
+    assert.equal(await p.locator('.panel-review-link').isVisible(),false);
+    assert.doesNotMatch(await p.locator('.plan-review').innerText(),/Choose one to check|\+ \d+ more/);
     const belowHeader = node => node.getBoundingClientRect().top >=
       parseFloat(document.querySelector('.planner-app').style.getPropertyValue('--workspace-header-height'))-1;
     assert.ok(await review.evaluate(belowHeader));
@@ -128,11 +148,13 @@ async function check() {
     await p.getByRole('button',{name:'Reading preferences'}).press('Enter');
     await p.getByRole('button',{name:'Large',exact:true}).press('Enter');
     await layout(false);
+    await checkHeaderPickers(p, 44);
     await p.getByRole('button',{name:'Standard',exact:true}).press('Enter');
     await layout(true);
     const room = p.getByRole('checkbox',{name:/Give controls more room/});
     await room.press('Space');
     await layout(false);
+    await checkHeaderPickers(p, 46);
     await room.press('Space');
     await p.getByRole('checkbox',{name:/Increase contrast/}).press('Space');
     await layout(true);
@@ -141,6 +163,7 @@ async function check() {
     await p.emulateMedia({media:'print'});
     await layout(false);
     assert.ok(await p.locator('.planner-header').isHidden());
+    assert.ok(await p.locator('.return-path').isHidden());
     await p.emulateMedia({media:'screen'});
     await layout(true);
     assert.deepEqual(errors,[]);

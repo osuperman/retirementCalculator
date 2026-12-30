@@ -1,6 +1,6 @@
 import { computeShortfallInfo, updatePerson } from '../finance/engine.js';
 import { inputError } from '../finance/inputValidation.js';
-import { COST_SECTIONS, projectionStartSection } from './navigation.js';
+import { COST_SECTIONS, projectionStartSection, spendingSections } from './navigation.js';
 import { homeSaleFor, saleDetail } from './homeSale.js';
 import { inheritancesFor } from './inheritance.js';
 
@@ -53,6 +53,11 @@ export function timelineEvents(inputs, results, real=false) {
   if(shared.monthlyRent>0){
     add('rentStart', shared.rentStartYear??start,'Rent starts',home);
     add('rentEnd', shared.rentEndYear,'Last rental year',home);
+  }
+  for (const property of shared.propertyDebt?.properties ?? []) {
+    const target={cost:spendingSections.property};
+    add('property',property.startYear,'Buy '+property.name,target);
+    add('property',property.saleYear,'Sell '+property.name,target);
   }
   if (shared.mortgageBalance > 0 && shared.mortgageMonths > 0) {
     const payoff = start + Math.ceil(shared.mortgageMonths / 12) - 1;

@@ -55,6 +55,27 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 .action-sample.saved span {font-weight:600}
 .action-sample .save,.cta,.menu-sample div:first-child {color:var(--ink-inverse);background:var(--primary);border-color:var(--primary)}
 .action-sample[hidden] {display:none}
+.draft-sample {display:block;text-align:center;line-height:1.5}
+.draft-sample u {color:var(--interactive);text-underline-offset:3px}
+.review-sample {display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;background:var(--warning-bg);color:var(--warning-ink);padding:10px 12px;border-radius:8px;font-size:14px;line-height:1.45}
+.review-sample span {flex:1 1 22em}
+.review-sample u {font-weight:600;color:var(--interactive);text-underline-offset:3px}
+.review-sample .number {display:inline-grid;place-items:center;min-width:1.9em;height:1.9em;background:var(--warning-bg);color:var(--warning-ink);border-radius:50%;margin-right:8px}
+.review-sample.item {background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line)}
+.history-sample {display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px}
+.history-sample {font-size:19px;color:var(--primary);background:var(--canvas)}
+.history-sample span {font-size:15px;color:var(--ink-secondary)}
+.history-sample svg {display:none}
+@container (width < 360px) {
+  .history-sample span {display:none}
+  .history-sample svg {display:block}
+}
+.source-sample {padding:12px 16px;background:var(--surface);font-variant-numeric:tabular-nums}
+.source-sample summary {color:var(--interactive);font-weight:600;cursor:pointer;border-top:1px solid var(--line);padding:10px 0}
+.source-sample b {color:var(--money-out);font-size:24px}
+.source-sample p {margin:4px 0 10px}
+.source-sample .units {display:inline-block;padding:7px 9px;background:var(--brand-tint);border-radius:9px}
+.source-sample .units strong {background:var(--surface);border-radius:6px;padding:4px 6px}
 .scroll-sample { display:flex;align-items:center;justify-content:center;gap:10px;color:var(--interactive);font-size:14px;font-weight:600;border-radius:999px;width:min(100%,320px);margin-inline:auto;padding:10px;background:var(--surface) }
 .scroll-sample i { width:25%;height:7px;border-radius:5px;background:linear-gradient(to right,var(--primary) 25%,var(--line) 25%) }
 .result { background:var(--brand-header); padding:clamp(18px,5cqw,32px); color:var(--hero-ink); border-radius:var(--radius-panel) }
@@ -96,6 +117,12 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 .preview .inherit-held input,.preview .example-year input {display:block;width:100%;min-height:44px;padding:10px;border:1px solid var(--line-strong);border-radius:var(--radius-control);background:var(--surface);color:var(--ink);font:inherit}
 .preview .example-year label {display:block;width:100%;max-width:26em}
 .preview .example-year input {margin-top:4px;font-weight:400}
+@media screen and (min-width:1024px) and (pointer:fine) and (not (any-pointer:coarse)) {
+  html:not([data-reading],[data-space]) .preview :is(.inherit-held,.example-year) input {
+    min-height:36px; padding:5px 8px; border-radius:8px;
+  }
+}
+html[data-space] .preview :is(.inherit-held,.example-year) input {min-height:46px}
 .figures { color:var(--chart-savings) }
 .amount { font-size:30px; margin-right:8px }
 .marker { display:flex;align-items:center;gap:6px;color:var(--chart-savings);margin-bottom:6px }
@@ -133,6 +160,7 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
 <button id="reset">Reset to Sage</button>
 </div>
 <label><input type="checkbox" id="edited"> Preview unsaved changes</label>
+<label><input type="checkbox" id="draft"> Preview a budget draft</label>
 <label><input type="checkbox" id="gray"> Grayscale preview</label>
 </div>
 <p role="status" id="status"></p>
@@ -147,8 +175,30 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
 </div>
 <section class="preview" aria-label="Illustrative colors">
 <div class="masthead">Retirement Planner</div>
-<div id="saved-plan" class="action-sample saved"><span>↶ Back to plan summary</span>All changes saved</div>
-<div id="edited-plan" class="action-sample" hidden><span>↶ Back to plan summary</span>Unsaved changes<span style="color:var(--brand-header)">Revert changes</span><span class="save">Save changes</span></div>
+<div id="saved-plan" class="action-sample saved">All changes saved</div>
+<div id="edited-plan" class="action-sample" hidden>Unsaved changes<span style="color:var(--brand-header)">Revert changes</span><span class="save">Save changes</span></div>
+<div id="budget-draft" class="action-sample draft-sample" hidden>Plan saved · <u>Review budget draft</u><br>Choose Apply budget, then Save changes.</div>
+<div class="history-sample">←　→　<strong>Summary</strong>
+  <span>Annual cash flow ⌄</span>
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Recent pages">
+    <path d="M3 4v5h5M3 9a9 9 0 1 1 0 6M12 7v5l3 2"/>
+  </svg>
+</div>
+<div class="source-sample">
+  <strong>Everyday budget in your plan</strong>
+  <p>2027 · Age 52 · Full year at today’s prices</p>
+  <p><b>$668.75</b> a month &nbsp; $8,025 a year</p>
+  <p>All spending goes to essentials. Extras are $0.</p>
+  <details open><summary>Edit categories</summary>
+    <div class="units">Per month &nbsp; <strong>Per year</strong></div>
+    <p>Groceries · $1,000 a year<br><small>$83.33 a month</small></p>
+  </details>
+  <details><summary>Choose what to include</summary><p>Essentials and extras</p></details>
+  <details><summary>Change spending by age</summary><p>Spending phases</p></details>
+  <details><summary>Test a different budget</summary><p>Preview only · Your plan stays the same</p></details>
+</div>
+<div class="review-sample"><span><strong>Things to check (1)</strong></span><u>Close</u></div>
+<div class="review-sample item"><span><b class="number">1</b><strong>HSA payments</strong> · Optional<br>Your plan assumes no tax-free HSA payments. Enter the yearly bills or eligible premiums your HSA can pay, or leave both at $0 if you won’t use it.</span><u>Review HSA payments →</u></div>
 <div class="result">
   <strong>Steady returns · On track</strong>
   <h3>Your plan could cover expenses through age 90</h3>
@@ -189,7 +239,7 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
   <h2>Why might I have a larger portfolio at age 90 than I have today?</h2>
   <div class="portfolio-factors">
     <div><span class="portfolio-figure">5.5% a year</span><strong>1. Withdrawals and growth</strong></div>
-    <div><span class="portfolio-figure">$1 today ≈ $3.07</span><strong>2. Inflation over 38 years</strong></div>
+    <div><span class="portfolio-figure">$1 today ≈ $2.90</span><strong>2. Inflation and purchasing power</strong><p>With 3% annual inflation over 36 years, through the end of 2062.</p></div>
     <div><span class="portfolio-figure">$3.40M</span><strong>3. Projected ending portfolio value in future dollars</strong></div>
   </div>
   <p class="portfolio-roth"><strong>How would a Roth conversion change the picture?</strong> Use Roth conversions to compare taxes and your remaining portfolio value.</p>
@@ -201,6 +251,10 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
   <div><b>Compare Roth options</b><span>Edit yearly amounts</span></div>
 </div>
 <strong class="menu-heading"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 20V10m7 10V4m7 16v-6"/></svg>Timeline &amp; results</strong>
+<div class="menu-sample">
+  <div><b>Financial timeline</b></div>
+  <div><b>Portfolio over time</b><span>How could my account balances change over time?</span></div>
+</div>
 <div class="menu-sample">
   <div><b>Year by year</b><span>Where does my money go each year?</span></div>
   <span>On this page</span>
@@ -343,9 +397,11 @@ function start() {
   apply(defaults)
 }
 get('gray').onchange = event => preview.classList.toggle('gray',event.target.checked)
-get('edited').onchange = event => {
-  get('saved-plan').hidden = event.target.checked
-  get('edited-plan').hidden = !event.target.checked
+get('edited').onchange = get('draft').onchange = event => {
+  if (event.target.checked) get(event.target.id === 'draft' ? 'edited' : 'draft').checked = false
+  get('saved-plan').hidden = get('edited').checked || get('draft').checked
+  get('edited-plan').hidden = !get('edited').checked
+  get('budget-draft').hidden = !get('draft').checked
 }
 get('reset').onclick = () => apply(defaults)
 get('save').onclick = () => {

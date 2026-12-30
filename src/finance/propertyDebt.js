@@ -73,13 +73,14 @@ function loanYear(loan,offset,monthsAlive) {
 // opening-year dollars. Unsold assets and unfinished loans are closing values.
 // A purchase takes effect in January, financed amounts are paid to the seller,
 // and a January sale settles the outstanding loan before crediting any cash.
-export function propertyDebtYear(inputs,year,monthsAlive=12,inflationFactor,startYear) {
+export function propertyDebtYear(inputs,year,monthsAlive=12,inflationFactor,startYear,calendar) {
   const plan=propertyHousehold(inputs);
   const data=plan.propertyDebt;
   const start=startYear ?? plan.projectionStartYear;
   const factor=inflationFactor ?? (1+plan.inflation)**(year-start);
   const result={propertyValue:0,mortgageBalance:0,debtBalance:0,annualCosts:0,rent:0,
     sale:0,saleDeficit:0,salePayoff:0,purchaseCash:0,payments:0,principal:0,interest:0,loans:[]};
+  if (calendar) Object.assign(calendar,{loans:[],properties:[]});
   function pay(row,elapsed,property,detail) {
     if (!row.balance) return;
     const loan=detail??loanYear(row,elapsed*12,monthsAlive);
@@ -89,6 +90,7 @@ export function propertyDebtYear(inputs,year,monthsAlive=12,inflationFactor,star
     result.principal+=loan.principal;
     result.interest+=loan.interest;
     if (loan.months) result.loans.push({months:loan.months,payment:loan.payment,...(detail?{monthly:loan.monthly}:{})});
+    if (calendar && loan.months) calendar.loans.push({name:row.name,property});
     if(row.kind==='401(k) loan'){
       const key=row.borrower==='Spouse'?'spouseRepayment':'primaryRepayment';
       result[key]=(result[key]||0)+loan.payment;
@@ -104,12 +106,17 @@ export function propertyDebtYear(inputs,year,monthsAlive=12,inflationFactor,star
       result.salePayoff+=payoff;
       result.sale+=Math.max(0,cash);
       result.saleDeficit+=Math.max(0,-cash);
+      if (calendar && cash<0) calendar.properties.push({name:property.name,saleDeficit:-cash});
       continue;
     }
-    if (year===property.startYear) result.purchaseCash+=property.value-property.balance;
+    const purchaseCash=year===property.startYear ? property.value-property.balance : 0;
+    const annualCosts=property.annualCosts*factor*monthsAlive/12;
+    const rent=property.annualRent*factor*monthsAlive/12;
+    result.purchaseCash+=purchaseCash;
     result.propertyValue+=property.value*growth**(elapsed+monthsAlive/12);
-    result.annualCosts+=property.annualCosts*factor*monthsAlive/12;
-    result.rent+=property.annualRent*factor*monthsAlive/12;
+    result.annualCosts+=annualCosts;
+    result.rent+=rent;
+    if (calendar) calendar.properties.push({name:property.name,purchaseCash,annualCosts,rent});
     pay(property,elapsed,true);
   }
   if(data?.budget || data?.settleMonth || data?.debts.some(d=>d.kind)){

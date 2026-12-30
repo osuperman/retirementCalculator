@@ -94,10 +94,12 @@ export function entryConflict(inputs) {
     const inheritance=inheritanceConflict(plan);
     if (inheritance) return {...inheritance,page:'special',label:'Review inheritances'};
   }
-  for (const person of couple?[inputs.couple?.primary,inputs.couple?.spouse]:[inputs]) {
+  for (const owner of couple?['primary','spouse']:['individual']) {
+    const person=couple ? inputs.couple?.[owner] : inputs;
     const years=new Set();
-    for (const row of person?.rothConversions ?? []) {
-      if (years.has(row.year)) return {message:'Combine your past Roth conversions for '+row.year+' in one row per person.',page:'taxes',label:'Review past Roth conversions'};
+    for (const [index,row] of (person?.rothConversions ?? []).entries()) {
+      if (years.has(row.year)) return {message:'Combine your past Roth conversions for '+row.year+' in one row per person.',
+        owner,field:'rothConversions',index,part:'year',page:'taxes',label:'Review past Roth conversions'};
       years.add(row.year);
     }
   }

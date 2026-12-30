@@ -5,7 +5,7 @@ import { findPageAnchor } from './pageLinks.js';
 import { fieldLabels } from './searchFields.js';
 import { ScrollCue } from './ScrollCue.jsx';
 import { groupResults, predict, searchAction, searchIndex } from './predictiveSearch.js';
-import { questionCatalog } from './retirementQuestions.js';
+import { questionCatalog, questionResults } from './retirementQuestions.js';
 import './PlannerSearch.css';
 
 const suggestions = ['Social Security', 'Retirement age', 'Roth', 'Medicare', 'Healthcare costs', 'Pension', 'Mortgage', 'Inheritance', 'Cash reserve', 'Withdrawal order', 'Market crash'];
@@ -31,14 +31,15 @@ function SearchOption({item,active,id,choose,featured}) {
   </div>;
 }
 
-function SearchDialog({index,rows,query,changeQuery,close,onPick}) {
+function SearchDialog({index,rows,query,changeQuery,close,onPick,couple,blocked}) {
   const id = useId();
   const modal = useRef(null);
   const input = useRef(null);
   const list = useRef(null);
   const [selected,select] = useState(null);
   const [expanded,expand] = useState({});
-  const {results,suggestion} = useMemo(()=>predict(index,query,rows),[index,query,rows]);
+  const {results:matches,suggestion} = useMemo(()=>predict(index,query,rows),[index,query,rows]);
+  const results=questionResults(matches,query,{couple,blocked});
   const groups = groupResults(results).map(group=>{
     // Keep both periods visible for both people, even after the date shortcuts.
     const costs = group.items.findLastIndex(item=>item.key==='healthcarePre65' || item.key==='healthcarePost65');
@@ -144,7 +145,7 @@ function SearchDialog({index,rows,query,changeQuery,close,onPick}) {
   </dialog>;
 }
 
-export function PlannerSearch({sections,inputs,currentPlan,previewName,rows,onPick}) {
+export function PlannerSearch({sections,inputs,currentPlan,previewName,rows,onPick,blocked}) {
   const [open,setOpen]=useState(false);
   const [query,changeQuery]=useState('');
   useEffect(()=>{
@@ -169,6 +170,6 @@ export function PlannerSearch({sections,inputs,currentPlan,previewName,rows,onPi
       <Magnifier/><span>Search</span><kbd>{apple ? '⌘ K' : 'Ctrl K'}</kbd>
     </button>
     {open && createPortal(<SearchDialog index={index} rows={rows} query={query} changeQuery={changeQuery}
-      close={()=>setOpen(false)} onPick={onPick}/>,document.body)}
+      close={()=>setOpen(false)} onPick={onPick} couple={inputs.mode==='couple'} blocked={blocked}/>,document.body)}
   </>;
 }

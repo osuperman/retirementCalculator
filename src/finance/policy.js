@@ -1,6 +1,6 @@
 // Explicit eligibility inputs. Unknown facts are not affirmative eligibility.
 import { ACCOUNT_DEFAULTS } from './accountRules.js';
-import { personName } from './fieldLabels.js';
+import { fieldLabel, personName } from './fieldLabels.js';
 import { missingInheritanceAmount } from './inheritances.js';
 // Yearly bills of owning a home, at today's prices. They stop when it is sold.
 export const HOME_COSTS = ['homeInsurance', 'homeSchoolTax', 'homePropertyTax', 'homeFees', 'homeRepairs'];
@@ -75,54 +75,63 @@ export const POLICY_DEFAULTS = {
 };
 
 export function validateFinancialFacts(raw) {
+  const problem = (field, message) => Object.assign(new Error(message), {field});
+  const range = (key,min,max) => problem(key, 'Enter a whole number from '+min+' to '+max+' for “'+fieldLabel(key)+'”.');
+  const amount = key => problem(key, 'Enter 0 or more for “'+fieldLabel(key)+'”.');
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid financial inputs');
   for (const [key, min, max] of [['ssFirstEligibleMonth',1,13],['survivorSsMonth',1,12],
     ['survivorSsAge',60,100],['workingBudgetVersion',1,2],['acaCoverageYear',1900,2200]]) {
     if (raw[key] != null && (!Number.isInteger(raw[key]) || raw[key]<min || raw[key]>max))
-      throw new Error('Invalid '+key);
+      throw range(key,min,max);
   }
   if(raw.monthlyRent!=null && (!Number.isFinite(raw.monthlyRent)||raw.monthlyRent<0||raw.monthlyRent>1e12))
-    throw new Error('Check your monthly rent.');
+    throw problem('monthlyRent','Enter monthly rent of $0 or more, up to $1 trillion.');
   if(raw.rentGrowth!=null && (!Number.isFinite(raw.rentGrowth)||raw.rentGrowth<0||raw.rentGrowth>1))
-    throw new Error('Enter a rent increase from 0% to 100%.');
-  for(const year of [raw.rentStartYear,raw.rentEndYear]){
-    if(year!=null && (!Number.isInteger(year)||year<1900||year>2450)) throw new Error('Enter a rental year from 1900 through 2450.');
+    throw problem('rentGrowth','Enter a rent increase from 0% to 100%.');
+  for(const key of ['rentStartYear','rentEndYear']){
+    const year=raw[key];
+    if(year!=null && (!Number.isInteger(year)||year<1900||year>2450)) throw range(key,1900,2450);
   }
   if(raw.rentStartYear && raw.rentEndYear && raw.rentEndYear<raw.rentStartYear)
-    throw new Error('The last rental year must be the same as or later than the first.');
-  if (raw.primaryPremiumShare>1) throw new Error('Invalid Marketplace split');
+    throw problem('rentEndYear','The last rental year must be the same as or later than the first.');
+  if (raw.primaryPremiumShare>1) throw problem('primaryPremiumShare','Enter the primary person’s share of the Marketplace premium from 0 to 1.');
   for (const [key,fallback] of Object.entries(POLICY_DEFAULTS)) {
     const value=raw[key];
     if (value === undefined) continue;
     if (fallback === null) {
-      if (value !== null && (typeof value !== 'number' || !Number.isFinite(value) || value < 0)) throw new Error(`Invalid ${key}`);
+      if (value !== null && (typeof value !== 'number' || !Number.isFinite(value) || value < 0)) throw amount(key);
     } else if (Array.isArray(fallback)) {
-      if (!Array.isArray(value)) throw new Error(`Invalid ${key}`);
+      if (!Array.isArray(value)) throw problem(key,'Use a plan export with a valid list for “'+fieldLabel(key)+'”.');
     } else if (typeof fallback === 'object') {
-      if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`Invalid ${key}`);
+      if (!value || typeof value !== 'object' || Array.isArray(value)) throw problem(key,'Use a plan export with yearly entries for “'+fieldLabel(key)+'”.');
       for (const entry of Object.values(value)) {
         const amounts=key==='ssMonthlyEarnings' ? entry : [entry];
-        if (!Array.isArray(amounts) || (key==='ssMonthlyEarnings' && amounts.length!==12) || amounts.some(n=>typeof n!=='number' || !Number.isFinite(n) || n<0)) throw new Error(`Invalid ${key}`);
+        if (!Array.isArray(amounts) || (key==='ssMonthlyEarnings' && amounts.length!==12) || amounts.some(n=>typeof n!=='number' || !Number.isFinite(n) || n<0)) throw key==='ssMonthlyEarnings'
+          ? problem(key,'Enter 12 monthly pay amounts for each year you add. Use 0 for months with no pay.') : amount(key);
       }
-    } else if (typeof value !== typeof fallback || (typeof value==='number' && (!Number.isFinite(value) || value<0))) throw new Error(`Invalid ${key}`);
+    } else if (typeof value !== typeof fallback || (typeof value==='number' && (!Number.isFinite(value) || value<0))) throw typeof fallback==='number'
+      ? amount(key) : problem(key,'Choose a valid option for “'+fieldLabel(key)+'”.');
   }
   for (const key of ['mortgageApr', 'healthInflation', 'destinationRate', 'investmentFee',
     'taxableStockWeight', 'employerStockWeight', 'iraStockWeight', 'rothStockWeight', 'hsaStockWeight']) {
-    if (raw[key] != null && (!Number.isFinite(raw[key]) || raw[key] < 0 || raw[key] > 1)) throw new Error('Invalid ' + key);
+    if (raw[key] != null && (!Number.isFinite(raw[key]) || raw[key] < 0 || raw[key] > 1)) throw problem(key,'Enter 0–100% for “'+fieldLabel(key)+'”.');
   }
   if (raw.includeInheritance !== undefined && typeof raw.includeInheritance !== 'boolean') throw new Error('Invalid inheritance setting');
   for (const key of ['inheritanceAmount', 'mortgageBalance', 'netProceeds', 'careCost', 'expenseAmount', 'withholding', ...HOME_COSTS,
     'annualQcd', 'spouseQcd', 'debtAnnualPayment', 'creditCardApr']) {
-    if (raw[key] != null && (!Number.isFinite(raw[key]) || raw[key] < 0)) throw new Error('Invalid ' + key);
+    if (raw[key] != null && (!Number.isFinite(raw[key]) || raw[key] < 0)) throw amount(key);
   }
   for (const key of ['expenseMonth', 'retirementMonth', 'ssBirthMonth', 'ssClaimMonth', 'medicareStartMonth']) {
-    if (raw[key] != null && (!Number.isInteger(raw[key]) || raw[key] < 1 || raw[key] > 12)) throw new Error('Invalid ' + key);
+    if (raw[key] != null && (!Number.isInteger(raw[key]) || raw[key] < 1 || raw[key] > 12)) throw range(key,1,12);
   }
   for (const key of ['inheritanceYear', 'saleYear', 'mortgageMonths', 'careYear', 'careYears', 'expenseYear', 'moveYear']) {
-    if (raw[key] != null && (!Number.isInteger(raw[key]) || raw[key] < 0)) throw new Error('Invalid ' + key);
+    if (raw[key] != null && (!Number.isInteger(raw[key]) || raw[key] < 0)) throw problem(key,'Enter a whole number of 0 or more for “'+fieldLabel(key)+'”.');
   }
-  for (const v of raw.rothConversions || []) {
-    if (!v || !Number.isInteger(v.year) || v.year<1998 || !Number.isFinite(v.amount) || v.amount<0 || (v.taxableAmount!=null && (!Number.isFinite(v.taxableAmount) || v.taxableAmount<0 || v.taxableAmount>v.amount))) throw new Error('Invalid Roth conversion history');
+  for (const [index,v] of (raw.rothConversions || []).entries()) {
+    const conversion = (part,message) => Object.assign(problem('rothConversions',message),{index,part});
+    if (!v || !Number.isInteger(v.year) || v.year<1998) throw conversion('year','Enter a whole tax year of 1998 or later for each past Roth conversion.');
+    if (!Number.isFinite(v.amount) || v.amount<0) throw conversion('amount','Enter a Roth conversion amount of $0 or more.');
+    if (v.taxableAmount!=null && (!Number.isFinite(v.taxableAmount) || v.taxableAmount<0 || v.taxableAmount>v.amount)) throw conversion('taxableAmount','Enter the part you paid tax on, from $0 up to the amount still in the account.');
   }
 }
 
@@ -236,7 +245,11 @@ export function financialNotices(inputs,rows=[],includeAdvisories=true) {
       add(owner+'The survivor benefit from Social Security is our estimate. Ask Social Security for your real amount and enter it.');
     if (p.deathYear != null && p.deathYear<startYear+p.retirementAge-p.currentAge) add(owner+'This person dies before they retire in this plan. Check what your household would spend, and if the pension would pay the surviving spouse.');
     if (p.currentAge<=66 && p.ssIncome>0 && (p.salaryIncome>0 || p.partTimeIncome>0) && !Object.keys(p.ssMonthlyEarnings || {}).length) add(owner+'Working while you get Social Security can lower your benefit. We spread your pay evenly over the year. Enter pay by month for a closer estimate.');
-    if (p.currentAge>=65 && (![startYear-2,startYear-1].every(y=>shared.historicalMagi?.[y]!=null))) add(owner+'Your income for one or both of the last two years is missing. Medicare uses it to set extra charges. We use the current year’s income instead.');
+    const enrollment = p.medicareStartYear ?? startYear + 65 - p.currentAge;
+    const needsHistory = [startYear,startYear+1].some(year => year <= through && year >= enrollment &&
+      year*12 + (year===enrollment ? p.medicareStartMonth || 1 : 1) <= death(p) &&
+      shared.historicalMagi?.[year-2] == null && shared.irmaaApprovedMagi?.[year] == null);
+    if (needsHistory) add(owner+'Your income for one or both of the last two years is missing. Medicare uses it to set extra charges. We use the current year’s income instead.');
   }
   // Only a partly filled schedule needs an extra review item. The setup
   // checklist already asks whether entirely absent coverage applies.
@@ -337,7 +350,9 @@ export function qualifiedHsaExpenses(person, age, inflMult, totalHealthcare) {
 export function coupleQualifiedHsa(primaryBalance,spouseBalance,primary,spouse,primaryAge,spouseAge,inflMult,totalHealthcare) {
   const medical=Math.max(0,(primary.hsaQualifiedExpenses || 0)+(spouse.hsaQualifiedExpenses || 0))*inflMult;
   const premium = (p,ownerAge) => (['cobra','unemployment'].includes(p.hsaPremiumType) || (p.hsaPremiumType==='medicare' && ownerAge>=65)) ? Math.max(0,p.hsaQualifiedPremiums || 0)*inflMult : 0;
-  const total = Math.min(totalHealthcare,medical+premium(primary,primaryAge)+premium(spouse,spouseAge));
+  // The age restriction follows the HSA owner, who can pay either spouse's premiums.
+  const oldest = Math.max(primaryAge,spouseAge);
+  const total = Math.min(Math.max(0,totalHealthcare),medical+premium(primary,oldest)+premium(spouse,oldest));
   const primaryCap=medical+premium(primary,primaryAge)+premium(spouse,primaryAge);
   const pDraw=Math.min(primaryBalance,primaryCap,total);
   const spouseCap=medical+premium(primary,spouseAge)+premium(spouse,spouseAge);
@@ -379,20 +394,12 @@ export function benefitClaimAge(person) {
   return Math.min(70, Math.max(62, age + offset / 12));
 }
 
-export function socialSecurityPaid(person, age, year, fra, entitlement, wages, inflation, history) {
-  const claimAge = Math.max(62,Math.min(70,person.ssAge ?? 67));
+export function socialSecurityTest(person, age, year, fra, wages, inflation) {
   const birthMonth = Math.max(1,Math.min(12,person.ssBirthMonth ?? 1));
   const fraTotalMonths = Math.round(fra*12)+birthMonth-1;
   const fraAge = Math.floor(fraTotalMonths/12);
   const fraMonth = fraTotalMonths%12+1;
   const beforeFraMonths = age < fraAge ? 12 : age === fraAge ? fraMonth-1 : 0;
-  const firstMonth = age === claimAge ? firstClaimMonth(person) : 1;
-  const lastMonth = Math.round(aliveFraction(person,year,true)*12);
-  const claimedMonths = Math.max(0,lastMonth+1-firstMonth);
-  const reduction = months => 1-Math.min(36,months)*5/900-Math.max(0,months-36)*5/1200;
-  const earlyMonths = Math.max(0,Math.round((fra-benefitClaimAge(person))*12));
-  const monthly = entitlement/12;
-  const annual = monthly*claimedMonths;
   // SSA Automatic Determinations. Index only beyond the latest published year.
   const [lower,higher] = year>=2027 ? [25560,67920] : year===2025 ? [23400,62160] : [24480,65160];
   const limit = (age === fraAge ? higher : lower) * (1+inflation)**Math.max(0,year-2027);
@@ -400,6 +407,23 @@ export function socialSecurityPaid(person, age, year, fra, entitlement, wages, i
   const earnings = Array.isArray(supplied) && supplied.length === 12 ? supplied : Array(12).fill(wages/12);
   const coveredWages = age === fraAge ? earnings.slice(0,beforeFraMonths).reduce((a,b)=>a+b,0) : wages;
   const testAmount = beforeFraMonths > 0 ? Math.max(0,coveredWages-limit)/(age === fraAge ? 3 : 2) : 0;
+  return {beforeFraMonths, testAmount, earnings, supplied, limit};
+}
+
+export function socialSecurityCredit(earlyMonths, withheldMonths) {
+  const reduction = months => 1-Math.min(36,months)*5/900-Math.max(0,months-36)*5/1200;
+  return earlyMonths > 0 ? reduction(Math.max(0,earlyMonths-withheldMonths))/reduction(earlyMonths) : 1;
+}
+
+export function socialSecurityPaid(person, age, year, fra, entitlement, wages, inflation, history) {
+  const {beforeFraMonths, testAmount, earnings, supplied, limit} = socialSecurityTest(person,age,year,fra,wages,inflation);
+  const claimAge = Math.max(62,Math.min(70,person.ssAge ?? 67));
+  const firstMonth = age === claimAge ? firstClaimMonth(person) : 1;
+  const lastMonth = Math.round(aliveFraction(person,year,true)*12);
+  const claimedMonths = Math.max(0,lastMonth+1-firstMonth);
+  const earlyMonths = Math.max(0,Math.round((fra-benefitClaimAge(person))*12));
+  const monthly = entitlement/12;
+  const annual = monthly*claimedMonths;
   let withheld = Math.min(monthly*Math.max(0,Math.min(lastMonth,beforeFraMonths)-firstMonth+1),testAmount);
   if (age === claimAge && Array.isArray(supplied)) {
     // Special first-year rule pays each wholly retired month regardless of
@@ -408,8 +432,8 @@ export function socialSecurityPaid(person, age, year, fra, entitlement, wages, i
     withheld = Math.min(withheld,Math.max(0,annual-payable));
   }
   history.withheldMonths += monthly > 0 ? Math.min(claimedMonths,Math.ceil(withheld/monthly)) : 0;
-  const adjustment = age >= fraAge && earlyMonths > 0 ? reduction(Math.max(0,earlyMonths-history.withheldMonths))/reduction(earlyMonths) : 1;
-  const postFraClaimedMonths = age>=fraAge ? Math.max(0,lastMonth+1-Math.max(firstMonth,beforeFraMonths+1)) : 0;
+  const adjustment = socialSecurityCredit(earlyMonths, history.withheldMonths);
+  const postFraClaimedMonths = Math.max(0,lastMonth+1-Math.max(firstMonth,beforeFraMonths+1));
   const adjustedAnnual = annual+postFraClaimedMonths*monthly*(adjustment-1);
   return {paid:Math.max(0,adjustedAnnual-withheld),withheld,entitlement:adjustedAnnual,testAmount};
 }

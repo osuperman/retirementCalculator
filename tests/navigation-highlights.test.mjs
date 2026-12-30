@@ -17,7 +17,7 @@ test('Every page has a purpose and Estate & beneficiaries opens directly alongsi
   assert.deepEqual(Object.keys(SETTING_HINTS),SETTINGS_PAGES.map(([id])=>id));
   for (const hint of [...Object.values(PAGE_HINTS),...Object.values(SETTING_HINTS)]) assert.match(hint,/\?$/);
   assert.deepEqual(PLANNER_MENU.filter(([,pages])=>pages.length===1).map(([,pages])=>pages[0].tab),['plan','estate','reports']);
-  assert.deepEqual(PLANNER_MENU.find(([title])=>title==='Timeline & results')[1].map(item=>item.tab),['timeline','years','annual']);
+  assert.deepEqual(PLANNER_MENU.find(([title])=>title==='Timeline & results')[1].map(item=>item.tab),['timeline','portfolio','years','annual']);
   assert.deepEqual(pageLinks.timeline.map(link=>link.label),Object.values(TIMELINE_SECTIONS));
   for(const link of pageLinks.timeline) {
     const result=searchCatalog().find(r=>r.tab==='timeline' && r.anchor===link.anchor);
@@ -25,6 +25,19 @@ test('Every page has a purpose and Estate & beneficiaries opens directly alongsi
     assert.ok(result.description);
   }
   assert.deepEqual(pageLinks.years.filter(link=>link.yearTab).map(link=>link.label),Object.values(YEAR_TABS));
+});
+
+test('Portfolio over time has its own page while Summary keeps the first chart and annual cash flow',()=>{
+  assert.equal(PAGE_TITLES.portfolio,'Portfolio over time');
+  assert.ok(!pageLinks.plan.some(link=>link.label===PAGE_TITLES.portfolio));
+  for (const anchor of ['.projection-view','.annual-flow-chart']) {
+    assert.ok(pageLinks.plan.some(link=>link.anchor===anchor));
+  }
+  const mounted=searchCatalog({hasAnchor:selector=>selector.startsWith('.portfolio-chart')});
+  for (const link of pageLinks.portfolio) {
+    assert.ok(mounted.some(item=>item.tab==='portfolio' && item.title===link.label && item.anchor===link.anchor));
+    assert.ok(!searchCatalog().some(item=>item.anchor===link.anchor));
+  }
 });
 
 test('Every submenu has a question, including conditional links and personal settings',()=>{

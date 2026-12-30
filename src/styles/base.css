@@ -47,7 +47,7 @@ button, a, input, select, summary, textarea { scroll-margin-top:80px }
     border:0; border-radius:var(--radius-card); background:var(--surface);
   }
   :is(.planner-app,.start-page,dialog) :is(.shadow,.shadow-sm,.shadow-md,.shadow-lg) { box-shadow:none }
-  .planner-app :is(.help-note,.preview-note,.copy-notice,.settings-notices,.save-error,.pv-update,.edit-result,.inheritance-notice,.sale-notice,.cash-deposit) {
+  .planner-app :is(.help-note,.preview-note,.copy-notice,.save-error,.pv-update,.edit-result,.inheritance-notice,.sale-notice,.cash-deposit) {
     border:0; border-radius:var(--radius-control); font-size:14px;
   }
   .planner-app table { font-variant-numeric:tabular-nums }

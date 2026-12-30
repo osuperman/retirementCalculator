@@ -1,0 +1,63 @@
+# Financial Calculation Register
+
+Next source review by 2027-03-31
+
+Reviewed on December 29, 2026 Eastern time. Use [the audit procedure](README.md) for new reviews. The original examples below preserve the first findings. The [correction report](2026-12-29-followup.md) and follow-up sections record the current behavior. Amounts are in US dollars. A rate represents a decimal unless an entry says percentage points. Consult the exact inputs in each linked test before reusing a result.
+
+| Section | Calculation IDs | Executable evidence |
+| --- | --- | --- |
+| [Tax, benefits and limits](tax.md) | TX01–TX14 | [Tax schedules and households](../../tests/audit-tax-independent.test.mjs) |
+| [Healthcare and accounts](health-accounts.md) | HA01–HA13 | [Health costs and tax character](../../tests/audit-health-accounts.test.mjs) |
+| [Household, property, estate and reports](household.md) | HH01–HH10 | [Ledgers](../../tests/audit-household.test.mjs) and [browser journey](../../tests/audit-journey.browser.cjs) |
+| [Distribution tables and numerical methods](household.md#distribution-tables-and-numerical-methods) | M01–M05 | [Table and solver checks](../../tests/audit-methods.test.mjs) |
+| [Markets, rankings and spending](risk.md) | RISK-01–RISK-13 | [Risk checks](../../tests/audit-risk-independent.test.mjs) |
+
+Use each ID for the specific example or series of checks described in its section. For instance, TX01 has six test executions, one for each filing status and year. An ID can exercise many formulas. A passing example does not verify every combination.
+
+## Planner review changes on December 30, 2026
+
+These checks cover the year-end correction and the first three stages of the product review. The underlying projection rules still apply. This focused review leaves the full audit schedule unchanged.
+
+| Area | Timing and worked examples | Executable evidence |
+| --- | --- | --- |
+| Year-end purchasing power | [HH01 · Summary](household.md#hh01--year-end-purchasing-power) | [Closing prices](../../tests/summary-charts.browser.cjs) |
+| Cautions and spending cuts | [SC01–SC03](summary-decisions.md) | [Thresholds, essentials and routing](../../tests/summary-decisions.test.mjs) and [market results](../../tests/summary-decisions.browser.cjs) |
+| Matched tests and the Decision summary | [DR01–DR06](decision-review.md) | [Comparisons](../../tests/decision-review.test.mjs) and [private output](../../tests/decision-review.browser.cjs) |
+| Monthly budgets and dated events | [SP01–SP04](spending-previews.md) | [Costs and timing](../../tests/spending-previews.test.mjs) and [previews and copies](../../tests/spending-previews.browser.cjs) |
+| Manual balance updates | [BR01–BR06](balance-review.md) | [Balances and ownership](../../tests/balance-review.test.mjs) and [Plan history](../../tests/balance-review.browser.cjs) |
+
+## Scope beyond these examples
+
+Read the current source alongside [account conventions](../ACCOUNT_RULES.md), [household timing](../HOUSEHOLD_RULES.md) and the [prior audit](../UNIFIED_AUDIT_VERIFICATION.md). Earlier handoffs, extracted engines and parity files can share assumptions and stale data. Do not use them as independent authorities.
+
+The inventory command scans JavaScript and JSX under src, including workers and user interface code. It lists potential arithmetic, including nonfinancial operations. Inspect tables, constants, rounding, comparisons, selection logic, unrecognized defaults and ignored fields separately. Reconcile the list with the register on every review.
+
+## Independent follow-up for all eight areas
+
+The original review identified these areas for further work. Each now has independent calculations, executable examples and documented limits. Repeat them when the responsible code, source or model changes. The [household corrections](workflows-followup.md) also cover HH10 and M02. HH08 is included in [the account review](health-followup.md).
+
+| Area | Calculations and sources | Independent evidence |
+| --- | --- | --- |
+| Survivor transitions | [TX05, TX07, TX11, TX14–16](tax-followup.md) | [Monthly benefits, both death orders, basis, transfers, payroll and tax](../../tests/audit-tax-independent.test.mjs) |
+| Mixed healthcare coverage | [HA05, HA13, HA15–17, HA21–22](health-followup.md) | [Premiums, lookback, household and coverage changes, state review and cutoffs](../../tests/audit-health-accounts.test.mjs) |
+| Cross-account basis and access | [HA01–04, HA14, HA18–20 and HH08](health-followup.md) | [Owners, inherited contracts, penalties and tax basis](../../tests/audit-health-accounts.test.mjs) and [estate](../../tests/audit-household.test.mjs) |
+| Complex debt contracts | [D01–05](workflows-followup.md) | [Monthly schedules, loan payoff, borrowing, forgiveness and extra payments](../../tests/audit-contracts.test.mjs) |
+| Optimizer combinations | [RISK-09–10 and RISK-17–18](risk-followup.md) | [Two-owner enumeration, ranking, funding and tax](../../tests/audit-risk-paths.test.mjs) |
+| Correlated market and longevity paths | [RISK-08, RISK-11–12 and RISK-14–16](risk-followup.md) | [Historical starts, paired shocks, tail losses, inflation and extensions](../../tests/audit-risk-paths.test.mjs) |
+| Migration, history and reports | [H01–04](workflows-followup.md) | [File versions, owners, history and price periods](../../tests/audit-history.test.mjs) and [Chromium print](../../tests/audit-followup.browser.cjs) |
+| Interactive what-if paths | [W01–07](workflows-followup.md) | [Forecasts, stress, rankings and workers](../../tests/audit-what-if.test.mjs), [copies](../../tests/copy-drafts.browser.cjs) and [browser checks](../../tests/audit-followup.browser.cjs) |
+
+Future returns, personal benefit entitlements, plan elections and unpublished law cannot be verified from the application alone. Document any unsupported assumption explicitly. Do not turn a regression or a plausible projection into a claim of individual eligibility.
+
+## Finding and editing amounts · December 30, 2026
+
+| Area | Calculation IDs | Executable evidence |
+| --- | --- | --- |
+| Budget display, zero and return feedback | [BS01–BS05](budget-sources.md) | [Inputs, search and reconciliation](../../tests/budget-sources.test.mjs) and [browser checks](../../tests/budget-sources.browser.cjs) |
+| Monthly and annual equivalents beside category entries | [BS06](budget-sources.md#bs06--category-entry-equivalents) | [Unit changes, zero and rounding limits](../../tests/budget-entry.test.mjs) |
+| Monthly calendar and source amounts | [MC01–MC09](monthly-calendar.md) | [Monthly arithmetic and source attribution](../../tests/monthly-calendar.test.mjs) and [opening, editing and returning to a month](../../tests/monthly-calendar.browser.cjs) |
+| Adjustable annual spending examples and input links | [ES01–ES04](edit-sources.md) | [Rates, amounts and links](../../tests/edit-sources.test.mjs) and [reviewing and switching](../../tests/edit-sources.browser.cjs) |
+
+## Review schedule
+
+Check IRS brackets, inflation adjustments and contribution limits, SSA wage and earnings limits, CMS premiums, HHS poverty guidelines, IRS premium credit percentages, New York instructions, the market dataset and December CPI when new publications appear. Distinguish the year of publication from the applicable income or coverage year. Keep checked editions and identify any extrapolated values explicitly. Review the sources at least quarterly and immediately after a rule change. Document the date, new and unchanged rules and resulting tests before moving the review date forward.

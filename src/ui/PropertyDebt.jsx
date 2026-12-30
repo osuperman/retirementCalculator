@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { computeShortfallInfo, getDisplayInputs, simulatePlan } from '../finance/engine.js';
 import { mortgageYear, propertyDebtError, propertyDebtPlan, propertyDebtYear, propertyHousehold } from '../finance/propertyDebt.js';
 import { COST_SECTIONS, spendingSections } from './navigation.js';
@@ -24,16 +24,31 @@ const rateFields=['apr','growth','saleCostRate','incomeShare','incomeGrowth','ne
 const monthly=item=>mortgageYear(item.balance,item.apr,item.months,0,1).payment;
 const asPercent=value=>Number((value*100).toPrecision(12));
 
-function EntryDialog({list,index,data,first,last,plan,onAccept,onClose}) {
+// Native form validation already focuses single-field errors. These are
+// the additional checks that depend on multiple entries.
+const corrections=[
+  [/distinct names|a name\.|different name|different names|separate loans|separate inheritances/i,'name','Edit name'],
+  [/purchase loan above the purchase price/,'balance','Edit amount financed'],
+  [/sale year after purchase/,'saleYear','Edit sale year'],
+  [/monthly payment at least as high/,'payment','Edit monthly payment'],
+  [/months you expect to borrow/,'drawMonths','Enter borrowing period'],
+  [/new interest rate/,'newRate','Enter new rate'],
+  [/annual income for the payment/,'income','Enter annual income'],
+];
+
+export function EntryDialog({list,index,data,first,last,plan,onAccept,onClose,initialPurchase,returnTo}) {
   const property=list==='properties';
   const original=data[list][index];
   const [draft,setDraft]=useState(()=>{
-    const item=property?(original||initialHome):{...initialLoan,balance:'',months:'',kind:original?'Other':'',borrower:'Me',...original};
+    const item=property?(original||{...initialHome,...initialPurchase}):{...initialLoan,balance:'',months:'',kind:original?'Other':'',borrower:'Me',...original};
     if(isCommitment(item.kind)) item.payment=item.payment||item.balance/item.months;
     if(item.incomeShare) item.incomeBased=true;
     return Object.fromEntries(Object.entries(item).map(([key,value])=>[key,rateFields.includes(key)?asPercent(value):value]));
   });
   const [issue,setIssue]=useState('');
+  const errorId=useId();
+  const [,correction,action]=corrections.find(([match])=>match.test(issue)) || [];
+  const review=key=>({'data-loan-field':key,...(correction===key && {'aria-invalid':true,'aria-describedby':errorId})});
   const dialog=useRef(null);
   useEffect(()=>{
     const modal=dialog.current;
@@ -84,7 +99,7 @@ function EntryDialog({list,index,data,first,last,plan,onAccept,onClose}) {
     setIssue('');
     setDraft({...initialLoan,name:draft.name,borrower:'Me',kind,balance:'',months:''});
   };
-  const field=(key,label,extra={})=><label>{label}<input type="number" min={0} step="any"
+  const field=(key,label,extra={})=><label>{label}<input {...review(key)} type="number" min={0} step="any"
     value={property && label.includes('($)') && draft[key]===0 ? '' : draft[key] ?? ''} onChange={e=>{setIssue('');setDraft({...draft,[key]:e.target.value});}} required {...extra}/>
     {key.endsWith('Year') && Number.isInteger(row[key]) && row[key]>=first && row[key]<=last &&
       <span aria-live="polite">{ageLabel(row[key],plan)}</span>}
@@ -115,10 +130,10 @@ function EntryDialog({list,index,data,first,last,plan,onAccept,onClose}) {
       {(property||kind) && <>
       <div className="pd-fields">
         {!property && plan.mode==='couple' && select('borrower',fixed?'Who pays?':'Who owes it?',workplace?borrowers.slice(0,2):borrowers)}
-        <label>Name<input required type="text" maxLength={80} value={draft.name} onChange={e=>{setIssue('');setDraft({...draft,name:e.target.value});}}/></label>
-        {!currentOnly && field('startYear',property?'Purchase year':fixed?'First payment year':purchase?'Purchase year':'Loan start year',{min:pastStart?original.startYear:first,max:Math.max(last,original?.startYear ?? 0),step:1,placeholder:'Already started',required:false})}
+        <label>Name<input {...review('name')} required type="text" maxLength={80} value={draft.name} onChange={e=>{setIssue('');setDraft({...draft,name:e.target.value});}}/></label>
+        {!currentOnly && field('startYear',property?'Purchase year':fixed?'First payment year':purchase?'Purchase year':'Loan start year',{min:pastStart?original.startYear:first,max:Math.max(last,original?.startYear ?? 0),step:1,placeholder:initialPurchase?'':'Already started',required:!!initialPurchase})}
       </div>
-      {!currentOnly && <p>Leave the year blank if {property?'you already own the property':'payments have already started'}. A future start is in January.</p>}
+      {!currentOnly && <p>{initialPurchase?'The purchase takes place in January.':<>Leave the year blank if {property?'you already own the property':'payments have already started'}. A future start is in January.</>}</p>}
       {property && <>
         <div className="pd-fields">
           {field('value',row.startYear==null?'Current property value ($)':'Purchase price in that year ($)',{min:.01})}
@@ -179,9 +194,10 @@ function EntryDialog({list,index,data,first,last,plan,onAccept,onClose}) {
         {preview && !fixed && !purchase && !reverse && <> · Last payment or discharge {payment(preview.at(-1)?.payment)} in month {preview.length}</>}
         {property && row.startYear!=null && <> · Cash at purchase <strong>{payment(row.value-row.balance)}</strong></>}</p>
       </>}
-      {issue && <p role="alert">{issue}</p>}
+      {issue && <p id={errorId} role="alert">{correction==='newRate' ? 'The rate change for '+row.name+' needs a new interest rate.' : issue} {correction && <button type="button" className="underline"
+        onClick={()=>dialog.current.querySelector('[data-loan-field="'+correction+'"]')?.focus()}>{action}</button>}</p>}
       <div className="pd-actions">
-        {(property||kind) && <button className="primary-action" type="submit">Preview effect</button>}
+        {(property||kind) && <button className="primary-action" type="submit">{returnTo ? 'Apply and return to '+returnTo : 'Preview effect'}</button>}
         <button type="button" onClick={onClose}>Cancel</button>
       </div>
     </form>
@@ -257,7 +273,7 @@ function editorFields(data,debtPage) {
   return loans;
 }
 
-function Editor({inputs,results,real,onApply,onSave,cardBalance,onCost,onYear,existing,selectedYear,onSelectYear,debtPage,onGo}) {
+function Editor({inputs,results,real,onApply,onSave,cardBalance,onCost,onYear,existing,selectedYear,onSelectYear,debtPage,onGo,onPending}) {
   // Keep the loan schedule and its payoff settings together. Always read
   // the other section from the applied plan, even with a preview open.
   const [local,setLocal]=useState(()=>editorFields(existing,debtPage));
@@ -265,6 +281,12 @@ function Editor({inputs,results,real,onApply,onSave,cardBalance,onCost,onYear,ex
   const draft=useMemo(()=>({...existing,...local}),[existing,local]);
   const [editing,edit]=useState(null);
   const changed=JSON.stringify(existing)!==JSON.stringify(draft);
+  // A purchase from the timeline would otherwise remount this editor
+  // with a different property list, losing any uncommitted changes.
+  useLayoutEffect(()=>{
+    onPending?.(changed);
+    return ()=>onPending?.(false);
+  },[changed,onPending]);
   const plan=useMemo(()=>changed?propertyDebtPlan(inputs,draft):inputs,[inputs,draft,changed]);
   const projection=useMemo(()=>changed?simulatePlan(plan):results,[plan,changed,results]);
   const display=useMemo(()=>getDisplayInputs(inputs),[inputs]);
@@ -298,7 +320,8 @@ function Editor({inputs,results,real,onApply,onSave,cardBalance,onCost,onYear,ex
               {property && <> · {money(row.value)} {row.startYear==null?'value':'purchase'}{row.saleYear!=null?' · Sale in '+yearLabel(row.saleYear,plan):''}</>}
               {isCommitment(row.kind)?<> · {payment(row.payment||row.balance/row.months)} a month · Ends in {yearLabel(lastPayment,plan)}</>:
                 row.balance>0 && <> · {money(row.balance)} financed · {payment(property?monthly(row):timeline[index].months[0]?.payment)} in month one at {asPercent(row.apr)}% · {row.saleYear!=null && row.saleYear<=lastPayment?'Payoff at sale':'Ends in '+yearLabel(lastPayment,plan)}</>}</p>
-            {(first>end || row.saleYear>end || (row.saleYear!=null && row.saleYear<start)) && <p className="pd-warn">One of these dates falls outside the years in your plan. We’ve included only the years your plan covers.</p>}
+            {(first>end || row.saleYear>end || (row.saleYear!=null && row.saleYear<start)) && <p className="pd-warn">
+              {first>end?'The start year is after your plan ends.':'The sale year falls outside your plan.'} Choose Edit to review the date for {row.name}. We include only the years your plan covers.</p>}
           </div>
           <div className="pd-actions">
             <button type="button" aria-label={'Edit '+row.name} onClick={()=>edit({list,index})}>Edit</button>
@@ -336,7 +359,8 @@ function Editor({inputs,results,real,onApply,onSave,cardBalance,onCost,onYear,ex
           </dl>
           <p>{real?'Today’s dollars':'Future dollars'}. We keep unsold property and loans separate from your portfolio. The payment schedule assumes you pay every bill.</p>
           {gap(projection)!=='None' && <p className="pd-warn">Your income and portfolio might fall short of expenses in {gap(projection)}. The equity estimate assumes you make every loan payment. It leaves out default, late fees and foreclosure.</p>}
-        </> : <p role="alert">Review your plan before relying on the projection. {projection.summary.modelNotices?.[0]}</p>}
+        </> : <p role="alert">We couldn’t finish this projection. {problem || projection.summary.blockers?.[0]?.message || projection.summary.modelNotices?.[0]}{' '}
+          <button type="button" className="underline" onClick={()=>onGo({tab:'history'})}>Open Things to check</button></p>}
         {changed && <>
           <p role="status">This is a preview. To keep it, apply your changes or save a copy before you leave.</p>
           <div className="pd-actions">

@@ -168,8 +168,15 @@ async function checkFindChanges(page, frame, resize) {
   await search();
   await page.evaluate(()=>window.scrollTo(0,document.querySelector('.dc-controls').getBoundingClientRect().top+scrollY));
   await frame();
-  const header = await page.locator('.planner-header').boundingBox();
-  assert.ok(header.height>70 && (await controls.boundingBox()).y>=header.height);
+  const header = page.locator('.planner-header');
+  assert.ok((await controls.boundingBox()).y>=(await header.boundingBox()).height);
+  // History now sits by the page title. Force an extra line even when this
+  // plan name and save controls all fit in the shorter white header.
+  const wrap=await page.addStyleTag({content:'.planner-header .plan-selectors {flex-basis:100% !important}'});
+  await frame();
+  const wrapped=await header.boundingBox();
+  assert.ok(wrapped.height>70 && (await controls.boundingBox()).y>=wrapped.height);
+  await wrap.evaluate(el=>el.remove());
 }
 
 async function check() {

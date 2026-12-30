@@ -57,7 +57,7 @@ async function run() {
     const initial = await saved.inputValue();
     const working = form.locator('[data-settings-title] > .section-row').first();
     await working.locator('.section-check').waitFor();
-    assert.match(await working.innerText(), /1 to check/);
+    assert.match(await working.innerText(), /Enter what you spend while working/);
     const health = form.locator('.retirement-healthcare > summary');
     assert.match(await health.innerText(), /\$1,250,000 before/);
     assert.doesNotMatch(await health.innerText(), /7,500/);

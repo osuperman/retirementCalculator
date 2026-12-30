@@ -151,6 +151,9 @@ export function ProjectionExplorer({rows,raw,selectedYear,onSelect,onYear,onGo,r
             </button>;
           })}
         </div>
+        <button type="button" className="metric-jump" onClick={()=>onGo({tab:'portfolio'})}>
+          View portfolio by account <span aria-hidden="true">→</span>
+        </button>
       </div>
       <div className="pv-panel">
         <YearControls rows={data} index={index} onSelect={onSelect} label="Portfolio detail year" heading=""/>

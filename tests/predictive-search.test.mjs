@@ -54,6 +54,10 @@ test('the new menu names and previous labels lead to the matching destinations',
     'Tax & health settings':'settings-taxes','Debts & Loans':'debts',
     Accounts:'accounts','Retirement decision center':'decisions','Annual action plan':'annual',
     'Roth explorer':'roth','Tax dashboard':'taxReport',Healthcare:'healthReport',
+    'Portfolio over time':'portfolio','View portfolio by account':'portfolio','Portfolio by account':'portfolio',
+    'Account balances over time':'portfolio','Summary · Portfolio over time':'portfolio',
+    'Review item':'history','Review items':'history','Review 3 items':'history',
+    '1 item to review':'history','3 items to review':'history','Must fix':'history',
     'Scenario center':'center','Economic forecasts':'forecast','Stress tests':'stress',
     'Spending guardrails':'guardrails','Retire sooner or spend more':'compare',
     'Ways to improve your plan':'strategies','What if markets fall?':'risk',
@@ -262,6 +266,8 @@ test('distinguish retired months before and with Medicare, working costs and pro
   assert.equal(find('health insurance before retirement').results[0].section,workingSection);
   assert.equal(find('how do I estimate healthcare costs').results[0].id,'healthcare-example');
   assert.equal(find('health insurance example').results[0].id,'healthcare-example');
+  assert.equal(find('what to include in healthcare costs').results[0].id,'healthcare-example');
+  assert.equal(find('Choose what to include').results[0].budgetPart,'level');
   const results=find('health insurance in retirement').results;
   assert.equal(results[0].section,'Healthcare in retirement');
   assert.deepEqual(results.slice(1,3).map(r=>r.key),['healthcarePre65','healthcarePost65']);

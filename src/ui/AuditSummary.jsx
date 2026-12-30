@@ -2,11 +2,14 @@ import { yearLabel, ageLabel } from './yearLabels.js';
 import { rateLabel } from './useSpendingSearch.js';
 import { SectionRow } from './SectionRow.jsx';
 import { cutsSummary } from './sectionSummaries.js';
+import { SpendingCutResults } from './SpendingCutResults.jsx';
+import { EverydayComparison } from './SpendingPreviews.jsx';
+import { fieldLabel } from '../finance/fieldLabels.js';
 
 const money = amount => amount.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
 const percent = p => (p*100).toFixed(1)+'%';
 
-export function SpendingEstimate({search, rows, summary, age, onSpending, onReview, hasShock, detailed}) {
+export function SpendingEstimate({search, rows, summary, age, onSpending, onReview, hasShock, detailed, preview}) {
   const amount = search?.amount;
   const review = summary.calculationValid === false || search?.status === 'missing';
   return <section aria-live="polite">
@@ -19,8 +22,9 @@ export function SpendingEstimate({search, rows, summary, age, onSpending, onRevi
         'We couldn’t find a yearly amount that works.'}
         {search.unresolved>0 && ' We couldn’t work out some amounts, so the real limit may be different.'}
         {search.zeroFailed && ' Even with everyday spending set to $0, your plan still shows a shortfall.'}</p>
-      <p>Today’s prices, excluding healthcare. This estimate assumes {hasShock ? 'steady returns after the first retirement year' : 'steady growth'} and may leave little or no cushion.</p>
+      <p>This estimate assumes {hasShock ? 'steady returns after the first retirement year' : 'steady growth'} and may leave little or no cushion.</p>
     </>}
+    {!review && <EverydayComparison preview={preview} summary/>}
     {summary.calculationValid===false && <p className="mt-1 text-amber-800">Check this detail before relying on the estimate. {summary.modelNotices?.[0]}</p>}
     {summary.fullRetirementYear && <p className="mt-1 text-xs">{summary.fullWithdrawalRate==null ? `Your plan shows no portfolio value at the start of ${yearLabel(summary.fullRetirementYear,rows)}, your first full year of retirement.` : `In ${yearLabel(summary.fullRetirementYear,rows)}, your first full year of retirement, you’d withdraw ${percent(summary.fullWithdrawalRate)} of your starting portfolio.`}</p>}
     <button className="metric-jump print:hidden" onClick={review ? onReview : onSpending}>
@@ -37,7 +41,9 @@ export function RiskBlocked({blockers, partial = false, onSetting, onReview}) {
       <p className="mt-1">{blockers.length === 1 ? 'One setting needs' : `${blockers.length} settings need`} your attention first. We need a complete result to tell how your plan holds up.</p>
       <ul className="mt-3 space-y-3">{blockers.map(item => <li key={item.owner+item.fields[0]}>
         <p>{item.message}</p>
-        <button type="button" className="min-h-11 font-semibold text-indigo-700 underline"  onClick={() => onSetting(item)}>{item.fields[0] === 'workingBudgetVersion' ? 'Go to Spending' : 'Go to this setting'}</button>
+        <button type="button" className="min-h-11 font-semibold text-indigo-700 underline" onClick={() => onSetting(item)}>
+          {item.fields[0] === 'workingBudgetVersion' ? 'Review working budget update' : 'Review “'+fieldLabel(item.fields[0])+'”'}
+        </button>
       </li>)}</ul>
       <p className="mt-2">Then come back here and run the test again.</p>
     </> : <>
@@ -50,16 +56,17 @@ export function RiskBlocked({blockers, partial = false, onSetting, onReview}) {
 const share = b => rateLabel(b).replace(/\.0(?=%)/g, '');
 
 // One answer first. The other spending choice and the fixes support it.
-export function RiskSummary({result, flexible, age, stale}) {
+export function RiskSummary({result, flexible, age, stale, onGuardrails}) {
   const rate = result.successRate;
   const known = Number.isFinite(rate);
   const tone = !known ? 'text-amber-700' : rate >= .85 ? 'text-emerald-700' : rate >= .75 ? 'text-amber-700' : 'text-rose-700';
   const chosen = flexible ? result.flexible : result.fixed;
-  const other = flexible ? result.fixed : result.flexible;
-  return <div className={`risk-summary rounded-lg border border-slate-200 p-4 ${stale ? 'opacity-60' : ''}`} aria-live="polite">
-    <p className={`font-bold ${tone}`}>Your plan covered your bills through age {age} in {known ? `${Math.round(rate*result.numSims)} of ${result.numSims}` : share(chosen) + ' of'} tests{known && ` (${share(chosen)})`}</p>
-    <p className="mt-1 text-sm">This assumes you {flexible ? 'spend less after a bad year' : 'spend the same every year'}. If you {flexible ? 'spend the same every year' : 'spend less after a bad year'} instead, your plan covered your bills in {share(other)} of tests.</p>
-    {result.cutCount>0 && <p className="mt-1 text-sm">You’d have reduced spending in {result.cutCount} of the tests. Those cuts lasted {result.avgCutYears.toFixed(1)} years on average and added up to {money(result.avgCutDollars)} in future dollars.</p>}
+  if (stale) return <div className="risk-summary" aria-live="polite">Run the market test again to compare spending rules for this plan.</div>;
+  return <div className="risk-summary rounded-lg border border-slate-200 p-4" aria-live="polite">
+    <p className={`font-bold ${tone}`}>Your plan covered your bills through age {age} in {known ? `${Math.round(rate*result.numSims)} of ${result.numSims}` : share(chosen) + ' of'} tests{known && ` (${share(chosen)})`} {flexible?'with cuts allowed':'without cuts'}</p>
+    <SpendingCutResults count={result.numSims} fixed={result.fixed} flexible={result.flexible} selected={flexible}
+      cuts={{cutCount:result.cutCount,avgCutYears:result.avgCutYears,avgCutDollars:result.avgCutDollars,invalidRunCount:result.flexibleInvalidRunCount}}/>
+    <button type="button" className="metric-jump" onClick={()=>onGuardrails()}>Review spending cuts in a separate yearly preview →</button>
     <p className="mt-1 text-xs">{chosen?.sampling ? `With other random markets, the result would usually be ${chosen.sampling.map(percent).join(' to ')}. ` : 'This is a range because some tests could not be finished. '}Your actual experience could be different.</p>
   </div>;
 }

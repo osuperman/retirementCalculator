@@ -2,6 +2,33 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
+// HH01 · Both Summary figures describe the same year-end purchasing power.
+async function checkClosingPrices(page,load) {
+  const { zero, couple }=await import('./fixtures.mjs');
+  const spending={baseExpenses:1000,postReturn:.1,inflation:.1,flexibleSpending:false,
+    healthcarePre65Zero:true,healthcarePost65Zero:true};
+  const single={...zero,...spending,balanceRoth:101000};
+  const joint={mode:'couple',couple:couple({},{balanceRoth:101000,planThroughAge:61},
+    {...spending,survivorBaseExpenses:1000})};
+  // First close: ($101,000 - $1,000) × 1.10 = $110,000. The surviving spouse
+  // has one more year: ($110,000 - $1,100) × 1.10 = $119,790, or $99,000 today.
+  const ending=page.locator('.compact-metric').filter({hasText:'(end)'}).locator('strong');
+  const explanation=page.locator('.portfolio-explanation p').filter({hasText:'purchasing power'});
+  for (const [plan,future,today,price] of [
+    [{...single,inflation:0},'$110K','$110K','$1.00'],
+    [single,'$110K','$100K','$1.10'],
+    [joint,'$120K','$99K','$1.21'],
+  ]) {
+    await load(plan);
+    for (const [name,expected] of [["Today's dollars",today],['Future dollars',future]]) {
+      await page.getByRole('button',{name,exact:true}).filter({visible:true}).first().click();
+      assert.equal(await ending.innerText(),expected);
+      assert.equal(await explanation.locator('strong').innerText(),today+' in today’s purchasing power');
+      assert.ok((await explanation.innerText()).includes('$1 today ≈ '+price));
+    }
+  }
+}
+
 async function checkExplanations(page) {
   const { zero }=await import('./fixtures.mjs');
   const { STORE_KEY }=await import('../src/ui/scenarioStore.js');
@@ -47,6 +74,7 @@ async function checkExplanations(page) {
   assert.equal(await funding.locator('ul.funding-order').count(),1);
   assert.equal(new Set(await fills()).size,1);
   assert.doesNotMatch(await items.first().innerText(),/^\d+\./);
+  await checkClosingPrices(page,load);
 }
 
 async function check(height) {
@@ -67,28 +95,28 @@ async function check(height) {
     const funding=page.locator('.dashboard-charts .funding-year select');
     await funding.waitFor();
     const captions = page.locator('.pv-year-caption:visible');
-    assert.equal(await captions.count(),3);
+    assert.equal(await captions.count(),2);
     assert.ok(await captions.evaluateAll(nodes=>nodes.every(node=>
       parseFloat(getComputedStyle(node).borderWidth)>0 && getComputedStyle(node,'::after').content!=='none')));
     const initial=Number(await funding.inputValue());
     const original=await page.locator('#settings-export-textarea').inputValue();
     const verify=async year=>{
-      assert.deepEqual(await pickers.evaluateAll(nodes=>nodes.map(node=>Number(node.value))),[year,year,year]);
-      assert.deepEqual(await plots.evaluateAll(nodes=>nodes.map(node=>Number(node.ariaValueNow))),[year,year,year]);
+      assert.deepEqual(await pickers.evaluateAll(nodes=>nodes.map(node=>Number(node.value))),[year,year]);
+      assert.deepEqual(await plots.evaluateAll(nodes=>nodes.map(node=>Number(node.ariaValueNow))),[year,year]);
       if(year>=initial) {
         assert.equal(await funding.inputValue(),String(year));
         const markers=page.locator('.year-plot .selected-year-line line');
-        await markers.nth(2).waitFor({state:'attached'});
+        await markers.nth(1).waitFor({state:'attached'});
         assert.deepEqual(await markers.evaluateAll(nodes=>nodes.map(line=>
           line.getBoundingClientRect().height>20 && getComputedStyle(line).stroke!=='none'
-        )),[true,true,true]);
+        )),[true,true]);
       } else {
         await page.locator('.annual-flow-chart .funding-unavailable').waitFor();
         assert.equal(await funding.count(),0);
       }
     };
     await verify(initial);
-    for(let n=0;n<3;n++) {
+    for(let n=0;n<2;n++) {
       await plots.nth(n).press('ArrowRight');
       await verify(initial+n+1);
     }
@@ -101,7 +129,7 @@ async function check(height) {
     await verify(Number(await pickers.first().inputValue()));
     await plots.nth(1).press('End');
     await verify(Number(await pickers.first().inputValue()));
-    for(let i=0;i<3;i++) {
+    for(let i=0;i<2;i++) {
       const plot=plots.nth(i);
       const previous=await pickers.first().inputValue();
       await plot.scrollIntoViewIfNeeded();

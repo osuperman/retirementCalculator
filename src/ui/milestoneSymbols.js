@@ -10,6 +10,7 @@ const symbols = {
   social: [incomeColor('ss'), 'M0-6V6M3-4H-1.5a2 2 0 0 0 0 4h3a2 2 0 0 1 0 4H-3'],
   shortfall: ['var(--negative)', 'M0-5V1M0 4v.3'],
   sale: [saleColor, 'M-6 0L0-5 6 0M-4-1V5H4V-1'],
+  property: [saleColor, 'M-6 0L0-5 6 0M-4-1V5H4V-1M-1 5V1H1V5'],
   inheritance: ['var(--positive-ink)', 'M-4 0H4M0-4V4'],
   pension: [incomeColor('pension'), 'M-6-2L0-6 6-2ZM-4 0V3M0 0V3M4 0V3M-6 5H6'],
   workEnd: ['var(--ink-secondary)', 'M-6-3H6V5H-6ZM-2-3V-5H2V-3M-6 0H6M0 0V2'],

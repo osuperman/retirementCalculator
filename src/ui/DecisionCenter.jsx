@@ -8,6 +8,7 @@ import { SaleAmount } from './HomeSale.jsx';
 import { fmtMoneyFull, getDisplayInputs, simulatePlan } from '../finance/engine.js';
 import { decisionLimits, decisionMetrics } from '../finance/decisionSearch.js';
 import { decisionNotes, decisionOwners, ownerName, scenarioIdeas } from './decisionModel.js';
+import { ProjectionBlocker, ProjectionNotices } from './ProjectionNotices.jsx';
 import './DecisionCenter.css';
 
 const modes={review:'Your priorities',optimize:'Find the smallest changes',ideas:'Scenario ideas'};
@@ -34,7 +35,8 @@ function Path({inputs,results,choice,real,onYear}) {
       markers={choice.firstGap ? [[choice.firstGap,'First shortfall with this change']] : []}
       details={row=><p>{difference(row.trial-row.open,'portfolio value')}</p>}/>
     <details><summary>Annual balances and projection notes</summary>
-      {trial.summary.modelNotices.map(note=><p key={note}>{note}</p>)}
+      {trial.summary.modelNotices.filter(note=>!results.summary.modelNotices.includes(note)).map(note=>
+        <p key={note}><strong>Preview only · </strong>{note}</p>)}
       <div className="dc-scroll" tabIndex={0} role="region" aria-label="Annual balances">
         <table><thead><tr><th>Year</th><th>Current plan</th><th>Selected change</th></tr></thead>
           <tbody>{chart.map(r=><tr key={r.year}><th>{yearLabel(r.year,trial)}{sale?.year===r.year && <SaleAmount sale={sale}/>}</th><td>{money(r.open)}</td><td>{money(r.trial)}</td></tr>)}</tbody>
@@ -108,7 +110,7 @@ function difference(amount,label) {
   return Math.abs(amount)<.5?'No change in '+label+'.':money(Math.abs(amount))+(amount>0?' more in ':' less in ')+label+'.';
 }
 
-function SearchForm({owner,inputs,job,setJob}) {
+function SearchForm({owner,inputs,job,setJob,onSetting}) {
   const limits=decisionLimits(inputs,owner);
   const p=who(inputs,owner);
   const shared=getDisplayInputs(inputs);
@@ -160,7 +162,11 @@ function SearchForm({owner,inputs,job,setJob}) {
         <button className="dc-link" type="button" onClick={reset}>Cancel</button></>}
     </div>
     {shared.lifestyleBudget?.enabled && <p>We only trim optional spending, before applying age limits and changes in spending over time. Any separate amount for a surviving spouse stays the same.</p>}
-    {!!limits.delay && !p.salaryIncome && <p>You haven’t entered a salary for the extra years of work. Check your pay and contributions before relying on this result.</p>}
+    {!!limits.delay && !p.salaryIncome && !p.salaryConfirmed && <p>You haven’t confirmed a salary for the extra years of work.
+      Enter yearly pay or confirm $0 if you expect no pay.{' '}
+      <button type="button" className="metric-jump" onClick={()=>onSetting({owner,fields:['salaryIncome']})}>
+        Review salary{owner!=='individual' && ' for '+ownerName(inputs,owner)}
+      </button></p>}
     <details><summary>How changes are ranked</summary>
       <p>To meet your goal, a change needs to cover your bills and leave the amount you want in today’s dollars. We try every combination within your limits, one year or $50 at a time. Enter zero to keep a setting as it is. Past dates stay the same.</p>
       <p>If you want to protect your spending or retirement date, we look for the smallest change to that first. Next, we favor options that change fewer settings. We then add up how much of each limit you’d use and favor the lowest total. A higher ending portfolio value breaks a tie. Some options in the table improve your outlook but still fall short of covering all expenses.</p>
@@ -182,7 +188,7 @@ function Optimizer(props) {
         setJob(null);
       }}>
         {owners.map(o=><option key={o} value={o}>{ownerName(props.inputs,o)}</option>)}</select></label>}
-      <SearchForm key={owner} owner={owner} inputs={props.inputs} job={job} setJob={setJob}/>
+      <SearchForm key={owner} owner={owner} inputs={props.inputs} onSetting={props.onSetting} job={job} setJob={setJob}/>
     </div>
     {!job && <p className="dc-empty">Your results will appear here. Set your limits, then choose Find changes.</p>}
     {job?.error && <p role="alert">{job.error}</p>}
@@ -210,9 +216,8 @@ function Center({initialMode='review',onGo,onYear,...props}) {
   const end=results.yearlyData.at(-1)?.year;
   const notes=decisionNotes(inputs,results);
   const notices=results.summary.modelNotices;
-  if (!facts) return <div className="dc-panel"><h3>Check your plan details first</h3>
-    <p>{results.summary.blockers?.[0]?.message || notices?.[0] || 'We couldn’t finish the estimate. Check your entries before trying again.'}</p>
-    <button className="dc-link" onClick={()=>onGo({tab:'history'})}>Open Things to check →</button></div>;
+  if (!facts) return <div className="dc-panel">
+    <ProjectionBlocker {...props} onGo={onGo} onYear={onYear}>We need a projection before we can compare changes.</ProjectionBlocker></div>;
   return <div className="dc-panel">
     <div className="dc-head">
       <div><span>Current projection · today’s dollars</span>
@@ -239,7 +244,7 @@ function Center({initialMode='review',onGo,onYear,...props}) {
     </section>}
     {mode==='optimize' && <Optimizer {...props} onYear={onYear}/>}
     {mode==='ideas' && <Ideas {...props} onYear={onYear}/>}
-    {!!notices.length && <button className="dc-link dc-notices" onClick={()=>onGo({tab:'history'})}>Open Things to check ({notices.length}) →</button>}
+    <ProjectionNotices className="dc-notices" {...{inputs,results,notices,onGo,onYear}} onSetting={props.onSetting}/>
   </div>;
 }
 

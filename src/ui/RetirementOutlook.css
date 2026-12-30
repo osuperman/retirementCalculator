@@ -18,6 +18,9 @@
   text-decoration:underline; text-underline-offset:3px;
 }
 .phone-answer > div:not(:empty) {border-top:1px solid var(--line-strong)}
+.phone-answer .phone-outlook-actions {display:flex;flex-wrap:wrap;gap:0 16px;margin-top:8px}
+.phone-answer p {margin-top:4px}
+.phone-answer .phone-outlook-actions button {max-width:100%;white-space:normal}
 .outlook-milestone {display:none}
 .outlook-chart {height:245px}
 .outlook-chart-panel {min-width:0}

@@ -111,7 +111,8 @@ export function forecastOutcome(inputs) {
   const result = simulatePlan(inputs);
   const {summary, yearlyData} = result;
   if (!summary.calculationValid || !yearlyData.length) {
-    return {issue:summary.blockers?.[0]?.message || summary.modelNotices?.[0] || 'Check your plan details.'};
+    return {issue:summary.blockers?.[0]?.message || summary.modelNotices?.[0] || 'We couldn’t finish this forecast. Review your ages and rates in Basics.',
+      notices:summary.modelNotices,blockers:summary.blockers};
   }
   const last = yearlyData.at(-1);
   const {firstShortfallAge,firstShortfallYear} = computeShortfallInfo(result);
@@ -120,6 +121,6 @@ export function forecastOutcome(inputs) {
     gap:firstShortfallAge, through:yearLabel(firstShortfallYear ?? last.year,yearlyData),
     missingBudget: !hasRetirementSpending(inputs,result),
     age:last.age, ending:last.total, realEnding:last.total / factor,
-    provisional:!!summary.modelNotices?.length,
+    provisional:!!summary.modelNotices?.length, notices:summary.modelNotices,
   };
 }

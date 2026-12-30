@@ -12,7 +12,7 @@ test('Guided and compact share one two-level menu covering all pages and setup f
     'Summary','Edit my plan','Timeline & results','Estate & beneficiaries','What if?','Tax & healthcare projections','Saved plans','Reports',
   ]);
   const items = PLANNER_MENU.flatMap(([,entries])=>entries);
-  assert.equal(items.length,28);
+  assert.equal(items.length,29);
   const edit = PLANNER_MENU.find(([title])=>title==='Edit my plan')[1];
   const healthcare = edit[edit.findIndex(item=>item.page==='spending')+1];
   assert.equal(healthcare.label,'Enter healthcare costs');

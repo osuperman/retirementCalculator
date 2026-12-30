@@ -1,0 +1,7 @@
+.spending-cut-results {font-size: 0.94rem;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
+.spending-cut-results p {margin:8px 0}
+.spending-cut-results dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:8px 18px;padding-block:10px;border-block:1px solid var(--line)}
+.spending-cut-results dt {font-weight:600}
+.spending-cut-results dd {display:flex;align-items:baseline;flex-wrap:wrap;gap:0 10px;font-variant-numeric:tabular-nums}
+.spending-cut-results dd strong {font-size:1.35rem;color:var(--interactive)}
+.spending-cut-results span {color:var(--ink-muted)}

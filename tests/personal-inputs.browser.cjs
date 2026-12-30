@@ -115,7 +115,8 @@ const assert=require('node:assert/strict');
 
     const conflict=await open({currentAge:50,balanceRoth401k:40000,accountList});
     await showBalances(conflict);
-    assert.equal(await conflict.locator('.plan-save').getByRole('status').innerText(),'Check your entries');
+    await conflict.locator('.plan-save').getByRole('button',{name:'Review balances'}).click();
+    await workplace(conflict).locator('.accounts-alert button:focus').waitFor();
     assert.equal(await conflict.locator('.plan-save').getByText('Save changes').count(),0);
     assert.ok(await workplace(conflict).getByLabel('Balance',{exact:true}).isDisabled());
     await workplace(conflict).getByText('Use listed total').click();

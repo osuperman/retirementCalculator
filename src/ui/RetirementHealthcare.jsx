@@ -36,7 +36,7 @@ function MedicareStart(props) {
 
 const months = count => count === 1 ? '1 month' : count+' months';
 
-function HealthcareCosts({person, inputs, change, owner, NumberInput}) {
+export function HealthcareCosts({person, inputs, change, owner, NumberInput}) {
   const dates = healthcareDates(inputs, person);
   const captions = healthcareCaptions(dates);
   const {before, withMedicare, split} = dates ?? {};

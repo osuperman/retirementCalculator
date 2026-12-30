@@ -25,7 +25,8 @@ async function check() {
       await modal.waitFor({state:'hidden'});
     };
     const editor=page.locator('.rb-editor');
-    const amount=editor.getByLabel('Essential ($) 1',{exact:true});
+    const amount=editor.locator('[data-budget-field=essential][data-budget-index="0"]');
+    const activeAnnual=page.locator('.budget-answer .budget-annual');
     const spending=async()=>{
       await openPlannerPage(page,'Spending','Edit my plan');
       const section=page.locator('details[data-settings-title="Everyday costs in retirement"]');
@@ -60,20 +61,22 @@ async function check() {
     await button(confirm,'Continue').press('Enter');
     await spending();
     assert.equal(await amount.inputValue(),'850');
-    assert.match(await editor.innerText(),/57,000/);
+    assert.equal(await activeAnnual.innerText(),'$57,000 a year');
+    assert.match(await editor.locator('.rb-preview').innerText(),/57,000/);
     await openPlannerPage(page,'Quick edits','Edit my plan');
     await button(page.locator('.changes-panel'),'Undo these changes').click();
     await page.locator('.changes-heading button').click();
     await spending();
     assert.equal(await amount.inputValue(),'850');
-    assert.match(await editor.innerText(),/60,000/);
+    assert.equal(await activeAnnual.innerText(),'$60,000 a year');
+    assert.match(await editor.locator('.rb-preview').innerText(),/60,000/);
 
     await forecast();
     await page.getByRole('radio',{name:'Custom'}).check();
     await rate.fill('6.8');
     await page.locator('#save-current-plan').click();
     await verifyCopy('$60,000 a year','6.8%');
-    assert.match(await modal.innerText(),/budget draft is excluded/);
+    assert.match(await modal.innerText(),/leaves out your budget draft.*Apply budget in Spending, then save again/);
     assert.match(await modal.innerText(),/new plan will open/);
     await button(modal,'Cancel').click();
     await spending();

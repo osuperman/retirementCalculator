@@ -2,12 +2,15 @@ import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { getDisplayInputs } from '../finance/engine.js';
+import { personName } from '../finance/fieldLabels.js';
+import { conversionLinks } from './editSources.js';
 import { marketplaceStatus } from '../finance/marketplaceStatus.js';
 import { COST_SECTIONS, healthcareSection, PAGE_TITLES } from './navigation.js';
 import { costRows, costSeries, costSummary, periodRows } from './costModel.js';
 import { MoneyYearPanel } from './MoneyYearPanel.jsx';
 import { fieldMoneyRole, moneyRole } from './moneyRoles.js';
 import { healthcareCoverage } from './planCoverage.js';
+import { ProjectionBlocker, ProjectionNotices } from './ProjectionNotices.jsx';
 import { yearLabel, yearSpan, yearTick } from './yearLabels.js';
 import './CostDashboards.css';
 
@@ -111,7 +114,7 @@ function History({rows,view,onYear,real,selectedYear,onSelectYear}) {
   </>;
 }
 
-function ReviewCosts({health,plan,couple,rows,totals,onYear,onSetting,onPage,onCost}) {
+function ReviewCosts({health,plan,couple,rows,totals,onYear,onSetting,onPage,onCost,conversions}) {
   const target = field => onSetting({owner:couple?'shared':'individual',fields:[field]});
   const surcharges = rows.filter(row=>row.surcharge>0);
   const required = rows.find(row=>row.rmd>0 || row.inheritedRmd>0);
@@ -122,7 +125,8 @@ function ReviewCosts({health,plan,couple,rows,totals,onYear,onSetting,onPage,onC
       <p>Qualified HSA withdrawals cover <strong data-money={costRole('qualified',totals.qualified)}>{money(totals.qualified)}</strong> of your estimated medical costs. This leaves out taxable HSA withdrawals.</p>
     </> : <>
       <h3>Income that can affect taxes</h3>
-      <p>Roth conversions total <strong data-money={costRole('conversion',totals.conversion)}>{money(totals.conversion)}</strong>. The taxable portion depends on your plan’s account details.</p>
+      <p>Roth conversions total <strong data-money={costRole('conversion',totals.conversion)}>{money(totals.conversion)}</strong>.{' '}
+        {conversions} The taxable portion depends on your plan’s account details.</p>
       <p>{required ? <>Projected required withdrawals total <strong data-money={moneyRole(totals.rmd + totals.inheritedRmd,'transfer')}>{money(totals.rmd + totals.inheritedRmd)}</strong>, including <span data-money={costRole('inheritedRmd',totals.inheritedRmd)}>{money(totals.inheritedRmd)}</span> from inherited accounts. <button onClick={()=>onYear(required.year)}>Review {yearLabel(required.year,rows)} →</button></> : 'No required withdrawals appear in this period.'}</p>
     </>}
     <p>Medicare surcharges (IRMAA) total <strong data-money={costRole('surcharge',totals.surcharge)}>{money(totals.surcharge)}</strong> across {surcharges.length} {surcharges.length===1?'year':'years'}.
@@ -137,7 +141,7 @@ function ReviewCosts({health,plan,couple,rows,totals,onYear,onSetting,onPage,onC
   </section>;
 }
 
-function CostDashboard({health=false,inputs,results,real,onPage,onYear,onSetting,onCost,initialView=0,selectedYear,onSelectYear}) {
+function CostDashboard({health=false,inputs,results,real,onPage,onYear,onSetting,onCost,onGo,initialView=0,selectedYear,onSelectYear}) {
   const [period,setPeriod] = useState(!health && taxViews[initialView].retired ? 'retirement' : 'all');
   const [viewIndex,setViewIndex] = useState(initialView);
   const plan = getDisplayInputs(inputs);
@@ -154,8 +158,7 @@ function CostDashboard({health=false,inputs,results,real,onPage,onYear,onSetting
   const notices = results.summary.modelNotices ?? [];
   const gaps = health ? healthcareCoverage(inputs).missing : [];
   if (!rows.length || !results.summary.calculationValid || !Number.isFinite(totals[totalKey])) return <section className="cost-report">
-    <p role="status">We need a few more details before we can show your costs. {results.summary.blockers?.[0]?.message ?? notices[0]}</p>
-    <button onClick={()=>onPage('taxes')}>Review tax, Roth & HSA settings →</button>
+    <ProjectionBlocker {...{inputs,results,onSetting,onGo,onYear}}>We need a few more details before we can show your costs.</ProjectionBlocker>
   </section>;
   const metrics = health ? [['combinedCare','Health and care'],['medical','Net medical costs'],['care','Long-term care']]
     : [['combinedTax','Total taxes'],['tax','Income tax and penalties'],['payroll','Employee payroll tax']];
@@ -188,12 +191,15 @@ function CostDashboard({health=false,inputs,results,real,onPage,onYear,onSetting
           }}>{v.label}</button>)}
       </div>
       <History key={view.label} rows={rows} view={view} real={real} onYear={inspect} selectedYear={selectedYear} onSelectYear={onSelectYear}/>
-      {notices.length>0 && <details className="cost-notices">
-        <summary>{notices.length} financial {notices.length===1?'note':'notes'} behind this projection</summary>
-        <ul>{notices.map(note=><li key={note}>{note}</li>)}</ul>
-      </details>}
+      <ProjectionNotices className="cost-notices" shown={gaps} {...{inputs,results,notices,onSetting,onGo,onYear}}/>
     </section>
     <ReviewCosts health={health} plan={plan} couple={inputs.mode==='couple'} rows={rows} totals={totals}
+      conversions={!health && <span className="cost-conversions print:hidden">
+        {conversionLinks(inputs,results.yearlyData,rows,selectedYear).map(({owner,year})=>
+          <button type="button" key={owner} onClick={()=>onGo({tab:'roth',mode:'edit',view:owner,actionYear:year})}>
+            Review yearly conversions{owner!=='individual' && ' for '+personName(inputs,owner)} · {yearLabel(year,rows)} →
+          </button>)}
+      </span>}
       onYear={inspect} onPage={onPage} onCost={onCost} onSetting={onSetting}/>
   </div>;
 }

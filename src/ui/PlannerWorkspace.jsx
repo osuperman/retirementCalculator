@@ -1,12 +1,15 @@
 import { yearLabel } from './yearLabels.js';
-import { ChartNoAxesColumn, FileText, Folder, HeartPulse, House, Menu, Pencil, SlidersHorizontal, UsersRound } from 'lucide-react';
+import { ChartNoAxesColumn, FileText, Folder, HeartPulse, House, Menu, Pencil, SlidersHorizontal, UsersRound, X } from 'lucide-react';
 import { useHeaderMenu } from './useHeaderMenu.js';
-import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { finishFieldEdit } from './finishFieldEdit.js';
+import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { fmtMoneyFull } from '../finance/engine.js';
-import { fieldLabel } from '../finance/fieldLabels.js';
-import { buildReviewItems } from './reviewModel.js';
+import { fieldLabel, personName } from '../finance/fieldLabels.js';
+import { fieldLabels } from './searchFields.js';
+import { ReviewActions } from './ReviewActions.jsx';
+import { reviewTopics } from './sectionSummaries.js';
 import { PAGE_TITLES, SETTINGS_PAGES, PLANNER_MENU, YEAR_TABS, SettingsPageContext, healthcareSection } from './navigation.js';
-import { ReviewContext } from './ReviewContext.js';
+import { ReviewContext, ReviewLinkContext } from './ReviewContext.js';
 import { navigationYears } from './yearNavigation.js';
 import { YearList } from './YearList.jsx';
 import { roundingNote, yearAnswer } from './yearAnswer.js';
@@ -14,7 +17,7 @@ import { withdrawalLabel } from './accountPalette.js';
 import { yearFigures } from './projectionView.js';
 import { fieldMoneyRole, moneyRole } from './moneyRoles.js';
 import { MoneyKey } from './MoneyKey.jsx';
-import { findSection, revealSection, scrollToWorkspaceElement } from './revealSection.js';
+import { findSection, revealSection, scrollToWorkspaceElement, workspaceScrollOffset } from './revealSection.js';
 import './PlannerNavigation.css';
 
 export function NumericField({ value, onValue, nullable = false, emptyZero = false, wholeRange, ...props }) {
@@ -41,10 +44,13 @@ export function NumericField({ value, onValue, nullable = false, emptyZero = fal
       if (text !== '' && Number.isFinite(Number(text))) onValue(Number(text));
     }}
     onBlur={event => {
-      if (wholeRange) setRejected((draft === '' && !nullable) || !event.target.validity.valid);
-      if (draft === '' && !event.target.validity.badInput && nullable && value!=null) onValue(null);
-      else if (draft === '' && !event.target.validity.badInput && emptyZero && value) onValue(0);
-      else setDraft(display);
+      const {valid,badInput}=event.target.validity;
+      finishFieldEdit(()=>{
+        if (wholeRange) setRejected((draft === '' && !nullable) || !valid);
+        if (draft === '' && !badInput && nullable && value!=null) onValue(null);
+        else if (draft === '' && !badInput && emptyZero && value) onValue(0);
+        else setDraft(display);
+      });
     }} />
     {rejected && <span className="block text-xs text-amber-800 mt-1" role="status">
         Please enter a whole number from {min} to {max}. {value == null ? 'We’ve kept the default for now.' : 'We’ve kept '+value+' for now.'}
@@ -79,7 +85,7 @@ function NavGroup({title, open, current, onToggle, children}) {
   </div>;
 }
 
-function NavPage({item, current, onOpen, reviewCount, changesOpen}) {
+function NavPage({item, current, onOpen, reviewCount, reviewHint, changesOpen}) {
   const {tab, label, hint} = item;
   const id = useId();
   const reviews = tab === 'history';
@@ -90,7 +96,7 @@ function NavPage({item, current, onOpen, reviewCount, changesOpen}) {
       aria-label={reviews ? label+' '+reviewCount : label} aria-describedby={id}
       aria-current={current ? 'page' : undefined} disabled={reviews && !reviewCount}>
       <span><MenuLabel title={label}/>{reviews && <span className="workspace-nav-badge">{reviewCount}</span>}</span>
-      <small id={id}>{reviews && !reviewCount ? 'Nothing needs a second look.' : hint}</small>
+      <small id={id}>{reviews ? reviewHint || 'Nothing needs a second look.' : hint}</small>
     </button>
   </div>;
 }
@@ -117,7 +123,7 @@ function followMenuLocation(panel) {
   }
 }
 
-export function WorkspaceNav({beginner, active, onNavigate, location, reviewCount = 0, page, onPage, onSection, onChanges, changesOpen}) {
+export function WorkspaceNav({beginner, active, onNavigate, location, reviews = [], page, onPage, onSection, onChanges, changesOpen}) {
   const [media] = useState(() => window.matchMedia('(max-width:760px)'));
   const [mobile, setMobile] = useState(media.matches);
   const [expanded, setExpanded] = useState(false);
@@ -196,7 +202,7 @@ export function WorkspaceNav({beginner, active, onNavigate, location, reviewCoun
     }
   };
   const renderPage = item => <NavPage key={item.section || item.page || item.tab} item={item} current={current(item)}
-    onOpen={() => open(item)} reviewCount={reviewCount} changesOpen={changesOpen}/>;
+    onOpen={() => open(item)} reviewCount={reviews.length} reviewHint={reviewTopics(reviews)} changesOpen={changesOpen}/>;
   const Panel = mobile ? 'dialog' : 'div';
   return <nav className="workspace-nav planner-navigation" aria-label="Planner pages"
     data-show-questions={beginner || undefined} onKeyDown={keyDown}>
@@ -262,23 +268,33 @@ export function ScenarioDialog({ request, onSubmit, onClose, error, fromSample, 
 
 export { ChangeReview as BaselineControls } from './ChangeReview.jsx';
 
-export function ExploreDetails({ onNavigate, noticeCount }) {
+export function ExploreDetails({ onNavigate, reviews }) {
   return <section className="explore-details">
     <h2>Explore the details</h2>
     {[
       ['years', PAGE_TITLES.years, 'Income, tax, withdrawals and account balances for each year'],
-      ['history', 'Things to check', noticeCount ? `${noticeCount} ${noticeCount===1?'detail':'details'} may change your results` : 'Nothing needs a second look'],
+      ['history', 'Things to check', reviewTopics(reviews) || 'Nothing to check'],
       ['risk', PAGE_TITLES.risk, 'Test your plan against 500 possible futures'],
-    ].map(([key, label, description]) => <button key={key} aria-label={label} onClick={() => onNavigate(key)}>
+    ].map(([key, label, description]) => <button key={key} aria-label={label} disabled={key==='history' && !reviews.length} onClick={() => onNavigate(key)}>
       <span><strong>{label}</strong><small>{description}</small></span>
     </button>)}
   </section>;
 }
 
-function targetElement(root, target) {
+function targetElement(root, target, couple) {
   const field = target.fields.map(key => root.querySelector(`[data-review-owner="${target.owner}"] [data-review-field="${key}"]`)).find(Boolean);
   const account = target.accountIndex!=null && field?.querySelector(`[data-account-index="${target.accountIndex}"]:not(:disabled)`);
   if (account) return [account,true];
+  if (!field) {
+    // The search index also covers ordinary settings without review warnings.
+    // Resolve after any plan switch, when the correct controls have mounted.
+    const labels=[...fieldLabels().values()].flat();
+    for (const key of target.fields) {
+      const match=labels.find(label=>(label.key===key || (!label.key && label.label===fieldLabel(key))) && root.contains(label.element) &&
+        (couple ? label.owner || 'shared' : 'individual')===target.owner);
+      if (match) return [match.element,true];
+    }
+  }
   return [field ?? root.querySelector(`.financial-details[data-review-owner="${target.owner}"]`), Boolean(field)];
 }
 
@@ -287,39 +303,64 @@ export function SettingsPage({ id, children }) {
   return <div data-settings-page={id} hidden={useContext(SettingsPageContext) !== id}>{children}</div>;
 }
 
-export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeReview, guided, setSetupFooter, historyRequest, reviewTrigger, sectionRequest, onSections, notices = [], blockers = [], valid = true, inputs, active = true, onYear }) {
+export function ReviewPrompt({reviews,triggerRef,onOpen}) {
+  const single=reviews.length===1;
+  return <button type="button" className="panel-review-link" ref={triggerRef} onClick={onOpen} aria-controls="plan-review">
+    <strong>{single ? '1 item to review' : reviews.length+' items to review'}</strong>
+    <span>{reviews[0].blocking && 'Must fix · '}{reviewTopics(reviews)}</span>
+    <span className="review-cta">{single ? 'Review item' : 'Review items'} →</span>
+  </button>;
+}
+
+export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeReview, guided, setSetupFooter, reviewRequest, setReviewRequest, reviewTrigger, reviewPrompt, sectionRequest, onSections, reviews = [], inputs, active = true, onYear }) {
   const root = useRef(null);
   const reviewList = useRef(null);
   const [reveal, setReveal] = useState(null);
-  const reviews = useMemo(() => buildReviewItems(notices, inputs, blockers), [notices, inputs, blockers]);
   const show = useCallback((element, focusInput = false) => {
     if (!element) return;
-    if (reviewList.current) reviewList.current.open = false;
+    setReviewRequest(0);
     setPage(element.closest('[data-settings-page]').dataset.settingsPage);
     setReveal({ element, focusInput });
-  }, [setPage]);
-  useEffect(() => { if (reviewList.current) reviewList.current.open = false; }, [page]);
+  }, [setPage,setReviewRequest]);
+  const reviewSetting = useCallback((target, button) => {
+    onBeforeReview?.();
+    // A missing amount can occur in both inheritance lists. Start in the
+    // section the person is reading, then look across the rest of the form.
+    const local = button?.closest('[data-settings-title]');
+    const couple = inputs.mode==='couple';
+    const destination = local && targetElement(local, target, couple);
+    show(...(destination?.[0] ? destination : targetElement(root.current, target, couple)));
+  }, [inputs.mode, onBeforeReview, show]);
+  const closeReview=()=>{
+    setReviewRequest(0);
+    requestAnimationFrame(()=>{
+      const trigger=reviewTrigger.current;
+      if (trigger && root.current?.contains(trigger)) scrollToWorkspaceElement(trigger);
+      (trigger || root.current)?.focus();
+    });
+  };
   // Runs after the page holding the element is visible, so it can be scrolled to.
   useEffect(() => { if (reveal) revealSection(reveal.element, reveal.focusInput); }, [reveal]);
   useEffect(() => {
-    if (!active || !historyRequest) return;
-    if (!reviewList.current) return show(root.current.querySelector('.financial-details'));
+    if (!active || !reviewRequest) return;
     const frame = requestAnimationFrame(() => {
-      reviewList.current.open = true;
-      scrollToWorkspaceElement(reviewList.current);
-      reviewList.current.querySelector('summary').focus({ preventScroll: true });
+      if (reviewList.current.contains(document.activeElement)) return;
+      const top=reviewList.current.getBoundingClientRect().top;
+      if (top<workspaceScrollOffset() || top>window.innerHeight/3) scrollToWorkspaceElement(reviewList.current);
+      reviewList.current.querySelector('.review-close').focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [active, historyRequest, show]);
+  }, [active, reviewRequest]);
   useEffect(() => {
     if (!active || !sectionRequest) return;
     if (sectionRequest.element && root.current.contains(sectionRequest.element)) show(sectionRequest.element,true);
-    else if (sectionRequest.fields) show(...targetElement(root.current, sectionRequest));
+    else if (sectionRequest.fields) show(...targetElement(root.current, sectionRequest, inputs.mode==='couple'));
     else {
-      const section=findSection(root.current, sectionRequest.title);
-      show((sectionRequest.anchor && section?.querySelector(sectionRequest.anchor)) || section);
+      const section=sectionRequest.title && findSection(root.current, sectionRequest.title);
+      const anchor=sectionRequest.anchor && (section || root.current).querySelector(sectionRequest.anchor);
+      show(anchor || section,!!anchor && anchor.matches('input,select,textarea,label,[data-review-field]'));
     }
-  }, [active, sectionRequest, show]);
+  }, [active, sectionRequest, show, inputs.mode]);
   // The menu lists what is really on each page, so it always matches the plan type and names.
   useEffect(() => {
     onSections?.([...root.current.querySelectorAll('[data-settings-title]')]
@@ -331,24 +372,26 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
   const [previous, next] = [SETTINGS_PAGES[step - 1], SETTINGS_PAGES[step + 1]];
   return <ReviewContext.Provider value={reviews}><SettingsPageContext.Provider value={page}><section className="settings-workspace" aria-label={PAGE_TITLES.settings}>
     <div className="settings-heading"><p><strong>{guided ? 'Step' : 'Page'} {step + 1} of {SETTINGS_PAGES.length}</strong></p><p>{description}</p></div>
-    <div ref={root} className="settings-editor">
-      {reviews.length > 0 && <details ref={reviewList} className="settings-notices plan-review">
-        <summary onClick={()=>{if (reviewList.current.open) reviewTrigger?.current?.focus();}}>
-        Things to check{!reviewTrigger && ` (${reviews.length})`}
-        {blockers.length > 0 && <strong className="review-must">We need more information</strong>}</summary>
-        <p>{blockers.length ? 'Start with the items marked “Must fix” so we can calculate your results.' : !valid ? 'We couldn’t calculate every year. Check these details before using your results.' : 'These details can change how long your money lasts. Choose one to check the numbers you entered.'}</p>
-        <ul className="review-list">{reviews.map(item => <li className="review-item" key={item.id}>
-          <p className="review-impact">{item.blocking && <strong className="review-must">Must fix</strong>}Affects {item.impact}</p>
-          <p id={item.id}>{item.message}</p>
-          <div className="review-actions">{item.targets.length ? item.targets.map(target => <button type="button" key={target.owner} aria-describedby={item.id} onClick={() => {onBeforeReview?.();show(...targetElement(root.current, target));}}>
-            {item.action}{target.owner !== 'individual' ? ` · ${target.owner === 'shared' ? 'Household' : target.owner === 'primary' ? 'Primary' : 'Spouse'}` : ''}
-          </button>) : <button type="button" aria-describedby={item.id} onClick={() => {
-            if (item.year) return onYear?.(item.year);
-            onBeforeReview?.();
-            show(root.current.querySelector('.financial-details'));
-          }}>{item.action}</button>}</div>
-        </li>)}</ul></details>}
-      {children}
+    <div ref={root} className="settings-editor" tabIndex={-1}>
+      {reviewPrompt}
+      <section id="plan-review" hidden={!reviewRequest} ref={reviewList} className="plan-review" aria-labelledby="review-heading"
+        onKeyDown={event=>{if(event.key==='Escape') {event.stopPropagation(); closeReview();}}}>
+        <div className="review-heading">
+          <h2 id="review-heading" aria-live="polite">{reviews.length ? 'Things to check ('+reviews.length+')' : 'Nothing left to check'}</h2>
+          <button type="button" className="review-close" onClick={closeReview} aria-describedby="review-heading"><X size={17} aria-hidden="true"/>Close</button>
+        </div>
+        {reviews.length>0 && <ol className="review-list">{reviews.map((item,index) => <li className="review-item" key={item.message}>
+          <span className="review-number">{index+1}</span>
+          <div className="review-topic"><h3>{item.topic || item.action}</h3>
+            <span className={item.blocking ? 'review-must' : ''}>{item.blocking ? 'Must fix' : item.informational ? 'For information' : 'Optional'}</span>
+          </div>
+          <p id={item.id}>{item.hint || item.message}</p>
+          {(item.year || item.targets.length>0) && <div className="review-actions">
+            <ReviewActions item={item} descriptionId={item.id} onSetting={reviewSetting} onYear={onYear}/>
+          </div>}
+        </li>)}</ol>}
+      </section>
+      <ReviewLinkContext.Provider value={reviewSetting}>{children}</ReviewLinkContext.Provider>
       <nav className="settings-steps" aria-label="Move between pages">
         {previous ? <button type="button" onClick={() => onPage(previous[0])}>← {previous[1]}</button> : <span />}
         {guided ? <div ref={setSetupFooter}/> : next
@@ -367,6 +410,24 @@ const YEAR_GROUPS = [
 ];
 
 const yearTabs = Object.entries(YEAR_TABS);
+
+function IncomeEditorLinks({inputs, benefit, onSetting}) {
+  const people=inputs.mode==='couple' ? ['primary','spouse'] : ['individual'];
+  const amount=benefit ? 'ssIncome' : 'pensionIncome';
+  const age=benefit ? 'ssAge' : 'pensionStartAge';
+  return people.map(owner=>{
+    const individual=owner==='individual';
+    const name=individual ? '' : personName(inputs,owner);
+    const link=(key,text)=><button type="button" className="text-action"
+      aria-label={name ? text+' for '+name : text}
+      onClick={()=>onSetting({owner,fields:[key]})}>{text}</button>;
+    return <span className="year-edit-income print:hidden" key={owner}>
+      {name && <strong>{name}</strong>}
+      {link(amount,benefit?'Edit benefit':'Edit pension')}
+      {(benefit || !individual || inputs.pensionIncome>0) && link(age,benefit?'Edit claiming age':'Edit start age')}
+    </span>;
+  });
+}
 
 function FlowBar({ title, amount, items, scale, money, factor, role, children }) {
   const figure = (value,type) => <strong data-money={moneyRole(value/factor,type)}>{money(value)}</strong>;
@@ -429,7 +490,9 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
     const included = label.startsWith('Included ');
     return <div key={key} hidden={!showZeros && isZero && key !== 'total' && key !== 'unmetCashFlow'}
       className={`year-value${isZero ? ' is-zero' : ''}${included ? ' is-included' : ''}${key === 'total' ? ' is-total' : ''}${key === 'unmetCashFlow' && row[key] > 0 ? ' is-shortfall' : ''}`}>
-      <dt>{label}</dt><dd data-money={fieldMoneyRole(key,amount)}>{fmtMoneyFull(amount)}</dd>
+      <dt>{label}
+        {(key==='ss' || key==='pension') && <IncomeEditorLinks inputs={inputs} benefit={key==='ss'} onSetting={onSetting}/>}
+      </dt><dd data-money={fieldMoneyRole(key,amount)}>{fmtMoneyFull(amount)}</dd>
     </div>;
   })}</dl>{!showZeros && fields.every(([key]) => values[key] === undefined || values[key] === 0) && !fields.some(([key]) => key === 'total' || key === 'unmetCashFlow') && <p className="year-empty">There’s nothing to show here for this year.</p>}</>;
   const nestIncluded = fields => fields.filter(([key]) => !['seppIncome', 'seppBalance'].includes(key)).flatMap(field => {

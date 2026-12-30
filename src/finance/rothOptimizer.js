@@ -13,23 +13,24 @@ export function compareRoth(inputs, exitRate = 22, protectReserve = true) {
   const first = base[0].year;
   const factor = row => (1 + inputs.inflation) ** (row.year - first);
   const ss = effectiveSsClaimAge(inputs.ssAge);
-  function summarize(name, amounts, rows) {
+  function summarize(name, amounts, {yearlyData:rows, summary}) {
     const sum = key => rows.reduce((s,r)=>s+(r[key] || 0)/factor(r),0);
+    const taxes = rows.reduce((s,r)=>s+(r.fullYearTax ?? r.tax)/factor(r),0);
     const end = rows.at(-1);
     const wealth = afterTaxWealth(end,exitRate,inputs.inflation,first);
     const issues = [];
-    if (rows.some(r=>r.calculationValid === false) || !Number.isFinite(wealth)) issues.push('Calculation needs review');
-    if (rows.some(r=>r.unmetCashFlow > 1)) issues.push('Unpaid bills');
+    if (!summary.calculationValid || !Number.isFinite(wealth)) issues.push('Calculation needs review');
+    if (summary.depleted) issues.push('Unpaid bills');
     if (rows.some((r,i)=>r.flexCut > (base[i].flexCut || 0)+1)) issues.push('More spending cuts');
     if (protectReserve && rows.some((r,i)=>r.cash+1 < Math.min(base[i].cash,r.cashFloor))) issues.push('Uses your cash reserve');
-    return {name, amounts, rows, issues, wealth, taxes:sum('tax'), health:sum('medicalCost'),
+    return {name, amounts, rows, summary, issues, wealth, taxes, health:sum('medicalCost'),
       converted:sum('conversion'), subsidy:sum('acaSubsidy'), surcharge:sum('irmaaSurcharge')};
   }
-  const choices = [summarize('No conversions',{},base)];
+  const choices = [summarize('No conversions',{},initial)];
   if (inputs.rothSchedule?.amounts)
-    choices.push(summarize('Current schedule',inputs.rothSchedule.amounts,simulatePlan(inputs).yearlyData));
+    choices.push(summarize('Current schedule',inputs.rothSchedule.amounts,simulatePlan(inputs)));
   if (inputs.conversionBridge || inputs.conversionMid || inputs.conversionFinal)
-    choices.push(summarize('Manual settings',null,simulatePlan({...inputs,rothSchedule:null}).yearlyData));
+    choices.push(summarize('Manual settings',null,simulatePlan({...inputs,rothSchedule:null})));
   const strategies = [12,22,24];
   if(inputs.useAcaSubsidyEstimate && inputs.retirementAge<65) strategies.push('Marketplace');
   if(inputs.planThroughAge>=65) strategies.push('Medicare');
@@ -54,13 +55,13 @@ export function compareRoth(inputs, exitRate = 22, protectReserve = true) {
         ['65 onward',age=>age>=65],
       ];
     for (const [window, eligible] of windows) {
-      let rows = base;
+      let projection = initial;
       let amounts = {};
       // Recompute room as taxes, withdrawals and taxable benefits change.
       // Bound the iteration and exclude unresolved overshoots from ranking.
       for (let pass=0;pass<6;pass++) {
         const next = {};
-        for (const r of rows) {
+        for (const r of projection.yearlyData) {
           if (r.age<inputs.retirementAge || !eligible(r.age) || r.ordinaryAfterDeduction == null) continue;
           const room = (threshold(r)-measured(r))/factor(r);
           const actual = r.conversion/factor(r);
@@ -69,10 +70,10 @@ export function compareRoth(inputs, exitRate = 22, protectReserve = true) {
         }
         if (JSON.stringify(next)===JSON.stringify(amounts)) break;
         amounts=next;
-        rows=project(amounts).yearlyData;
+        projection=project(amounts);
       }
-      const result=summarize(rate+(typeof rate==='number'?'%':'')+' · '+window,amounts,rows);
-      if (rows.some(r=>r.conversion>0 && measured(r)>threshold(r)+1))
+      const result=summarize(rate+(typeof rate==='number'?'%':'')+' · '+window,amounts,projection);
+      if (projection.yearlyData.some(r=>r.conversion>0 && measured(r)>threshold(r)+1))
         result.issues.push('Above target');
       choices.push(result);
     }

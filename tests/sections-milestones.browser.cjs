@@ -36,7 +36,16 @@ async function check() {
       await input.press('Enter');
     }
     const summary=p.locator('.projection-view').first();
-    const charts=[summary,p.locator('.dashboard-charts > div').first(),p.locator('.annual-flow-chart')];
+    const flow=p.locator('.annual-flow-chart');
+    const accounts=p.locator('.portfolio-chart');
+    async function* charts() {
+      yield summary;
+      yield flow;
+      await summary.getByRole('button',{name:'View portfolio by account'}).click();
+      await accounts.locator('.home-sale-marker').waitFor();
+      yield accounts;
+      await openPlannerPage(p,'Summary');
+    }
     const section=p.locator('[data-settings-title="Inheritances"]');
     const entry=section.locator('details[data-inheritance-index]');
     const include=section.getByRole('checkbox',{name:/Include in calculations.*Estate/});
@@ -44,7 +53,7 @@ async function check() {
     assert.equal(await expanded.count(),0);
     for (const width of [1440,640,375]) {
       await p.setViewportSize({width,height:900});
-      for (const chart of charts) {
+      for await (const chart of charts()) {
         await chart.scrollIntoViewIfNeeded();
         const house=chart.locator('.home-sale-marker');
         const gift=chart.locator('.pv-inheritance-marker[data-year="2030"]');
@@ -67,11 +76,11 @@ async function check() {
     }
     await p.setViewportSize({width:1440,height:900});
     await p.locator('.dollar-switch:visible button').last().click();
-    for (const chart of charts) {
+    for await (const chart of charts()) {
       assert.match(await chart.locator('.inheritance-notice').innerText(),/\$85,663/);
       assert.match(await chart.locator('.sale-notice').innerText(),/\$237,954/);
     }
-    await charts[2].locator('.inheritance-notice').press('Enter');
+    await flow.locator('.inheritance-notice').press('Enter');
     await p.getByRole('heading',{name:'Age 56 in 2030'}).waitFor();
     await openPlannerPage(p,'Spending','Edit my plan');
     assert.equal(await expanded.count(),0);
@@ -129,7 +138,7 @@ async function check() {
     assert.equal(saved.inheritances[0].included,false);
     await p.reload();
     await summary.locator('.home-sale-marker').waitFor();
-    for (const chart of charts) {
+    for await (const chart of charts()) {
       assert.equal(await chart.locator('.pv-inheritance-marker, .inheritance-notice').count(),0);
     }
     // Only the explicit healthcare shortcut opens a section on arrival.
@@ -137,7 +146,8 @@ async function check() {
     const pages=p.locator('#planner-sidebar .planner-destination:not(#try-changes-button):not([aria-label^="Things to check"])');
     const names=await pages.evaluateAll(nodes=>nodes.map(node=>node.ariaLabel));
     assert.ok(names.includes('Summary') && names.includes('Basics'));
-    assert.equal(names.length,26);
+    assert.equal(names.length,27);
+    assert.ok(names.includes('Portfolio over time'));
     assert.ok(names.includes('Enter healthcare costs'));
     for(const name of names) {
       await openPlannerPage(p,name);
@@ -161,7 +171,9 @@ async function check() {
     }
     await fresh.getByRole('button',{name:/Continue to Basics/}).click();
     await fresh.locator('.settings-heading').waitFor();
-    assert.equal(await fresh.locator('.workspace-content details[open],.workspace-content [data-section-toggle][aria-expanded=true]').count(),0);
+    // Only the category editor starts open, inside the folded retirement budget on Spending.
+    assert.equal(await fresh.locator('.workspace-content details[open]:not([data-jump=categories]),.workspace-content [data-section-toggle][aria-expanded=true]').count(),0);
+    assert.ok(await fresh.locator('details[data-settings-title="Everyday costs in retirement"]:not([open]) details[data-jump=categories][open]').count()===1);
     assert.equal(await fresh.locator('details[data-inheritance-index]').count(),0);
     assert.deepEqual(errors,[]);
   } finally {await browser.close();}

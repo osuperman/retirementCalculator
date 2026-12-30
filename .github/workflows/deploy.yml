@@ -19,7 +19,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  financial-audit:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/financial-audit.yml
+
   build:
+    needs: financial-audit
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

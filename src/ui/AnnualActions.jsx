@@ -5,6 +5,7 @@ import { TrackingPanel } from './TrackingPanel.jsx';
 import { groupActions } from './projectionView.js';
 import { yearInText } from './yearLabels.js';
 import { YearControls } from './ProjectionExplorer.jsx';
+import { ProjectionBlocker } from './ProjectionNotices.jsx';
 
 function Checklist({tasks,record,year,date,save,onGo,onYear}) {
   const [issue,warn]=useState('');
@@ -57,6 +58,7 @@ function Checklist({tasks,record,year,date,save,onGo,onYear}) {
         <input type="checkbox" aria-label={task.title} value={task.id} checked={task.done} onChange={()=>toggle(task.id)}/>
         <span><strong>{task.title}</strong>{task.detail && (!task.custom || task.done) && <small>{task.detail}</small>}</span>
       </label>
+      {task.id==='snapshot' && <button onClick={()=>onGo({tab:'snapshots',anchor:'.balance-review'})}>Update balances manually →</button>}
       {task.custom ? <button className="track-remove" aria-label={'Remove '+task.title} onClick={()=>remove(task)}>Remove</button> :
         <button onClick={()=>task.target.yearTab ? onYear(year,task.target.yearTab) : onGo(task.target)}>{task.link} →</button>}
     </li>)}</ul>;
@@ -95,10 +97,10 @@ function Checklist({tasks,record,year,date,save,onGo,onYear}) {
   </>;
 }
 
-function Actions({inputs,results,real,onYear,onGo,group,update,initialYear}) {
+function Actions({inputs,results,real,onYear,onGo,onSetting,group,update,initialYear}) {
   const rows=results.yearlyData;
   const [picked,choose]=useState(initialYear);
-  if (!rows.length) return <p>Check the plan’s inputs to see annual actions. <button onClick={()=>onGo({tab:'history'})}>Open Things to check →</button></p>;
+  if (!rows.length) return <ProjectionBlocker {...{inputs,results,onSetting,onGo,onYear}}>We need a projection to build this year’s checklist.</ProjectionBlocker>;
   const index=Math.max(0,rows.findIndex(r=>r.year===(picked ?? new Date().getFullYear())));
   const row=rows[index];
   const {year}=row;
@@ -110,9 +112,11 @@ function Actions({inputs,results,real,onYear,onGo,group,update,initialYear}) {
     return update({actions:{...group.actions,[year]:{...record,...patch}}},message);
   }
   return <>
+    {!results.summary.calculationValid && <ProjectionBlocker {...{inputs,results,onSetting,onGo,onYear}}>Complete the projection before relying on this checklist.</ProjectionBlocker>}
     <div className="track-row track-checklist">
       <div><h3>Your checklist for {date}</h3><p>Check off what you’ve done and add reminders for later.</p>
-        <button onClick={()=>onGo({tab:'timeline'})}>See what’s coming up on my timeline →</button></div>
+        <button onClick={()=>onGo({tab:'timeline'})}>See what’s coming up on my timeline →</button>
+        <button onClick={()=>onGo({tab:'reports',reportRange:{decision:true,year}})}>Preview decision summary →</button></div>
       <YearControls rows={rows} index={index} onSelect={choose} label="Action year"/>
     </div>
     <div className="track-progress">

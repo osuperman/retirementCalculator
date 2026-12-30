@@ -1,5 +1,5 @@
 import { confirmAction } from './confirmAction.js';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { homeSaleFor, saleDetail } from './homeSale.js';
@@ -15,6 +15,7 @@ import { estateDefaults, estateError, estateReport, setEstate } from '../finance
 import { hasSettingsChanges } from './saveState.js';
 import { COST_SECTIONS } from './navigation.js';
 import { EditSummary } from './EditSummary.jsx';
+import { revealSection } from './revealSection.js';
 import './EstatePlanner.css';
 
 const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
@@ -63,7 +64,28 @@ function Projection({rows,onPick,row,setYear,real,sale,deposits}) {
   </section>;
 }
 
-function Split({settings,change,allocation,issue}) {
+// Locate the entry behind the validator's first message, including the
+// second of two duplicate nicknames or the share that takes the sum over 100%.
+function estateCorrection(draft,issue,invalid) {
+  if (!issue) return {};
+  const defaults=estateDefaults();
+  if (invalid) {
+    const key=Object.keys(defaults).find(key=>key!=='beneficiaries' &&
+      estateError({...defaults,[key]:draft[key]})===issue);
+    const labels={target:'goal',homeValue:'home value',costs:'settlement costs',charity:'charitable gift',
+      homeGrowth:'home growth',exitRate:'tax on deferred funds',feeRate:'additional fees',shock:'investment decline'};
+    return {key,action:'Edit '+labels[key]};
+  }
+  const index=draft.beneficiaries.findIndex((_,i)=>estateError({...defaults,
+    beneficiaries:draft.beneficiaries.slice(0,i+1)})===issue);
+  if (index<0) return {};
+  const names=draft.beneficiaries.slice(0,index+1).map(({label})=>({label,percent:1}));
+  return estateError({...defaults,beneficiaries:names})
+    ? {key:'label'+index,action:'Edit beneficiary '+(index+1)}
+    : {key:'percent'+index,action:'Edit share '+(index+1)};
+}
+
+function Split({settings,change,allocation,issue,correction,errorId}) {
   // setEstate trims names for storage. Preserve spaces while typing a nickname.
   const [typing,setTyping]=useState(null);
   const list=settings.beneficiaries;
@@ -74,10 +96,10 @@ function Split({settings,change,allocation,issue}) {
     <h3>Divide the remaining amount</h3>
     <p>Divide what’s left after your charitable gift. Use nicknames because they appear in saved plans and exports. Changing these shares leaves your actual beneficiaries and accounts untouched.</p>
     {list.map(({label,percent},i)=><div className="estate-recipient" key={i}>
-      <label>Beneficiary {i+1}<input type="text" maxLength={60} value={typing?.index===i?typing.label:label}
+      <label>Beneficiary {i+1}<input {...correction('label'+i)} type="text" maxLength={60} value={typing?.index===i?typing.label:label}
         onChange={e=>{setTyping({index:i,label:e.target.value});edit(i,{label:e.target.value});}}
         onBlur={()=>setTyping(null)}/></label>
-      <label>Share (%)<input type="number" aria-label={'Share (%) '+(i+1)} min={0} max={100} step="any" value={percent} onChange={e=>edit(i,{percent:number(e.target.value)})}/></label>
+      <label>Share (%)<input {...correction('percent'+i)} type="number" aria-label={'Share (%) '+(i+1)} min={0} max={100} step="any" value={percent} onChange={e=>edit(i,{percent:number(e.target.value)})}/></label>
       <strong>{allocation ? money(allocation.allocations[i].amount) : '—'}</strong>
       <button type="button" aria-label={'Remove beneficiary '+(i+1)} onClick={()=>assign(list.filter((_,j)=>i!==j))}>Remove</button>
     </div>)}
@@ -90,14 +112,15 @@ function Split({settings,change,allocation,issue}) {
       }}>Split equally</button>}
       {allocation && <b>{money(allocation.unallocated)} unassigned</b>}
     </div>
-    {issue && <p role="alert">{issue}</p>}
+    {issue && <p id={errorId} role="alert">{issue}</p>}
   </section>;
 }
 
-function Estimate({sale,row,balances,shared,settings,real,onYear,onGo}) {
+function Estimate({sale,row,balances,shared,settings,real,onYear,onGo,onHomeValue,onGoal}) {
   const gap=row.margin;
   const hasGoal=settings.target>0;
-  const status=!row.funded?'Your income and portfolio may fall short of expenses. Review those years before relying on this estimate.'
+  const status=!row.funded?<>Your income and portfolio may fall short of expenses.{' '}
+    <button type="button" className="underline print:hidden" onClick={()=>onGo({tab:'plan'})}>Review the shortfall in Summary</button></>
     :row.net<0?'Your debts and costs could exceed what you own by '+money(-row.net)+'.'
     :row.charity<row.requestedGift?'The charitable gift falls short by '+money(row.requestedGift-row.charity)+'.'
     :!hasGoal?'How much would you like to leave behind? Enter a goal to see how close you are.'
@@ -109,7 +132,10 @@ function Estimate({sale,row,balances,shared,settings,real,onYear,onGo}) {
       <p>End of {yearLabel(row.year,row)} · {real?'Today’s dollars':'Future dollars'}</p>
       <dl className="estate-metrics">
         <div><dt>For beneficiaries</dt><dd>{money(row.available)}</dd></div>
-        <div><dt>Legacy goal</dt><dd>{hasGoal?money(row.target):'Not set'}</dd></div>
+        <div><dt>Legacy goal</dt><dd>{hasGoal?money(row.target):<>
+          <span className="hidden print:inline">Not set</span>
+          <button type="button" className="underline print:hidden" onClick={onGoal}>Enter a goal</button>
+        </>}</dd></div>
         <div><dt>Charitable gift</dt><dd>{money(row.charity)}</dd></div>
         <div><dt>After a {settings.shock}% investment decline</dt><dd>{money(row.downside)}</dd></div>
       </dl>
@@ -117,7 +143,8 @@ function Estimate({sale,row,balances,shared,settings,real,onYear,onGo}) {
       {settings.shock>0 && !PORTFOLIO_KEYS.some(key=>key!=='cash' && balances[key]>0) &&
         <p>The estimate stays the same because no investments remain at year-end. The decline leaves cash and property values unchanged.</p>}
       {row.funded && row.goalsMet && !row.downsideMet && <p>The decline leaves too little for the same costs, gift or legacy goal.</p>}
-      {!settings.homeValue && row.mortgage>0 && <p role="alert">We’ve subtracted your mortgage, but your home value is still $0. Enter what your home is worth so we can include your equity.</p>}
+      {!settings.homeValue && row.mortgage>0 && <p role="alert">We’ve subtracted your mortgage, but your home value is still $0. Enter what your home is worth so we can include your equity.{' '}
+        <button type="button" className="metric-jump underline print:hidden" onClick={onHomeValue}>Enter home value</button></p>}
     </div>
     <details>
         <summary>How the estimate was calculated · {yearLabel(row.year,row)}</summary>
@@ -137,7 +164,7 @@ function Estimate({sale,row,balances,shared,settings,real,onYear,onGo}) {
       {shared.saleYear>0 && row.year>=shared.saleYear && <p>{sale && <>Home sale · {sale.date} · {saleDetail(sale)}. </>}The main home and mortgage are no longer counted here.</p>}
       <div className="estate-actions">
         <button type="button" onClick={()=>onYear(row.year,'accounts')}>See accounts in {yearLabel(row.year,row)} →</button>
-        <button type="button" onClick={()=>onGo({tab:'budget',section:COST_SECTIONS[0]})}>Review the main home →</button>
+        <button type="button" onClick={()=>onGo({tab:'budget',section:COST_SECTIONS[0]})}>Review mortgage and home sale in Spending →</button>
         <button type="button" onClick={()=>onGo({tab:'property'})}>Review additional properties in Spending →</button>
       </div>
     </details>
@@ -147,9 +174,18 @@ function Estimate({sale,row,balances,shared,settings,real,onYear,onGo}) {
 function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,setYear,initialEstate,incomplete,onIncomplete,saveAction}) {
   const draft=incomplete ?? shared.estatePlan ?? estateDefaults();
   const picker=useRef(null);
+  const home=useRef(null);
+  const goal=useRef(null);
+  const errorId=useId();
   const issue=estateError(draft);
   const financial={...draft,beneficiaries:[]};
   const invalid=estateError(financial);
+  const {key:keyToFix,action}=estateCorrection(draft,issue,invalid);
+  const correction=key=>keyToFix===key ? {'aria-invalid':true,'aria-describedby':errorId,'data-estate-correction':''} : {};
+  const fix=keyToFix && <button type="button" className="underline" onClick={event=>{
+    const target=event.currentTarget.closest('.estate-view').querySelector('[data-estate-correction]');
+    revealSection(target?.closest('label'),true);
+  }}>{action}</button>;
   const preview=issue?financial:draft;
   const plan=invalid?null:setEstate(inputs,preview);
   const sale=homeSaleFor(inputs,results,real);
@@ -164,8 +200,8 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
     const undo=!initialEstate && !hasSettingsChanges(next,estateDefaults());
     onApply(setEstate(inputs,undo ? null : next));
   };
-  const field=(key,label,max=1e12,min=0)=><label>{label}
-    <input type="number" min={min} max={max} step="any" value={label.includes('($)') ? draft[key] || '' : draft[key]} onChange={e=>change({[key]:label.includes('($)') ? Number(e.target.value) : number(e.target.value)})}/>
+  const field=(key,label,max=1e12,min=0)=><label ref={key==='homeValue' ? home : key==='target' ? goal : null}>{label}
+    <input {...correction(key)} type="number" min={min} max={max} step="any" value={label.includes('($)') ? draft[key] || '' : draft[key]} onChange={e=>change({[key]:label.includes('($)') ? Number(e.target.value) : number(e.target.value)})}/>
   </label>;
   return <div className="estate-view">
     <section>
@@ -191,14 +227,17 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
       </div>
       <p>Fees use the positive estate value after estimated tax and debt, before fixed costs. A decline reduces noncash financial assets once at year-end. Earlier returns and home values stay unchanged.</p>
       </details>
-      {invalid ? <p role="alert">{invalid}</p> : !row ? <p role="alert">We can’t estimate your estate yet. Check your growth rates and the dates in your plan.</p> :
+      {invalid ? <p id={errorId} role="alert">{invalid} {fix}</p> : !row ? <p role="alert">We couldn’t finish the estimate. Check the home growth rate and the years in your plan.{' '}
+        <button type="button" className="underline" onClick={()=>onGo({tab:'settings',page:'basics'})}>Review plan dates</button></p> :
         <Estimate sale={sale} row={row} balances={results.yearlyData.find(item=>item.year===row.year)}
+          onHomeValue={()=>revealSection(home.current,true)}
+          onGoal={()=>revealSection(goal.current,true)}
           settings={draft} shared={shared} real={real} onYear={onYear} onGo={onGo}/>}
     </section>
-    <Split settings={draft} change={change} allocation={!issue && row} issue={!invalid && issue}/>
+    <Split settings={draft} change={change} allocation={!issue && row} issue={!invalid && issue} {...{correction,errorId}}/>
     <section data-jump="save-legacy">
       <h3>Keep these assumptions</h3>
-      <p>{issue?'Correct the entries above before saving.'
+      <p>{issue?<>{invalid?'Correct the estate assumption before saving.':'Correct the beneficiary details before saving.'} {!invalid && fix}</>
         :!shared.estatePlan?'Enter your own assumptions or use the defaults to include this estimate in your plan.'
         :saveAction?<>Choose <strong>{saveAction}</strong> at the top to keep these assumptions and beneficiary shares.</>
         :'Your saved plan includes these assumptions and beneficiary shares.'}</p>

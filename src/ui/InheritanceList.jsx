@@ -2,16 +2,32 @@ import { confirmAction } from './confirmAction.js';
 import { inheritanceConflict } from '../finance/entryConflicts.js';
 import { useId, useState } from 'react';
 import { computeShortfallInfo, fmtMoneyFull, simulatePlan } from '../finance/engine.js';
-import { expectsInheritance, inheritanceScenario, inheritanceTypes, missingInheritanceAmount, newInheritance, pendingInheritance } from '../finance/inheritances.js';
+import { expectsInheritance, inheritanceScenario, inheritanceTypes, invalidNyExclusion, missingInheritanceAmount, newInheritance, nyInheritedLimit, pendingInheritance } from '../finance/inheritances.js';
 import { ageLabel, yearLabel } from './yearLabels.js';
 import { accountLabel } from './accountPalette.js';
 import { EditSummary } from './EditSummary.jsx';
+import { revealSection } from './revealSection.js';
 import './InheritanceList.css';
 import { continuationChoices, firstFundedRetirement } from './inheritance.js';
 import { inheritanceShare, inheritanceSummary } from './sectionSummaries.js';
 
 const choices = labels=>Object.entries(labels).map(([value,label])=>({value,label}));
 const destinations = {cash:accountLabel('cash'),taxable:accountLabel('taxable')};
+
+// The inheritance validator decides whether the item counts. Route its
+// message inside this entry, even when another inheritance has the same name.
+const inheritanceFields=[
+  ['Enter an amount','inheritanceAmount','Enter amount'],
+  ['Enter a share','share','Edit share'],
+  ['Enter a receipt date','date','Edit receipt date'],
+  ['Enter a date of death','death','Edit date of death'],
+  ['Enter a sale date','sale','Edit sale date'],
+  ['Enter the original owner','birth','Edit birth date'],
+  ['Check the contract deadline','deadline','Edit deadline'],
+  ['Receipt falls after','date','Check receipt date'],
+  ['Enter the annual payment','annual','Enter annual payment'],
+  ['Enter your annual New York','nyExclusionLimit','Edit exclusion'],
+];
 
 export function InheritanceWarning({plan,onReview}) {
   const missing=plan.inheritances?.filter(missingInheritanceAmount);
@@ -48,7 +64,8 @@ function Comparison({inputs,plan}) {
             const gap=computeShortfallInfo(result).firstShortfallYear;
             const sum=fn=>fmtMoneyFull(result.yearlyData.reduce((a,r)=>a+fn(r),0));
             return <tr key={label}><th scope="row">{label}</th>{result.summary.calculationValid===false?
-              <td colSpan={4}>Check your plan details.</td>:<>
+              <td colSpan={4}>{result.summary.blockers?.[0]?.message || result.summary.modelNotices?.[0] ||
+                'We couldn’t compare this option. Check the inheritance dates and amounts, then try again.'}</td>:<>
                 <td>{gap?yearLabel(gap,result):'None projected'}</td><td>{fmtMoneyFull(result.summary.portfolioAtEnd)}</td>
                 <td>{sum(r=>r.fullYearTax??r.tax)}</td><td>{sum(r=>r.grossWithdrawal)}</td>
               </>}</tr>;
@@ -68,17 +85,25 @@ function Comparison({inputs,plan}) {
   </div>;
 }
 
-function EventFields({entry:e,save,calendar,start,controls,issue,statusId}) {
+function EventFields({entry:e,save,calendar,plan,start,controls,issue,statusId,correction}) {
   const {NumberInput,TextInput,SelectInput}=controls;
-  const update=key=>value=>save({...e,[key]:value});
+  const update=key=>value=>{
+    const next={...e,[key]:value};
+    // A nonqualified annuity has no exclusion field to correct.
+    if (key==='account' && value==='annuity' && invalidNyExclusion(e.nyExclusionLimit))
+      delete next.nyExclusionLimit;
+    save(next);
+  };
   const amount=(key,label,hint,percent=false)=> <NumberInput label={label} value={e[key]} nullable={key==='basis'}
-    review={key==='amount' && missingInheritanceAmount(e) ? {field:'inheritanceAmount',noteId:statusId} : undefined}
+    review={key==='amount' && missingInheritanceAmount(e) ? {field:'inheritanceAmount',noteId:statusId} :
+      key===correction ? {field:key,noteId:statusId} : undefined}
     prefix={percent?undefined:'$'} suffix={percent?'%':undefined} step={percent?0.1:100}
     onChange={v=>update(key)(v==null?null:Math.min(percent?100:1e12,Math.max(key==='rate'?-100:0,v)))} hint={hint}/>;
   const select=(key,label,options,hint)=> <SelectInput label={label} value={e[key]} onChange={update(key)}
     options={Array.isArray(options)?options:choices(options)} hint={hint}/>;
-  const date=(key,label)=><label className="inherit-date">{label}
-    <input type="date" min="1800-01-01" max="2450-12-31" value={e[key]} onChange={event=>update(key)(event.target.value)}/>
+  const date=(key,label)=><label data-inheritance-date={key} className="inherit-date">{label}
+    <input type="date" min="1800-01-01" max="2450-12-31" value={e[key]} aria-describedby={correction===key?statusId:undefined}
+      onChange={event=>update(key)(event.target.value)}/>
     {e[key] && Number(e[key].slice(0,4))>=start && <small>{ageLabel(Number(e[key].slice(0,4)),calendar)}</small>}
   </label>;
   const property=e.kind==='property', retirement=e.kind==='retirement', cash=e.kind==='cash';
@@ -115,6 +140,12 @@ function EventFields({entry:e,save,calendar,start,controls,issue,statusId}) {
         {e.account!=='annuity' && <>
           {select('payout','Required payments',{tenYear:'Empty within 10 years',lifeExpectancy:'Life expectancy payments'},'Confirm the payout rule with the provider.')}
           {select('status','Had required withdrawals started?',{auto:'Estimate from birth and death years',beforeRbd:'Before the required start date',onOrAfterRbd:'On or after the required start date'})}
+          <NumberInput label="Your annual New York exclusion for this account" prefix="$" min={0} max={20000}
+            step="any" nullable value={e.nyExclusionLimit ?? (nyInheritedLimit(plan,e) || null)}
+            review={invalidNyExclusion(e.nyExclusionLimit) ? {field:'nyExclusionLimit',noteId:statusId} : undefined}
+            error={invalidNyExclusion(e.nyExclusionLimit) ? 'Enter your annual share from $0 to $20,000.' : undefined}
+            onChange={value=>update('nyExclusionLimit')(value == null ? 0 : value)}
+            hint="Enter only the amount you confirmed qualifies, up to $20,000. Divide the limit among accounts and beneficiaries. Use $0 if unsure. We start when the original owner would have reached 59½."/>
         </>}
         {date('deadline','Contract deadline (optional)')}
         {e.account==='annuity' && amount('basis','After-tax contributions','We tax growth first. Blank means no after-tax contributions.')}
@@ -173,6 +204,7 @@ export function InheritanceList({plan,calendar,change,start,end,controls,Section
           if ((e.kind==='retirement')!==retirement) return null;
           const label=e.name || inheritanceTypes[e.kind];
           const issue=conflict?.index===index ? conflict.message : pendingInheritance(e,start,end);
+          const [,correction,action]=e.included && issue && inheritanceFields.find(([prefix])=>issue.startsWith(prefix)) || [];
           const save=next=>set(entries.map((item,i)=>i===index?next:item));
           const year=Number(e.date.slice(0,4));
           const available=year+(e.date.endsWith('-01-01')?0:1);
@@ -187,6 +219,12 @@ export function InheritanceList({plan,calendar,change,start,end,controls,Section
                 {!e.included ? 'Excluded from this plan. Your details stay here.'
                   : issue ? 'Not counted yet. '+issue : 'Included in your plan'}
               </span>
+              {e.included && issue && <button type="button" className="font-semibold underline" aria-label={(action || 'Review details')+' · '+label+' '+(index+1)}
+                onClick={event=>{
+                  const entry=event.currentTarget.closest('.inherit-item').querySelector('.inherit-entry');
+                  const target=correction && entry.querySelector('[data-inheritance-date="'+correction+'"],[data-review-field="'+correction+'"]');
+                  revealSection(target || entry,true);
+                }}>{action || 'Review details'}</button>}
             </div>
             <InheritanceEntry index={index} onRemove={async()=>{
               if (await confirmAction('Remove “'+label+'” from this plan? Other inheritances will stay.')) set(entries.filter((_,i)=>i!==index));
@@ -200,7 +238,7 @@ export function InheritanceList({plan,calendar,change,start,end,controls,Section
               {e.kind==='cash' && !issue && e.included && <span><small>Can pay bills from</small>Jan {available}
                 <small>{destinations[e.destination]}</small></span>}
             </>}>
-              <EventFields {...{calendar,start,controls,issue,save}} entry={e} statusId={statusId+index}/>
+              <EventFields {...{calendar,plan,start,controls,issue,save,correction}} entry={e} statusId={statusId+index}/>
             </InheritanceEntry>
           </div>;
         });

@@ -1,0 +1,50 @@
+# Spending, market and Roth corrections
+
+**The five failures from [the first review](risk.md) now pass their original assertions.** Compare forecasts withholds a spending limit when retirement expenses are missing. The shared search also rejects a detailed schedule with no applicable amount. We found and corrected another discrepancy in the individual Roth optimizer's working-year tax total.
+
+Reviewed December 29, 2026 Eastern time on the local working tree based on `fa6d9e2`. All plans are fictional. The initial review captured the incorrect forecast in the built browser app. The following evidence covers the corrected calculation and presentation functions. See the main audit report for separate browser and deployment results.
+
+## What changed
+
+Reproduced RISK-08 through RISK-12 before editing. The original tests in [audit-risk-independent.test.mjs](../../tests/audit-risk-independent.test.mjs) retain their expected results, with additional controls. These are accounting or planner conventions. They do not change eligibility or tax law.
+
+| Test | Rule and location | Independent check |
+| --- | --- | --- |
+| RISK-08 | [spendingSearch](../../src/finance/engine.js) scales the selected budget level to a positive unit target and checks every projected retirement age. If no category and phase can produce a positive amount, it returns a missing estimate. [Compare forecasts](../../src/ui/Forecasts.jsx) and [Roth comparisons](../../src/ui/RothExplorer.jsx) also suppress the search when the spending check fails. | A $2,400 account covers exactly two $1,200 healthcare payments. Groceries starting after retirement ends give no spending estimate. With $4,400 and the same medical costs, the highest $500 step is $1,000 per year over two active years or $2,000 over one. Zero categories and 0% phases also return no limit. Both household types passed. |
+| RISK-09 | [meetsPortfolioGoal](../../src/finance/fundingStatus.js) compares the real closing balance with a real goal after checking funding. [Simulations](../../src/finance/engine.js), [decision search](../../src/finance/decisionSearch.js) and [strategy comparisons](../../src/ui/planning.js) share this test. A difference up to the smaller of $0.004 and 256 times machine epsilon times the absolute goal accommodates compounded rounding error. | $110,000 after one year of 10% inflation meets a $100,000 goal exactly. At $109,999 it fails and at $110,001 it passes. |
+| RISK-10 | [Individual](../../src/finance/rothOptimizer.js) and [household](../../src/ui/rothAnalysis.js) Roth rankings consume each projection's validity and funding decision, including cumulative gaps. A search for a different spending amount still evaluates that trial amount separately. | Annual pension of $4,999 against $5,000 costs for two years leaves $2 unpaid. No wealth ranking is available. A $5,000 pension restores eligibility. |
+| RISK-11 | [diagnoseSuccessRate](../../src/finance/engine.js) counts retirement rows preceding the first positive household benefit. The explanation is absent if there is no payment. | No benefit is credited when all payments are $0. Benefits paid at age 67 and benefits already being paid at age 75 each produce a positive explanation in the examples. |
+| RISK-12 | [simulateWithReturns](../../src/finance/engine.js) records each signed portfolio value, including remaining credit card debt. | A $10,000 debt growing 15% with no payment produces −$11,500 in both the final and annual medians. A positive $5,000 account is unchanged. |
+
+## Independent checks added
+
+Run `node --test tests/audit-risk-independent.test.mjs tests/audit-risk-paths.test.mjs`. The [additional tests](../../tests/audit-risk-paths.test.mjs) contain the complete inputs and separate calculations. We require exact whole-dollar outputs and counts, $0.005 for real balances converted from nominal dollars and absolute error at most 0.0000000001 for unrounded rates and the small Roth examples.
+
+### RISK-14 · Historical withdrawals
+
+For each year from 1928 through 2025, the test fixture stores gains or losses on $100,000 invested 60% in stocks and 40% in 10-year Treasuries. We calculated those figures from the [NYU Stern historical return table](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histretSP.html), updated January 5, 2026. The separate price series contains December [BLS CPI-U via FRED](https://fred.stlouisfed.org/data/CPIAUCNS) levels in thousandths from 1927 through 2025. See [the original checks](risk.md) for the source reconciliation.
+
+The test spends first. Each bill is opening annual spending multiplied by the prior December index divided by the index immediately before the first year, rounded to whole dollars. The remaining balance grows by that year's blended return, retaining fractional dollars until reporting. Closing purchasing power uses the latest December index. These inputs come from the external sources, independently of [the generator](../../src/finance/risk.js).
+
+- Starting with a synthetic $1 million Roth balance and the same contribution basis, a $10,000 starting budget from age 28 let us check every annual balance for each starting year through 2025. The 98 paths include 4,851 historical periods measured from their start through each successive year. The unusually early start accommodates the full 98-year history. The test checks that withdrawals before 60 stay within the assumed basis.
+- Another $1 million plan starts at 60 and spends $50,000 initially. Of all 69 complete 30-year windows, 50 covered spending and 19 fell short. We checked all 2,070 annual balances, the first shortfall age, funding and real ending balance. These overlapping histories are scenarios, not independent probability estimates.
+
+### RISK-15 and RISK-16 · Simulated markets and longevity
+
+The independent generator uses arbitrary-precision arithmetic for the seeded sequence, a shifted sine transform for normal draws and explicit linear combinations of independent shocks. For stocks and bonds, a correlation of −0.6 gives the bond shock weights −0.6 and 0.8. The inflation shock has weights 0.15, −0.2 and √15 / 4. Cash combines half the inflation shock with √3 / 2 of a separate shock. These are model inputs before rate floors. A common multiplier of √3 divided by the length of five independent standard normal draws gives the two asset shocks unit variance before clipping, using the [NIST Student t formula](https://www.itl.nist.gov/div898/handbook/eda/section3/eda3664.htm) with five degrees of freedom.
+
+The test starts at 60 with $100,000 in a Roth account, $19,000 of annual expenses, a four-year horizon plus zero to three extra years, 2.5% inflation and a $5,000 real legacy goal. It applies annual inflation to the next bill. At seed 42, we tested 64 paths per distribution in both individual and joint mode. The normal draws gave 34 funded and 28 funded with the legacy goal. Heavy tails gave 33 and 31 respectively. Each household type covered 359 normal and 346 heavy-tail path years. At seed 14197, a −10.19 standard deviation draw exercises the stock loss floor with both perfect positive and perfect negative correlation.
+
+[Paired markets](../../src/finance/pairedMarkets.js) also matched 50 seed-11 paths. The first plan starts with $100,000 in 2026. The second starts with $81,000 in 2027 and pays a 1% annual investment fee. Both spend $26,000 before growth. The second plan must use the last three of the first plan's four calendar returns, then apply the fee.
+
+### RISK-17 and RISK-18 · Roth tax, available cash and ranking
+
+We tested two retired owners aged 60 and 62 with $60,000 each in fully taxable traditional IRAs, $30,000 household cash and $10,000 annual spending. Each owner independently chose $0, $15,000 or $30,000 in both 2026 and 2027. The test covers all 81 schedules for these choices. The model's destination tax rate was set to zero. We assumed no growth, inflation, other income, credits or additional deductions.
+
+Following the [IRS conversion rule](https://www.irs.gov/retirement-plans/retirement-plans-faqs-regarding-iras), add the two fully taxable conversions each year. Apply the joint standard deduction and brackets from [Revenue Procedure 2025-32](https://www.irs.gov/irb/2025-45_IRB) and [Revenue Procedure 2026-35](https://www.irs.gov/pub/irs-drop/rp-26-35.pdf). For 2026, deduct $32,200, tax the first $24,800 of taxable income at 10% and the remaining tested amount at 12%. For 2027 those thresholds are $33,200 and $25,600.
+
+The highest after-tax ending value in this grid came from converting $30,000 per owner each year. The first tax is $2,840 and the second is $2,704. Cash remaining equals $30,000 less $20,000 of expenses and $5,544 of tax, or $4,456. The Roth balance is $120,000. The combined $124,456 wins at an assumed 22% exit tax on any remaining deferred balance. We checked both owners' annual amounts, household cash, taxes, unpaid expenses, balances, eligibility and rankings for wealth and tax. The custom test grid is broader than the automatic suggestions.
+
+RISK-18 checks a separate [optimizer summary](../../src/finance/rothOptimizer.js). It previously counted only extra tax after wage tax had been deducted in working years. It now counts the full income tax once and discounts each year's flow from the start of that year. For a single 2026 filer earning $100,000, the $16,100 deduction leaves $83,900 taxable. Tax is $1,240 plus $4,560 plus $7,370, or $13,170. Removing the wages leaves no income tax. The projection already deducted wage tax from take-home pay, so this correction affects the comparison total only.
+
+**Scope.** Sources were consulted December 29, 2026 Eastern time. These checks do not validate the assumptions as forecasts, establish individual eligibility or prove any search globally optimal. The historical calculations use one rebalanced mix. Alternative allocations, rates, cash floors, benefit and healthcare interactions and death orders are outside the exhaustive grid. The tests exercise model functions directly. Separate integration checks cover the application.

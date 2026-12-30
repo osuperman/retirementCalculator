@@ -11,12 +11,21 @@ import {
   balancesSummary, reserveSummary, workplaceSummary, additionalSummary,
   annualSummary, workingSummary, retirementSummary, healthcareSummary, sectionCheck,
   rothSummary, advancedTaxSummary, personTaxSummary, taxReturnSummary,
-  reviewSections, contributionEntries, contributionsSummary, budgetSummary,
+  reviewSections, reviewTopics, contributionEntries, contributionsSummary, budgetSummary,
   householdSummary, agesSummary, growthSummary, incomeSummary, pensionSummary,
 } from '../src/ui/sectionSummaries.js';
 
 const ages = { currentAge: 45, retirementAge: 60, planThroughAge: 95 };
 const blank = startPlan(ages);
+
+test('review topics distinguish partners with the same issue and leave the action for the list',()=>{
+  const issue = name=>({topic:'Workplace retirement plan', targets:[{name}], action:'Review 401(k) employer'});
+  const first=issue('Alex'), second=issue('Sam');
+  assert.equal(reviewTopics([]),'');
+  assert.equal(reviewTopics([first]),'Workplace retirement plan (Alex)');
+  assert.equal(reviewTopics([first,second,{topic:'HSA payments'}]),
+    'Workplace retirement plan (Alex) · Workplace retirement plan (Sam) and 1 more');
+});
 
 test('Basics reflects household, retirement timing and entered rates including zero', () => {
   assert.equal(householdSummary(blank).value, 'Individual');
@@ -121,18 +130,18 @@ test('each review field has a home and duplicate fields in one notice count only
   const inputs = { mode: 'couple', couple: { primary: { name: 'Sam' }, spouse: { name: 'Lee' } } };
   const items = buildReviewItems(['Lee: What this employer paid you last year',
     'Sam: Your salary is missing', 'Unknown notice', '2030: Annual notice'], inputs);
-  assert.equal(sectionCheck(items, 'tax', 'spouse'), '1 to check');
+  assert.equal(sectionCheck(items, 'tax', 'spouse'), 'Enter last year’s pay');
   assert.equal(sectionCheck(items, 'tax', 'primary'), '');
-  assert.equal(sectionCheck(items, 'income', 'primary'), '1 to check');
+  assert.equal(sectionCheck(items, 'income', 'primary'), 'Enter your salary');
   assert.equal(sectionCheck(items, 'income', 'spouse'), '');
 });
 
-test('legacy working budgets keep their update label and existing blocking review', () => {
+test('legacy working budgets name the required update just once', () => {
   const inputs = { ...blank, workingBudgetVersion: 1 };
   const { summary } = simulatePlan(inputs);
   const items = buildReviewItems(summary.modelNotices, inputs, summary.blockers);
-  assert.equal(workingSummary(inputs, true).check, 'Update needed');
-  assert.equal(sectionCheck(items, 'working', 'individual'), 'Must fix');
+  assert.equal(workingSummary(inputs, true).check, undefined);
+  assert.equal(sectionCheck(items, 'working', 'individual'), 'Must fix · Review working budget update');
   assert.equal(workingSummary(blank, true).check, undefined);
 });
 

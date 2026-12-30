@@ -5,6 +5,7 @@ import { PAGE_TITLES } from './navigation.js';
 import { nextSteps, questionList, questionTrial, trialOutcome } from './retirementQuestions.js';
 import { stressFigures } from './stressModel.js';
 import { words } from './plannerSearch.js';
+import { ProjectionBlocker } from './ProjectionNotices.jsx';
 import './PlannerTools.css';
 
 export function ToolDialog({title,onClose,children}) {
@@ -24,7 +25,7 @@ export function ToolDialog({title,onClose,children}) {
   </dialog>;
 }
 
-function QuickTest({id,inputs,results,real,blocked,onGo}) {
+function QuickTest({id,inputs,results,real,blocked,onGo,onSetting}) {
   const [amount,setAmount]=useState('');
   const [trial,setTrial]=useState(null);
   const [error,setError]=useState('');
@@ -38,10 +39,11 @@ function QuickTest({id,inputs,results,real,blocked,onGo}) {
   const people=couple?[inputs.couple.primary,inputs.couple.spouse]:[inputs];
   const stop=people.some(person=>person.deathYear);
   const shared=couple?inputs.couple.shared:inputs;
-  if (blocked || !results.summary.calculationValid || !first) return <p>Check your retirement spending and any incomplete entries before trying a comparison. <button onClick={()=>onGo({tab:'plan'})}>Review my summary</button></p>;
-  if (gift && (year>results.yearlyData.at(-1).year || shared.expenseAmount>0)) return <p>{shared.expenseAmount>0?
-    'Your plan already includes a one-time expense. A second test here would replace it. Review the existing cost before modeling a gift.':
-    'This plan ends before the current year. Check your dates in Basics.'}</p>;
+  if (blocked || !results.summary.calculationValid || !first) return <ProjectionBlocker {...{inputs,results,onGo,onSetting}}>We need a projection before we can run this comparison.</ProjectionBlocker>;
+  if (gift && shared.expenseAmount>0) return <p>Your plan already includes a one-time expense. A second test here would replace it.{' '}
+    <button className="metric-jump" onClick={()=>onSetting({owner:couple?'shared':'individual',fields:['expenseAmount']})}>Review the one-time expense</button></p>;
+  if (gift && year>results.yearlyData.at(-1).year) return <p>This plan ends before the current year.{' '}
+    <button className="metric-jump" onClick={()=>onGo({tab:'settings',page:'basics'})}>Review ages and dates in Basics</button></p>;
   function run(event) {
     event.preventDefault();
     try {
@@ -68,7 +70,7 @@ function QuickTest({id,inputs,results,real,blocked,onGo}) {
   </form>;
 }
 
-export function RetirementQuestions({initial,inputs,results,real,blocked,spendingHelp,onGo,onClose}) {
+export function RetirementQuestions({initial,inputs,results,real,blocked,spendingHelp,onGo,onClose,onSetting}) {
   const [filter,search]=useState('');
   const [picked,pick]=useState(initial);
   const list=questionList(inputs.mode==='couple');
@@ -92,7 +94,7 @@ export function RetirementQuestions({initial,inputs,results,real,blocked,spendin
         <p>{spendingHelp}</p>
         <button className="primary-action" onClick={()=>onGo({tab:'lifestyle'})}>Review everyday costs →</button>
       </div> : <>
-        {quickTest && <QuickTest id={picked} {...{inputs,results,real,blocked,onGo}}/>}
+        {quickTest && <QuickTest id={picked} {...{inputs,results,real,blocked,onGo,onSetting}}/>}
         <button className="question-open" onClick={()=>onGo(selected.route)}>Open {selected.route.section || (selected.route.page==='basics'?'Basics':PAGE_TITLES[selected.route.tab])} →</button>
       </>}
     </article>:<>

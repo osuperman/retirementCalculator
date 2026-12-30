@@ -6,7 +6,7 @@ const {openPlannerPage, openPageSection} = require('./menu-helpers.cjs');
 async function check() {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
-    for (const [width,height] of [[1366,812],[1440,1100],[375,812]]) {
+    for (const [width,height] of [[1536,780],[1366,812],[1440,1100],[375,812]]) {
       const page = await browser.newPage({viewport:{width,height}});
       const errors = [];
       page.on('pageerror',error=>errors.push(error.message));
@@ -28,14 +28,25 @@ async function check() {
       };
       const plan = page.locator('#settings-export-textarea');
       const initial = await plan.inputValue();
-      const paths = ['Summary','Financial timeline','Year by year'];
+      const paths = ['Summary','Financial timeline','Portfolio over time','Year by year'];
       assert.deepEqual(await views.getByRole('button').allTextContents(),paths);
-      await activate(views,paths[2]);
+      const [summary,timeline,portfolio,years] = paths;
+      if (width===1536) {
+        await page.evaluate(()=>document.fonts.ready);
+        const dollars = await page.locator('.dollar-switch:visible').boundingBox();
+        const tabs = await views.boundingBox();
+        assert.ok(Math.abs(tabs.y-dollars.y)<4,'Keep the Summary controls in one row on a laptop');
+      }
+      await activate(views,years);
       const year = page.locator('.year-inspector h2');
       await page.locator('.year-tools button').last().click();
       const selected = await year.innerText();
-      await activate(views,paths[1]);
       const ordinaryYear=selected.match(/\d{4}/)[0];
+      await activate(views,portfolio);
+      assert.equal(await page.getByLabel('Portfolio over time year',{exact:true}).inputValue(),ordinaryYear);
+      await openPageSection(page,'Balances for the selected year');
+      await page.locator('.portfolio-chart .selected-accounts:focus').waitFor();
+      await activate(views,timeline);
       const date=page.locator('.tl-dates [aria-pressed=true]');
       assert.match(await date.innerText(),/No milestones this year/);
       assert.ok((await date.innerText()).includes(ordinaryYear));
@@ -44,16 +55,16 @@ async function check() {
       await review.press('Enter');
       await year.waitFor();
       assert.equal(await year.innerText(),selected);
-      await activate(views,paths[1]);
-      await activate(views,paths[0]);
-      await activate(views,paths[2]);
+      await activate(views,timeline);
+      await activate(views,summary);
+      await activate(views,years);
       assert.equal(await year.innerText(),selected);
-      await activate(views,paths[1]);
+      await activate(views,timeline);
       await page.locator('.tl-dates button').filter({hasText:'Retirement'}).press('Enter');
       assert.match(await date.innerText(),/Retirement/);
       assert.equal(await page.locator('.tl-dates').getByText('No milestones this year').count(),0);
-      await activate(views,paths[0]);
-      await activate(views,paths[2]);
+      await activate(views,summary);
+      await activate(views,years);
       await page.locator('.return-back').click();
       await page.locator('.workspace-plan .outlook-main').waitFor();
       await openPlannerPage(page,'Accounts & contributions','Edit my plan');

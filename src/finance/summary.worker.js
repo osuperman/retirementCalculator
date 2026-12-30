@@ -15,10 +15,11 @@ self.onmessage = ({data:{kind,inputs}}) => {
     };
     const fixed = run(false);
     const flexible = run(true);
-        const flex = getDisplayInputs(inputs).flexibleSpending !== false;
+    const flex = getDisplayInputs(inputs).flexibleSpending !== false;
     const selected = flex ? flexible : fixed;
     self.postMessage({...selected,fixed:fixed.bounds,flexible:flexible.bounds,
-      cutCount:flexible.cutCount, avgCutYears:flexible.avgCutYears,avgCutDollars:flexible.avgCutDollars});
+      cutCount:flexible.cutCount, avgCutYears:flexible.avgCutYears,avgCutDollars:flexible.avgCutDollars,
+      flexibleInvalidRunCount:flexible.invalidRunCount});
     // Sent second, so the main answer does not wait for these.
     const usable = selected.invalidRunCount < selected.numSims;
     self.postMessage({fixes: usable ? [{label:'Current plan',rate:selected.successRate},

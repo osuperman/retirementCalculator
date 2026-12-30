@@ -8,19 +8,32 @@ import { InheritanceNotice } from './InheritanceNotice.jsx';
 import { MilestoneIcon } from './MilestoneIcon.jsx';
 import { fmtMoney, fmtMoneyFull } from '../finance/engine.js';
 import { buildOutlook } from './outlookModel.js';
+import { ProjectionNotices } from './ProjectionNotices.jsx';
+import { reviewTopics } from './sectionSummaries.js';
 import './RetirementOutlook.css';
 
-export function CompactOutlook({ hasShock, rows, shortfall, summary, scenario, isCouple, onDashboard, onReview, simulationStatus, missingBudget }) {
+export function CompactOutlook({ hasShock, rows, shortfall, summary, scenario, isCouple, onDashboard, onReview, reviewItems, simulationStatus, missingBudget }) {
   const outlook = buildOutlook(rows, shortfall, summary.calculationValid, missingBudget);
   return <div className="workspace-status print:hidden" aria-label="Current plan status">
-    <span><strong>{scenario}</strong> · {hasShock ? 'Market shock' : 'Steady returns'} · {outlook.headline}{outlook.age != null && ` ${outlook.age}${isCouple ? ' (first person in your plan)' : ''}`}{outlook.tone === 'caution' && outlook.age != null && (outlook.shortfallRow || summary.calculationValid === false ? ' · Needs checking' : ', but it’s close')}</span>
+    <span><strong>{scenario}</strong> · {hasShock ? 'Market shock' : 'Steady returns'} · {outlook.headline}{outlook.age != null && ` ${outlook.age}${isCouple ? ' (first person in your plan)' : ''}`}{outlook.tone === 'caution' && outlook.age != null && ' · '+outlook.label}</span>
     {simulationStatus && <span>{simulationStatus}</span>}
     <button onClick={onDashboard}>Full outlook</button>
-    {onReview && summary.modelNotices?.length > 0 && <button onClick={onReview}>Open Things to check ({summary.modelNotices.length})</button>}
+    {onReview && reviewItems.length > 0 && <button onClick={onReview}>Review {reviewItems.length===1 ? '1 item' : reviewItems.length+' items'} · {reviewTopics(reviewItems)}</button>}
   </div>;
 }
 
-export function RetirementOutlook({ hasShock, rows, shortfall, summary, retirementAge, isCouple, real, onYears, onReview, onCompare, children, explore, missingBudget, onSpending }) {
+export function OutlookActions({outlook,onYear,onLoss,onCompare}) {
+  const {shortfallRow,cautions=[]}=outlook;
+  return <>
+    {cautions.length>0 && onLoss && <button onClick={onLoss}>Try a first-year market loss</button>}
+    {cautions.length>0 ? [...new Set(cautions.map(item=>item.year))].map(year=>
+      <button key={year} onClick={()=>onYear(year,'accounts')}>Review {year} accounts</button>)
+      : <button className="outlook-detail-action" onClick={()=>onYear(shortfallRow?.year)}>{shortfallRow ? `Review ${yearLabel(shortfallRow.year,shortfallRow)}` : 'Year-by-year detail'}</button>}
+    {onCompare && <button className="metric-jump" onClick={onCompare}>Compare age &amp; spending</button>}
+  </>;
+}
+
+export function RetirementOutlook({ hasShock, rows, shortfall, summary, retirementAge, isCouple, real, inputs, results, onSetting, onGo, onYear, onLoss, onCompare, children, explore, missingBudget, onSpending, phoneSummary }) {
   const gradientId = useId().replaceAll(':', '');
   const outlook = buildOutlook(rows, shortfall, summary.calculationValid, missingBudget);
   const { first, last, shortfallRow, depleted, tone } = outlook;
@@ -41,7 +54,7 @@ export function RetirementOutlook({ hasShock, rows, shortfall, summary, retireme
   );
   return <section className={'retirement-outlook'+(explore?' has-explorer':'')} aria-label="Retirement outlook summary">
     <div className={`outlook-hero ${tone}`}>
-      <div className="outlook-main">
+      {!phoneSummary && <div className="outlook-main">
         <div className={`outlook-story ${tone}`}>
           <p className={`outlook-status ${tone}`}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="12" cy="12" r="10"/><path d={tone==='funded'?'M7 12l3 3 7-7':'M12 7v6m0 4v.1'}/>
@@ -53,8 +66,7 @@ export function RetirementOutlook({ hasShock, rows, shortfall, summary, retireme
           {summary.calculationValid === false && shortfallRow && <p className="outlook-basis">This estimate could change. Review the financial notes before relying on it.</p>}
           <div className="outlook-actions">
             {missingBudget && <button className="outlook-detail-action" onClick={onSpending}>Review everyday costs →</button>}
-            <button className="outlook-detail-action" onClick={onYears}>{shortfallRow ? `Review ${yearLabel(shortfallRow.year,shortfallRow)}` : 'Year-by-year detail'}</button>
-            {summary.calculationValid !== false && <button className="metric-jump" onClick={onCompare}>Compare age &amp; spending</button>}
+            <OutlookActions outlook={outlook} onYear={onYear} onLoss={onLoss} onCompare={summary.calculationValid !== false && onCompare}/>
           </div>
         </div>
         {!explore && <div className="outlook-chart-panel">
@@ -92,19 +104,16 @@ export function RetirementOutlook({ hasShock, rows, shortfall, summary, retireme
           {retirement && <p className={crowded ? 'outlook-basis' : 'outlook-milestone'}><MilestoneIcon type="retirement"/> Retirement starts at age {retirement.age} in this plan.</p>}
           <p className="outlook-chart-footnote">Estimated portfolio value at age {last.age} · {fmtMoney(last.total)}</p>
         </div>}
-      </div>
+      </div>}
       <div className="outlook-metrics">{children}</div>
     </div>
-    {!explore && <OutlookNotices notices={summary.modelNotices} onReview={onReview}/>}
+    {!explore && <OutlookNotices notices={summary.modelNotices} {...{inputs,results,onSetting,onGo,onYear}}/>}
   </section>;
 }
 
-export function OutlookNotices({notices, onReview}) {
+export function OutlookNotices({notices, ...props}) {
   if (!notices?.length) return null;
   return <div className="outlook-notices">
-      <details><summary>{notices.length} financial {notices.length === 1 ? 'note' : 'notes'} may affect this estimate</summary>
-        <ul>{notices.map(notice => <li key={notice}>{notice}</li>)}</ul>
-      </details>
-      <button className="print:hidden" onClick={onReview}>Open Things to check</button>
+      <ProjectionNotices notices={notices} {...props}/>
     </div>;
 }

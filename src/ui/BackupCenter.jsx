@@ -39,7 +39,7 @@ export function BackupReminder({onOpen}) {
   </aside>;
 }
 
-function DownloadBackup({busy,run}) {
+function DownloadBackup({busy,run,clearError}) {
   const [protect,setProtect] = useState(false);
   const [download,setDownload] = useState(null);
   const [reminder,setReminder] = useState(readReminder);
@@ -51,15 +51,17 @@ function DownloadBackup({busy,run}) {
       window.dispatchEvent(new Event(reminderEvent));
       setReminder(next);
       setWarning('');
-    } catch { setWarning('This browser couldn’t save the reminder. Your downloaded file is unaffected.'); }
+    } catch { setWarning('This browser couldn’t save the reminder. Allow this site to store data, then set the reminder again. Your downloaded file is unaffected.'); }
   }
   function start(event) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     setDownload(null);
+    const short = protect && fields.get('password').trim().length < 12;
+    const mismatch = protect && fields.get('password') !== fields.get('confirm');
     run(async()=>{
-      if (protect && fields.get('password') !== fields.get('confirm'))
-        throw Error('The passwords don’t match. Please enter the same password twice.');
+      if (short) throw Error('Use at least 12 characters, excluding spaces at the start and end.');
+      if (mismatch) throw Error('The passwords don’t match. Enter the same password in both fields.');
       const data = await captureBackup(window.localStorage,browserStorage());
       const text = await encodeBackup(data,protect ? fields.get('password') : null);
       const link = document.createElement('a');
@@ -73,11 +75,15 @@ function DownloadBackup({busy,run}) {
         form.current.elements.namedItem('confirm').value = '';
       }
       setDownload({filename:link.download, time:Date.now()});
-    });
+    },short || mismatch ? <button type="button" className="underline" onClick={()=>{
+      const input = form.current.elements.namedItem(short ? 'password' : 'confirm');
+      input.focus();
+      input.select();
+    }}>{short ? 'Edit new backup password' : 'Re-enter confirmation'}</button> : null);
   }
   return <>
     <p>Take a copy of every saved plan, including archived plans, checklists, private notes, balances, snapshots and preferences. Save any edits first.</p>
-    <form ref={form} onSubmit={start}>
+    <form ref={form} onSubmit={start} onChange={clearError}>
       <label className="backup-check"><input type="checkbox" checked={protect} disabled={busy}
         onChange={e=>{setProtect(e.target.checked);setDownload(null);}}/>Protect this file with a password</label>
       {protect ? <>
@@ -101,11 +107,14 @@ function DownloadBackup({busy,run}) {
   </>;
 }
 
-function RestoreBackup({busy,run,dirty}) {
+function RestoreBackup({busy,run,dirty,clearError,onImport}) {
   const [locked,setLocked] = useState(null);
   const [preview,setPreview] = useState(null);
   const [prefs,setPrefs] = useState(true);
   const [confirmed,setConfirmed] = useState(false);
+  const fileField = useRef(null);
+  const passwordField = useRef(null);
+  const chooseFile = <button type="button" className="underline" onClick={()=>fileField.current.click()}>Choose another backup</button>;
   const counts = preview && backupCounts(preview);
   function choose(event) {
     const file = event.target.files[0];
@@ -118,7 +127,7 @@ function RestoreBackup({busy,run,dirty}) {
       const {locked,value} = readEnvelope(await file.text());
       if (locked) setLocked(value);
       else setPreview(validateBackup(value));
-    });
+    },<>{chooseFile}<button type="button" className="underline" onClick={onImport}>Import a single plan →</button></>);
   }
   function unlock(event) {
     event.preventDefault();
@@ -126,7 +135,10 @@ function RestoreBackup({busy,run,dirty}) {
     run(async()=>{
       setPreview(validateBackup(await unlockBackup(locked,password)));
       setLocked(null);
-    });
+    },<><button type="button" className="underline" onClick={()=>{
+      passwordField.current.focus();
+      passwordField.current.select();
+    }}>Re-enter backup password</button>{chooseFile}</>);
   }
   function restore() {
     run(async()=>{
@@ -137,9 +149,9 @@ function RestoreBackup({busy,run,dirty}) {
   }
   return <>
     <p>Choose a complete backup from your device. You can review it here before anything changes.</p>
-    <label>Backup file<input type="file" accept=".json,application/json" onChange={choose} disabled={busy}/></label>
-    {locked && <form onSubmit={unlock}>
-      <label>Backup password<input type="password" name="password" required autoComplete="off"/></label>
+    <label>Backup file<input ref={fileField} type="file" accept=".json,application/json" onChange={choose} disabled={busy}/></label>
+    {locked && <form onSubmit={unlock} onChange={clearError}>
+      <label>Backup password<input ref={passwordField} type="password" name="password" required autoComplete="off"/></label>
       <button className="primary-action" disabled={busy}>Open backup</button>
     </form>}
     {preview && <section className="backup-review">
@@ -157,9 +169,9 @@ function RestoreBackup({busy,run,dirty}) {
   </>;
 }
 
-export function BackupCenter({onClose,dirty,saving}) {
+export function BackupCenter({onClose,dirty,saving,initialRestore=false,onImport}) {
   const dialog = useRef(null);
-  const [restore,setRestore] = useState(false);
+  const [restore,setRestore] = useState(initialRestore);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const disabled = busy || saving;
@@ -173,12 +185,14 @@ export function BackupCenter({onClose,dirty,saving}) {
     dialog.current.close();
     onClose();
   }
-  async function run(action) {
+  const clearError = ()=>setError('');
+  async function run(action,fix) {
     setError('');
     setBusy(true);
     try { await action(); }
     catch (err) {
-      setError(err instanceof DOMException ? 'The planner couldn’t access this file or browser storage. Check permissions and try again.' : err.message);
+      const message = err instanceof DOMException ? 'The planner couldn’t access this file or browser storage. Check permissions and try again.' : err.message;
+      setError(<>{message} {fix}</>);
     } finally { setBusy(false); }
   }
   return createPortal(<dialog ref={dialog} className="backup-center print:hidden" aria-labelledby="backup-heading"
@@ -192,9 +206,9 @@ export function BackupCenter({onClose,dirty,saving}) {
         {['Make a backup','Restore from a file'].map((label,i)=><button key={label} aria-pressed={restore===!!i}
           onClick={()=>{setRestore(!!i);setError('');}} disabled={disabled}>{label}</button>)}
       </div>
-      {restore ? <RestoreBackup busy={disabled} run={run} dirty={dirty}/> : <>
-        {dirty && <p className="backup-warning">This copy won’t include unsaved changes, temporary checklists or forecast previews.</p>}
-        <DownloadBackup busy={disabled} run={run}/>
+      {restore ? <RestoreBackup busy={disabled} run={run} dirty={dirty} clearError={clearError} onImport={()=>{close();onImport();}}/> : <>
+        {dirty && <p className="backup-warning">This copy won’t include unsaved changes, temporary checklists or forecast previews. To include edits, save your plan first. <button type="button" className="underline" disabled={disabled} onClick={close}>Return to your plan</button></p>}
+        <DownloadBackup busy={disabled} run={run} clearError={clearError}/>
       </>}
       {disabled && <p role="status">{saving ? 'Waiting for your plan to finish saving…' : 'Preparing your backup…'}</p>}
       {error && <p role="alert">{error}</p>}

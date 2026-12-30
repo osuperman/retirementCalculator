@@ -118,7 +118,14 @@
 .assistant-launch { padding:7px 12px; border:1px solid var(--brand-border-soft); border-radius:5px; color:var(--interactive); font-size:14px; white-space:nowrap; }
 .planner-workspace { max-width:var(--workspace-max-width); margin:auto; display:grid; grid-template-columns:var(--sidebar-width,196px) 16px minmax(0,1fr); gap:8px; padding:24px 72px 40px 20px; align-items:start; }
 .sidebar-resize-controls { align-self:stretch; position:relative; min-height:180px; }
-.sidebar-collapse { position:sticky; top:calc(var(--workspace-header-height,0px) + 24px); z-index:3; display:block; width:24px; margin-left:-4px; min-height:44px; border:0; background:transparent; color:var(--interactive); font-size:24px; }
+.sidebar-resize-controls::before {content:'';position:absolute;inset:0 auto 0 -8px;border-left:1px solid var(--line)}
+.sidebar-collapse {
+  position:sticky; top:calc(var(--workspace-header-height,0px) + 31vh); z-index:3;
+  display:grid; place-items:center; width:26px; margin-left:-8px; min-height:40px;
+  background:var(--surface); color:var(--interactive); border:1px solid var(--brand-border);
+  border-left:2px solid var(--interactive); border-radius:0 8px 8px 0;
+}
+.sidebar-collapse:hover {background:var(--brand-tint)}
 .sidebar-divider { position:absolute; top:44px; bottom:0; width:24px; margin-left:-4px; cursor:col-resize; touch-action:none; }
 .sidebar-divider::after { content:''; position:absolute; top:0; bottom:0; left:11px; width:1px; background:transparent; }
 .sidebar-divider:hover::after,.sidebar-divider:focus-visible::after { background:var(--interactive); width:3px; }

@@ -26,7 +26,7 @@ Use **you** and **your** for the person and their plan. Use **we** for a specifi
 | Unavailable withdrawal rate | “A withdrawal rate needs a positive portfolio value at the start of retirement.” | Reserve 0% for plans with a positive opening balance and no withdrawals. |
 | Blank field | “Not entered” | Use when the form shows a blank. Show a recorded zero as “$0 a year” or the matching amount and unit. Older fields that store a blank and a zero identically follow the form’s display. |
 | Empty list | “None added” | Use when a list has no entries, such as loans or additional properties. Distinguish excluded entries from an empty list. |
-| Section review | “1 to check” | Count each item in Things to check once for the relevant section and person. Use “Must fix” when an item blocks the calculation. A blank field alone does not create a review item. |
+| Section review | “No tax-free HSA payments” with “Review HSA payments” | Name the issue even when the section is closed. When open, explain the effect and link to the field. Say when leaving an amount at zero makes sense. Use “Must fix” when an item blocks the calculation. A blank field alone does not create a review item. |
 | Invalid entry | “Enter the age you plan to start Social Security, from 62 to 70.” | Gives the supported range for this field. Use the actual validation limits. |
 | Partial result | “We couldn’t finish 3 of the tests. The range shows how much those missing results could change the answer.” | Gives an honest reason for uncertainty. |
 | Money still in the plan | “You’d need about $2,000 more to cover expenses in 2035 (age 76). You’d still have money in your accounts, but you couldn’t use enough of it that year.” | Explains how a shortfall can occur while account balances remain positive. |
@@ -71,6 +71,10 @@ Avoid “savings” by itself. A person looking for a bank account, a paycheck d
 - Explain an unfamiliar term where it first matters, then offer the glossary or a short example. Keep exact names in financial reports. Avoid unexplained abbreviations on buttons and status messages.
 
 ## Make the next action clear
+
+- Call the applied amount **Everyday budget in your plan**. Use **Essentials only** and **Essentials and extras** for the two levels. If extras are $0, explain why the levels match for that year. Call an unapplied edit a **Draft**. Keep a spending test under **Test a different budget**, label the result **Preview only** and state the amount the plan still uses.
+
+- For **Things to check**, preview the topics and use one count. Give each numbered item a specific subject, describe the assumption or missing detail, and say what the person can do. Use **Must fix** for blocked calculations, **Optional** when the current assumption may be right, and **For information** when no entry is required. Name the destination on each link, such as **Enter first Roth IRA year**.
 
 - Name the purpose of a field when you label it. Under **First year of your projection**, ask for the **Year for your starting account balances**. Explain how the January 1 balances and ages set the starting point for income and spending projections. Explain separately where to enter retirement ages.
 - Call the example **Retire at 60** and identify it as a sample. Preserve the names people choose for saved copies.

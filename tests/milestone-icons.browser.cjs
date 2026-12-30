@@ -1,6 +1,7 @@
 // Run after npm run build with Playwright on NODE_PATH. Use isolated local plans only.
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
+const {openPlannerPage} = require('./menu-helpers.cjs');
 
 async function checkChart(chart, events, selected) {
   const plot = chart.locator('.year-plot');
@@ -97,17 +98,20 @@ async function check() {
         activeScenarioId:'test',scenarios:[{id:'test',name:'Test',inputs}]})),[STORE_KEY,inputs]);
       await page.goto('http://localhost/');
       const savings = page.locator('.projection-view').first();
-      const accounts = page.locator('.dashboard-charts > div').first();
+      const accounts = page.locator('.portfolio-chart');
       const flow = page.locator('.annual-flow-chart');
       for (const width of [1440,375]) {
         await page.setViewportSize({width,height:900});
         await savings.locator('.pv-marks').getByRole('button',{name:/Retirement/}).click();
         await checkChart(savings,events,2029);
+        await savings.getByRole('button',{name:'View portfolio by account'}).click();
         await checkChart(accounts,events,2029);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+        await openPlannerPage(page,'Summary');
         await checkChart(flow,events.filter(event=>event.year>=2029),2029);
         await flow.locator('.year-plot').press('ArrowRight');
         assert.deepEqual(await page.locator('.year-plot:visible').evaluateAll(plots=>plots.map(p=>p.ariaValueNow)),
-          ['2030','2030','2030']);
+          ['2030','2030']);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       }
       await savings.getByLabel('Portfolio through year').selectOption('2030');

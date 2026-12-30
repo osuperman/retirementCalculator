@@ -7,6 +7,10 @@ import { SaleNotice } from './HomeSale.jsx';
 import { InheritanceNotice } from './InheritanceNotice.jsx';
 import { yearLabel, yearSpan } from './yearLabels.js';
 import './RetirementReports.css';
+import { DecisionSummary } from './DecisionSummary.jsx';
+import { decisionPreset } from './decisionReview.js';
+import { buildReviewItems } from './reviewModel.js';
+import { ProjectionBlocker, ProjectionNotice } from './ProjectionNotices.jsx';
 
 const prefKey='retirement-report-sections-v1';
 const sectionCount=n=>n+' '+(n===1?'section':'sections');
@@ -21,13 +25,18 @@ function getInitial(range) {
   return reportSelection(saved,range);
 }
 
-function Notes({notes}) {
+function Notes({notes,actions}) {
   if (!notes.length) return null;
+  const items=actions && buildReviewItems(notes,actions.inputs,[],actions.results.yearlyData);
   return <section className="rr-notes"><h3>Financial notes for the full plan</h3>
-    <ul>{notes.map((note,i)=><li key={i}>{note}</li>)}</ul></section>;
+    <ul>{notes.map((note,i)=><li key={i}>{!actions ? note :
+      actions.results.summary.modelNotices.includes(note)
+        ? <ProjectionNotice item={items[i]} {...actions}/>
+        : <>{note} <button type="button" className="metric-jump" onClick={()=>actions.onGo({tab:'lifestyle'})}>Review everyday costs</button></>
+    }</li>)}</ul></section>;
 }
 
-function ReportBody({report}) {
+function ReportBody({report,actions}) {
   return <article className="rr-document">
     <p className="rr-kicker">Retirement Planner · {period(report)} · {dollars(report)}</p>
     <h2>{report.title}</h2>
@@ -40,7 +49,7 @@ function ReportBody({report}) {
       {block.data.length?<ReportTable block={block} yearRows={report.yearRows}/>:<p>No entries for this period.</p>}
       {block.note && <p>{block.note}</p>}
     </section>)}
-    <Notes notes={report.notes}/>
+    <Notes notes={report.notes} actions={actions}/>
   </article>;
 }
 
@@ -108,6 +117,8 @@ function ReportSection({block,report,props,year,pick}) {
 
 export function RetirementReports(props) {
   const {results,onGo,initialRange,onReportSection}=props;
+  const requestedDecision=initialRange?.decision || initialRange?.section==='decision';
+  const [decision,setDecision]=useState(requestedDecision);
   const id=useId();
   const [selection,setSelection]=useState(()=>getInitial(initialRange));
   const [message,notify]=useState('');
@@ -127,21 +138,21 @@ export function RetirementReports(props) {
     // and should keep the year, selections and table the reader was viewing.
     if (initialRange && incoming.current!==request) {
       incoming.current=request;
-      setSelection(current=>openReportLink(current,initialRange));
+      setDecision(requestedDecision);
+      if (!requestedDecision) setSelection(current=>openReportLink(current,initialRange));
       remember(null);
       notify('');
       edit(false);
       show(false);
       refresh(n=>n+1);
     }
-  },[initialRange,request]);
-  useEffect(()=>{onReportSection?.(active || null);},[active,onReportSection]);
+  },[initialRange,request,requestedDecision]);
+  useEffect(()=>{onReportSection?.(decision?'decision':active || null);},[active,decision,onReportSection]);
 
-  if (!results.summary.calculationValid || !years.length) return <div className="rr-page rr-panel">
-    <p>Please check the warnings in your plan before creating a report.</p>
-    <button onClick={()=>onGo({tab:'history'})}>Open Things to check →</button>
+  if (!decision && (!results.summary.calculationValid || !years.length)) return <div className="rr-page rr-panel">
+    <ProjectionBlocker {...props}>We need a projection before we can create your report.</ProjectionBlocker>
   </div>;
-  const report=sections.length?retirementReport(props,{sections,title,from,to}):null;
+  const report=!decision && sections.length?retirementReport(props,{sections,title,from,to}):null;
   const index=report?.blocks.findIndex(b=>b.key===active);
   const count=sections.length;
   const preset=presetName(sections);
@@ -173,6 +184,11 @@ export function RetirementReports(props) {
     revealChange();
   }
   function choose(name) {
+    setDecision(name===decisionPreset);
+    if (name===decisionPreset || decision) {
+      requestAnimationFrame(()=>document.querySelector('.workspace-reports .rr-controls select')?.focus({preventScroll:true}));
+      if (name===decisionPreset || name==='restore') return;
+    }
     const next=selectPreset(name,from);
     change(next,name+' selected. '+sectionCount(next.sections.length)+' for '+period(reportPeriod(next,years),results)+'.');
     edit(false);
@@ -217,15 +233,19 @@ export function RetirementReports(props) {
       panel?.scrollIntoView({block:'start'});
     });
   }
+  const picker=<label>Report
+    <select value={decision?decisionPreset:preset} onChange={e=>choose(e.target.value)}>
+      {decision ? <option value="restore">Return to previous report</option> : !preset && <option value="" disabled>Custom report</option>}
+      {Object.keys(layouts).map(name=><option key={name}>{name}</option>)}
+      <option>{decisionPreset}</option>
+    </select>
+  </label>;
+  if (decision) return <DecisionSummary key={revision} picker={picker} review={props.review}
+    real={props.real} initialYear={initialRange?.year ?? selection.year} onGo={onGo}/>;
   return <div className="rr-page">
     <section className="rr-editor" aria-label="Build a report" ref={controls}>
       <div className="rr-controls">
-        <label>Report
-          <select value={preset} onChange={e=>choose(e.target.value)}>
-            {!preset && <option value="" disabled>Custom report</option>}
-            {Object.keys(layouts).map(name=><option key={name}>{name}</option>)}
-          </select>
-        </label>
+        {picker}
         <label>From year<select value={from} onChange={e=>{
           const start=Number(e.target.value),end=Math.max(to,start);
           change({from:start,to:end},'Showing '+period({from:start,to:end},results)+'.');
@@ -266,7 +286,7 @@ export function RetirementReports(props) {
       {report && <p className="rr-privacy">Exports include {sectionCount(count)}. Check for names{sections.includes('actions')?', personal tasks':''} and private details before sharing.</p>}
     </section>
     {report ? <>
-      {preview?<ReportBody report={report}/>:<>
+      {preview?<ReportBody report={report} actions={props}/>:<>
         <SectionNav {...{active,go,id,index}} blocks={report.blocks}/>
         <div id={id+'panel'} role="tabpanel" aria-label={reportSections[active]} tabIndex={-1}>
           <ReportSection key={active+revision} block={report.blocks[index]} {...{report,props,year}}
@@ -277,7 +297,7 @@ export function RetirementReports(props) {
             </button>:<span key={i}/>)}
           </div>}
         </div>
-        <Notes notes={report.notes}/>
+        <Notes notes={report.notes} actions={props}/>
       </>}
       {createPortal(<div className="rr-print"><ReportBody report={report}/></div>,document.body)}
     </>:<p className="rr-empty">Select <button onClick={()=>{edit(true);revealChange();}}>Edit sections</button> or choose a report to get started.</p>}

@@ -1,6 +1,7 @@
 import { marketplaceStatus } from './finance/marketplaceStatus.js';
 import { fieldLabel } from './finance/fieldLabels.js';
 import { NumericField } from './ui/PlannerWorkspace.jsx';
+import { finishFieldEdit } from './ui/finishFieldEdit.js';
 import { EditSummary } from './ui/EditSummary.jsx';
 import { SectionRow } from './ui/SectionRow.jsx';
 import { healthcareShortcut } from './ui/navigation.js';
@@ -18,7 +19,9 @@ function useDetailFields(values,onChange,owner) {
     'aria-describedby': pending(key).length || unconfirmed ? `${fieldId}-${key}-note` : undefined,
   });
   const marker = (key, unconfirmed = false) => pending(key).length
-    ? <small id={`${fieldId}-${key}-note`} className="field-review-note">Please check. This affects {pending(key).map(item => item.impact).join('; ')}</small>
+    ? <small id={`${fieldId}-${key}-note`} className="field-review-note">{pending(key).map(item =>
+        item.targets.find(target=>target.owner===owner)?.links?.find(link=>link.field===key)?.action || item.action
+      ).join(' · ')}</small>
     : unconfirmed ? <small id={`${fieldId}-${key}-note`} className="field-unconfirmed-note">Not entered yet</small> : null;
   const startYear=values.projectionStartYear ?? new Date().getFullYear();
   const taxStatus=(key,years)=>years.map(year=><label key={year} className="block text-xs">
@@ -108,7 +111,9 @@ export default function FinancialDetails({values,onChange,household=false,person
   return <details data-review-owner={owner} data-settings-title={title} className="financial-details my-4 rounded border border-slate-200 bg-slate-50 p-3">
     <SectionRow title={title} section="tax" owner={owner} checkAsValue
       description={personOnly && values.name !== scope ? values.name : undefined}/>
-    <p className="help-note">These details make your plan more accurate. Fill in what you know and leave the rest blank. Enter yearly amounts at today’s prices, unless a past year is shown. For medical bills, HSA payments and Marketplace premium assistance, open Edit my plan → {healthcareShortcut}.</p>
+    <p className="help-note">These details make your plan more accurate. Fill in what you know and leave the rest blank. Enter yearly amounts at today’s prices, unless a past year is shown. For medical bills, HSA payments and Marketplace premium assistance,{' '}
+      <button type="button" className="text-action" onClick={()=>onSetting(household
+        ? {owner,fields:['useAcaSubsidyEstimate']} : {owner,fields:['healthcarePre65']})}>{healthcareShortcut}</button>.</p>
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {!household && <>
         <fieldset className="financial-group"><legend>Roth and work accounts</legend>
@@ -139,7 +144,11 @@ export default function FinancialDetails({values,onChange,household=false,person
         <details data-review-field="ssMonthlyEarnings" className="sm:col-span-2"><EditSummary>Monthly pay, if you work while getting Social Security</EditSummary>{marker('ssMonthlyEarnings')}
           <p className="help-note">Social Security can be reduced if you work before full retirement age. We spread your pay evenly over the year. If yours is uneven, add a year and enter your pay by month. A blank month counts as no pay.</p>
           {Object.keys(values.ssMonthlyEarnings || {}).map(year=><fieldset key={year} className="my-2 grid grid-cols-3 gap-2"><legend className="text-sm">Pay in {year}</legend>{Array.from({length:12},(_,i)=><label key={i} className="text-xs">Month {i+1}<input className={inputClass} type="number" min="0" value={values.ssMonthlyEarnings[year][i] || ''} onChange={e=>onChange('ssMonthlyEarnings')({...values.ssMonthlyEarnings,[year]:Array.from({length:12},(_,j)=>i===j?Number(e.target.value):values.ssMonthlyEarnings[year][j] || 0)})}/></label>)}</fieldset>)}
-          <label className="text-xs">Add a year<input className={inputClass} type="number" placeholder="2026" onBlur={e=>{const year=Number(e.target.value);if(year>=2026 && year<=2150 && !values.ssMonthlyEarnings?.[year])onChange('ssMonthlyEarnings')({...values.ssMonthlyEarnings,[year]:Array(12).fill(0)});}}/></label>
+          <label className="text-xs">Add a year<input className={inputClass} type="number" placeholder="2026" onBlur={e=>{
+            const year=Number(e.target.value);
+            if(year>=2026 && year<=2150 && !values.ssMonthlyEarnings?.[year])
+              finishFieldEdit(()=>onChange('ssMonthlyEarnings')({...values.ssMonthlyEarnings,[year]:Array(12).fill(0)}));
+          }}/></label>
         </details>
         {personOnly && <>
           {number('survivorSsAnnual','Yearly survivor benefit from Social Security ($)',true)}
@@ -160,14 +169,16 @@ export default function FinancialDetails({values,onChange,household=false,person
           {number('seppAccountAmount','Amount in the account used for these payments ($)')}
           {number('seppAnnualPayment','Yearly payment, if payments have already started ($)',true)}
           {check('seppFirstYearProrate','In the first year, count only the months after payments start')}
+        </>}
+        {(values.useSepp || values.seppModificationYear != null) && <>
           {number('seppModificationYear','Year the payments were changed or stopped early (optional)',true)}
           {number('seppRecaptureTax','Penalty tax owed for that change ($)',true)}
           {number('seppRecaptureInterest','Interest owed for that change ($)',true)}
         </>}
-        </fieldset><fieldset className="space-y-2 sm:col-span-2"><legend className="text-sm font-medium">Money you already moved to a Roth IRA</legend>
+        </fieldset><fieldset className="space-y-2 sm:col-span-2" data-review-field="rothConversions"><legend className="text-sm font-medium">Money you already moved to a Roth IRA</legend>
           <p className="help-note">Combine all moves in the same tax year in one row.</p>
           {(values.rothConversions || []).map((v,index)=><div key={index} className="grid grid-cols-3 gap-2">
-            {['year','amount','taxableAmount'].map((field)=><label className="text-xs" key={field}>{field==='year'?'Tax year':field==='amount'?'Amount still in the account ($)':'Part you paid tax on when you moved it ($)'}<input className={inputClass} type="number" min="0" value={v[field] || ''} onChange={e=>onChange('rothConversions')((values.rothConversions || []).map((item,i)=>i===index?{...item,[field]:Number(e.target.value)}:item))}/></label>)}
+            {['year','amount','taxableAmount'].map((field)=><label className="text-xs" key={field}>{field==='year'?'Tax year':field==='amount'?'Amount still in the account ($)':'Part you paid tax on when you moved it ($)'}<input data-roth-entry={index+'-'+field} className={inputClass} type="number" min="0" value={v[field] || ''} onChange={e=>onChange('rothConversions')((values.rothConversions || []).map((item,i)=>i===index?{...item,[field]:Number(e.target.value)}:item))}/></label>)}
             <button type="button" className="text-left text-xs text-red-700" onClick={()=>onChange('rothConversions')(values.rothConversions.filter((_,i)=>i!==index))}>Remove</button>
           </div>)}
           <button type="button" className="text-xs font-medium text-blue-700" onClick={()=>{

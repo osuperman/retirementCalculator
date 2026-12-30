@@ -2,9 +2,11 @@ import { yearLabel, yearSpan } from './yearLabels.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fmtMoneyFull } from '../finance/engine.js';
 import { moneyRole } from './moneyRoles.js';
-import { rateLabel } from './useSpendingSearch.js';
+import { SpendingCutResults } from './SpendingCutResults.jsx';
 import { guardrailDefaults, guardrailPlan, guardrailPreview } from './guardrailModel.js';
 import { OptionChart } from './OptionChart.jsx';
+import { EverydayComparison } from './SpendingPreviews.jsx';
+import { ProjectionBlocker, ProjectionNotices } from './ProjectionNotices.jsx';
 import './SpendingGuardrails.css';
 
 const money=n=>Number.isFinite(n)?fmtMoneyFull(n):'—';
@@ -43,14 +45,9 @@ function MatchedMarkets({plan}) {
       {running && <p>{halfway?'Testing with cuts…':'Testing without cuts…'}</p>}
       {error && <p>{error}</p>}
       {report && <>
-        <div className="sg-numbers">
-          <div>All bills paid without cuts<strong>{rateLabel(report.off.bounds)}</strong></div>
-          <div>All bills paid with rule<strong>{rateLabel(report.on.bounds)}</strong></div>
-          <div>Markets requiring a cut<strong>{report.on.invalidRunCount?'—':report.on.cutCount+' of '+report.count}</strong></div>
-        </div>
+        <SpendingCutResults count={report.count} fixed={report.off.bounds} flexible={report.on.bounds} cuts={report.on}/>
         {unresolved ? <p>We couldn’t finish {report.off.invalidRunCount} tests without cuts and {report.on.invalidRunCount} with the rule. The ranges allow for those missing results.</p>
-          : <p>{report.on.cutCount>0 && 'When cuts occurred, they lasted an average of '+report.on.avgCutYears.toFixed(1)+' years in total per simulation. '}
-            The median ending portfolio value in today’s dollars was {money(report.off.realMedianEnd)} without cuts and {money(report.on.realMedianEnd)} with the rule.</p>}
+          : <p>The median ending portfolio value in today’s dollars was {money(report.off.realMedianEnd)} without cuts and {money(report.on.realMedianEnd)} with the rule.</p>}
         <p>These estimates depend on the returns and spending in the tests. Your experience could be different.</p>
       </>}
     </div>
@@ -90,7 +87,7 @@ function finding({off,on,yearsCut,plan}) {
   return 'Both approaches cover the bills in this test';
 }
 
-function GuardrailEditor({inputs,real,onApply,onSave,onYear,onPage}) {
+function GuardrailEditor({inputs,results,real,onApply,onSave,onYear,onPage,onSetting,onGo,initialYear}) {
   const current=inputs.mode==='couple'?inputs.couple.shared:inputs;
   const original=guardrailDefaults(inputs);
   const [rule,setRule]=useState(original);
@@ -140,7 +137,7 @@ function GuardrailEditor({inputs,real,onApply,onSave,onYear,onPage}) {
             : 'This test keeps any return you set for your first year of retirement.'}</p>
           <p>Healthcare, scheduled bills and debt payments stay outside the cut. {current.lifestyleBudget?.enabled
             ? 'Your detailed budget protects essentials and any separate survivor amount.'
-            : 'With a simple budget, cuts can affect all your everyday spending. Open Spending and choose Everyday costs in retirement to protect essentials.'}</p>
+            : <>With a simple budget, cuts can affect all your everyday spending. To protect essentials, <button type="button" className="metric-jump" onClick={()=>onGo({tab:'lifestyle'})}>review everyday costs in retirement</button>.</>}</p>
         </details>
       </form>
     </section>
@@ -157,7 +154,7 @@ function GuardrailEditor({inputs,real,onApply,onSave,onYear,onPage}) {
         {largest && <p>Largest cut · <b>{money(largest.cut)}</b> in {yearLabel(largest.year,rows)}, equivalent to {money(largest.cut/12)} per month over that year.</p>}
         <OptionChart title="Annual spending" series={[['fixedSpending','Without cuts'],['spending','With the rule']]}
           sales={preview.sales} deposits={preview.deposits}
-          rows={rows} real={real} initialYear={largest?.year ?? rows[0].year}
+          rows={rows} real={real} initialYear={initialYear ?? largest?.year ?? rows[0].year}
           points={rows.filter(r=>r.cut>0).map(r=>[r.year,r.spending])}
           markers={largest ? [[largest.year,'Largest cut']] : []}
           details={row=><>
@@ -173,8 +170,7 @@ function GuardrailEditor({inputs,real,onApply,onSave,onYear,onPage}) {
               <td>{r.firstGap ? yearLabel(r.firstGap,plan) : 'None'}</td><td data-money={moneyRole(r.unpaid,'gap')}>{money(r.unpaid)}</td><td>{money(r.ending)}</td></tr>)}</tbody>
           </table>
         </div>
-        {notices.length>0 && <details><summary>{notices.length} financial notes for this test</summary>
-          <ul>{notices.map(note=><li key={note}>{note}</li>)}</ul></details>}
+        <ProjectionNotices {...{inputs,results,notices,onSetting,onGo,onYear}}/>
       </section>
       <MatchedMarkets key={JSON.stringify(plan)} plan={plan}/>
       <section className="sg-use">
@@ -193,6 +189,9 @@ function GuardrailEditor({inputs,real,onApply,onSave,onYear,onPage}) {
 
 export function SpendingGuardrails(props) {
   if (!props.results.summary.calculationValid || !props.results.yearlyData.length)
-    return <p role="alert">Check the warnings in your plan before you test spending cuts.</p>;
-  return <GuardrailEditor key={JSON.stringify(props.inputs)} {...props}/>;
+    return <ProjectionBlocker {...props}>We need a projection before we can test spending cuts.</ProjectionBlocker>;
+  return <>
+    <GuardrailEditor key={JSON.stringify(props.inputs)} {...props}/>
+    <EverydayComparison preview={props.eventPreview}/>
+  </>;
 }

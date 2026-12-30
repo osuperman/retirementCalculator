@@ -87,6 +87,11 @@ function estateYear(plan,row,settings,years,real,funded) {
     stressed[key]=(row[key] ?? 0)-loss;
     stressed.total-=loss;
   }
+  for (const key of ['iraOwners','inheritedContracts']) {
+    if (row[key]) stressed[key] = row[key].map(item => ({
+      ...item, balance: item.balance * (1 - settings.shock / 100),
+    }));
+  }
   const downside=distribute(afterTaxWealth(stressed,settings.exitRate,0,row.year)/divisor);
   const meets=result=>funded && result.net>=0 && result.charity>=requestedGift && result.available>=target;
   return {

@@ -5,6 +5,8 @@ import { COST_SECTIONS, TIMELINE_SECTIONS } from './navigation.js';
 import { moveEvent, timelineEvents } from './timelineModel.js';
 import { MilestoneIcon } from './MilestoneIcon.jsx';
 import { RetirementRoadmap } from './RetirementRoadmap.jsx';
+import { EventPreviewButton } from './SpendingPreviews.jsx';
+import { ProjectionBlocker } from './ProjectionNotices.jsx';
 import './FinancialTimeline.css';
 
 const isDeposit = event => event.type==='inheritance' || event.type==='sale';
@@ -37,7 +39,7 @@ function DateEditor({event, inputs, start, end, onApply, close}) {
   </form>;
 }
 
-export function FinancialTimeline({inputs, results, real, onYear, onPage, onSection, onCost, onSetting, onStress, onApply, onBudget, onGo, scenarioId, draftKey, selectedYear,onSelectYear}) {
+export function FinancialTimeline({inputs, results, real, onYear, onPage, onSection, onCost, onSetting, onStress, onApply, onBudget, onGo, scenarioId, draftKey, selectedYear,onSelectYear,eventPreview}) {
   const [editing, setEditing] = useState(null);
   const rows = results.yearlyData;
   const display = getDisplayInputs(inputs);
@@ -54,7 +56,7 @@ export function FinancialTimeline({inputs, results, real, onYear, onPage, onSect
     if (target.stress) return onStress();
     onSection(target.section);
   };
-  if (!rows.length) return <p>Check your plan details to see the timeline.</p>;
+  if (!rows.length) return <ProjectionBlocker {...{inputs,results,onSetting,onGo,onYear}}>We need a projection to show your timeline.</ProjectionBlocker>;
   const start = rows[0].year;
   const end = rows.at(-1).year;
   // Carry an ordinary year across from the chart or annual view without
@@ -65,6 +67,7 @@ export function FinancialTimeline({inputs, results, real, onYear, onPage, onSect
   const dates = years.filter(group => group.events.length || group === current);
   const closing=row=>fmtMoneyFull(row.total / (real ? (1 + display.inflation) ** (row.year - start + 1) : 1));
   return <section className="tl-view" aria-label="Plan milestones">
+    {!results.summary.calculationValid && <ProjectionBlocker {...{inputs,results,onSetting,onGo,onYear}}>Complete the projection to see your balances.</ProjectionBlocker>}
     {current && <section className="tl-strip" aria-label={TIMELINE_SECTIONS.years}>
       <h3>{TIMELINE_SECTIONS.years}</h3>
       <p>Choose a year to see what happens together. Select an event below to review the details.</p>
@@ -84,6 +87,7 @@ export function FinancialTimeline({inputs, results, real, onYear, onPage, onSect
         </strong>)}
         <button onClick={()=>onYear(current.row.year)}>Review {yearLabel(current.row.year,current.row)} →</button>
       </div>
+      <EventPreviewButton preview={{...eventPreview,selectedYear:current.row.year,onSelectYear}}/>
       <div className="tl-shortcuts">{current.events.map((event,i)=><button key={i}
         onClick={()=>event.target.year?onYear(current.row.year):open(event.target)}><EventLabel event={event}> →</EventLabel></button>)}</div>
     </section>}
@@ -98,7 +102,6 @@ export function FinancialTimeline({inputs, results, real, onYear, onPage, onSect
     <h3>{TIMELINE_SECTIONS.events}</h3>
     <p>Choose a year to see the numbers. To change an event, select its name or choose Change year.</p>
     <p className="tl-caption">Year-end portfolio value in {real ? 'today’s dollars' : 'future dollars'}. {inputs.mode === 'couple' && 'Ages show the primary person first.'}</p>
-    {results.summary.calculationValid === false && <p role="alert">Some inputs or years need review. Balances are hidden until the projection is available.</p>}
     <ol>{groups.map(({row, events:items}) => <li key={row.year} className="tl-year">
       <button className="tl-year-link" onClick={() => onYear(row.year)}>
         <strong>{row.year} <span aria-hidden="true">→</span></strong>

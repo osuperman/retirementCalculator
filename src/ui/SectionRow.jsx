@@ -1,8 +1,9 @@
 import { useContext, useId } from 'react';
 import { fmtMoneyFull } from '../finance/engine.js';
-import { ReviewContext } from './ReviewContext.js';
+import { ReviewContext, ReviewLinkContext } from './ReviewContext.js';
+import { ReviewActions } from './ReviewActions.jsx';
 import { moneyRole } from './moneyRoles.js';
-import { sectionCheck } from './sectionSummaries.js';
+import { reviewCaption, sectionReviews } from './sectionSummaries.js';
 
 // Only color the amounts identified by the summary. A balance or a date
 // alongside a payment keeps its usual ink.
@@ -29,14 +30,16 @@ export function SectionRow({
   const Control = as;
   const id = useId();
   const reviews = useContext(ReviewContext);
-  const review = section && sectionCheck(reviews, section, owner);
+  const onSetting = useContext(ReviewLinkContext);
+  const issues = section ? sectionReviews(reviews, section, owner) : [];
+  const review = reviewCaption(issues);
   const labels = [check, !checkAsValue && review].filter(Boolean);
   const value = checkAsValue ? review || 'Nothing to check' : answer;
   const descriptions = [shared && 'shared', description && 'description', labels.length && 'check', value && 'value']
     .filter(Boolean).map(key => id + '-' + key).join(' ');
   const muted = value?.startsWith('Not entered') || value === 'Salary not entered' ||
     value === 'None added' || value === 'No home costs entered';
-  return <Control {...props} className="section-row" aria-labelledby={id}
+  return <><Control {...props} className="section-row" aria-labelledby={id}
     aria-describedby={descriptions || undefined}>
     <span className="section-label">
       <span id={id}>{title}</span>
@@ -49,5 +52,15 @@ export function SectionRow({
         : <ValueLine text={value} amount={amount} role={role}/>}
       {detail && <span className="section-detail"><ValueLine text={detail} amount={detailAmount} role={role}/></span>}
     </span>}
-  </Control>;
+  </Control>
+  {issues.length > 0 && onSetting && props['aria-expanded'] !== false &&
+    <ul className="section-issues" aria-label={'Check entries in '+title}>
+      {issues.map(item=><li key={item.id}>
+        <span id={id+'-'+item.id}>{item.hint || item.message}</span>
+        <span className="section-issue-actions">
+          <ReviewActions item={item} owner={owner} descriptionId={id+'-'+item.id} onSetting={onSetting}/>
+        </span>
+      </li>)}
+    </ul>}
+  </>;
 }

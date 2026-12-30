@@ -88,8 +88,8 @@ export function guardrailPreview(inputs,rule,real) {
 // spending switch changes. The Monte Carlo engine supplies its own returns.
 export function guardrailMarkets(plan,count=500,progress) {
   function run(flexibleSpending) {
-    const {bounds,invalidRunCount,cutCount,avgCutYears,realMedianEnd}=runMonteCarlo(update(plan,{flexibleSpending}),count,{seed:721});
-    return {bounds,invalidRunCount,cutCount,avgCutYears,realMedianEnd};
+    const {bounds,invalidRunCount,cutCount,avgCutYears,avgCutDollars,realMedianEnd}=runMonteCarlo(update(plan,{flexibleSpending}),count,{seed:721});
+    return {bounds,invalidRunCount,cutCount,avgCutYears,avgCutDollars,realMedianEnd};
   }
   const off=run(false);
   progress?.();

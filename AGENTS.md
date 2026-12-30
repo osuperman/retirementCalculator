@@ -6,6 +6,12 @@ Follow [the writing guide](design/WRITING_GUIDE.md) for labels, explanations, al
 
 Preserve standalone operation, existing financial calculations, saved plans and workflows. Add no new AI features. Check the relevant interaction and accessibility cases in the guide before handing off UI changes.
 
+## Financial accuracy
+
+- When asked to **run the full financial audit**, follow [the audit procedure](docs/audit/README.md) against the current checkout. Run `npm run audit:finance`, independently recheck calculations and dated primary sources, and save a new dated report. Compare with the previous report. A passing test run alone cannot establish accuracy.
+- For every new or changed calculation, including a displayed figure, update [the calculation register](docs/audit/register.md) and its relevant section. Document the formula, inputs, units, timing, assumptions, code location, dated sources, worked example, expected result, tolerance and test ID. Add or update executable tests in the same change. Include thresholds and a case where the change has no effect. Never derive the expected answer from production code.
+- Keep a reproducing regression for every discrepancy. Show the failure before correcting it. Keep the independent expectation when removing a TODO. Do not release with unresolved audit failures. Report proposed changes to financial behavior for review unless the user already authorized them.
+
 ## Plan changes around the user's task
 
 - Before editing, identify what the person wants to know, what they should see first and what they can do next. Capture the starting view and figures with a sample or fictional plan.
