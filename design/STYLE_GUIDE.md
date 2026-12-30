@@ -61,6 +61,8 @@ Use the existing CSS variable for the role. An interactive link and a plotted li
 
 - At 1,024 CSS pixels wide or more, use smaller fields with a fine pointer, such as a mouse or trackpad, when no coarse pointer such as a touchscreen is available. This applies with Standard text and “Give controls more room” off, regardless of window height.
 - Give single-line inputs and dropdowns a 36 px minimum height, 5 px vertical padding, 8 px horizontal padding and an 8 px corner radius. Use the same sizing for From and Through fields, the Forecast menu and the plan picker. Keep the existing type size and button targets. Allow extra room for units, number arrows and dropdown arrows. Let long labels wrap and the control grow taller. Keep the full keyboard focus ring visible.
+- In [desktop forms](../src/styles/compact.css), limit the age fields in Basics to 14rem (224 px at the default size). Let the label, description and any correction use the full column. The shared number field allows 18rem for a currency prefix.
+- In Spending, align the Category and When labels with the amount fields. Let longer names wrap inside the picker. Keep the native selectors and Remove buttons at least 44 px tall even when the visible fields are 36 px tall.
 - Keep fields at least 44 px high on narrower screens, touch devices and with larger text. Use at least 46 px with “Give controls more room” on.
 
 ## Compact laptop layout

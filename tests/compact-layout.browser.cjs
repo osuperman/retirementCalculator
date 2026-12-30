@@ -94,8 +94,25 @@ async function check() {
     assert.ok(Math.abs(plan.y-forecast.y)<1,'Forecast and plan picker share a header row');
     assert.equal((await panel.boundingBox()).width,300);
     await checkBasics(p, true);
+    const ages = p.locator('[data-settings-title="Your ages"]');
+    await ages.locator(':scope > .section-row').press('Enter');
+    const ageFields = ages.getByRole('spinbutton');
+    await ageFields.first().waitFor();
+    assert.deepEqual(await ageFields.evaluateAll(fields=>fields.map(el=>[el.offsetWidth,el.offsetHeight])),
+      [[224,36],[224,36],[224,36]], 'Only the number boxes should be narrow');
+    const hints = ages.locator('p[id$="-hint"]');
+    assert.equal(await hints.count(),2);
+    assert.ok(await hints.evaluateAll(nodes=>nodes.every(el=>
+      el.offsetWidth>224 && el.offsetWidth===el.parentElement.clientWidth)), 'Age descriptions use the full column');
     await resize(1536,1100,false);
     await checkBasics(p, false);
+    await resize(1024,780,false);
+    await checkHeaderPickers(p);
+    assert.deepEqual(await ageFields.evaluateAll(fields=>fields.map(el=>el.offsetHeight)),[36,36,36]);
+    await resize(1023,780,false);
+    await checkHeaderPickers(p,44);
+    assert.ok(await ageFields.evaluateAll(fields=>fields.length===3 && fields.every(el=>el.offsetHeight>=44)));
+    await ages.locator(':scope > .section-row').press('Enter');
     await resize(375,812,false);
     await checkHeaderPickers(p, 44);
     await resize(1536,780,true);

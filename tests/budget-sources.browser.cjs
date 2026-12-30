@@ -270,6 +270,32 @@ async function run() {
     await checkFocus(through);
     assert.ok(await button(modal,'Apply and return to January 2027').isEnabled());
     await page.keyboard.press('Escape');
+
+    // Compare the same six categories with a mouse and a touchscreen at the review width.
+    await page.setViewportSize({width:1420,height:780});
+    const items=[['Groceries',720],['Clothing',100],['Travel',150],['Vehicle insurance and upkeep',300],
+      ['Dining out',180],['Phone and internet',300]].map(([label,essential])=>({label,essential,desired:essential}));
+    await store({...annual,baseExpenses:21000,lifestyleBudget:{...annual.lifestyleBudget,items}});
+    await openPlannerPage(page,'Spending','Edit my plan');
+    await heading.click();
+    await page.evaluate(()=>document.fonts.ready);
+    const rows=section.locator('.rb-category');
+    assert.equal(await rows.count(),6);
+    const rowsHeight=()=>rows.evaluateAll(nodes=>
+      nodes.at(-1).getBoundingClientRect().bottom-nodes[0].getBoundingClientRect().top);
+    const vehicle=rows.getByText('Vehicle insurance and upkeep',{exact:true}).filter({visible:true});
+    assert.ok(await vehicle.evaluate(el=>el.offsetHeight>36 && el.scrollWidth<=el.clientWidth),
+      'The long category wraps without horizontal clipping');
+    const desktopHeight=await rowsHeight();
+    const desktopExport=await page.locator('#settings-export-textarea').inputValue();
+    const session=await page.context().newCDPSession(page);
+    await session.send('Emulation.setTouchEmulationEnabled',{enabled:true});
+    await page.waitForFunction(()=>matchMedia('(any-pointer:coarse)').matches);
+    assert.ok(await boxes.evaluateAll(fields=>fields.length===4 && fields.every(el=>el.offsetHeight>=44)));
+    assert.equal(Math.round(await rowsHeight()-desktopHeight),60,'Six rows save 60 px on desktop');
+    assert.equal(await answer.locator('.budget-monthly').innerText(),'$1,750 a month');
+    assert.equal(await page.locator('#settings-export-textarea').inputValue(),desktopExport);
+    await session.detach();
     assert.deepEqual(errors,[]);
     console.log('Budget answer, disclosures, search, calendar return, validation, save/reopen, couples and phone passed');
   } catch(error) {
