@@ -65,6 +65,7 @@
   padding:8px 12px;background:var(--surface-muted);border-radius:var(--radius-control);
 }
 .rb-category p[role=alert] {grid-column:1/-1;margin:0}
+.rb-category .rb-age-warning {grid-column:1/-1;margin:0;color:var(--warning-ink);font-weight:600;overflow-wrap:anywhere}
 /* Wrap the selected name while retaining the native picker and keyboard controls. */
 .rb-choice {display:grid;grid-template-columns:minmax(0,1fr)}
 .rb-caption,.rb-choice select {grid-area:2/1;min-width:0}
@@ -102,11 +103,20 @@
 }
 .rb-issue {color:var(--warning-ink)}
 .rb-actions button {min-width:0;text-align:center}
+.rb-actions[data-inline] {position:static}
+/* The phone scroll controls hide during text entry. Use that space for the
+   form instead of leaving a gap under its action bar. */
+@media screen and (max-width:760px) {
+  .rb-editor:has(input:read-write:focus) {--rb-bottom:env(safe-area-inset-bottom,0px)}
+}
 .rb-actions .rb-primary {padding-inline:12px}
 html:has(.rb-editor section:focus-within) {
   scroll-padding-bottom:calc(var(--budget-bar-height,64px) + max(var(--cue-height,0px),env(safe-area-inset-bottom,0px)) + 10px);
 }
 .rb-editor section :is(input,select,button) {scroll-margin-top:calc(var(--workspace-header-height,0px) + 12px)}
+.rb-editor section :is(label,.rb-range) :is(input,select,button) {
+  scroll-margin-top:calc(var(--workspace-header-height,0px) + 2em + 12px);
+}
 @media print {.rb-actions {display:none}}
 .rb-band {display:grid;grid-template-columns:1fr 1.4fr auto;gap:12px;align-items:center}
 .rb-band b {color:var(--ink)}

@@ -21,7 +21,9 @@ function SearchOption({item,active,id,choose,featured}) {
     onMouseDown={e=>e.preventDefault()} onClick={()=>choose(item)}>
     <div>
       <strong>{item.who && <span className="search-person">{item.who} · </span>}{item.title}</strong>
-      {item.value && <p className="search-value">{featured && 'Current plan · '}{item.value}</p>}
+      {item.value && <p className="search-value">{item.preview
+        ? <>{item.preview.name} preview {item.value} · Current plan {item.preview.current}</>
+        : <>{featured && 'Current plan · '}{item.value}</>}</p>}
       {item.note ? <p>{item.note}</p> : (!item.key || !item.value) && <p>{item.field?.label || item.description}</p>}
       <span className="search-path">{item.area==='Help' ? 'Help' : searchAction(item)+' · '+item.area}</span>
     </div>
@@ -142,7 +144,7 @@ function SearchDialog({index,rows,query,changeQuery,close,onPick}) {
   </dialog>;
 }
 
-export function PlannerSearch({sections,inputs,rows,onPick}) {
+export function PlannerSearch({sections,inputs,currentPlan,previewName,rows,onPick}) {
   const [open,setOpen]=useState(false);
   const [query,changeQuery]=useState('');
   useEffect(()=>{
@@ -160,7 +162,7 @@ export function PlannerSearch({sections,inputs,rows,onPick}) {
   const index = useMemo(()=>open ? searchIndex([
     ...searchCatalog({sections,couple:inputs.mode==='couple',inputs,hasAnchor:findPageAnchor}),
     ...questionCatalog(inputs.mode==='couple'),
-  ],fieldLabels(),inputs) : [],[open,sections,inputs]);
+  ],fieldLabels(),inputs,previewName ? {name:previewName,plan:currentPlan} : null) : [],[open,sections,inputs,currentPlan,previewName]);
   return <>
     <button type="button" className="search-launch" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /"
       aria-label="Search the planner" title="Search the planner" onClick={()=>setOpen(true)}>

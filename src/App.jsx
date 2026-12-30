@@ -39,7 +39,7 @@ import ScenarioComparison from './ui/ScenarioComparison.jsx';
 import ComparePlans from './ui/ComparePlans.jsx';
 import { ScenarioCenter } from './ui/ScenarioCenter.jsx';
 import { changeScenario, scenarioSnapshot, visiblePlans } from './ui/scenarioLibrary.js';
-import { ForecastCopyDetails, ForecastSelector, Forecasts, ForecastStrip } from './ui/Forecasts.jsx';
+import { PlanCopyDetails, ForecastSelector, Forecasts, ForecastStrip } from './ui/Forecasts.jsx';
 import { applyForecast, editRate, forecastEdits, forecastNames, forecastOutcome, restoreRateDraft } from './ui/forecasts.js';
 import { FinancialTimeline } from './ui/FinancialTimeline.jsx';
 import { InlineAccounts } from './ui/InlineAccounts.jsx';
@@ -3580,19 +3580,24 @@ export default function RetirementPlanner() {
       }
     }
     setSaveError('');
-    setScenarioRequest({kind:keepOpen?'snapshot':'new', afterSave, source, editedProfiles,
+    setScenarioRequest({kind:keepOpen?'snapshot':'new', afterSave, source, editedProfiles, copyFrom:'current',
+      openAfterSave:afterSave ? pendingPlan?.name : null,
       forecastName:previewing ? forecastNames[forecast] : null, edited:editingRates, budgetPending,
       initial:previewing ? forecastNames[forecast] + ' forecast' : suggested});
   };
 
-  const saveSnapshot = (source, name) => {
+  const saveSnapshot = (source, name, copyFrom='alternative', fromSample=isSample) => {
     if (incompleteEstate) return estateReviewLink.current?.focus();
     const issue = inputError(source);
     if (!storeReady || issue) {
       setSaveError(issue || 'Saving is unavailable. Export your current plan first.');
       return;
     }
-    setScenarioRequest({kind:'snapshot', initial:name.slice(0,100), source});
+    // Save the exact figures behind the selected preview or saved record.
+    // Reapplying a different forecast here could change the result being copied.
+    setSaveError('');
+    setScenarioRequest({kind:'snapshot',initial:name.slice(0,100),source,copyFrom,fromSample,
+      forecastName:previewing ? forecastNames[forecast] : null, ratesPending:editingRates, budgetPending});
   };
   const editScenario = async (item,action,details) => {
     if (action === 'base' && item.isBase && !await confirmAction('Allow changes to overwrite this saved plan again?')) return false;
@@ -3618,7 +3623,7 @@ export default function RetirementPlanner() {
 
   const submitScenarioName = async name => {
     if (scenarioRequest.kind === 'snapshot') {
-      const copy = scenarioSnapshot(name,scenarioRequest.source,isSample);
+      const copy = scenarioSnapshot(name,scenarioRequest.source,scenarioRequest.fromSample ?? isSample);
       if (!await persistStore([...savedScenarios,copy],activeScenarioId,'copy')) return;
       if (scenarioRequest.edited) {
         setProfiles(scenarioRequest.editedProfiles);
@@ -4301,13 +4306,17 @@ export default function RetirementPlanner() {
       <button className="print:hidden" onClick={()=>navigate('lifestyle')}>Edit in Spending</button>
     </div>
   );
+  const rateAvailable = Number.isFinite(s.year1WithdrawalRate);
   const overviewMetrics = <>
     <CompactMetric action="Retirement year" onOpen={inspectRetirement} onExplain={()=>explain('savings',firstRetired?.year)}
       label={`Portfolio value at age ${retirementDisplayAge}`} value={moneyMetric(Number.isFinite(s.portfolioAtRetirement) ? adjust(s.portfolioAtRetirement,currentYear+retirementDisplayAge-displayInputs.currentAge+1) : null)} basis={dollarBasis} tone="positive" detail={'This is what you would have at the end of your first year of retirement. You have '+fmtMoney(s.currentTotal)+' today.'} />
     <CompactMetric action="Final year" onOpen={() => inspectYear(chartData.at(-1)?.year)} onExplain={()=>explain('savings',chartData.at(-1)?.year)}
       label={`Portfolio value at age ${displayInputs.planThroughAge} (end)`} value={moneyMetric(endingValue, {depleted})} basis={dollarBasis} tone={depleted ? 'negative' : ''} detail={`This is what is left in your portfolio${Number.isFinite(endingValue) ? `: ${fmtMoneyFull(endingValue)}` : ''}. You could still have money left after a year when your income and available funds fell short. Check the outlook above for any gaps.`} />
     <CompactMetric action="See withdrawals" onOpen={() => inspectYear(firstRetired?.year, 'accounts')} onExplain={()=>explain('rate')}
-      label="First-year withdrawal rate" value={fmtPct(s.year1WithdrawalRate)} basis="Of your starting portfolio" tone="caution" detail={'This is the share of your starting portfolio you’d withdraw in your first retirement year, including money for taxes. For a '+shortfall.retirementYears+'-year retirement, the planner uses '+fmtPct(shortfall.guideline)+' as a rough guide. Your actual spending and returns will matter too.'} />
+      label="First-year withdrawal rate" value={rateAvailable ? fmtPct(s.year1WithdrawalRate) : 'Unavailable'}
+      basis={rateAvailable ? 'Of your starting portfolio' : 'No positive starting balance'} tone="caution"
+      detail={rateAvailable ? 'This is the share of your starting portfolio you’d withdraw in your first retirement year, including money for taxes. For a '+shortfall.retirementYears+'-year retirement, the planner uses '+fmtPct(shortfall.guideline)+' as a rough guide. Your actual spending and returns will matter too.'
+        : 'A withdrawal rate needs a positive portfolio value at the start of retirement. You can still review withdrawals in dollars.'} />
     <CompactMetric action="Compare Roth options" onOpen={()=>openRoth('compare')} onExplain={()=>explain('roth')} role={moneyRole(s.totalConverted,'transfer')}
           label="Total moved to Roth" value={moneyMetric(s.totalConverted, {none:true})} basis="Whole plan · future dollars" detail={'By age '+displayInputs.planThroughAge+', you’d move a total of '+fmtMoneyFull(s.totalConverted)+' to Roth accounts. The plan estimates '+fmtMoney(s.totalTaxesPaid)+' in income taxes and penalties over that time, excluding payroll taxes. Both amounts are in future dollars.'} />
   </>;
@@ -4319,7 +4328,8 @@ export default function RetirementPlanner() {
     {help?.kind==='reading' && <ReadingPreferences value={reading} temporary={temporaryReading} change={changeReading} onClose={closeTool}/>}
     {help?.kind==='backup' && <BackupCenter onClose={closeTool} dirty={isDirty || previewing || !!profiles} saving={saveStatus==='saving'}/>}
     {help?.kind==='questions' && <RetirementQuestions initial={help.question} inputs={inputs} results={results} real={showRealDollars}
-      blocked={!!validationIssue || noExpenses} onClose={closeTool} onGo={route=>{closeTool();openSearchResult(route);}}/>}
+      blocked={!!validationIssue} spendingHelp={missingBudget ? spendingHelp : null}
+      onClose={closeTool} onGo={route=>{closeTool();openSearchResult(route);}}/>}
   </>;
   if (entry==='loading') return <p className="planner-loading" role="status">Opening Retirement Planner…</p>;
   if (entry!=='workspace') {
@@ -4456,7 +4466,8 @@ export default function RetirementPlanner() {
       <header className="planner-header print:hidden">
         <h1>Retirement Planner</h1>
         {compact && trail.controls}
-        <PlannerSearch sections={menuSections} inputs={inputs} rows={results.yearlyData} onPick={openSearchResult}/>
+        <PlannerSearch sections={menuSections} inputs={inputs} rows={results.yearlyData} onPick={openSearchResult}
+          currentPlan={working} previewName={previewing ? forecastNames[forecast] : null}/>
         <HelpMenu beginner={beginner} onView={changeView} onExplain={()=>explain()} onGlossary={openGlossary}
           onGo={openSearchResult} onAssistant={openAssistant} assistantOpen={chatOpen} onGuide={()=>openSearchResult({tool:'guide'})}/>
         {saveInHeader && saveControls}
@@ -4524,9 +4535,8 @@ export default function RetirementPlanner() {
         activeTab={activeTab} initialTopic={help.topic} initialYear={help.year ?? (activeTab==='years' ? inspectedRow?.year : undefined)}
         mcResults={mcStale || mcRunning || simulationError || s.blocked || validationIssue ? null : mcResults}
         onGo={openSearchResult} onYear={inspectYear} onClose={()=>setHelp(null)}/>}
-      {scenarioRequest && <ScenarioDialog fromSample={isSample} request={scenarioRequest} error={saveError} onSubmit={submitScenarioName} onClose={() => setScenarioRequest(null)}>
-        {scenarioRequest.forecastName && <ForecastCopyDetails source={scenarioRequest.source} name={scenarioRequest.forecastName} edited={scenarioRequest.edited}/>}
-        {scenarioRequest.budgetPending && <p>{budgetExclusion}</p>}
+      {scenarioRequest && <ScenarioDialog fromSample={scenarioRequest.fromSample ?? isSample} request={scenarioRequest} error={saveError} onSubmit={submitScenarioName} onClose={() => setScenarioRequest(null)}>
+        {scenarioRequest.copyFrom && <PlanCopyDetails request={scenarioRequest}/>}
         {scenarioRequest.kind==='delete' && (budgetPending || editingRates) && <p>This also discards your unapplied edits.</p>}
       </ScenarioDialog>}
       <div className="workspace-notices print:hidden">
@@ -4569,7 +4579,7 @@ export default function RetirementPlanner() {
       {(activeTab==='settings' ? !compactSettings && settingsPage!=='spending' : ['compare','strategies'].includes(activeTab)) && spendingNotice}
       {previewing && <div className="preview-note forecast-note">
         <span><strong>{forecastNames[forecast]} preview</strong> · {editingRates
-          ? 'The plan still uses the last applied rates. Both copy actions include the edited rates shown in Compare forecasts.'
+          ? 'Save a copy in the header or save from Compare forecasts to include your edited rates. For budgets and other alternatives, choose Apply rates in Compare forecasts first.'
           : activeTab === 'savedCompare' || activeTab === 'center'
           ? 'Saved plans use their own rates. The preview applies to the current plan only.'
           : 'Rate changes stay in this preview. Other edits affect the current plan.'}</span>
@@ -4590,7 +4600,7 @@ export default function RetirementPlanner() {
         {activeTab==='plan' && comparison?.changed && comparison.changes.length>0 &&
           <div className="pv-update print:hidden">
             <div role="status"><strong>{previewing?'Forecast preview':isDirty?'Unsaved edits':'Compared with your starting point'}</strong>
-              {' · '}{comparison.changes[0].label} {comparison.changes[0].before} → {comparison.changes[0].after}
+              {' · '}{comparison.changes[0].label} · {comparison.changes[0].summary ?? (comparison.changes[0].before+' → '+comparison.changes[0].after)}
               {comparison.changes.length>1 && ' and '+(comparison.changes.length-1)+' more'}
               {!noExpenses && !comparison.provisional && baseline.results.yearlyData[0]?.year===currentYear && comparison.ending!=null &&
                 Number.isFinite(chartData.at(-1)?.Baseline) && baseline.inputs.mode===inputs.mode && (
@@ -5903,7 +5913,8 @@ export default function RetirementPlanner() {
                 <h3>1. Withdrawals and growth</h3>
                 <p>
                   Your plan assumes investments grow by {fmtPct(displayInputs.postReturn)} a year after retirement.
-                  Your first year’s withdrawals come to {fmtPct(s.year1WithdrawalRate)} of your starting portfolio.
+                  {rateAvailable ? 'Your first year’s withdrawals come to '+fmtPct(s.year1WithdrawalRate)+' of your starting portfolio.'
+                    : 'The first-year withdrawal rate is unavailable because your portfolio starts retirement at $0 or less.'}{' '}
                   Taxes and the timing of market gains and losses can change how much you keep.
                 </p>
               </div>
@@ -5978,7 +5989,7 @@ export default function RetirementPlanner() {
           <PlannerPage id="center" {...pageProps}>{<ScenarioCenter dirty={isDirty} previewing={previewing} plans={savedScenarios} activeId={activeScenarioId}
             real={showRealDollars} busy={!storeReady || saveStatus==='saving'} canCreate={canCreate}
             onOpen={item=>item.id===activeScenarioId ? openSettingsPage('basics') : handleSelectScenario(item.id,true)}
-            onChange={editScenario} onSave={handleSaveAsScenario} onCopy={item=>saveSnapshot(item.inputs,'Copy of '+item.name)}
+            onChange={editScenario} onSave={handleSaveAsScenario} onCopy={item=>saveSnapshot(item.inputs,'Copy of '+item.name,'saved',item.fromSample===true)}
             onCompare={ids=>{setCompareIds(ids);navigate('savedCompare');}}/>}</PlannerPage>
           <PlannerPage id="savedCompare" {...pageProps}>{<ComparePlans saved={available} activeId={activeScenarioId}
             initialIds={compareIds} draftLabel={previewing ? forecastNames[forecast]+' preview' : undefined}
@@ -6008,7 +6019,7 @@ export default function RetirementPlanner() {
             inputs={inputs} results={results} real={showRealDollars} onYear={inspectYear} onApply={applyWorkingEdit}
             onPage={openSettingsPage} onSection={title=>openSection('settings',title)} onSetting={openSetting}
             onCost={title=>openSection('budget',title)} onStress={()=>navigate('stress')}/>}</PlannerPage>
-          <PlannerPage id="decisions" {...pageProps}>{!validationIssue && !missingBudget && <DecisionCenter key={editorKey+(searchTarget?.revision ?? '')} initialMode={searchTarget?.mode} onGo={openSearchResult} {...planningProps}/>}</PlannerPage>
+          <PlannerPage id="decisions" {...pageProps}>{!validationIssue && !missingBudget && <DecisionCenter key={editorKey+(searchTarget?.revision ?? '')} initialMode={searchTarget?.mode} onGo={openSearchResult} budgetPending={budgetPending} {...planningProps}/>}</PlannerPage>
           <PlannerPage id="stress" {...pageProps}>{!validationIssue && !missingBudget && <StressLab key={editorKey+(searchTarget?.revision ?? '')} initialMode={searchTarget?.mode} initialStress={searchTarget?.stress} inputs={inputs} results={results}
             real={showRealDollars} onYear={inspectYear} onIncome={()=>openSettingsPage('income')} onApply={applyWorkingEdit} onSave={saveSnapshot}/>}</PlannerPage>
           <PlannerPage id="compare" {...pageProps}>{!validationIssue && !missingBudget && (
@@ -6052,7 +6063,13 @@ export default function RetirementPlanner() {
             onEdit={next=>{applyWorkingEdit(next);setMcResults(null);setDiagnostics(null);}}
             simulationStatus={mcResults && mcStale ? 'Run the market test again to include these changes.' : undefined}
             onCapture={() => setBaselineInputs(captureBaseline(inputs))}
-            onRestore={() => { resetForecast(); setEstateDraft(null); setInputs(captureBaseline(baselineInputs)); setMcResults(null); }} />
+            onRestore={async() => {
+              if (editingRates && !await confirmAction('Undo the changes since your starting point and discard your unapplied forecast rates? Cancel to keep editing.', 'Undo and discard rates')) return;
+              resetForecast();
+              setEstateDraft(null);
+              setInputs(captureBaseline(baselineInputs));
+              setMcResults(null);
+            }} />
         </aside>}
       </div>
       <PlannerChat

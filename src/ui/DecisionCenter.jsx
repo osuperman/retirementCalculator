@@ -44,7 +44,7 @@ function Path({inputs,results,choice,real,onYear}) {
   </div>;
 }
 
-function Comparison({report,options,onApply,onSave,...props}) {
+function Comparison({report,options,onApply,onSave,budgetPending,...props}) {
   const {baseline,choices,invalid,tested}=report;
   const basis=useId();
   const [selected,select]=useState(0);
@@ -70,7 +70,8 @@ function Comparison({report,options,onApply,onSave,...props}) {
           <div className="dc-line">
             <button className="primary-action" onClick={()=>onSave(choice.plan,title(choice))}>Save as new plan</button>
             <button className="dc-link" onClick={async()=>{
-              if (await confirmAction('Apply “'+title(choice)+'” to your current plan? Your saved copies will stay as they are.')) onApply(choice.plan);
+              const draft=budgetPending?' Your unapplied budget draft will stay in Spending.':'';
+              if (await confirmAction('Apply “'+title(choice)+'” to your current plan? Your saved copies will stay as they are.'+draft)) onApply(choice.plan);
             }}>Apply to current plan</button>
           </div>
         </div>

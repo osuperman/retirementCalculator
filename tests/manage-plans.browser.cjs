@@ -3,6 +3,48 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { openPlannerPage } = require('./menu-helpers.cjs');
 
+async function checkDuplicateSource(browser) {
+  const {STORE_KEY}=await import('../src/ui/scenarioStore.js');
+  const {SAMPLE_INPUTS}=await import('../src/finance/engine.js');
+  const {startPlan}=await import('../src/ui/startPlan.js');
+  const page=await browser.newPage();
+  page.setDefaultTimeout(7000);
+  await page.route('http://localhost/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    return route.fulfill({path:'dist'+(path==='/'?'/index.html':path)});
+  });
+  const source=[
+    {id:'sample',name:'Example',inputs:SAMPLE_INPUTS,fromSample:true},
+    {id:'personal',name:'Personal',inputs:startPlan({currentAge:44,retirementAge:65,planThroughAge:95})},
+  ];
+  await page.addInitScript(([key,scenarios])=>{
+    if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({version:1,activeScenarioId:'sample',scenarios}));
+  },[STORE_KEY,source]);
+  await page.goto('http://localhost/');
+  const dialog=page.getByRole('dialog',{name:'Save a new plan'});
+  const row=name=>page.locator('.scenario-library li').filter({has:page.getByText(name,{exact:true})});
+  for (const [active,item] of [[source[0],source[1]],[source[1],source[0]]]) {
+    if (active.id==='personal') {
+      await row(active.name).getByRole('button',{name:'Open & edit'}).click();
+      await page.locator('.settings-heading').waitFor();
+    }
+    await openPlannerPage(page,'Manage plans','Saved plans');
+    await row(item.name).getByRole('button',{name:'Duplicate saved plan'}).click();
+    await dialog.waitFor();
+    assert.equal((await dialog.innerText()).includes('sample amounts'),!!item.fromSample);
+    assert.match(await dialog.innerText(),/saved plan’s figures/);
+    await dialog.getByRole('button',{name:'Save plan',exact:true}).click();
+    await dialog.waitFor({state:'hidden'});
+    const saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),STORE_KEY);
+    assert.equal(saved.activeScenarioId,active.id);
+    const duplicate=saved.scenarios.at(-1);
+    assert.equal(duplicate.name,'Copy of '+item.name);
+    assert.equal(duplicate.fromSample,item.fromSample);
+    assert.equal(duplicate.inputs.currentAge,item.inputs.currentAge);
+  }
+  await page.close();
+}
+
 async function check() {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
@@ -64,6 +106,7 @@ async function check() {
     await page.locator('.settings-heading').waitFor();
     assert.equal(await active.textContent(),'Retire later');
     assert.deepEqual(errors,[]);
+    await checkDuplicateSource(browser);
   } finally {
     await browser.close();
   }

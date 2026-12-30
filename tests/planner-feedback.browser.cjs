@@ -64,6 +64,17 @@ async function test() {
     assert.equal((await stored(blank)).scenarios[0].inputs.baseExpenses,0);
     await capture(blank,'budget');
     await button(editor,'Apply budget').press('Enter');
+    await openPlannerPage(blank,'Summary');
+    const changes=blank.locator('.pv-update');
+    assert.match(await changes.innerText(),/Groceries · \$850 a month · \$10,200 a year/);
+    assert.doesNotMatch(await changes.innerText(),/and \d+ more/);
+    await button(changes,'Review or undo edits').click();
+    const review=blank.locator('.changes-panel .baseline-controls');
+    assert.match(await review.innerText(),/Groceries · \$850 a month/);
+    assert.doesNotMatch(await review.innerText(),/Items · 0|Entry unit|Not entered → Not entered/);
+    await button(blank.locator('.changes-panel'),'Close').click();
+    await openPlannerPage(blank,'Spending','Edit my plan');
+    if (await essential.isHidden()) await toggle.press('Enter');
     await blank.locator('#save-current-plan').click();
     await blank.getByText('All changes saved',{exact:true}).waitFor();
     await blank.locator('details[data-settings-title="Healthcare in retirement"] > summary').press('Enter');
@@ -107,6 +118,11 @@ async function test() {
         const later=page.getByLabel('How fast prices rise each year (inflation)',{exact:true});
         await later.fill('4');
         await later.press('Tab');
+        await page.keyboard.press('Control+k');
+        const search=page.locator('.planner-search').getByRole('combobox');
+        await search.fill('inflation');
+        await page.locator('.search-best').getByText('Custom preview 4% · Current plan 3%',{exact:true}).waitFor();
+        await search.press('Escape');
         await openPlannerPage(page,'Compare forecasts','What if?');
         assert.equal(await rate.inputValue(),'4');
       }

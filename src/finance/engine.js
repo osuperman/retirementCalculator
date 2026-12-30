@@ -1,5 +1,5 @@
 import { inheritanceSchedule, migrateCashInheritance, openingInheritance } from './inheritances.js';
-import { emptyProjection, fundingStatus, firstFullYear, scaledBudget, fundingBounds } from './fundingStatus.js';
+import { emptyProjection, fundingStatus, firstFullYear, withdrawalRateForYear, scaledBudget, fundingBounds } from './fundingStatus.js';
 import { inputError } from './inputValidation.js';
 import { fieldLabel, withdrawalOrders } from './fieldLabels.js';
 import { restoreAccounts } from './accountList.js';
@@ -4525,7 +4525,7 @@ function simulate(inputs, options = {}) {
       summary: {
         portfolioAtRetirement: 0,
         portfolioAtEnd: 0,
-        year1WithdrawalRate: 0,
+        year1WithdrawalRate: null,
         year1Spending: 0,
         totalTaxesPaid: 0,
         totalConverted: 0,
@@ -5523,14 +5523,7 @@ function simulate(inputs, options = {}) {
     retirementAge > currentAge
       ? yearlyData.find((d) => d.age === retirementAge - 1)
       : null;
-  const startBalance =
-    startOfRetirement && startOfRetirement.total > 0
-      ? startOfRetirement.total
-      : retirementAge <= currentAge && currentTotal > 0
-        ? currentTotal
-        : year1Data && year1Data.total > 0
-          ? year1Data.total
-          : 1; // Avoid divide-by-zero
+  const startBalance = startOfRetirement?.total ?? currentTotal;
 
   const depleted = fundingFailed(yearlyData, year1Data, totalUnmetCashFlow);
 
@@ -5539,13 +5532,10 @@ function simulate(inputs, options = {}) {
     summary: {
       ...fundingStatus(inputs,yearlyData,financialNotices(inputs,yearlyData)),
       ...firstFullYear(yearlyData,currentTotal,[inputs]),
-      openingRetirementBalance: startOfRetirement?.total ?? currentTotal,
+      openingRetirementBalance: startBalance,
       portfolioAtRetirement: retirementData ? retirementData.total : 0,
       portfolioAtEnd: endData.total,
-      year1WithdrawalRate:
-        year1Data && year1Data.grossWithdrawal !== undefined
-          ? year1Data.grossWithdrawal / startBalance
-          : 0,
+      year1WithdrawalRate: withdrawalRateForYear(year1Data,startBalance),
       year1Spending: year1Data ? year1Data.spending : 0,
       totalTaxesPaid: Math.round(totalTaxesPaid),
       totalConverted: Math.round(totalConverted),
@@ -7085,14 +7075,7 @@ function simulateCouple(coupleInputs, options = {}) {
   // as the withdrawal-rate denominator (matching the individual engine).
   // Falling back to the first year's END-of-year total overstated the rate
   // ($100K from $1M displayed as 11.1% instead of 10%).
-  const startBalance =
-    startOfRetirement && startOfRetirement.total > 0
-      ? startOfRetirement.total
-      : coupleCurrentTotal > 0
-        ? coupleCurrentTotal
-        : retirementData && retirementData.total > 0
-          ? retirementData.total
-          : 1;
+  const startBalance = startOfRetirement?.total ?? coupleCurrentTotal;
 
   const depleted = fundingFailed(yearlyData, retirementData, totalUnmetCashFlow);
 
@@ -7101,13 +7084,10 @@ function simulateCouple(coupleInputs, options = {}) {
     summary: {
       ...fundingStatus({mode:"couple",couple:{primary,spouse,shared}},yearlyData,financialNotices({mode:"couple",couple:{primary,spouse,shared}},yearlyData)),
       ...firstFullYear(yearlyData,coupleCurrentTotal,[primary,spouse]),
-      openingRetirementBalance: startOfRetirement?.total ?? coupleCurrentTotal,
+      openingRetirementBalance: startBalance,
       portfolioAtRetirement: retirementData ? retirementData.total : 0,
       portfolioAtEnd: endData ? endData.total : 0,
-      year1WithdrawalRate:
-        retirementData && retirementData.grossWithdrawal !== undefined
-          ? retirementData.grossWithdrawal / startBalance
-          : 0,
+      year1WithdrawalRate: withdrawalRateForYear(retirementData,startBalance),
       year1Spending: retirementData ? retirementData.spending : 0,
       totalTaxesPaid: Math.round(totalTaxesPaid),
       totalConverted: Math.round(totalConverted),
@@ -8189,7 +8169,15 @@ function diagnoseSuccessRate(inputs, results, mcResults) {
   const horizonYears = computeShortfallInfo(results).retirementYears;
   const wdGuideline = safeWithdrawalGuideline(horizonYears);
   const wdGuidelinePct = `${(wdGuideline * 100).toFixed(2)}`.replace(/\.?0+$/u, "");
-  if (wdRate > wdGuideline + 0.02) {
+  if (!Number.isFinite(wdRate)) {
+    factors.push({
+      impact: "neutral",
+      severity: "low",
+      title: "Withdrawal rate unavailable",
+      detail: "A withdrawal rate needs a positive portfolio value at the start of the year. You can still review withdrawals in dollars in Year by year.",
+      fix: null,
+    });
+  } else if (wdRate > wdGuideline + 0.02) {
     factors.push({
       impact: "negative",
       severity: "high",
@@ -8561,7 +8549,7 @@ function generatePlanNarrative(inputs, results, mcResults, maxSustainableSpendin
   } else if (computeShortfallInfo(results).status === "warning") {
     tone = "warn";
     headline = `The plan for ${retireLabel} looks possible, but it has pressure points.`;
-  } else if (withdrawalRate < 0.03 && endingVsRetirement >= 1) {
+  } else if (Number.isFinite(withdrawalRate) && withdrawalRate < 0.03 && endingVsRetirement >= 1) {
     headline = `You appear to have a strong margin for ${retireLabel}.`;
   }
 
@@ -8579,9 +8567,9 @@ function generatePlanNarrative(inputs, results, mcResults, maxSustainableSpendin
     );
   }
 
-  reasons.push(
-    `The first retirement-year withdrawal rate is ${fmtPct(withdrawalRate)}, based on opening assets of ${fmtMoney(s.openingRetirementBalance)} and year-one retirement spending of ${fmtMoney(s.year1Spending)}.`,
-  );
+  reasons.push(Number.isFinite(withdrawalRate)
+    ? `In your first retirement year, you’d withdraw ${fmtPct(withdrawalRate)} of the ${fmtMoney(s.openingRetirementBalance)} in your portfolio at the start of the year.`
+    : 'The first-year withdrawal rate is unavailable because your portfolio starts retirement at $0 or less.');
 
   if (ssBridgeYears > 0) {
     reasons.push(

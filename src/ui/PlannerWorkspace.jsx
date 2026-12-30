@@ -247,7 +247,9 @@ export function ScenarioDialog({ request, onSubmit, onClose, error, fromSample, 
       <p>{request.kind === 'delete' ? `Delete “${request.initial}” and its action plans, snapshots and balance history from this browser? This cannot be undone. A plan export does not include these records.` : 'Your plan is saved in this browser only.'}</p>
       {fromSample && ['new','snapshot'].includes(request.kind) && <p>This copy keeps all sample amounts you haven’t changed. To start with blank amounts, choose Plan actions → New blank plan.</p>}
       {request.kind === 'snapshot' && <p>This saves a separate copy. Your current plan stays open.</p>}
-      {request.kind === 'new' && request.forecastName && <p>The new copy will open. The original saved plan stays unchanged.</p>}
+      {request.kind === 'new' && <p>{request.openAfterSave
+        ? <>After saving, you’ll open “{request.openAfterSave}”.</>
+        : 'The new plan will open. Your other saved plans stay unchanged.'}</p>}
       {children}
       {error && <p role="alert" className="save-error">{error}</p>}
       {request.kind !== 'delete' && <><label htmlFor={`${id}-name`}>Plan name</label>

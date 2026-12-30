@@ -59,13 +59,19 @@ export function fundingStatus(inputs, rows, notices) {
     calculationStatus: blocked ? 'missing' : unresolved ? 'unresolved' : modelNotices.length ? 'estimate' : 'complete'};
 }
 
+// A deposit during the year can fund withdrawals even with no opening
+// portfolio. The withdrawals still count, but there is no rate to report.
+export function withdrawalRateForYear(row, opening) {
+  return Number.isFinite(row?.grossWithdrawal) && Number.isFinite(opening) && opening>0
+    ? row.grossWithdrawal/opening : null;
+}
+
 export function firstFullYear(rows, opening, people) {
   const index = rows.findIndex(r=>r.phase !== 'accumulation' && people.every(p=>
     (p.deathYear && p.deathYear<r.year) || p.currentAge + r.year - rows[0].year > p.retirementAge ||
     (p.currentAge + r.year - rows[0].year === p.retirementAge && (p.retirementMonth ?? 1) === 1)));
   const balance = index > 0 ? rows[index-1].total : opening;
-  return {fullRetirementYear: rows[index]?.year ?? null, fullWithdrawalRate: index<0 || !(balance>0)
-    ? null : rows[index].grossWithdrawal/balance};
+  return {fullRetirementYear: rows[index]?.year ?? null, fullWithdrawalRate: withdrawalRateForYear(rows[index],balance)};
 }
 
 export function scaledBudget(shared, value) {
@@ -92,5 +98,5 @@ export function fundingBounds(success, unresolved, total) {
 export function emptyProjection(message) {
   return {yearlyData:[],summary:{modelNotices:[message], calculationValid:false, blocked:true, blockers:[],
     calculationStatus:'missing', currentTotal:0, portfolioAtRetirement:null,portfolioAtEnd:null,
-    totalUnmetCashFlow:0, year1WithdrawalRate:0,year1Spending:0,totalTaxesPaid:0,totalConverted:0,depleted:false}};
+    totalUnmetCashFlow:0, year1WithdrawalRate:null,year1Spending:0,totalTaxesPaid:0,totalConverted:0,depleted:false}};
 }

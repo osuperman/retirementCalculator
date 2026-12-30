@@ -22,6 +22,8 @@ Use **you** and **your** for the person and their plan. Use **we** for a specifi
 | --- | --- | --- |
 | New visitor | “How much do you expect to spend each month?” | Asks about a familiar decision and gives a unit. |
 | Missing detail | “Your plan has no retirement expenses yet. Add your expected spending to see how long your portfolio could last.” | Explains why the missing amount matters. |
+| Spending outside retirement | “Groceries start at age 96. Your plan ends at age 95.” | Check which costs apply during retirement before describing bills as covered in Help or a market test. |
+| Unavailable withdrawal rate | “A withdrawal rate needs a positive portfolio value at the start of retirement.” | Reserve 0% for plans with a positive opening balance and no withdrawals. |
 | Blank field | “Not entered” | Use when the form shows a blank. Show a recorded zero as “$0 a year” or the matching amount and unit. Older fields that store a blank and a zero identically follow the form’s display. |
 | Empty list | “None added” | Use when a list has no entries, such as loans or additional properties. Distinguish excluded entries from an empty list. |
 | Section review | “1 to check” | Count each item in Things to check once for the relevant section and person. Use “Must fix” when an item blocks the calculation. A blank field alone does not create a review item. |

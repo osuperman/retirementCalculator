@@ -1,6 +1,8 @@
 import { yearLabel } from './yearLabels.js';
 import { fieldLabel, withdrawalOrders } from '../finance/fieldLabels.js';
 import { healthcareAmount, HOME_COSTS } from '../finance/policy.js';
+import { budgetScale } from '../finance/lifestyle.js';
+import { dollars } from './moneyFormat.js';
 // Presentation-only comparison of the inputs used by the active planning mode.
 // Inactive individual/couple settings remain saved but are not explanations of
 // changes to the displayed projection.
@@ -54,6 +56,48 @@ function labelFor(path) {
   }).join(' · ');
 }
 
+// The monthly rows, selected spending level and derived annual amount are
+// one budget. A test or undo has to transfer all of them together.
+function budgetDescription(plan) {
+  const budget=plan?.lifestyleBudget;
+  const annual=plan?.baseExpenses>0 || plan?.retirementSpendingZeroConfirmed
+    ? dollars.format(plan.baseExpenses)+' a year' : 'Not entered';
+  if (!budget?.enabled) return {total:annual,lines:[]};
+  const scale=budgetScale(plan);
+  const amount=n=>dollars.format(n*scale);
+  const lines=budget.items.map(item=>{
+    const dates=(item.from!=null ? ' from age '+item.from : '')+(item.to!=null ? ' through age '+item.to : '');
+    const breakdown=item.essential===item.desired ? '' : budget.level==='essential'
+      ? ' ('+amount(item.desired)+' with extras)' : ' ('+amount(item.essential)+' essential)';
+    return item.label+' · '+amount(item[budget.level])+' a month'+dates+breakdown;
+  });
+  for (const phase of budget.phases)
+    lines.push(phase.label+' · '+number.format(phase.percent)+'% from age '+phase.age);
+  const total=(budget.level==='essential'?'Essentials only · ':'')+
+    (budget.items.length>1 ? budget.items.length+' categories · ' : '')+
+    annual+(budget.phases.length?' before spending phases':'');
+  return {total,lines};
+}
+
+function budgetChange(before,after,path) {
+  const a=budgetDescription(before);
+  const b=budgetDescription(after);
+  const describe=(budget,other)=>{
+    const changed=budget.lines.filter(line=>!other.lines.includes(line));
+    return [...changed,budget.total].join(' · ');
+  };
+  const previous=describe(a,b);
+  const next=describe(b,a);
+  if (previous===next) return null;
+  const label=(path.length ? 'Household · ' : '')+'Everyday costs in retirement';
+  const change={path:[...path,'lifestyleBudget'].join('.'),label,before:previous,after:next};
+  // Keep the Summary strip short when several categories changed. The review,
+  // plan comparison and history still show the individual amounts and ages.
+  if (previous.length+next.length>175) change.summary=a.total===b.total
+    ? 'Budget details changed · '+b.total : a.total+' → '+b.total;
+  return change;
+}
+
 export function baselineChanges(beforeInputs, afterInputs) {
   const changes = [];
   function visit(before, after, path = []) {
@@ -66,7 +110,14 @@ export function baselineChanges(beforeInputs, afterInputs) {
     if ((beforeObject || before === undefined) && (afterObject || after === undefined)) {
       const keys = [...new Set([...Object.keys(before || {}), ...Object.keys(after || {})])].filter(key => key !== 'scenarioVersion');
       if (keys.length) {
+        const budget=(path.length===0 || path.join('.')==='couple.shared') &&
+          (before?.lifestyleBudget?.enabled || after?.lifestyleBudget?.enabled);
+        if (budget) {
+          const change=budgetChange(before,after,path);
+          if (change) changes.push(change);
+        }
         for (const key of keys) {
+          if (key==='lifestyleBudget' || (budget && key==='baseExpenses')) continue;
           if (['healthcarePre65Zero','healthcarePost65Zero','retirementSpendingZeroConfirmed'].includes(key)) continue;
           const value = plan => {
             if (key === 'baseExpenses' && plan?.baseExpenses === 0 && !plan.retirementSpendingZeroConfirmed) return null;
@@ -81,7 +132,9 @@ export function baselineChanges(beforeInputs, afterInputs) {
     }
     const show=(value,plan)=>/year$/i.test(path.at(-1)) && /^\d{4}$/.test(value)
       ? yearLabel(value,plan) : valueText(value,path);
-    changes.push({ path: path.join('.'), label: labelFor(path), before: show(before,beforeInputs), after: show(after,afterInputs) });
+    const previous=show(before,beforeInputs);
+    const next=show(after,afterInputs);
+    if (previous!==next) changes.push({path:path.join('.'),label:labelFor(path),before:previous,after:next});
   }
   visit(activeInputs(beforeInputs), activeInputs(afterInputs));
   return changes.sort((a, b) => Number(b.path === 'mode') - Number(a.path === 'mode'));

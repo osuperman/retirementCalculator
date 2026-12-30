@@ -1,6 +1,13 @@
 .forecast-copy dl { margin-bottom:16px; padding:12px 16px; background:var(--brand-tint); border-radius:var(--radius-control) }
-.workspace-dialog:has(.forecast-copy) { max-height:90dvh; overflow:auto; overflow-wrap:anywhere }
+.workspace-dialog:has(.forecast-copy) {
+  width:min(580px,calc(100vw - 32px)); max-height:90dvh; overflow:auto; overflow-wrap:anywhere;
+  padding:clamp(16px,3vw,24px);
+}
 .workspace-dialog:has(.forecast-copy) .dialog-actions { flex-wrap:wrap }
+.workspace-dialog:has(.forecast-copy) p { margin:8px 0 }
+.forecast-copy { margin:12px 0; font-size:14px }
+.forecast-copy summary { color:var(--interactive); font-weight:600; cursor:pointer }
+.forecast-copy dl { margin-top:8px }
 .forecast-copy dl > div { display:flex; justify-content:space-between; flex-wrap:wrap; gap:2px 10px; padding-block:3px }
 .forecast-copy dd { font-weight:600; font-variant-numeric:tabular-nums }
 .forecast-fields input:invalid, .forecast-fields input[aria-invalid=true] {

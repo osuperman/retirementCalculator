@@ -293,7 +293,7 @@ function History({inputs,results,onSave,onYear,onGo,group,update}) {
       <p>Captured {new Date(snapshot.time).toLocaleString()} · Opening balance {money(snapshot.opening)} · {yearSpan(snapshot.years[0].year,snapshot.years.at(-1).year,snapshot.inputs)}</p>
       {snapshot.note && <p>{snapshot.note}</p>}
       <div className="track-buttons">
-        <button onClick={()=>onSave(structuredClone(snapshot.inputs),'Copy of '+snapshot.title)}>Save snapshot as new plan</button>
+        <button onClick={()=>onSave(structuredClone(snapshot.inputs),'Copy of '+snapshot.title,'history')}>Save snapshot as new plan</button>
         <button className="track-remove" onClick={remove}>Delete snapshot</button>
       </div>
       {second && <SnapshotComparison key={snapshot.id+second.id} first={snapshot} second={second} onYear={onYear}/>}

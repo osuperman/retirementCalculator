@@ -93,7 +93,7 @@ export function explainNumbers({inputs,results,real,mcResults},topic,selectedYea
   switch (topic) {
     case 'rate': {
       const opening=summary.openingRetirementBalance;
-      const known=opening>0 && cost.retired;
+      const known=opening>0 && cost.retired && Number.isFinite(summary.year1WithdrawalRate);
       return {
         year,label:'First-year withdrawal rate',value:known?fmtPct(summary.year1WithdrawalRate):'Unavailable',
         steps:cost.retired ? [

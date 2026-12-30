@@ -3,7 +3,9 @@ import { PROJECTION_START_YEAR, fmtMoneyFull } from '../finance/engine.js';
 import { PAGE_TITLES, SETTINGS_PAGES, healthcareSection, healthcareHeading } from './navigation.js';
 import { healthcareCaptions, healthcareDates, medicareDate, monthNames } from './healthcareDates.js';
 import { yearLabel } from './yearLabels.js';
+import { forecastRates } from './forecasts.js';
 
+const previewFields=new Set([...forecastRates.map(([key])=>key),'netProceeds']);
 const healthCosts='health insurance coverage premium medical expenses monthly annual bills out of pocket copays deductibles prescriptions drugs';
 const medicareTiming='enrollment sign up date coverage start switch join';
 
@@ -67,6 +69,7 @@ const fields = {
   cashStrategy:['Choose the withdrawal order','when to spend your cash which money should we use first cash withdrawal strategy order of withdrawals proportional withdrawals use a bit from each account','choice'],
   cashReserveFloor:['Change your cash reserve','cash floor minimum emergency fund buffer cushion amount cash you want to keep untouched keep some cash untouched','money'],
   inflation:['Change the inflation rate','prices growth cost of living','percent'],
+  healthInflation:['Change healthcare inflation','medical health costs rise rate','percent'],
   preReturn:['Change growth before retirement','investment returns rate growth','percent'],
   postReturn:['Change growth after retirement','investment returns rate growth','percent'],
   cashReturn:['Change the interest rate on cash','interest on cash and bank accounts savings yield','percent'],
@@ -132,7 +135,7 @@ function fieldValue(field, format, person, inputs, start) {
   const value=entry!=null ? control?.value : person[key];
   if (format==='choice') return control?.selectedOptions[0]?.textContent;
   if (format==='date') return value ? yearLabel(Number(value.slice(0,4)),inputs) : 'Date not entered';
-  if (key==='ssCola' && value==null) return 'Follows inflation';
+  if ((key==='ssCola' || key==='healthInflation') && value==null) return 'Follows inflation';
   if (key==='medicareStartYear') {
     if (value==null && !Number.isInteger(person.currentAge)) return 'Default · Age 65';
     const {year,month}=medicareDate(person,start);
@@ -156,7 +159,7 @@ function fieldValue(field, format, person, inputs, start) {
   return fmtMoneyFull(Number(value))+(format==='annual'?' a year':format==='monthly'?' a month':'');
 }
 
-export function fieldDestinations(labels, inputs) {
+export function fieldDestinations(labels, inputs, preview) {
   const couple=inputs.mode==='couple';
   const shared=couple ? inputs.couple.shared : inputs;
   const start=shared.projectionStartYear ?? PROJECTION_START_YEAR;
@@ -183,6 +186,9 @@ export function fieldDestinations(labels, inputs) {
       const title=listed ? action+' · Account '+account : action;
       const value=listed ? (field.control.value ? fmtMoneyFull(Number(field.control.value)) : undefined)
         : fieldValue(field,format,person,inputs,start);
+      const current=preview && previewFields.has(key) && !named
+        ? fieldValue(field,format,couple ? preview.plan.couple.shared : preview.plan,preview.plan,start)
+        : null;
       const birthYear=Number.isInteger(person.currentAge) ? start-person.currentAge : null;
       const missingPension=key==='pensionIncome' && !items.some(f=>f.key==='pensionStartAge');
       if ((key==='healthcarePre65' || key==='healthcarePost65') && !coverage.has(owner)) {
@@ -190,6 +196,7 @@ export function fieldDestinations(labels, inputs) {
       }
       actions.push({id:'field-'+actions.length,tab:'settings',page,section,field,key,owner,who,
         title, area:path+suffix, value, description:field.label,birthYear,
+        preview:preview && current!==null ? {name:preview.name,current:current ?? 'Not entered'} : undefined,
         note:missingPension ? 'Enter a pension amount to set the start age.'
           : key==='ssYear' && !person.ssIncome ? 'Enter a yearly benefit in Income to include payments in your plan.' : coverage.get(owner)?.[key],
         keywords:[aliases,missingPension?'start age year date':'',fieldLabel(key),name,owner].join(' ')});

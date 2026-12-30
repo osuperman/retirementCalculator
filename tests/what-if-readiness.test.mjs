@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getDisplayInputs, simulatePlan } from '../src/finance/engine.js';
+import { computeShortfallInfo, diagnoseSuccessRate, generatePlanNarrative, getDisplayInputs, simulatePlan } from '../src/finance/engine.js';
+import { budgetComparisonWarning, categoryAgeWarning } from '../src/ui/budgetDraft.js';
+import { explainNumbers } from '../src/ui/explainNumbers.js';
 import { hasRetirementSpending } from '../src/ui/planStories.js';
 import { planCoverage } from '../src/ui/planCoverage.js';
 import { retirementSummary } from '../src/ui/sectionSummaries.js';
@@ -10,6 +12,49 @@ import { stressSweep } from '../src/ui/stressAnalysis.js';
 import { zero, couple } from './fixtures.mjs';
 
 for (const household of ['individual','couple']) {
+  const householdPlan = (settings) => household==='couple'
+    ? {mode:'couple',couple:couple({}, {}, settings)}
+    : {...zero,...settings};
+
+  test(household+' budget comparisons need everyday costs during retirement in both schedules',()=>{
+    const plan=householdPlan({retirementSpendingZeroConfirmed:true});
+    const grocery={label:'Groceries',essential:850,desired:900,from:61,to:null};
+    const warning=(item,phases=[])=>budgetComparisonWarning(plan,
+      {enabled:true,items:[item],level:'desired',simpleAnnual:0,phases});
+    assert.match(warning(grocery),/No everyday costs/);
+    assert.match(categoryAgeWarning(getDisplayInputs(plan),grocery),/Groceries.*61.*ends at age 60/);
+    const past={...grocery,from:51,to:59};
+    assert.match(warning(past),/No everyday costs/);
+    assert.match(categoryAgeWarning(getDisplayInputs(plan),past),/Groceries.*59.*age 60/);
+    const inside={...grocery,from:60};
+    assert.equal(warning(inside),'');
+    assert.equal(categoryAgeWarning(getDisplayInputs(plan),inside),'');
+    assert.match(warning(inside,[{label:'Pause',age:60,percent:0}]),/No everyday costs/);
+    assert.match(warning({...inside,essential:0}),/essentials total \$0/);
+  });
+
+  test(household+' a first-year home sale can fund withdrawals without an opening portfolio or a valid rate',()=>{
+    const inputs=householdPlan({saleYear:2026,netProceeds:50000,baseExpenses:5000});
+    const results=simulatePlan(inputs);
+    const plan=getDisplayInputs(inputs);
+    assert.equal(results.summary.openingRetirementBalance,0);
+    assert.equal(results.yearlyData[0].grossWithdrawal,5000);
+    assert.equal(results.summary.portfolioAtRetirement,45000);
+    assert.equal(results.summary.year1WithdrawalRate,null);
+    assert.equal(results.summary.fullWithdrawalRate,null);
+    assert.equal(computeShortfallInfo(results).withdrawalRate,null);
+    assert.equal(explainNumbers({inputs,results},'rate').value,'Unavailable');
+    assert.match(generatePlanNarrative(plan,results).reasons.join(' '),/withdrawal rate is unavailable/);
+    const diagnostic=diagnoseSuccessRate(plan,results,{successRate:1});
+    assert.equal(diagnostic.factors[0].title,'Withdrawal rate unavailable');
+    const funded=simulatePlan(householdPlan({balanceCash:100000,baseExpenses:5000}));
+    assert.equal(funded.summary.year1WithdrawalRate,.05);
+    const noDraw=simulatePlan(householdPlan({balanceCash:100000}));
+    assert.equal(noDraw.summary.year1WithdrawalRate,0);
+    const debt=simulatePlan(householdPlan({creditCardDebt:1000}));
+    assert.equal(debt.summary.year1WithdrawalRate,null);
+  });
+
   test(household+' reports and setup distinguish a missing budget from an explicit zero',()=>{
     const person={...zero,planThroughAge:85};
     const plan=household==='individual' ? person : {mode:'couple',couple:couple(person,person)};

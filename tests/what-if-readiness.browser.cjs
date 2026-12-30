@@ -47,7 +47,49 @@ async function check() {
     await blank.getByRole('button',{name:'Run 500 market tests'}).click();
     await blank.locator('.risk-summary:visible').waitFor();
     assert.doesNotMatch(await blank.locator('.risk-results:visible').first().innerText(),/ran out before/);
+    await openPlannerPage(blank,'Summary');
+    const rate=blank.locator('.compact-metric:visible').filter({hasText:'First-year withdrawal rate'});
+    assert.equal(await rate.locator('strong').innerText(),'Unavailable');
+    await rate.locator('summary').press('Enter');
+    await rate.getByRole('button',{name:/Show the numbers/}).press('Enter');
+    assert.equal(await blank.locator('dialog.explain-numbers .explain-result strong').innerText(),'Unavailable');
     await blank.close();
+
+    const partial=await open({...startPlan(ages),balanceCash:2000000,healthcarePre65:12000,healthcarePost65:6000});
+    const dialog=partial.locator('dialog.planner-tool[open]');
+    async function questions() {
+      await partial.locator('#planner-help-trigger').press('Enter');
+      await partial.getByRole('button',{name:'Retirement questions',exact:true}).press('Enter');
+    }
+    async function checkMissingCosts(name) {
+      await dialog.getByRole('button',{name}).press('Enter');
+      assert.match(await dialog.locator('.question-test').innerText(),/Everyday retirement costs are missing/);
+      assert.equal(await dialog.locator('form.question-test').count(),0);
+    }
+    await questions();
+    await checkMissingCosts(/Can I give money to my family now/);
+    await dialog.getByRole('button',{name:/All questions/}).press('Enter');
+    await checkMissingCosts(/What if I live to 100/);
+    await dialog.getByRole('button',{name:/Review everyday costs/}).press('Enter');
+    const editor=partial.locator('.rb-editor:visible');
+    const field=name=>editor.getByLabel(name,{exact:true});
+    await field('Category 1').selectOption('Groceries');
+    await field('Essential ($) 1').fill('850');
+    await editor.getByRole('button',{name:/All of retirement for Groceries/}).press('Enter');
+    await field('From age 1').fill('96');
+    assert.match(await editor.locator('.rb-age-warning').innerText(),/Groceries.*96.*95/);
+    assert.match(await editor.locator('.rb-coverage').innerText(),/No everyday costs/);
+    const compare=editor.getByRole('button',{name:'Compare 500 markets'});
+    assert.equal(await compare.count(),0);
+    await field('From age 1').fill('60');
+    await compare.waitFor();
+    assert.equal(await editor.locator('.rb-age-warning').count(),0);
+    await editor.getByRole('button',{name:'Apply budget',exact:true}).click();
+    await questions();
+    await dialog.getByRole('button',{name:/What if I live to 100/}).press('Enter');
+    await dialog.getByRole('button',{name:'Compare through age 100'}).press('Enter');
+    await dialog.locator('form.question-test [role=status]').waitFor();
+    await partial.close();
 
     const inputs={...startPlan(ages),baseExpenses:30000,balanceCash:2000000};
     const page=await open(inputs);

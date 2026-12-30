@@ -1,6 +1,7 @@
 import { yearLabel } from './yearLabels.js';
 import { useMemo } from 'react';
-import { fmtMoney, fmtMoneyFull } from '../finance/engine.js';
+import { fmtMoney, fmtMoneyFull, getDisplayInputs } from '../finance/engine.js';
+import { retirementSummary } from './sectionSummaries.js';
 import { useSpendingSearch } from './useSpendingSearch.js';
 import { applyForecast, defaultProfiles, forecastEdits, forecastRates as rates, forecastNames, forecastOutcome, salePreview } from './forecasts.js';
 import './Forecasts.css';
@@ -103,13 +104,30 @@ function ForecastImpact({expected,preview,real,dirty}) {
   </div>;
 }
 
-export function ForecastCopyDetails({source, name, edited}) {
+export function PlanCopyDetails({request}) {
+  const {source,copyFrom,forecastName,edited,ratesPending,budgetPending}=request;
+  const plan = getDisplayInputs(source);
+  const budget = retirementSummary(plan);
   const profile = defaultProfiles(source).expected;
-  return <div className="forecast-copy">
-    <p><strong>{name} forecast</strong> · {edited ? 'This copy includes your edited rates.' : 'This copy uses the preview rates.'}</p>
-    <dl>{rates.slice(0,6).map(([field,title])=><div key={field}>
+  const recorded=copyFrom==='saved' || copyFrom==='history';
+  const showRates=!!forecastName || budgetPending || copyFrom!=='current';
+  const figures=<dl>
+    <div><dt>Everyday costs{plan.lifestyleBudget?.enabled?' at the start of retirement':''} · today’s dollars</dt>
+      <dd>{budget.value}</dd></div>
+    {rates.slice(0,6).map(([field,title])=><div key={field}>
       <dt>{title}</dt><dd>{profile[field] == null ? 'Uses inflation' : pct(profile[field])+'%'}</dd>
-    </div>)}</dl>
+    </div>)}
+    {plan.saleYear>0 && <div><dt>Home sale deposit · future dollars</dt><dd>{money(plan.netProceeds)}</dd></div>}
+  </dl>;
+  return <div className="forecast-copy">
+    {recorded ? <p>This copy uses the {copyFrom==='history'?'snapshot’s recorded':'saved plan’s'} figures. Current edits and previews are excluded.</p> : <>
+        {copyFrom==='budget' && <p>{budgetPending ? 'This copy includes your unapplied budget entries from Spending.' : 'This copy includes the budget shown in Spending.'}</p>}
+      {forecastName && <p><strong>{forecastName} forecast</strong> · {edited ? 'This copy includes your edited rates.'
+        : ratesPending ? 'Your unapplied rates are excluded. To include them, cancel and choose Apply rates in Compare forecasts first.'
+        : 'This copy uses the rates in the preview.'}</p>}
+      {budgetPending && copyFrom!=='budget' && <p>The everyday budget draft is excluded. To include it, cancel and choose Apply budget in Spending first.</p>}
+    </>}
+    {showRates ? figures : <details><summary>Review budget and rates</summary>{figures}</details>}
   </div>;
 }
 
@@ -166,7 +184,7 @@ function RateEditor({inputs, row, custom, onCustom, onSave,expected,real,draft,s
       <button className="metric-jump" type="button" disabled={!dirty && !Object.keys(overrides).length} onClick={reset}>Reset {forecastNames[key].toLowerCase()} rates</button>
       <button type="button" className="metric-jump" disabled={!valid || !!preview.result.issue}
         onClick={onSave}>Save forecast as a new plan →</button>
-      {dirty && valid && <span role="status">Apply rates updates this preview. Saving a copy includes the edited rates and leaves the original plan unchanged.</span>}
+      {dirty && valid && <span role="status">Saving here includes your edited rates and keeps your current plan open. Choose Apply rates to use them in other previews.</span>}
     </div>
   </form>;
 }

@@ -73,13 +73,13 @@ const aliases={
   lifestyle:'monthly expenses retirement spending',
   timeline:'when events happen',
 };
-export function searchIndex(catalog, labels, inputs) {
+export function searchIndex(catalog, labels, inputs, preview) {
   const destinations=catalog.map(item=>({
     ...item,keywords:item.keywords+' '+(aliases[item.id] || ''),
   }));
   return [
     ...indexDestinations(destinations,labels),
-    ...indexDestinations(fieldDestinations(labels,inputs)),
+    ...indexDestinations(fieldDestinations(labels,inputs,preview)),
   ];
 }
 

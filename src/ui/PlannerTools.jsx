@@ -60,19 +60,20 @@ function QuickTest({id,inputs,results,real,blocked,onGo}) {
     <button className="primary-action">{gift?'Try this gift':'Compare through age 100'}</button>
     {error && <p role="alert">{error}</p>}
     {trial && <div role="status">
-      <p><strong>Current plan</strong> · {trialOutcome(results)} Projected portfolio value at the end of {yearLabel(trial.original.end,results)} are {fmtMoneyFull(trial.original.total)}.</p>
-      <p><strong>{gift?'With this gift':'With a longer retirement'}</strong> · {trialOutcome(trial.results)} Projected portfolio value at the end of {yearLabel(trial.alternative.end,trial.results)} are {fmtMoneyFull(trial.alternative.total)}.</p>
+      <p><strong>Current plan</strong> · {trialOutcome(results)} The projected portfolio value at the end of {yearLabel(trial.original.end,results)} is {fmtMoneyFull(trial.original.total)}.</p>
+      <p><strong>{gift?'With this gift':'With a longer retirement'}</strong> · {trialOutcome(trial.results)} The projected portfolio value at the end of {yearLabel(trial.alternative.end,trial.results)} is {fmtMoneyFull(trial.alternative.total)}.</p>
       {(trial.original.unpaid>0 || trial.alternative.unpaid>0) && <p>To cover all expenses over the years shown, you’d need an extra {fmtMoneyFull(trial.original.unpaid)} in your current plan and {fmtMoneyFull(trial.alternative.unpaid)} {gift?'with the gift.':'with the longer retirement.'}</p>}
       <small>Amounts use {real?'today’s':'future'} dollars. {trial.alternative.end!==trial.original.end && 'The balances are for different years. '}Your plan hasn’t changed.</small>
     </div>}
   </form>;
 }
 
-export function RetirementQuestions({initial,inputs,results,real,blocked,onGo,onClose}) {
+export function RetirementQuestions({initial,inputs,results,real,blocked,spendingHelp,onGo,onClose}) {
   const [filter,search]=useState('');
   const [picked,pick]=useState(initial);
   const list=questionList(inputs.mode==='couple');
   const selected=list.find(item=>item.id===picked);
+  const quickTest = picked==='gift' || picked==='life';
   const matches=list.filter(item=>{
     const terms=words([item.title,item.description,item.keywords].join(' '));
     return words(filter).every(word=>terms.some(term=>term.startsWith(word)));
@@ -86,8 +87,14 @@ export function RetirementQuestions({initial,inputs,results,real,blocked,onGo,on
       <button onClick={()=>pick(null)}>← All questions</button>
       <h3 tabIndex={-1} ref={heading}>{selected.title}</h3>
       <p>{selected.description}</p>
-      {['gift','life'].includes(picked) && <QuickTest id={picked} {...{inputs,results,real,blocked,onGo}}/>}
-      <button className="question-open" onClick={()=>onGo(selected.route)}>Open {selected.route.section || (selected.route.page==='basics'?'Basics':PAGE_TITLES[selected.route.tab])} →</button>
+      {quickTest && spendingHelp ? <div className="question-test">
+        <strong>Everyday retirement costs are missing.</strong>
+        <p>{spendingHelp}</p>
+        <button className="primary-action" onClick={()=>onGo({tab:'lifestyle'})}>Review everyday costs →</button>
+      </div> : <>
+        {quickTest && <QuickTest id={picked} {...{inputs,results,real,blocked,onGo}}/>}
+        <button className="question-open" onClick={()=>onGo(selected.route)}>Open {selected.route.section || (selected.route.page==='basics'?'Basics':PAGE_TITLES[selected.route.tab])} →</button>
+      </>}
     </article>:<>
       <label>What would you like to explore?
         <input type="search" ref={searchRef} placeholder="Try retirement age, Social Security or a gift" value={filter} onChange={e=>search(e.target.value)}/>

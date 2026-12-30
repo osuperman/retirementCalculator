@@ -1,3 +1,26 @@
+import { setBudget } from '../finance/lifestyle.js';
+import { hasRetirementSpending } from './planStories.js';
+
+// A positive category total can still be outside every retirement year.
+// Check both proposed budgets, even when they haven't been applied.
+export function budgetComparisonWarning(inputs,budget) {
+  if (!hasRetirementSpending(setBudget(inputs,{...budget,level:'desired'})))
+    return 'No everyday costs fall in your retirement years. Check the category ages and spending phases before comparing markets.';
+  if (!hasRetirementSpending(setBudget(inputs,{...budget,level:'essential'})))
+    return 'Your desired budget includes extras, but essentials total $0 throughout retirement. Add an essential cost in those years to compare the two budgets.';
+  return '';
+}
+
+export function categoryAgeWarning(plan,item) {
+  if (!item.label || !(item.desired>0)) return '';
+  const first=Math.max(plan.currentAge,plan.retirementAge);
+  if (item.from>plan.planThroughAge)
+    return 'The “'+item.label+'” category starts at age '+item.from+', after your plan ends at age '+plan.planThroughAge+'. Choose an earlier start age to include it.';
+  if (item.to!=null && item.to<first)
+    return 'The “'+item.label+'” category ends at age '+item.to+', before your first retirement year in this plan at age '+first+'. Choose a later end age to include it.';
+  return '';
+}
+
 // Subtracting essentials from a saved total can leave a floating-point
 // remainder. Ignore that noise only for comparisons, never for the plan.
 const amount = value => typeof value === 'number' ? Math.round(value * 1e8) : value;
@@ -13,4 +36,17 @@ function draftValues({level, items, phases}) {
 
 export function budgetDraftChanged(original, draft) {
   return original !== draft && JSON.stringify(draftValues(original)) !== JSON.stringify(draftValues(draft));
+}
+
+// A scenario can change the applied annual amount or spending level without
+// changing the plan being edited. Keep unfinished rows and phases separate.
+export function refreshBudgetDraft(previous, original, scope, key) {
+  if (previous?.scope===scope && budgetDraftChanged(previous.original,previous.draft)) {
+    const draft={...previous.draft,simpleAnnual:original.simpleAnnual};
+    if (budgetDraftChanged(original,draft)) {
+      return {scope,key,editorKey:previous.editorKey,original,draft,
+        message:'Your plan’s everyday costs changed. Your draft is still here. Review it before applying.'};
+    }
+  }
+  return {scope,key,editorKey:key,original,draft:original,message:''};
 }

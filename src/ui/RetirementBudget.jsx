@@ -9,7 +9,7 @@ import { confirmAction } from './confirmAction.js';
 import { yearSpan } from './yearLabels.js';
 import { moneyRole } from './moneyRoles.js';
 import { dollars } from './moneyFormat.js';
-import { budgetDraftChanged } from './budgetDraft.js';
+import { budgetComparisonWarning, budgetDraftChanged, categoryAgeWarning, refreshBudgetDraft } from './budgetDraft.js';
 import { confirmedZeroSpending } from './planStories.js';
 import { SectionRow } from './SectionRow.jsx';
 import './RetirementBudget.css';
@@ -109,15 +109,16 @@ function BudgetPreview({budget,preview,inputs}) {
 }
 
 const applied = 'Your current plan now uses this detailed budget.';
-const cleared = 'Your plan’s budget changed, so we cleared the changes you hadn’t applied.';
 
 function BudgetActions({preview,level,issue,message,inUse,onSave,apply}) {
   const bar=useRef(null);
   const confirmation=useRef(null);
   useLayoutEffect(()=>{
     const element=bar.current;
+    const editor=element.closest('.rb-editor');
     const root=document.documentElement;
     const viewport=window.visualViewport;
+    let frame;
     // Some phones shrink only the visual viewport when the keyboard opens.
     // Leave pinch zoom alone and move only enough to reveal the active field.
     function measure() {
@@ -127,16 +128,37 @@ function BudgetActions({preview,level,issue,message,inUse,onSave,apply}) {
       element.style.setProperty('--rb-keyboard',inset+'px');
       root.style.setProperty('--budget-bar-height',element.offsetHeight+'px');
       const field=document.activeElement;
-      if (zoomed || !field?.matches('.rb-editor section :is(input,select,button)')) return;
-      const covered=field.getBoundingClientRect().bottom+8-element.getBoundingClientRect().top;
-      if (covered>0) window.scrollBy(0,covered);
+      if (zoomed || !editor.contains(field) || !field.matches('section :is(input,select,button)') || element.contains(field)) {
+        element.removeAttribute('data-inline');
+        return;
+      }
+      const header=parseFloat(getComputedStyle(editor).getPropertyValue('--workspace-header-height')) || 0;
+      const top=Math.max(header,viewport?.offsetTop || 0)+8;
+      const bottom=window.innerHeight-inset-8;
+      const box=(field.closest('label,.rb-range') || field).getBoundingClientRect();
+      // If the keyboard leaves too little space, let the action bar scroll
+      // with the form instead of pinning it over the label or focus ring.
+      element.toggleAttribute('data-inline',bottom-top < box.height+element.offsetHeight+8);
+      const limit=Math.min(bottom,element.getBoundingClientRect().top-8);
+      const shift=box.bottom>limit ? box.bottom-limit : Math.min(0,box.top-top);
+      if (shift) window.scrollBy(0,shift);
+    }
+    // The browser may scroll just the input into view after a Tab press.
+    function afterFocus() {
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(measure);
     }
     const observer=new ResizeObserver(measure);
     observer.observe(element);
+    editor.addEventListener('focusin',afterFocus);
+    editor.addEventListener('focusout',afterFocus);
     viewport?.addEventListener('resize',measure);
     viewport?.addEventListener('scroll',measure);
     return ()=>{
       observer.disconnect();
+      cancelAnimationFrame(frame);
+      editor.removeEventListener('focusin',afterFocus);
+      editor.removeEventListener('focusout',afterFocus);
       viewport?.removeEventListener('resize',measure);
       viewport?.removeEventListener('scroll',measure);
       root.style.removeProperty('--budget-bar-height');
@@ -186,7 +208,7 @@ function categoryProblem(budget,error,unfinishedRow) {
   return {index:conflict.index,category:true,ages:!!categoryName(budget.items[conflict.index].label)};
 }
 
-function Editor({plan,inputs,onApply,onSave,message,isSample:sample,draft,edit,changed}) {
+function Editor({plan,inputs,onApply,onSave,message,isSample:sample,draft,edit,changed,discard}) {
   const [unit,setUnit] = useState(plan.lifestyleBudget?.entryUnit===12?12:1);
   const rows=useRef(null);
   const errorId=useId();
@@ -236,6 +258,7 @@ function Editor({plan,inputs,onApply,onSave,message,isSample:sample,draft,edit,c
   };
   // Keep the fields open when the overlap is corrected, including while typing.
   if (ageProblem>=0 && !openAges[ageProblem]) setOpenAges(draft.items.map((_,i)=>i===ageProblem || openAges[i]));
+  const ageWarnings = budget.items.map((item,i)=>i===ageProblem ? '' : categoryAgeWarning(plan,item));
   const field = (group,i,key,label,kind='number') => {
     const optional = key==='from' || key==='to';
     const cost=key==='essential' || key==='extra';
@@ -244,7 +267,7 @@ function Editor({plan,inputs,onApply,onSave,message,isSample:sample,draft,edit,c
       cost && (problem.amounts || problem.unfinished && (raw==='' || raw<0)));
     return <label><span>{label}</span>
       <input aria-label={label+' '+(i+1)} type={kind} min={kind==='number'?0:undefined}
-        aria-invalid={invalid || undefined} aria-describedby={invalid?errorId:undefined}
+        aria-invalid={invalid || undefined} aria-describedby={invalid ? errorId : optional && ageWarnings[i] ? errorId+'-ages-'+i+'-notice' : undefined}
         maxLength={kind==='text'?80:undefined} step={cost || key==='percent'?'any':1}
         placeholder={optional ? (key==='from'?'Start':'End') : undefined} value={cost ? (raw ? cents(raw*unit) : '') : raw ?? ''}
         onChange={e=>{
@@ -257,6 +280,7 @@ function Editor({plan,inputs,onApply,onSave,message,isSample:sample,draft,edit,c
   const total = annualTotal(budget,budget.level);
   const next=setBudget(inputs,budget);
   const issue = error || (total<=0 ? 'Enter more than $0 for the spending level you want to use.' : inputError(next));
+  const comparisonWarning = !issue && budgetComparisonWarning(inputs,budget);
   const showRowError=problem && (changed || emptyRow<0 || budget.items.length>1);
   const preview=!issue && monthlyPreview(plan,budget);
   const inUse=active && !changed;
@@ -305,6 +329,7 @@ function Editor({plan,inputs,onApply,onSave,message,isSample:sample,draft,edit,c
           {field('items',i,'extra','Extras ($)')}
           <div className="rb-range"><span>Ages</span>
             <button type="button" aria-expanded={!!openAges[i]} aria-controls={agesId}
+              aria-describedby={ageWarnings[i] ? agesId+'-notice' : undefined}
               aria-label={ageRange(item)+' for '+(item.label ? item.label+', ' : '')+'category '+(i+1)}
               onClick={()=>toggleAges(i)}>{ageRange(item)}</button>
           </div>
@@ -313,6 +338,7 @@ function Editor({plan,inputs,onApply,onSave,message,isSample:sample,draft,edit,c
           <div id={agesId} className="rb-ages" hidden={!openAges[i]}>
             {field('items',i,'from','From age')}{field('items',i,'to','To age')}
           </div>
+          {ageWarnings[i] && <p id={agesId+'-notice'} className="rb-age-warning">{ageWarnings[i]}</p>}
           {showRowError && problem.index===i && <p id={errorId} role="alert">{issue}</p>}
         </div>;
       })}</div>
@@ -335,7 +361,12 @@ function Editor({plan,inputs,onApply,onSave,message,isSample:sample,draft,edit,c
           <option value="desired">Full desired budget</option><option value="essential">Essentials only</option>
         </select></label>
       </div>
-      <p>Apply budget updates the current plan. Save as new plan keeps a separate copy.</p>
+      <p>Apply budget updates your current plan. Save as new plan includes this budget and leaves your current plan open.</p>
+      {changed && <button type="button" onClick={async()=>{
+        if (!await confirmAction('Discard your unapplied budget entries? Your current plan will stay as it is.','Discard draft')) return;
+        discard();
+        requestAnimationFrame(()=>rows.current?.querySelector('select')?.focus());
+      }}>Discard budget draft</button>}
       {preview && <BudgetPreview budget={budget} preview={preview} inputs={inputs}/>}
       {emptyRow>=0 && !zero && <p>Choose a category and enter an amount to see your monthly total.</p>}
       {active && plan.lifestyleBudget.simpleAnnual>0 && <div><button onClick={async()=>{
@@ -354,25 +385,23 @@ function Editor({plan,inputs,onApply,onSave,message,isSample:sample,draft,edit,c
     </section>
     {!issue && <>
       <Schedule plan={plan} budget={budget} inputs={inputs}/>
-      <Coverage key={JSON.stringify([inputs,budget])} inputs={inputs} budget={budget}/>
+      {comparisonWarning ? <section className="rb-coverage">
+        <h3>Before comparing markets</h3>
+        <p className="rb-issue">{comparisonWarning}</p>
+      </section> : <Coverage key={JSON.stringify([inputs,budget])} inputs={inputs} budget={budget}/>}
     </>}
     {!zero && <BudgetActions {...{preview,issue,message,inUse,apply}} level={budget.level}
-      onSave={()=>onSave(next,budget.level==='desired'?'Desired budget':'Essentials only')}/>}
+      onSave={()=>onSave(next,budget.level==='desired'?'Desired budget':'Essentials only','budget')}/>}
   </div>;
 }
 
-// A first save assigns an ID without opening a different plan. Only a load,
-// household switch or change to the plan's own budget replaces this draft.
+// A first save assigns an ID without opening a different plan.
 const budgetKey=(plan,draftKey)=>JSON.stringify([draftKey,plan.mode,plan.lifestyleBudget,plan.baseExpenses]);
-
-function openBudget(plan,key,message='') {
-  const original=initialBudget(plan);
-  return {key,original,draft:original,message};
-}
 
 export function RetirementBudget({title,summary,plan,draftKey,onApply,onPending,...props}) {
   const key=budgetKey(plan,draftKey);
-  const [state,setState]=useState(()=>openBudget(plan,key));
+  const scope=JSON.stringify([draftKey,plan.mode]);
+  const [state,setState]=useState(()=>refreshBudgetDraft(null,initialBudget(plan),scope,key));
   const changed=budgetDraftChanged(state.original,state.draft);
   useLayoutEffect(()=>{
     onPending?.(changed);
@@ -385,19 +414,20 @@ export function RetirementBudget({title,summary,plan,draftKey,onApply,onPending,
     return ()=>window.removeEventListener('beforeunload',warn);
   },[changed]);
   if (state.key!==key) {
-    setState(openBudget(plan,key,changed ? cleared : ''));
+    setState(refreshBudgetDraft(state,initialBudget(plan),scope,key));
     return null;
   }
   const edit=patch=>setState({...state,draft:{...state.draft,...patch},message:''});
+  const discard=()=>setState({...state,draft:state.original,message:'Budget draft discarded.'});
   const apply=(next,message)=>{
     const updated=getDisplayInputs(next);
-    setState(openBudget(updated,budgetKey(updated,draftKey),message));
+    setState({...refreshBudgetDraft(null,initialBudget(updated),scope,budgetKey(updated,draftKey)),message});
     onApply(next);
   };
   const check=[summary.check,changed && 'Changes not applied'].filter(Boolean).join(' · ');
   return <>
     <SectionRow title={title} {...summary} check={check}/>
-    <Editor key={key} {...props} plan={plan} draft={state.draft} edit={edit} changed={changed}
+    <Editor key={state.editorKey} {...props} plan={plan} draft={state.draft} edit={edit} changed={changed} discard={discard}
       message={state.message} onApply={apply}/>
   </>;
 }

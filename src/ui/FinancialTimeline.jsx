@@ -57,22 +57,27 @@ export function FinancialTimeline({inputs, results, real, onYear, onPage, onSect
   if (!rows.length) return <p>Check your plan details to see the timeline.</p>;
   const start = rows[0].year;
   const end = rows.at(-1).year;
-  const groups = rows.map(row => ({row, events:events.filter(event => event.year === row.year)})).filter(group => group.events.length);
-  const current=groups.find(g=>g.row.year===selectedYear) ?? groups[0];
+  // Carry an ordinary year across from the chart or annual view without
+  // inventing an event for it in the milestone list.
+  const years = rows.map(row => ({row, events:events.filter(event => event.year === row.year)}));
+  const groups = years.filter(group => group.events.length);
+  const current = years.find(group => group.row.year === selectedYear) ?? groups[0];
+  const dates = years.filter(group => group.events.length || group === current);
   const closing=row=>fmtMoneyFull(row.total / (real ? (1 + display.inflation) ** (row.year - start + 1) : 1));
   return <section className="tl-view" aria-label="Plan milestones">
     {current && <section className="tl-strip" aria-label={TIMELINE_SECTIONS.years}>
       <h3>{TIMELINE_SECTIONS.years}</h3>
       <p>Choose a year to see what happens together. Select an event below to review the details.</p>
-      <div className="tl-dates">{groups.map(group=><button key={group.row.year} aria-pressed={current===group}
+      <div className="tl-dates">{dates.map(group=><button key={group.row.year} aria-pressed={current===group}
         onClick={()=>onSelectYear(group.row.year)}>
         <span><strong>{group.row.year}</strong>{ageLabel(group.row.year,group.row)}</span>
         <span className="tl-milestones">
+          {!group.events.length && 'No milestones this year'}
           {group.events.map((event,i)=><EventLabel key={i} event={event}/>)}
         </span>
       </button>)}</div>
       <div className="tl-selected" aria-live="polite">
-        <strong>{current.row.year} · {current.row.spouseAge!=null?'Ages '+current.row.age+' / '+current.row.spouseAge:'Age '+current.row.age}</strong>
+        <strong>{yearLabel(current.row.year,current.row)}</strong>
         {results.summary.calculationValid && <span>Year-end portfolio value · {closing(current.row)} in {real?'today’s':'future'} dollars</span>}
         {current.events.filter(e=>e.detail && isDeposit(e)).map((event,i)=><strong className="cash-deposit" key={i}>
           <EventLabel event={event}> · {event.detail}</EventLabel>

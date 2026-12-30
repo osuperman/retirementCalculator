@@ -128,6 +128,32 @@ async function check() {
     await edit(page.locator('.stress-extra').getByLabel('From',{exact:true}),'-25');
     await openPlannerPage(page,'Quick edits','Edit my plan');
     await edit(page.locator('.changes-panel input[type=number]').first(),'49');
+    await page.locator('.changes-panel').getByRole('button',{name:'Close',exact:true}).click();
+    await openPlannerPage(page,'Spending','Edit my plan');
+    await page.locator('.spending-editor details[data-settings-title="Everyday costs in retirement"] > summary').press('Enter');
+    const editor=page.locator('.rb-editor');
+    await editor.getByLabel('Category 1',{exact:true}).selectOption('Groceries');
+    await editor.getByLabel('Essential ($) 1',{exact:true}).fill('850');
+    await page.evaluate(()=>{
+      document.documentElement.dataset.reading='extra';
+      document.documentElement.dataset.space='true';
+    });
+    for (const height of [812,480]) {
+      await page.setViewportSize({width:375,height});
+      await editor.getByRole('button',{name:/All of retirement for Groceries/}).focus();
+      await frame();
+      for (const name of ['Extras ($) 1','Essential ($) 1']) {
+        await page.keyboard.press('Shift+Tab');
+        await frame();
+        const field=editor.getByLabel(name,{exact:true});
+        assert.ok(await field.evaluate(el=>el===document.activeElement));
+        const label=await field.locator('..').boundingBox();
+        const menu=await page.locator('.planner-menu-toggle').boundingBox();
+        const bar=await editor.locator('.rb-actions').boundingBox();
+        assert.ok(label.y>=menu.y+menu.height,name+' label behind menu at '+height);
+        assert.ok(label.y+label.height<=Math.min(height,bar.y),name+' field behind actions at '+height);
+      }
+    }
     assert.deepEqual(errors,[]);
   } finally {
     await browser.close();
