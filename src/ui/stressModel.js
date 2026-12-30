@@ -1,6 +1,6 @@
 import { computeShortfallInfo, getDisplayInputs, simulatePlan } from '../finance/engine.js';
 import { inputError } from '../finance/inputValidation.js';
-import { yearLabel } from './yearLabels.js';
+import { yearInText, yearLabel } from './yearLabels.js';
 
 // Examples for exploration only. Each control sets the engine's own input
 // rather than adding a second cost or stacking another reduction.
@@ -90,6 +90,38 @@ export function stressTrial(inputs, selected, values) {
     throw Error(results.summary.blockers?.[0]?.message || 'We couldn’t finish this test. Check the settings you chose and try again.');
   }
   return {plan,results};
+}
+
+// Compare the whole path, since two plans can both end at zero after
+// different shortfalls. Use projected benefits, including the other person’s
+// and any survivor benefit, rather than assuming an amount starts immediately.
+export function stressEffect(before, after, firstCutYear) {
+  const rows=before.yearlyData;
+  const changed=rows.length!==after.yearlyData.length || after.yearlyData.some((row,i)=>
+    row.year!==rows[i].year || ['total','unmetCashFlow','ss'].some(key=>
+      Math.abs((row[key] ?? 0)-(rows[i][key] ?? 0))>=0.005));
+  const benefitYear=firstCutYear==null ? undefined
+    : after.yearlyData.find((row,i)=>row.year>=firstCutYear && (row.ss>0 || rows[i]?.ss>0))?.year;
+  return {changed,benefitYear};
+}
+
+export function stressNotice(id,inputs,firstCutYear,effects) {
+  if (!effects.length || effects.some(effect=>!effect)) return null;
+  if (id==='benefits' && !effects.some(effect=>effect.benefitYear)) {
+    return {
+      title:'No Social Security payments to reduce',
+      detail:getDisplayInputs(inputs).ssIncome>0
+        ? 'Your projection includes no Social Security payments from '+yearInText(firstCutYear,inputs)+' through the end of your plan. Check your claiming dates and the first year of the cut.'
+        : 'Your plan has no Social Security income. Enter a benefit estimate in Income to see how a cut could affect your plan.',
+      income:true,
+    };
+  }
+  if (effects.some(effect=>effect.changed)) return null;
+  return {
+    title:'No change in projected balances or shortfalls',
+    detail:'These assumptions leave the same year-end balances and shortfalls in every year.'+
+      (['crash','returns'].includes(id) ? ' Cash earns its own interest rate.' : ''),
+  };
 }
 
 export function stressFigures(results,inputs,real) {

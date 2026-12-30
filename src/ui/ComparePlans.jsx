@@ -4,7 +4,7 @@ import { homeSaleFor } from './homeSale.js';
 import { comparisonInheritances } from './inheritance.js';
 import { SaleAmount } from './HomeSale.jsx';
 import { baselineChanges } from './baselineChanges.js';
-import { comparisonStory } from './planStories.js';
+import { comparisonStory, hasRetirementSpending } from './planStories.js';
 import { comparisonChoices, groupReport, measures, projectChoice } from './savedComparison.js';
 import { fieldMoneyRole } from './moneyRoles.js';
 import './ComparePlans.css';
@@ -184,6 +184,7 @@ function Results({plans,names,real,target}) {
   const b = plans[target];
   const changes = useMemo(() => baselineChanges(a.inputs,b.inputs), [a,b]);
   const valid = plans.every(plan => !plan.issue);
+  const missing = plans.map(plan=>!plan.issue && !hasRetirementSpending(plan.inputs,plan.results));
   const report = useMemo(() => valid ? groupReport(plans,real,target) : null,[plans,valid,real,target]);
   const story = report && comparisonStory(plans,report,target,real);
   const notices = plans.flatMap((plan,i) => (plan.results?.summary.modelNotices ?? []).map(text => letters[i]+' · '+text));
@@ -212,8 +213,9 @@ function Results({plans,names,real,target}) {
           <Row target={target} title="Plan years" values={plans.map(p => yearSpan(p.start,p.end,p.results))} format={number} comparable={false}/>
           <Row target={target} title={couples ? 'Primary retirement age' : 'Retirement age'} values={plans.map(p => p.retirementAge)} format={number}/>
           {couples && <Row target={target} title="Spouse retirement age" values={plans.map(p => p.spouseAge)} format={number}/>}
-          <Row target={target} moneyField="baseExpenses" title={plans.some(p=>p.display.lifestyleBudget?.enabled) ? "Annual everyday budget before phases¹" : "Annual lifestyle budget¹"} values={plans.map(p => p.display.baseExpenses)} comparable={report.sameStart}/>
-          <Row target={target} title="First year with a shortfall" values={plans.map(p => p.gap == null ? 'None' : yearLabel(p.gap,p.results))} format={number} comparable={false}/>
+          <Row target={target} moneyField="baseExpenses" title={plans.some(p=>p.display.lifestyleBudget?.enabled) ? "Annual everyday budget before phases¹" : "Annual lifestyle budget¹"}
+            values={plans.map((p,i) => missing[i] && !p.display.baseExpenses ? null : p.display.baseExpenses)} comparable={report.sameStart}/>
+          <Row target={target} title="First year with a shortfall" values={plans.map((p,i) => p.gap != null ? yearLabel(p.gap,p.results) : missing[i] ? 'Check everyday costs' : 'None')} format={number} comparable={false}/>
           <Row target={target} title="Total still needed" moneyField="unmetCashFlow" values={report.gaps} comparable={report.samePeriod}/>
           <Row target={target} title="Taxes over plan²" moneyField="fullYearTax" values={report.taxes} comparable={report.samePeriod}/>
           <Row target={target} title="Healthcare in retirement" moneyField="medical" values={report.medical} comparable={report.samePeriod}/>
@@ -239,7 +241,9 @@ function Results({plans,names,real,target}) {
     {valid && <>
       <AnnualComparison report={report} plans={plans} names={names} real={real} target={target}/>
       {report.bridge && <Explanation bridge={report.bridge} target={target} real={real}/>}
-      <MarketTest plans={plans} names={names} target={target} samePeriod={report.samePeriod}/>
+      {missing.some(Boolean)
+        ? <p className="cp-warning">Review everyday retirement costs in {missing.flatMap((flag,i)=>flag ? ['Plan '+letters[i]] : []).join(', ')} before comparing market tests.</p>
+        : <MarketTest plans={plans} names={names} target={target} samePeriod={report.samePeriod}/>}
     </>}
   </>;
 }

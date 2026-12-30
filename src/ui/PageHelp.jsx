@@ -28,9 +28,10 @@ export function HelpMenu({beginner,onView,onGuide,onExplain,onGlossary,onGo,onAs
   </div>;
 }
 
-export function PageHelp({tab,page,beginner,expanded,onToggle,onGlossary,onGo,temporary,guided}) {
-  const open = expanded ?? beginner;
-  if (!open && !temporary) return null;
+export function PageHelp({tab,page,beginner,expanded,onToggle,onGlossary,onGo,temporary,guided,collapsible}) {
+  const inline = collapsible && expanded === 'inline';
+  const open = expanded == null ? beginner && !collapsible : !!expanded;
+  if (!open && !temporary && !collapsible) return null;
   const guide = pageGuide(tab,page);
   function closeGuide() {
     onToggle(false);
@@ -38,10 +39,12 @@ export function PageHelp({tab,page,beginner,expanded,onToggle,onGlossary,onGo,te
   }
   return <section aria-label="Page guide" className="page-help print:hidden">
     {temporary && <p role="status">This browser could not save your view preference. It will apply during this visit.</p>}
+    {collapsible && (!open || inline) && <button type="button" id="summary-guide-button" className="metric-jump" aria-expanded={open}
+      onClick={()=>onToggle(open ? false : 'inline')}>{open ? 'Hide Summary guide' : 'Show Summary guide'}</button>}
     {open && <div className="help-guide">
       <div className="guide-title">
         <h3 id="page-guide-heading" tabIndex={-1}>{guide.purpose}</h3>
-        <button type="button" onClick={closeGuide}>Close guide</button>
+        {!inline && <button type="button" onClick={closeGuide}>Close guide</button>}
       </div>
       <ol>{guide.steps.map((step,i)=><li key={step}><span aria-hidden="true">{i+1}</span>{step}</li>)}</ol>
       <div className="help-links">

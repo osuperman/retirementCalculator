@@ -2,10 +2,31 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { computeShortfallInfo, DEFAULT_INPUTS, getDisplayInputs, normalizeInputs, simulatePlan } from '../src/finance/engine.js';
 import { inputError } from '../src/finance/inputValidation.js';
-import { applyForecast, defaultProfiles, editRate, forecastOutcome, salePreview } from '../src/ui/forecasts.js';
+import { applyForecast, defaultProfiles, editRate, forecastEdits, forecastOutcome, salePreview } from '../src/ui/forecasts.js';
 
 const single = normalizeInputs(DEFAULT_INPUTS);
 const couple = normalizeInputs({...DEFAULT_INPUTS, mode:'couple'});
+
+test('a forecast copy uses edited rates, including zero and cleared optional rates, without modifying the original',()=>{
+  const profiles={custom:{inflation:.04,preReturn:.02,healthInflation:.07}};
+  const edits=forecastEdits(profiles,'custom',{inflation:'6.8',healthInflation:'',cashReturn:'0',homeValue:'150000'});
+  assert.deepEqual(edits.custom,{inflation:.068,preReturn:.02,cashReturn:0,healthInflation:null,homeValue:150000});
+  for (const original of [single,couple]) {
+    const source=getDisplayInputs(applyForecast(original,'custom',edits));
+    assert.equal(source.inflation,.068);
+    assert.equal(source.cashReturn,0);
+    assert.equal(defaultProfiles(source).expected.healthInflation,null);
+    assert.equal(getDisplayInputs(original).inflation,.03);
+  }
+  assert.equal(profiles.custom.inflation,.04);
+});
+
+test('incomplete or out-of-range rates cannot fall back to an older saved rate',()=>{
+  for (const draft of [{inflation:''},{inflation:'-100'},{preReturn:'101'},{cashReturn:'-'},
+    {homeValue:'-5'},{ssCola:'-1'},{healthInflation:null}]) {
+    assert.equal(forecastEdits({custom:{inflation:.03}},'custom',draft),null);
+  }
+});
 
 for (const plan of [single, couple]) {
   test(plan.mode + ' expected and untouched custom forecasts preserve baseline exactly', () => {

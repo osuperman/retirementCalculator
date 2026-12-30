@@ -15,6 +15,7 @@ const LABELS = {
   inflation: 'How fast prices rise each year (inflation)', portfolioVolatility: 'How much your investments swing in a year',
   taxableAnnualTaxDrag: 'Brokerage growth lost to taxes each year', taxableOrdinaryYield: 'Brokerage income taxed like pay',
   baseExpenses: 'Yearly everyday spending in retirement', healthcarePre65: 'Yearly healthcare costs before Medicare',
+  healthcarePre65Zero: 'No healthcare costs before Medicare', healthcarePost65Zero: 'No healthcare costs with Medicare',
   workingExpensesItems: 'Costs before retirement', survivorBaseExpensesItems: 'Surviving spouse’s budget',
   healthcarePost65: 'Yearly healthcare costs with Medicare', workingExpenses: 'What you spend in a year while working',
   workingContribution: 'Pay that goes to retirement bills', workingBudgetVersion: 'Working budget rule',
@@ -85,3 +86,10 @@ export function fieldLabel(key) {
   return LABELS[key] ?? key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replaceAll('_', ' ').toLowerCase().replace(/^./, char => char.toUpperCase());
 }
 export const hasFieldLabel = key => Object.hasOwn(LABELS, key);
+
+export function personName(inputs, owner) {
+  const { primary, spouse } = inputs.couple;
+  const name = inputs.couple[owner].name;
+  const role = owner === 'primary' ? 'Primary' : 'Spouse';
+  return name ? name + (primary.name === spouse.name ? ' (' + role + ')' : '') : role;
+}

@@ -1,7 +1,27 @@
 # Retirement Planner
 
-Before changing the interface, read [the project style guide](design/STYLE_GUIDE.md). The user chose Heritage with a warm tan background and a forest-green header. Preserve that direction unless they request a change. Use the shared styles and existing components. Keep the guide and its [offline palette preview](design/palette.html) in sync with approved design changes.
+Before changing the interface, read [the project style guide](design/STYLE_GUIDE.md). The user chose Sage with a pale green background, a white header and forest-green accents. Preserve that direction unless they request a change. Use the shared styles and existing components. Keep the guide and its [offline palette preview](design/palette.html) in sync with approved design changes.
 
 Follow [the writing guide](design/WRITING_GUIDE.md) for labels, explanations, alerts, reports and examples. Keep language consistent across pages, search results and guides.
 
 Preserve standalone operation, existing financial calculations, saved plans and workflows. Add no new AI features. Check the relevant interaction and accessibility cases in the guide before handing off UI changes.
+
+## Plan changes around the user's task
+
+- Before editing, identify what the person wants to know, what they should see first and what they can do next. Capture the starting view and figures with a sample or fictional plan.
+- Look for the same problem across the planner. Check shared components, search, navigation, Quick edits, reports and imports for related behavior or wording. Keep fixes within the requested scope and flag other issues.
+- Lead with the answer and next action. Put longer explanations below. Place controls beside results when the available space allows. Keep feedback visible without moving the selected row or losing keyboard focus.
+- Make editable fields recognizable before hover. Show current values and relevant warnings on closed sections. Match the form's person, units and time period. Distinguish missing entries from recorded zeros wherever the data allows.
+- Check that the headline follows from the figures. Try a case where the change matters and one where it has no effect. For example, explain why a benefit cut changes nothing when the plan has no Social Security income.
+
+## Verify the whole workflow
+
+Apply the relevant checks before handing off a change.
+
+- Inspect the running page and the built app. At 1536 × 780, check what fits before scrolling with the menu open, Quick edits visible and a wrapped header. Check a phone while typing, larger text, keyboard navigation and print where relevant.
+- Try a likely input mistake, leave the page and attempt to save. Make sure the correction leads to the exact field, explains the expected value and preserves other edits. Correct the entry, save and reopen the plan.
+- Keep projections, previews, applied changes and saved plans distinct. Test canceling, applying and saving a copy separately. Verify the active plan, saved original and copy, including each person's values for a couple. Clear or flag outdated results after an edit.
+- For app changes, run `npm test`, `npm run lint` and `npm run build`. Run the relevant `tests/*.browser.cjs` scripts separately against the build. For layout changes, compare figures, exports and save behavior using the same plan before and after.
+- Report what changed for the user, any checks that were simulated or skipped and whether the result was verified locally or live.
+
+Before finishing, ask whether the person can find what they need, understand it, see what to do next and tell what happened after they acted.

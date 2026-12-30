@@ -7559,6 +7559,10 @@ export function updatePerson(person, edits, year) {
     result.salaryConfirmed = edits.salaryIncome != null;
     result.salaryIncome = edits.salaryIncome ?? 0;
   }
+  for (const key of ['healthcarePre65','healthcarePost65']) if (Object.hasOwn(edits,key)) {
+    result[key+'Zero'] = edits[key] === 0;
+    result[key] = edits[key] ?? 0;
+  }
   if (Object.hasOwn(edits,'rmdStartAge')) result.rmdOverride = edits.rmdStartAge != null;
   if (!result.rmdOverride && result.currentAge!=null) {
     result.rmdStartAge=defaultRmdStartAge(result.currentAge,year ?? result.projectionStartYear ?? PROJECTION_START_YEAR);
@@ -8056,7 +8060,7 @@ function parseSettingsText(text, currentInputs = null) {
     const person=updatePerson(currentInputs || {},updates);
     const error=inputError(person);
     if (error) return invalid(error);
-    for (const key of ['rmdStartAge','rmdOverride','salaryConfirmed']) {
+    for (const key of ['rmdStartAge','rmdOverride','salaryConfirmed','healthcarePre65Zero','healthcarePost65Zero']) {
       if (person[key]!==undefined && person[key]!==currentInputs?.[key]) updates[key]=person[key];
     }
     updates.mode = "single";

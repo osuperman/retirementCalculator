@@ -1,3 +1,5 @@
+import { personName } from '../finance/fieldLabels.js';
+
 // These mappings route existing engine notices; they do not decide validity or
 // reproduce eligibility rules. Unrecognized notices remain visible and actionable.
 export const rules = [
@@ -6,6 +8,8 @@ export const rules = [
   ['The year you first put Roth money in your work plan', ['roth401kFirstYear'], 'tax on Roth withdrawals from your work plan', 'Enter the year'],
   ['What this employer paid you last year', ['priorEmployerWages', 'rothCatchupAvailable'], 'catch-up contributions after age 50', 'Enter last year’s pay'],
   ['Your HSA health plan', ['hsaCoverage'], 'your HSA contributions', 'Choose your health plan'],
+  ['Healthcare costs before Medicare are missing', ['healthcarePre65'], 'your expenses before Medicare', 'Enter costs before Medicare'],
+  ['Healthcare costs with Medicare are missing', ['healthcarePost65'], 'your expenses with Medicare', 'Enter costs with Medicare'],
   ['The health costs your HSA can pay', ['hsaQualifiedExpenses', 'hsaQualifiedPremiums', 'hsaPremiumType'], 'tax-free use of your HSA', 'Enter health costs'],
   ['Early payments (SEPP) need', ['birthDate', 'seppStartDate', 'seppAccountAmount'], 'early-withdrawal penalties', 'Fill in the missing details'],
     ['New early payments (SEPP) must start', ['seppStartDate', 'birthDate'], 'early-withdrawal penalties', 'Check the dates'],
@@ -31,17 +35,22 @@ export const rules = [
 // blockers: from planBlockers. Those items stop the plan, so they come first.
 export function buildReviewItems(notices = [], inputs = {}, blockers = []) {
   const couple = inputs.mode === 'couple';
-  const people = couple ? ['primary', 'spouse'].map(owner => ({
-    owner, prefix: `${inputs.couple?.[owner]?.name || (owner === 'primary' ? 'Primary' : 'Spouse')}: `,
-  })) : [{ owner: 'individual', prefix: '' }];
+  // An older notice may have just the shared name. Offer both locations
+  // then, but respect an explicit role on a person-specific notice.
+  const people = couple ? ['primary', 'spouse'].map(owner => {
+    const name = inputs.couple?.[owner]?.name || (owner === 'primary' ? 'Primary' : 'Spouse');
+    const label = inputs.couple?.primary && inputs.couple?.spouse ? personName(inputs,owner) : name;
+    return {owner, prefixes:[name+': ',label+': ']};
+  }) : [{ owner: 'individual', prefixes:[''] }];
   const items = notices.map((message, index) => {
     const year = /^(\d{4}): /.exec(message);
     if (year) return { id: `review-${index}`, message, year: Number(year[1]), targets: [], impact: 'results for this year', action: 'Look at this year' };
-    const rule = rules.find(([prefix]) => message.startsWith(prefix) || people.some(person => message.startsWith(person.prefix + prefix)));
+    const matches = prefix => person => person.prefixes.some(name => message.startsWith(name + prefix));
+    const rule = rules.find(([prefix]) => message.startsWith(prefix) || people.some(matches(prefix)));
     if (!rule) return { id: `review-${index}`, message, targets: [], impact: 'your plan’s results', action: 'Go to tax and account details' };
     const [prefix, fields, impact, action, scope] = rule;
     const owners = scope === 'shared' ? [couple ? 'shared' : 'individual']
-      : people.filter(person => message.startsWith(person.prefix + prefix)).map(person => person.owner);
+      : people.filter(matches(prefix)).map(person => person.owner);
     return { id: `review-${index}`, message, impact, action, targets: owners.map(owner => ({ owner, fields })),
       blocking: blockers.some(b => owners.includes(b.owner) && fields.includes(b.fields[0])) };
   });

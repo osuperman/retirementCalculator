@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Trash2 } from 'lucide-react';
 import { getDisplayInputs, fmtMoneyFull as money } from '../finance/engine.js';
-import { annualTotal, budgetAtAge, budgetError, budgetScale, scheduleBudget, setBudget } from '../finance/lifestyle.js';
+import { annualTotal, budgetAtAge, budgetError, budgetFormatError, budgetScale, scheduleBudget, setBudget } from '../finance/lifestyle.js';
 import { categoryConflict, categoryName, everydayCategories } from '../finance/spendingCategories.js';
 import { inputError } from '../finance/inputValidation.js';
 import { rateLabel } from './useSpendingSearch.js';
@@ -8,6 +9,9 @@ import { confirmAction } from './confirmAction.js';
 import { yearSpan } from './yearLabels.js';
 import { moneyRole } from './moneyRoles.js';
 import { dollars } from './moneyFormat.js';
+import { budgetDraftChanged } from './budgetDraft.js';
+import { confirmedZeroSpending } from './planStories.js';
+import { SectionRow } from './SectionRow.jsx';
 import './RetirementBudget.css';
 
 const cents = n => Math.round(n*100)/100;
@@ -72,7 +76,7 @@ function Schedule({plan,budget,inputs}) {
   </section>;
 }
 
-function BudgetPreview({budget,plan,inputs}) {
+function monthlyPreview(plan,budget) {
   const age=Math.max(plan.currentAge,plan.retirementAge);
   const year=plan.projectionStartYear+age-plan.currentAge;
   const first=budgetAtAge(plan,age)?.amount ?? plan.baseExpenses;
@@ -81,14 +85,20 @@ function BudgetPreview({budget,plan,inputs}) {
   const desired=draft?.desired/12;
   const total=draft?.amount;
   const change=cents((total-first)/12);
-  const monthly = dollars.format;
+  return {year,first,essential,desired,total,change,hasCurrent:first>0 || plan.lifestyleBudget?.enabled};
+}
+
+const monthly = dollars.format;
+const difference = change => change ? monthly(Math.abs(change))+(change>0?' more':' less') : 'No change';
+function BudgetPreview({budget,preview,inputs}) {
+  const {year,first,essential,desired,total,change,hasCurrent}=preview;
   const monthlyCost=value=><span data-money={moneyRole(value*100,'out')}>{monthly(value)}</span>;
   return <div className="rb-preview" role="status">
       <p>{yearSpan(year,year,inputs)} · Full-year amounts at today’s prices</p>
       <div className="rb-overview">
-        <div>Current plan{first || plan.lifestyleBudget?.enabled ? <><strong>{monthlyCost(first/12)}/mo</strong>{annualCost(first)} a year</> : <strong>Not entered</strong>}</div>
+        <div>Current plan{hasCurrent ? <><strong>{monthlyCost(first/12)}/mo</strong>{annualCost(first)} a year</> : <strong>Not entered</strong>}</div>
         <div>Draft · {budget.level==='essential'?'Essentials only':'Desired total'}<strong>{monthlyCost(total/12)}/mo</strong>{annualCost(total)} a year</div>
-        {(first>0 || plan.lifestyleBudget?.enabled) && <div>Monthly difference<strong>{change?monthly(Math.abs(change))+(change>0?' more':' less'):'No change'}</strong>Everyday costs only</div>}
+        {hasCurrent && <div>Monthly difference<strong>{difference(change)}</strong>Everyday costs only</div>}
       </div>
       <div className="rb-track" aria-hidden="true"><i style={{width:(desired?essential/desired*100:0)+'%'}}/><i style={{width:(desired?(desired-essential)/desired*100:0)+'%'}}/></div>
       <div className="rb-line">
@@ -98,40 +108,140 @@ function BudgetPreview({budget,plan,inputs}) {
   </div>;
 }
 
-function Editor({plan,inputs,onApply,onSave,message,notify,sample}) {
-  const [draft,set] = useState(()=>initialBudget(plan));
+const applied = 'Your current plan now uses this detailed budget.';
+const cleared = 'Your plan’s budget changed, so we cleared the changes you hadn’t applied.';
+
+function BudgetActions({preview,level,issue,message,inUse,onSave,apply}) {
+  const bar=useRef(null);
+  const confirmation=useRef(null);
+  useLayoutEffect(()=>{
+    const element=bar.current;
+    const root=document.documentElement;
+    const viewport=window.visualViewport;
+    // Some phones shrink only the visual viewport when the keyboard opens.
+    // Leave pinch zoom alone and move only enough to reveal the active field.
+    function measure() {
+      if (!element.offsetHeight) return;
+      const zoomed=viewport && viewport.scale!==1;
+      const inset=viewport && !zoomed ? Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop) : 0;
+      element.style.setProperty('--rb-keyboard',inset+'px');
+      root.style.setProperty('--budget-bar-height',element.offsetHeight+'px');
+      const field=document.activeElement;
+      if (zoomed || !field?.matches('.rb-editor section :is(input,select,button)')) return;
+      const covered=field.getBoundingClientRect().bottom+8-element.getBoundingClientRect().top;
+      if (covered>0) window.scrollBy(0,covered);
+    }
+    const observer=new ResizeObserver(measure);
+    observer.observe(element);
+    viewport?.addEventListener('resize',measure);
+    viewport?.addEventListener('scroll',measure);
+    return ()=>{
+      observer.disconnect();
+      viewport?.removeEventListener('resize',measure);
+      viewport?.removeEventListener('scroll',measure);
+      root.style.removeProperty('--budget-bar-height');
+    };
+  },[]);
+  useLayoutEffect(()=>{
+    if (message===applied) confirmation.current?.focus({preventScroll:true});
+  },[message]);
+  return <div ref={bar} className="rb-actions">
+    <div className="rb-feedback" data-level={level}>
+      {message && <span ref={confirmation} role="status" tabIndex={-1}>{message}</span>}
+      {issue && <span className="rb-issue">{issue}</span>}
+      {!message && !issue && (inUse ? <strong>Your plan uses this budget</strong> : <>
+        <strong>Draft · {level==='essential' && 'Essentials only · '}{monthly(preview.total/12)} a month</strong>
+        {preview.hasCurrent && <> · {difference(preview.change)}
+          {preview.change!==0 && <span className="rb-baseline"> than your current plan</span>}
+        </>}
+      </>)}
+    </div>
+    <button disabled={!!issue} onClick={onSave}>Save as new plan</button>
+    <button className="rb-primary" disabled={!!issue || inUse} onClick={apply}>Apply budget</button>
+  </div>;
+}
+
+function ageRange({from,to}) {
+  if (from!=null && to!=null) return 'Ages '+from+'–'+to;
+  if (from!=null) return 'From age '+from;
+  if (to!=null) return 'To age '+to;
+  return 'All of retirement';
+}
+
+// Locate the first validation message with the existing rules. A phase or
+// plan error doesn't belong on a category, even if two categories also overlap.
+function categoryProblem(budget,error,unfinishedRow) {
+  if (!error) return null;
+  if (unfinishedRow>=0) return {index:unfinishedRow,unfinished:true};
+  const rowError=item=>budgetFormatError({...budget,items:[item],phases:[]});
+  const index=budget.items.findIndex(item=>rowError(item)===error);
+  if (index>=0) {
+    const item=budget.items[index];
+    if (!item.label) return {index,category:true};
+    if (!rowError({...item,from:null,to:null})) return {index,ages:true};
+    return {index,amounts:true};
+  }
+  const conflict=categoryConflict(budget.items);
+  if (conflict?.message!==error) return null;
+  return {index:conflict.index,category:true,ages:!!categoryName(budget.items[conflict.index].label)};
+}
+
+function Editor({plan,inputs,onApply,onSave,message,isSample:sample,draft,edit,changed}) {
   const [unit,setUnit] = useState(plan.lifestyleBudget?.entryUnit===12?12:1);
   const rows=useRef(null);
   const errorId=useId();
+  const [openAges,setOpenAges]=useState([]);
   const budget=scheduleBudget({...draft,entryUnit:unit,items:draft.items.map(({extra,...item})=>({...item,
     desired:extra==='' || extra<0 ? null : Number(item.essential)+extra}))});
   const active = plan.lifestyleBudget?.enabled;
   const annualOnly = !active && plan.baseExpenses>0;
+  const zero = confirmedZeroSpending(plan) && !changed;
+  function toggleZero() {
+    const shared = inputs.mode==='couple' ? inputs.couple.shared : inputs;
+    const updated = {...shared};
+    if (confirmedZeroSpending(plan)) delete updated.retirementSpendingZeroConfirmed;
+    else updated.retirementSpendingZeroConfirmed = true;
+    onApply(inputs.mode==='couple' ? {...inputs,couple:{...inputs.couple,shared:updated}} : updated,
+      confirmedZeroSpending(plan) ? 'Enter your everyday expenses below.' : 'Your plan now uses $0 for everyday retirement costs.');
+  }
   async function removeAmount() {
     if (!await confirmAction('Remove the '+money(plan.baseExpenses)+' annual amount and start with empty categories?', 'Remove amount')) return;
-    const reset={baseExpenses:0,lifestyleBudget:null};
+    const reset={baseExpenses:0,lifestyleBudget:null,retirementSpendingZeroConfirmed:false};
     onApply(inputs.mode==='couple'
       ? {...inputs,couple:{...inputs.couple,shared:{...inputs.couple.shared,...reset}}}
-      : {...inputs,...reset});
-    notify('Annual amount removed. Enter your everyday costs below.');
+      : {...inputs,...reset},'Annual amount removed. Enter your everyday costs below.');
   }
-  const edit = patch=>{set({...draft,...patch});notify('');};
   const change = (group,i,key,value)=>edit({[group]:draft[group].map((row,index)=>index===i?{...row,[key]:value}:row)});
   const remove = (group,i)=>{
     edit({[group]:draft[group].filter((_,index)=>index!==i)});
-    if(group==='items') requestAnimationFrame(()=>rows.current?.querySelectorAll('select')[Math.min(i,draft.items.length-2)]?.focus());
+    if(group==='items') {
+      setOpenAges(openAges.filter((_,index)=>index!==i));
+      requestAnimationFrame(()=>rows.current?.querySelectorAll('select')[Math.min(i,draft.items.length-2)]?.focus());
+    }
   };
   const addCategory = ()=>{
     edit({items:[...draft.items,blankItem()]});
     requestAnimationFrame(()=>rows.current?.querySelectorAll('select')[draft.items.length]?.focus());
   };
   const emptyRow=budget.items.findIndex(item=>!item.label && item.essential===0 && item.desired===0);
-  const conflict=emptyRow<0 ? categoryConflict(budget.items) : null;
+  const unfinishedRow=draft.items.findIndex(row=>row.extra==='' || row.extra<0 || row.essential==='' || row.essential<0);
+  const error = unfinishedRow>=0
+    ? 'Finish editing the amount or enter 0 to remove it.' : budgetError(budget);
+  const problem=categoryProblem(budget,error,unfinishedRow);
+  const ageProblem=problem?.ages ? problem.index : -1;
+  const toggleAges=i=>{
+    const expanded=!openAges[i] || ageProblem===i;
+    setOpenAges(draft.items.map((_,index)=>i===index ? expanded : openAges[index]));
+    if (expanded) requestAnimationFrame(()=>rows.current?.children[i]?.querySelector('.rb-ages input')?.focus());
+  };
+  // Keep the fields open when the overlap is corrected, including while typing.
+  if (ageProblem>=0 && !openAges[ageProblem]) setOpenAges(draft.items.map((_,i)=>i===ageProblem || openAges[i]));
   const field = (group,i,key,label,kind='number') => {
     const optional = key==='from' || key==='to';
     const cost=key==='essential' || key==='extra';
     const raw=draft[group][i][key];
-    const invalid=group==='items' && conflict?.index===i && optional;
+    const invalid=group==='items' && problem?.index===i && (optional && problem.ages ||
+      cost && (problem.amounts || problem.unfinished && (raw==='' || raw<0)));
     return <label><span>{label}</span>
       <input aria-label={label+' '+(i+1)} type={kind} min={kind==='number'?0:undefined}
         aria-invalid={invalid || undefined} aria-describedby={invalid?errorId:undefined}
@@ -144,15 +254,15 @@ function Editor({plan,inputs,onApply,onSave,message,notify,sample}) {
         }}/>
     </label>;
   };
-  const error = draft.items.some(row=>row.extra==='' || row.extra<0 || row.essential==='' || row.essential<0)
-    ? 'Finish editing the amount or enter 0 to remove it.' : budgetError(budget);
   const total = annualTotal(budget,budget.level);
   const next=setBudget(inputs,budget);
   const issue = error || (total<=0 ? 'Enter more than $0 for the spending level you want to use.' : inputError(next));
+  const showRowError=problem && (changed || emptyRow<0 || budget.items.length>1);
+  const preview=!issue && monthlyPreview(plan,budget);
+  const inUse=active && !changed;
   const apply = ()=>{
-    if (issue) return;
-    onApply(next);
-    notify('Your current plan now uses this detailed budget.');
+    if (issue || inUse) return;
+    onApply(next,applied);
   };
   const addPhase = ()=>{
     const last = Math.max(plan.currentAge,plan.retirementAge,...budget.phases.map(p=>Number(p.age)));
@@ -162,54 +272,77 @@ function Editor({plan,inputs,onApply,onSave,message,notify,sample}) {
   return <div className="rb-editor">
     <section data-jump="categories">
       {annualOnly && <div className="rb-source">
-        <strong>{sample ? 'Sample plan' : 'Annual amount in this plan'} · {annualCost(plan.baseExpenses)} a year</strong>
+        <div className="rb-line">
+          <strong>{sample ? 'Sample plan' : 'Annual amount in this plan'} · {annualCost(plan.baseExpenses)} a year</strong>
+          {emptyRow===0 && draft.items.length===1 && <button type="button" onClick={removeAmount}>Remove annual amount</button>}
+        </div>
         <p>{sample ? 'This example uses a single amount for everyday costs.' : 'This plan has one annual amount for everyday costs and no category breakdown. Its original source wasn’t recorded.'} Applying categories replaces that amount.</p>
-        {emptyRow===0 && draft.items.length===1 && <button type="button" onClick={removeAmount}>Remove annual amount</button>}
       </div>}
-      <div className="rb-line"><h3>Everyday categories</h3>
+      <div className="rb-line rb-heading"><h3 tabIndex={-1}>Everyday categories</h3>
+        <select aria-label="Enter amounts" value={unit} onChange={e=>setUnit(Number(e.target.value))}><option value={1}>Per month</option><option value={12}>Per year</option></select>
         {active && <span className="rb-badge">In use · {plan.lifestyleBudget.level==='essential'?'Essentials':'Desired budget'}</span>}</div>
-      <p>Enter essentials and extras at today’s prices. We add them together. Leave ages blank for all of retirement. Each category can cover an age only once.{plan.mode==='couple' && ' Use the primary person’s age for household spending.'}</p>
-      <label className="rb-unit">Enter amounts <select value={unit} onChange={e=>setUnit(Number(e.target.value))}><option value={1}>Per month</option><option value={12}>Per year</option></select></label>
+      <p>Enter today’s prices. Essentials and extras are added together.{plan.mode==='couple' && ' Use the primary person’s age for household spending.'}</p>
       {active && budgetScale(plan)!==1 && <p>These amounts reflect your adjusted spending target.</p>}
-      <div ref={rows}>{budget.items.map((item,i)=><div key={i} className="rb-row">
-        <label>Category<select aria-label={'Category '+(i+1)} value={item.label}
-          aria-invalid={conflict?.index===i || undefined} aria-describedby={conflict?.index===i?errorId:undefined}
-          onChange={e=>change('items',i,'label',e.target.value)}>
-          <option value="" disabled>Choose a category</option>
-          {item.label && !everydayCategories.includes(item.label) && <option value={item.label}>{item.label}</option>}
-          {everydayCategories.map(name=><option key={name} disabled={budget.items.some((other,j)=>j!==i && categoryName(other.label)===name && other.from==null && other.to==null)}>{name}</option>)}
-        </select></label>
-        {field('items',i,'essential','Essential ($)')}
-        {field('items',i,'extra','Extras ($)')}{field('items',i,'from','From age')}{field('items',i,'to','To age')}
-        <button aria-label={'Remove category '+(i+1)} disabled={budget.items.length===1} onClick={()=>remove('items',i)}>Remove</button>
-      </div>)}</div>
+      <div className="rb-columns" aria-hidden="true">
+        <span>Category</span><span>Essential ($)</span><span>Extras ($)</span><span>Ages</span>
+      </div>
+      <div ref={rows}>{budget.items.map((item,i)=>{
+        const agesId=errorId+'-ages-'+i;
+        const removeLabel='Remove category '+(i+1);
+        const invalid=showRowError && problem.index===i && problem.category;
+        return <div key={i} className="rb-row rb-category">
+          <label className="rb-choice"><span>Category</span>
+            <span className="rb-caption" aria-hidden="true">{item.label || 'Choose a category'}</span>
+            <select aria-label={'Category '+(i+1)} value={item.label}
+              aria-invalid={invalid || undefined} aria-describedby={invalid?errorId:undefined}
+              onChange={e=>change('items',i,'label',e.target.value)}>
+              <option value="" disabled>Choose a category</option>
+              {item.label && !everydayCategories.includes(item.label) && <option value={item.label}>{item.label}</option>}
+              {everydayCategories.map(name=><option key={name} disabled={budget.items.some((other,j)=>j!==i && categoryName(other.label)===name && other.from==null && other.to==null)}>{name}</option>)}
+            </select>
+          </label>
+          {field('items',i,'essential','Essential ($)')}
+          {field('items',i,'extra','Extras ($)')}
+          <div className="rb-range"><span>Ages</span>
+            <button type="button" aria-expanded={!!openAges[i]} aria-controls={agesId}
+              aria-label={ageRange(item)+' for '+(item.label ? item.label+', ' : '')+'category '+(i+1)}
+              onClick={()=>toggleAges(i)}>{ageRange(item)}</button>
+          </div>
+          <button className="rb-remove" type="button" aria-label={removeLabel} title={removeLabel}
+            disabled={budget.items.length===1} onClick={()=>remove('items',i)}><Trash2 size={19} aria-hidden="true"/></button>
+          <div id={agesId} className="rb-ages" hidden={!openAges[i]}>
+            {field('items',i,'from','From age')}{field('items',i,'to','To age')}
+          </div>
+          {showRowError && problem.index===i && <p id={errorId} role="alert">{issue}</p>}
+        </div>;
+      })}</div>
       <div className="rb-line">
         <button disabled={budget.items.length>=100 || budget.items.some(item=>!item.label)} onClick={addCategory}>+ Add category</button>
       </div>
-      {issue && emptyRow<0 && <p id={errorId} role="alert">{issue}</p>}
+      {!zero && issue && !problem && <p id={errorId} role="alert">{issue}</p>}
       <p>Healthcare, housing, loans and larger bills have their own sections below. The plan calculates taxes automatically.</p>
+      {!active && !annualOnly && !changed && <div className="rb-zero">
+        <div className="rb-line">
+          <strong>{confirmedZeroSpending(plan) ? 'Everyday retirement costs · $0 confirmed' : 'No everyday expenses in retirement?'}</strong>
+          <button type="button" onClick={toggleZero}>{confirmedZeroSpending(plan) ? 'Undo $0 confirmation' : 'Confirm $0 a year'}</button>
+        </div>
+        <p>Only confirm $0 if you expect no everyday costs. Healthcare, housing and other bills entered separately still count.</p>
+      </div>}
     </section>
     <section data-jump="apply-budget">
-      <div className="rb-line"><h3>Monthly preview</h3>
+      <div className="rb-line"><h3 tabIndex={-1}>Monthly preview</h3>
         <label>Spending level <select aria-label="Preview spending level" value={budget.level} onChange={e=>edit({level:e.target.value})}>
           <option value="desired">Full desired budget</option><option value="essential">Essentials only</option>
         </select></label>
       </div>
-      {!issue && <BudgetPreview budget={budget} plan={plan} inputs={inputs}/>}
-      {emptyRow>=0 && <p>Choose a category and enter an amount to see your monthly total.</p>}
-      <div className="rb-line rb-actions">
-        <strong>{budget.level==='essential'?'Essentials only':'Full desired budget'}</strong>
-        <button disabled={!!issue} onClick={()=>onSave(next,budget.level==='desired'?'Desired budget':'Essentials only')}>Save as new plan</button>
-        <button className="rb-primary" disabled={!!issue} onClick={apply}>Apply budget</button>
-      </div>
       <p>Apply budget updates the current plan. Save as new plan keeps a separate copy.</p>
-      {active && plan.lifestyleBudget.simpleAnnual>0 && <button onClick={async()=>{
+      {preview && <BudgetPreview budget={budget} preview={preview} inputs={inputs}/>}
+      {emptyRow>=0 && !zero && <p>Choose a category and enter an amount to see your monthly total.</p>}
+      {active && plan.lifestyleBudget.simpleAnnual>0 && <div><button onClick={async()=>{
         if (await confirmAction('Use the previous annual amount of '+money(plan.lifestyleBudget.simpleAnnual)+' instead of the categories?', 'Use annual amount')) {
-          onApply(setBudget(inputs,{...plan.lifestyleBudget,enabled:false}));
-          notify('Previous annual amount restored.');
+          onApply(setBudget(inputs,{...plan.lifestyleBudget,enabled:false}),'Previous annual amount restored.');
         }
-      }}>Switch back to the previous annual amount</button>}
-      {message && <p role="status">{message}</p>}
+      }}>Switch back to the previous annual amount</button></div>}
     </section>
     <section data-jump="phases">
       <div className="rb-line"><h3>Spending phases</h3><button disabled={budget.phases.length>=30} onClick={addPhase}>+ Add phase</button></div>
@@ -223,11 +356,48 @@ function Editor({plan,inputs,onApply,onSave,message,notify,sample}) {
       <Schedule plan={plan} budget={budget} inputs={inputs}/>
       <Coverage key={JSON.stringify([inputs,budget])} inputs={inputs} budget={budget}/>
     </>}
+    {!zero && <BudgetActions {...{preview,issue,message,inUse,apply}} level={budget.level}
+      onSave={()=>onSave(next,budget.level==='desired'?'Desired budget':'Essentials only')}/>}
   </div>;
 }
 
-export function RetirementBudget(props) {
-  const plan=getDisplayInputs(props.inputs);
-  const [message,notify] = useState('');
-  return <Editor key={JSON.stringify([plan.lifestyleBudget,plan.baseExpenses])} {...props} plan={plan} message={message} notify={notify}/>;
+// A first save assigns an ID without opening a different plan. Only a load,
+// household switch or change to the plan's own budget replaces this draft.
+const budgetKey=(plan,draftKey)=>JSON.stringify([draftKey,plan.mode,plan.lifestyleBudget,plan.baseExpenses]);
+
+function openBudget(plan,key,message='') {
+  const original=initialBudget(plan);
+  return {key,original,draft:original,message};
+}
+
+export function RetirementBudget({title,summary,plan,draftKey,onApply,onPending,...props}) {
+  const key=budgetKey(plan,draftKey);
+  const [state,setState]=useState(()=>openBudget(plan,key));
+  const changed=budgetDraftChanged(state.original,state.draft);
+  useLayoutEffect(()=>{
+    onPending?.(changed);
+    return ()=>onPending?.(false);
+  },[changed,onPending]);
+  useEffect(()=>{
+    if (!changed) return;
+    const warn=event=>{event.preventDefault();event.returnValue=true;};
+    window.addEventListener('beforeunload',warn);
+    return ()=>window.removeEventListener('beforeunload',warn);
+  },[changed]);
+  if (state.key!==key) {
+    setState(openBudget(plan,key,changed ? cleared : ''));
+    return null;
+  }
+  const edit=patch=>setState({...state,draft:{...state.draft,...patch},message:''});
+  const apply=(next,message)=>{
+    const updated=getDisplayInputs(next);
+    setState(openBudget(updated,budgetKey(updated,draftKey),message));
+    onApply(next);
+  };
+  const check=[summary.check,changed && 'Changes not applied'].filter(Boolean).join(' · ');
+  return <>
+    <SectionRow title={title} {...summary} check={check}/>
+    <Editor key={key} {...props} plan={plan} draft={state.draft} edit={edit} changed={changed}
+      message={state.message} onApply={apply}/>
+  </>;
 }

@@ -50,13 +50,17 @@ function Comparison({report,options,onApply,onSave,...props}) {
   const [selected,select]=useState(0);
   const choice=choices[selected];
   const title=row=>changeTitle(row,options?.owner);
-  const status=row=>row.meets ? 'Covered' : row.funded ? 'Below goal' : 'You may come up short';
+  const target=options?.goal;
+  const best=choices[0] ?? baseline;
   return <section className="dc-results">
     {options && <div role="status">
-      <h3>{baseline.meets?'Your current plan already meets your goal':choices[0]?.meets?'Here’s one way you could meet your goal':'None of the changes we tried met your goal'}</h3>
-      <p>{tested.toLocaleString()} combinations, including your current plan · Goal of {money(options.goal)} after covering bills.
+      <h3>{baseline.meets?'Your current plan already meets your goal':best.meets?'Here’s one way you could meet your goal':
+        best.funded && target>0?'You could cover your bills and still end below your target':'None of the options tested could cover every bill'}</h3>
+      <p>{tested.toLocaleString()} {tested===1?'option':'options'}, including your current plan.
+        {target>0 && <> Your ending portfolio target is {money(target)} in today’s dollars.</>}
         {options.owner!=='individual' && ' Dates apply to '+ownerName(baseline.plan,options.owner)+'.'}
-        {baseline.meets ? ' Changes below are optional.' : choices[0]?.meets ? ' The first alternative ranks highest for your priority.' : ' Try wider limits or a smaller portfolio goal.'}</p>
+        {baseline.meets ? ' Changes are optional.' : best.meets ? ' The first alternative ranks highest for your priority.' :
+          best.funded ? ' Try wider limits or a smaller target.' : ' Try widening your limits.'}</p>
     </div>}
     {!!invalid && <p role="alert">We couldn’t finish {invalid} {invalid===1?'projection':'projections'}, so we left {invalid===1?'it':'them'} out.</p>}
     {!choice ? <p>Try allowing a larger change in one of the settings to see more options.</p> :
@@ -70,25 +74,34 @@ function Comparison({report,options,onApply,onSave,...props}) {
             }}>Apply to current plan</button>
           </div>
         </div>
-        <p role="status">Preview only · {difference(choice.unpaid-baseline.unpaid,'your total shortfall')} {choice.firstGap && 'First shortfall in '+yearLabel(choice.firstGap,choice.plan)+'.'}</p>
+        <p role="status">Preview only · {choice.funded?'Bills covered.':difference(choice.unpaid-baseline.unpaid,'uncovered bills')}
+          {target>0 && <> Ending portfolio value · {targetDistance(choice.ending,target)}.</>}
+          {choice.firstGap && ' First shortfall in '+yearLabel(choice.firstGap,choice.plan)+'.'}</p>
         {choice.reason && <p>{choice.reason}</p>}
-        <p>{choice.funded?'This option could cover your bills.':'Your income and available funds would still fall short.'} {difference(choice.ending-baseline.ending,'ending portfolio value')} {difference(choice.tax-baseline.tax,'income taxes')}</p>
+        <p>Compared with your current plan · {difference(choice.ending-baseline.ending,'ending portfolio value')} {difference(choice.tax-baseline.tax,'income taxes')}</p>
       </div>}
     <div className="dc-scroll" tabIndex={0} role="region" aria-label="Compare outcomes">
       <table aria-describedby={basis}><thead><tr>
         <th>Plan <span className="dc-basis" id={basis}>Today’s dollars</span></th>
-        <th>Result</th><th>First shortfall</th><th>Amount still needed</th><th>Income taxes</th><th>Ending portfolio value</th>
+        <th>Bills covered?</th><th>First shortfall</th><th>Uncovered bills</th><th>Income taxes</th><th>Ending portfolio value</th>
       </tr></thead>
         <tbody>{[baseline,...choices].map((row,i)=><tr key={i} className={row===choice?'dc-active':''}>
           <th scope="row">{i===0?'Current plan':<button aria-pressed={row===choice} onClick={()=>select(i-1)}>{title(row)}</button>}</th>
-          <td>{status(row)}</td><td>{row.firstGap ? yearLabel(row.firstGap,row.plan) : 'None'}</td><td>{money(row.unpaid)}</td>
-          <td>{money(row.tax)}</td><td>{money(row.ending)}</td>
+          <td>{row.funded?'Yes':'No'}</td><td>{row.firstGap ? yearLabel(row.firstGap,row.plan) : 'None'}</td><td>{money(row.unpaid)}</td>
+          <td>{money(row.tax)}</td><td>{money(row.ending)}
+            {target>0 && <span className="dc-basis">{targetDistance(row.ending,target)}</span>}
+          </td>
         </tr>)}</tbody>
       </table>
     </div>
     {choice && <Path {...props} choice={choice}/>}
-    <p>All amounts in the table are in today’s dollars. Income taxes include penalties. Payroll taxes are separate. We show what’s left before taxes on future withdrawals. {choices.length>0 && 'Choose an option to see how your portfolio changes over time.'}</p>
+    <p>Income taxes include penalties. Payroll taxes are separate. We show what’s left before taxes on future withdrawals.</p>
   </section>;
+}
+function targetDistance(ending,target) {
+  const distance=Math.abs(ending-target);
+  if (!distance) return 'At target';
+  return (distance<1?'Less than $1':money(distance))+(ending<target?' below target':' above target');
 }
 function difference(amount,label) {
   return Math.abs(amount)<.5?'No change in '+label+'.':money(Math.abs(amount))+(amount>0?' more in ':' less in ')+label+'.';
@@ -129,7 +142,7 @@ function SearchForm({owner,inputs,job,setJob}) {
   }
   return <form onSubmit={run} onChange={reset}>
     <div className="dc-fields">
-      <label>Target ending portfolio value ($)<input type="number" name="goal" min="0" max="1000000000000" step="1" placeholder="No target"/></label>
+      <label>Target ending portfolio value (today’s dollars)<input type="number" name="goal" min="0" max="1000000000000" step="1" placeholder="No target"/></label>
       <label>Priority<select name="priority"><option value="fewest">Change the fewest settings</option><option value="spending">Protect spending first</option><option value="retirement">Protect retirement date first</option></select></label>
     </div>
     <div className="dc-fields dc-limits">
@@ -161,7 +174,7 @@ function Optimizer(props) {
   const [job,setJob]=useState(null);
   return <section className="dc-optimizer">
     <h3>What would it take to cover every bill?</h3>
-    <p>How much would you like to have left after paying your bills? Set a limit for each change you’d consider. Enter zero to keep a setting as it is. Trying options here won’t change your plan.</p>
+    <p>Enter zero to keep a setting as it is. Trying options here won’t change your plan. <DollarNote/></p>
     <div className="dc-controls">
       {owners.length>1 && <label>Whose dates can move?<select name="owner" value={owner} onChange={e=>{
         setOwner(e.target.value);
@@ -176,11 +189,15 @@ function Optimizer(props) {
   </section>;
 }
 
+function DollarNote() {
+  return <>The preview and table use today’s dollars. The dollar switch changes the chart and its annual balances.</>;
+}
+
 function Ideas(props) {
   const report=useMemo(()=>scenarioIdeas(props.inputs,props.results),[props.inputs,props.results]);
   return <section className="dc-ideas">
     <h3>What changes if you adjust one thing?</h3>
-    <p>Each example changes one thing in your current plan and uses the same calculations as Summary. Choose one to see what you’d gain and what you’d give up.</p>
+    <p>Choose one change to see what you’d gain and what you’d give up. <DollarNote/></p>
     {report && <Comparison {...props} report={report}/>}
   </section>;
 }

@@ -49,12 +49,13 @@ export function retirementReport(props,options,storage) {
   const costs=costRows(all,plan.inflation,real).filter(r=>r.year>=from && r.year<=to);
   const last=rows.at(-1);
   const firstGap=rows.find(row=>isShortfallYear(row,results.summary));
+  const missingBudget=!hasRetirementSpending(inputs,results);
   const blocks=[];
   const add=(key,columns,data,note='')=>blocks.push({key,heading:reportSections[key],columns,data,note});
   if (sections.includes('outlook')) {
     const gap=rows.reduce((s,r)=>s+(r.unmetCashFlow||0)/factor(r),0);
     add('outlook',['Measure','Projection'],[
-      ['First year you may need more to cover expenses',firstGap?label(firstGap):gap>1?'Review annual gaps':'None'],
+      ['First year you may need more to cover expenses',firstGap?label(firstGap):gap>1?'Review annual gaps':missingBudget?'Check everyday costs':'None'],
       ['Extra money needed over this period',round(gap)],['Total income and payroll taxes',round(sum(costs,'combinedTax'))],
       ['Net medical and care costs',round(sum(costs,'combinedCare'))],
       ['Portfolio value at end of '+to,closing(last,last.total)]],
@@ -67,7 +68,7 @@ export function retirementReport(props,options,storage) {
     add('assumptions',['Setting','Value'],[
       ...people.map((p,i)=>[people.length===1?'Age now / retirement / final age':(i?'Spouse':'Primary')+' · now / retirement / final age',
         [p.currentAge,p.retirementAge,p.planThroughAge].join(' / ')]),
-      ['Annual retirement budget at today’s prices',round(plan.baseExpenses)],
+      ['Annual retirement budget at today’s prices',missingBudget && !plan.baseExpenses ? 'Not entered' : round(plan.baseExpenses)],
       [fieldLabel('preReturn'),pct(plan.preReturn)],[fieldLabel('postReturn'),pct(plan.postReturn)],
       ['Inflation',pct(plan.inflation)],[fieldLabel('cashReturn'),pct(plan.cashReturn)],
       ...(plan.retirementShockRate==null?[]:[['First retirement year override',pct(plan.retirementShockRate)]])],
@@ -131,7 +132,7 @@ export function retirementReport(props,options,storage) {
     }
   }
   const notes=[...(results.summary.modelNotices || [])];
-  if (!hasRetirementSpending(inputs,results)) {
+  if (missingBudget) {
     notes.unshift(all.some(r=>r.phase!=='accumulation' && r.spending>0)
       ? 'Everyday retirement costs are missing. Add your expected spending to see how long your portfolio could last.'
       : 'Your plan has no retirement expenses yet. Add your expected spending to see how long your portfolio could last.');

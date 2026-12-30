@@ -1,9 +1,10 @@
 import { defaultRmdStartAge, fmtMoneyFull, PROJECTION_START_YEAR } from '../finance/engine.js';
 import { scheduleLabel } from './rothOptions.js';
 import { firstLifestyle } from '../finance/lifestyle.js';
+import { confirmedZeroSpending } from './planStories.js';
 import { accountSum, typesFor } from '../finance/accountList.js';
-import { withdrawalOrders } from '../finance/fieldLabels.js';
-import { healthcareDates } from './healthcareDates.js';
+import { personName, withdrawalOrders } from '../finance/fieldLabels.js';
+import { healthcarePeriods } from './healthcareDates.js';
 import { HOME_COSTS, POLICY_DEFAULTS } from '../finance/policy.js';
 import { migrateCashInheritance, missingInheritanceAmount } from '../finance/inheritances.js';
 import { mortgageYear, propertyHousehold } from '../finance/propertyDebt.js';
@@ -16,7 +17,7 @@ import { yearInText, yearLabel } from './yearLabels.js';
 export const reviewSections = {
   working: ['workingExpenses', 'workingBudgetVersion'],
   survivor: ['survivorBaseExpenses'],
-  healthcare: ['hsaQualifiedExpenses', 'hsaQualifiedPremiums', 'hsaPremiumType',
+  healthcare: ['healthcarePre65', 'healthcarePost65', 'hsaQualifiedExpenses', 'hsaQualifiedPremiums', 'hsaPremiumType',
     'acaEligible', 'acaAnnualPremium', 'acaBenchmarkPremium'],
   income: ['salaryIncome'],
   additional: ['contribRothIra', 'seppRateCeiling'],
@@ -84,32 +85,24 @@ export function workingSummary(plan, beforeRetirement) {
 }
 
 export function retirementSummary(plan) {
-  // The annual-only editor uses 0 for a missing budget. A category schedule
-  // can legitimately start at $0 and begin spending later.
+  if (confirmedZeroSpending(plan)) return annualSummary(0);
+  // A category schedule can legitimately start at $0 and begin spending later.
+  if (!plan.baseExpenses) return annualSummary(null);
   if (plan.lifestyleBudget?.enabled)
     return { ...annualSummary(firstLifestyle(plan)), detail: 'From categories, at the start' };
-  return annualSummary(plan.baseExpenses || null);
+  return annualSummary(plan.baseExpenses);
 }
 
-export function personName(inputs, owner) {
-  const person = inputs.couple[owner];
-  const role = owner === 'primary' ? 'Primary' : 'Spouse';
-  const same = inputs.couple.primary.name === inputs.couple.spouse.name;
-  return person.name ? person.name + (same ? ' (' + role + ')' : '') : role;
-}
+export { personName };
 
 function healthPeriods(inputs, person) {
-  const dates = healthcareDates(inputs, person);
-  if (!dates) return [{ text: 'Check ages and Medicare dates' }];
-  const periods = [];
-  // Like the editor, a zero saved in these non-nullable fields displays as blank.
-  const add = (amount, period) => periods.push({
-    amount, text: (amount ? fmtMoneyFull(amount) + ' a year' : 'Not entered') + ' ' + period,
-  });
-  if (dates.before) add(person.healthcarePre65, 'before Medicare');
-  if (dates.withMedicare) add(person.healthcarePost65, 'with Medicare');
-  if (periods.length && periods.every(period => !period.amount)) return [{ text: 'Not entered' }];
-  return periods.length ? periods : [{ text: 'No retired months in this plan' }];
+  const periods = healthcarePeriods(inputs, person);
+  if (!periods) return [{ text: 'Check ages and Medicare dates' }];
+  if (!periods.length) return [{ text: 'No retired months in this plan' }];
+  if (periods.every(period => period.amount == null)) return [{ text: 'Not entered' }];
+  return periods.map(({amount, label}) => ({
+    amount, text: (amount != null ? fmtMoneyFull(amount) + ' a year' : 'Not entered') + ' ' + label,
+  }));
 }
 
 export function healthcareSummary(inputs) {
@@ -121,8 +114,8 @@ export function healthcareSummary(inputs) {
     const periods = healthPeriods(inputs, inputs.couple[owner]);
     const name = personName(inputs, owner);
     const costs = periods.length === 2
-      ? (periods[0].amount ? fmtMoneyFull(periods[0].amount) : 'Not entered') + ' before, ' +
-        (periods[1].amount ? fmtMoneyFull(periods[1].amount) : 'not entered') + ' with Medicare (yearly)'
+      ? (periods[0].amount != null ? fmtMoneyFull(periods[0].amount) : 'Not entered') + ' before, ' +
+        (periods[1].amount != null ? fmtMoneyFull(periods[1].amount) : 'not entered') + ' with Medicare (yearly)'
       : periods[0].text;
     return { text: name + ' · ' + costs, amounts: periods.map(item => item.amount) };
   });

@@ -231,7 +231,7 @@ export function WorkspaceNav({beginner, active, onNavigate, location, reviewCoun
   </nav>;
 }
 
-export function ScenarioDialog({ request, onSubmit, onClose, error, fromSample }) {
+export function ScenarioDialog({ request, onSubmit, onClose, error, fromSample, children }) {
   const ref = useRef(null);
   const id = useId();
   const [name, setName] = useState(request.initial || '');
@@ -247,11 +247,13 @@ export function ScenarioDialog({ request, onSubmit, onClose, error, fromSample }
       <p>{request.kind === 'delete' ? `Delete “${request.initial}” and its action plans, snapshots and balance history from this browser? This cannot be undone. A plan export does not include these records.` : 'Your plan is saved in this browser only.'}</p>
       {fromSample && ['new','snapshot'].includes(request.kind) && <p>This copy keeps all sample amounts you haven’t changed. To start with blank amounts, choose Plan actions → New blank plan.</p>}
       {request.kind === 'snapshot' && <p>This saves a separate copy. Your current plan stays open.</p>}
+      {request.kind === 'new' && request.forecastName && <p>The new copy will open. The original saved plan stays unchanged.</p>}
+      {children}
       {error && <p role="alert" className="save-error">{error}</p>}
       {request.kind !== 'delete' && <><label htmlFor={`${id}-name`}>Plan name</label>
       <input id={`${id}-name`} autoFocus value={name} maxLength={100} onChange={event => setName(event.target.value)} /></>}
       <div className="dialog-actions"><button autoFocus={request.kind === 'delete'} type="button" onClick={onClose}>Cancel</button>
-        <button className="primary-action" disabled={!name.trim()}>{request.kind === 'delete' ? 'Delete plan' : 'Save plan'}</button></div>
+        <button className="primary-action" disabled={!name.trim()}>{request.kind === 'delete' ? 'Delete plan' : request.edited ? 'Apply rates and save copy' : 'Save plan'}</button></div>
     </form>
   </dialog>;
 }
@@ -283,7 +285,7 @@ export function SettingsPage({ id, children }) {
   return <div data-settings-page={id} hidden={useContext(SettingsPageContext) !== id}>{children}</div>;
 }
 
-export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeReview, guided, historyRequest, reviewTrigger, sectionRequest, onSections, notices = [], blockers = [], valid = true, inputs, active = true, onYear }) {
+export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeReview, guided, setSetupFooter, historyRequest, reviewTrigger, sectionRequest, onSections, notices = [], blockers = [], valid = true, inputs, active = true, onYear }) {
   const root = useRef(null);
   const reviewList = useRef(null);
   const [reveal, setReveal] = useState(null);
@@ -347,8 +349,9 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
       {children}
       <nav className="settings-steps" aria-label="Move between pages">
         {previous ? <button type="button" onClick={() => onPage(previous[0])}>← {previous[1]}</button> : <span />}
-        {next ? <button type="button" className="primary-action" onClick={() => onPage(next[0])}>Next: {next[1]} →</button>
-          : <button type="button" className="primary-action" onClick={() => onPage(null)}>See your results →</button>}
+        {guided ? <div ref={setSetupFooter}/> : next
+          ? <button type="button" onClick={() => onPage(next[0])}>Go to {next[1]} →</button>
+          : <button type="button" onClick={() => onPage(null)}>See your results →</button>}
       </nav>
     </div>
   </section></SettingsPageContext.Provider></ReviewContext.Provider>;

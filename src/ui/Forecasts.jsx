@@ -1,20 +1,11 @@
 import { yearLabel } from './yearLabels.js';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { fmtMoney, fmtMoneyFull } from '../finance/engine.js';
 import { useSpendingSearch } from './useSpendingSearch.js';
-import { applyForecast, defaultProfiles, forecastNames, forecastOutcome, salePreview } from './forecasts.js';
+import { applyForecast, defaultProfiles, forecastEdits, forecastRates as rates, forecastNames, forecastOutcome, salePreview } from './forecasts.js';
 import './Forecasts.css';
 
 const keys = Object.keys(forecastNames);
-const rates = [
-  ['preReturn', 'Investments before retirement'],
-  ['postReturn', 'Investments in retirement'],
-  ['cashReturn', 'Cash interest'],
-  ['inflation', 'General inflation', -99.99],
-  ['healthInflation', 'Healthcare inflation', 0],
-  ['ssCola', 'Social Security COLA', 0],
-  ['homeAppreciation', 'Home appreciation'],
-];
 const money = n => Number.isFinite(n) ? fmtMoneyFull(n) : 'Unavailable';
 const pct = n => n == null ? '' : Number((100 * n).toFixed(8));
 const shortfall = result => result.issue ? 'Unavailable' : result.gap != null ? 'Shortfall in ' + result.through
@@ -112,26 +103,29 @@ function ForecastImpact({expected,preview,real,dirty}) {
   </div>;
 }
 
-function RateEditor({inputs, row, custom, onCustom, onSave,expected,real}) {
+export function ForecastCopyDetails({source, name, edited}) {
+  const profile = defaultProfiles(source).expected;
+  return <div className="forecast-copy">
+    <p><strong>{name} forecast</strong> · {edited ? 'This copy includes your edited rates.' : 'This copy uses the preview rates.'}</p>
+    <dl>{rates.slice(0,6).map(([field,title])=><div key={field}>
+      <dt>{title}</dt><dd>{profile[field] == null ? 'Uses inflation' : pct(profile[field])+'%'}</dd>
+    </div>)}</dl>
+  </div>;
+}
+
+function RateEditor({inputs, row, custom, onCustom, onSave,expected,real,draft,setDraft}) {
   const {key, profile} = row;
-  const [draft, setDraft] = useState({});
   const dirty = Object.keys(draft).length > 0;
   const overrides = custom?.[key] ?? {};
-  const edits = {...overrides};
-  for (const [field, value] of Object.entries(draft)) {
-    edits[field] = value === '' ? null : Number(value) / (field === 'homeValue' ? 1 : 100);
-  }
-  const valid=Object.entries(draft).every(([field,value])=>{
-    if (value==='') return ['ssCola','healthInflation','homeValue'].includes(field);
-    const min=rates.find(([name])=>name===field)?.[2] ?? (field==='homeValue'?0:-100);
-    return Number(value)>=min && Number(value)<=(field==='homeValue'?1e12:100);
-  });
-  const preview=dirty && valid ? {key,profile:{...profile,...edits},
-    result:forecastOutcome(applyForecast(inputs,key,{[key]:edits}))} : row;
+  const editedProfiles = forecastEdits(custom,key,draft);
+  const valid = !!editedProfiles;
+  const preview=dirty && valid ? {key,profile:{...profile,...editedProfiles[key]},
+    result:forecastOutcome(applyForecast(inputs,key,editedProfiles))} : row;
   const sale = salePreview(inputs, preview.profile);
   function submit(event) {
     event.preventDefault();
-    onCustom({...custom, [key]:edits});
+    if (!valid) return;
+    onCustom(editedProfiles);
     setDraft({});
   }
   function reset() {
@@ -143,12 +137,13 @@ function RateEditor({inputs, row, custom, onCustom, onSave,expected,real}) {
   function input(field, title, min = -100) {
     const home = field === 'homeValue';
     const linked = field === 'healthInflation' || field === 'ssCola';
-    const value = draft[field] ?? (home ? profile[field] || '' : pct(profile[field]));
+    const value = Object.hasOwn(draft,field) ? draft[field] ?? '' : (home ? profile[field] || '' : pct(profile[field]));
     return <label key={field}>
       {title}
       <span><input type="number" aria-label={title} step="any" min={min} max={home ? 1e12 : 100}
         required={!linked && !home} value={value} placeholder={linked ? 'Use inflation' : ''}
-        onChange={event => setDraft({...draft, [field]:event.target.value})} />{home ? '$' : '%'}</span>
+        aria-invalid={!valid && Object.hasOwn(draft,field) && !forecastEdits(custom,key,{[field]:draft[field]}) || undefined}
+        onChange={event => setDraft({...draft, [field]:event.target.validity.badInput ? null : event.target.value})} />{home ? '$' : '%'}</span>
     </label>;
   }
   return <form className="forecast-editor" onSubmit={submit}>
@@ -159,7 +154,7 @@ function RateEditor({inputs, row, custom, onCustom, onSave,expected,real}) {
       {input('homeValue', 'Home value today', 0)}
     </div>
     {valid ? <ForecastImpact expected={expected} preview={preview} real={real} dirty={dirty}/> :
-      <p role="status">Finish entering a valid rate or home value to see how it affects your forecast.</p>}
+      <p role="status">Finish entering a valid rate or home value before saving a copy. Check the highlighted field.</p>}
     <p>{sale.eligible ? <>
       Home sale · {yearLabel(sale.year,inputs)}. Enter a home value only if your net proceeds exclude future appreciation.
       We add the change in home value to the proceeds you entered, keeping sale costs fixed.
@@ -167,16 +162,16 @@ function RateEditor({inputs, row, custom, onCustom, onSave,expected,real}) {
       {sale.original + sale.change < 0 && ' If the sale would leave you with less than $0, the plan uses $0 in proceeds.'}
     </> : 'Home appreciation only affects proceeds when you enter a home value and schedule a sale after the first year within this plan.'}</p>
     <div className="forecast-actions">
-      <button className="primary-action" disabled={!dirty}>Apply rates</button>
+      <button className="primary-action" disabled={!dirty || !valid}>Apply rates</button>
       <button className="metric-jump" type="button" disabled={!dirty && !Object.keys(overrides).length} onClick={reset}>Reset {forecastNames[key].toLowerCase()} rates</button>
-      <button type="button" className="metric-jump" disabled={dirty || !!row.result.issue}
-        onClick={() => onSave(row.plan, forecastNames[key] + ' forecast')}>Save forecast as a new plan →</button>
-      {dirty && <span role="status">Apply your changes before you switch forecasts or save a copy.</span>}
+      <button type="button" className="metric-jump" disabled={!valid || !!preview.result.issue}
+        onClick={onSave}>Save forecast as a new plan →</button>
+      {dirty && valid && <span role="status">Apply rates updates this preview. Saving a copy includes the edited rates and leaves the original plan unchanged.</span>}
     </div>
   </form>;
 }
 
-export function Forecasts({inputs, real, value, onChange, custom, onCustom, onSave}) {
+export function Forecasts({inputs, real, value, onChange, custom, onCustom, onSave, draft, setDraft}) {
   const standard = useStandardForecasts(inputs, custom);
   const original = standard.find(row => row.key === 'expected');
   const customRow = useForecastRow(inputs, 'custom', custom?.custom, original.result);
@@ -213,6 +208,6 @@ export function Forecasts({inputs, real, value, onChange, custom, onCustom, onSa
       <p>Select a different forecast above to test new rates without replacing these assumptions.</p>
       <dl className="forecast-fields">{rates.slice(0,6).map(([field, title]) =>
         <div key={field}><dt>{title}</dt><dd>{selected.profile[field] == null ? 'Uses inflation' : pct(selected.profile[field])+'%'}</dd></div>)}</dl>
-    </section> : <RateEditor key={value} inputs={inputs} row={selected} custom={custom} onCustom={onCustom} onSave={onSave} expected={original} real={real}/>}
+    </section> : <RateEditor key={value} inputs={inputs} row={selected} custom={custom} onCustom={onCustom} onSave={onSave} expected={original} real={real} draft={draft} setDraft={setDraft}/>}
   </div>;
 }

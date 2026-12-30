@@ -14,7 +14,7 @@ export function previewMode(inputs, mode) {
   const primary={...defaults.primary};
   const shared={...defaults.shared};
   const sharedKeys=new Set(`projectionStartYear lifestyleBudget householdSize balanceCash balanceTaxable taxableBasisPct
-    taxableAnnualTaxDrag taxableOrdinaryYield creditCardDebt creditCardApr debtAnnualPayment baseExpenses
+    taxableAnnualTaxDrag taxableOrdinaryYield creditCardDebt creditCardApr debtAnnualPayment baseExpenses retirementSpendingZeroConfirmed
     preReturn postReturn inflation cashReturn useAcaSubsidyEstimate acaEligible acaAnnualPremium acaBenchmarkPremium
     acaCoverageMonths historicalMagi irmaaApprovedMagi portfolioVolatility flexibleSpending cashStrategy
     cashReserveFloor allowReserveAsLastResort inheritances inheritanceAmount inheritanceYear includeInheritance

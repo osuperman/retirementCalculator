@@ -1,5 +1,5 @@
 import { confirmAction } from './confirmAction.js';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { SaleNotice, SaleAmount } from './HomeSale.jsx';
@@ -234,6 +234,8 @@ function SnapshotComparison({first,second,onYear}) {
 
 function History({inputs,results,onSave,onYear,onGo,group,update}) {
   const {snapshots}=group;
+  const nameField=useRef(null);
+  const snapshotPicker=useRef(null);
   const [selected,pick]=useState(null);
   const [compare,against]=useState('');
   const [error,warn]=useState('');
@@ -259,10 +261,11 @@ function History({inputs,results,onSave,onYear,onGo,group,update}) {
     } catch (err) { warn(err.message); }
   }
   async function remove() {
-    if (!await confirmAction('Permanently delete “'+snapshot.title+'” and the plan it recorded? Your current plan will stay as it is.')) return;
+    if (!await confirmAction('Permanently delete the snapshot “'+snapshot.title+'”, including its recorded settings, projections and note? Your current plan, saved plans and recorded balances will stay as they are.','Delete snapshot')) return;
     if (update({snapshots:snapshots.filter(s=>s!==snapshot)},'Snapshot deleted.')) {
       pick(null);
       against('');
+      requestAnimationFrame(()=>(snapshotPicker.current ?? nameField.current)?.focus());
     }
   }
   return <>
@@ -270,7 +273,7 @@ function History({inputs,results,onSave,onYear,onGo,group,update}) {
     <p>A snapshot records your plan as it looks right now, including unsaved changes and the forecast you’re viewing. It keeps your original projections and everything you entered, including account and beneficiary names. We show comparisons in future dollars so you can check them against your statements.</p>
     <form onSubmit={capture}>
       <div className="track-entry">
-        <label>Snapshot name<input name="title" required maxLength={80} placeholder="Annual review"/></label>
+        <label>Snapshot name<input ref={nameField} name="title" required maxLength={80} placeholder="Annual review"/></label>
         <label>Snapshot note (optional)<input name="note" maxLength={400} placeholder="What changed?"/></label>
         <button className="primary-action" disabled={!open}>Capture snapshot</button>
       </div>
@@ -279,7 +282,7 @@ function History({inputs,results,onSave,onYear,onGo,group,update}) {
     {!open && <p role="alert">Check your plan details before saving a new snapshot. <button onClick={()=>onGo({tab:'history'})}>Open Things to check →</button></p>}
     {snapshot && <>
       <div className="track-entry">
-        <label>Snapshot ({snapshots.length})<select value={snapshot.id} onChange={e=>{pick(e.target.value);against('');}}>
+        <label>Snapshot ({snapshots.length})<select ref={snapshotPicker} value={snapshot.id} onChange={e=>{pick(e.target.value);against('');}}>
           {snapshots.map(s=><option key={s.id} value={s.id}>{dateText(s.time)} · {s.title}</option>)}
         </select></label>
         <label>Compare with<select value={previous?.id || ''} onChange={e=>against(e.target.value)}>

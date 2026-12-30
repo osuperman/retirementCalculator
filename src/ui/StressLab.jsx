@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import {ageLabel, yearLabel} from './yearLabels.js';
-import { fmtMoneyFull } from '../finance/engine.js';
-import { clearShock, stressFigures, stressOptions, stressTrial } from './stressModel.js';
+import { fmtMoneyFull, getDisplayInputs } from '../finance/engine.js';
+import { clearShock, stressEffect, stressFigures, stressNotice, stressOptions, stressTrial } from './stressModel.js';
 import { Impact, StressRange, ReturnOrder } from './StressAnalysis.jsx';
 import './StressLab.css';
 
-function TrialResults({inputs,results,report,real,onSave,onYear}) {
+function TrialResults({inputs,results,report,real,onSave,onYear,onIncome}) {
   const trials = [{name:'Current plan',plan:inputs,results},...report];
   const figures = trials.map(trial => stressFigures(trial.results,trial.plan,real));
   const tested = trials.at(-1);
@@ -18,12 +18,13 @@ function TrialResults({inputs,results,report,real,onSave,onYear}) {
     : 'Covered through '+yearLabel(figures[i].end,trials[i].results);
   return <section className="stress-results" aria-label="Stress results">
     <div className="stress-heading">
-      <h3>When could you first come up short?</h3>
+      <h3>{detail.notice?.title ?? 'When could you first come up short?'}</h3>
       <button type="button" className="primary-action" onClick={() => onSave(tested.plan,tested.name)}>Save {report.length > 1 ? 'combined test' : 'test'} as a new plan</button>
     </div>
+    {detail.notice && <p>{detail.notice.detail} {detail.notice.income && <button type="button" onClick={onIncome}>Review income →</button>}</p>}
     <div className="stress-first" role="status">
       <div>Current plan<strong>{outlook(0)}</strong></div>
-      <div>{detail.name}<strong>{outlook(index+1)}</strong></div>
+      <div>{detail.name}<strong>{detail.unchanged ? 'Same as current plan' : outlook(index+1)}</strong></div>
       <div>Total still needed · {real?'today’s dollars':'future dollars'}<strong>{cash(figures[0].unpaid)} → {cash(figures[index+1].unpaid)}</strong>
         {figures[index+1].end!==figures[0].end && 'Different end years'}</div>
     </div>
@@ -48,7 +49,7 @@ function TrialResults({inputs,results,report,real,onSave,onYear}) {
       </label>
       {detail!==tested && <button type="button" onClick={()=>onSave(detail.plan,detail.name)}>Save selected test as a new plan</button>}
     </div>}
-    <Impact key={detail.name} open={trials[0]} trial={detail} real={real} onYear={onYear}>
+    <Impact key={detail.name} open={trials[0]} trial={detail} real={real} onYear={onYear} matched={!detail.unchanged}>
       <p>Each row tests one change to your current plan. {report.length > 1 && 'The last row combines all selected changes.'} These tests show what could happen under those conditions. They can’t tell you how likely each setback is.</p>
       <p>{real ? 'Today’s dollars, using each row’s inflation rate.' : 'Future dollars.'} {figures.some(item => item.end !== figures[0].end) && 'Longer plans cover more years. Compare end dates before using the totals.'}</p>
       {warnings.length > 0 && <details><summary>Review {warnings.length} financial {warnings.length===1?'note':'notes'} from these tests</summary>
@@ -59,22 +60,30 @@ function TrialResults({inputs,results,report,real,onSave,onYear}) {
   </section>;
 }
 
-export function StressLab({inputs,results,real,onApply,onSave,onYear,initialMode='setbacks',initialStress='crash'}) {
+export function StressLab({inputs,results,real,onApply,onSave,onYear,onIncome,initialMode='setbacks',initialStress='crash'}) {
   const [mode,setMode]=useState(initialMode);
   const [draft,setDraft] = useState(null);
   const options = stressOptions(inputs);
   const first=options.find(o=>o.id===initialStress && !o.disabled)?.id ?? 'crash';
-  const current = draft?.inputs === inputs ? draft : {inputs,selected:[first],values:{}};
-  const {selected,values,error,report} = current;
+  const {selected,values} = draft ?? {selected:[first],values:{}};
+  const {error,report} = draft?.inputs===inputs ? draft : {};
   const chosen = options.filter(option => selected.includes(option.id));
   const shock = (inputs.mode === 'couple' ? inputs.couple.shared : inputs).retirementShockRate;
   const update = patch => setDraft({inputs,selected,values,...patch});
   const blocked = !results.summary.calculationValid || !results.yearlyData.length;
+  function test(ids,name) {
+    const trial=stressTrial(inputs,ids,values);
+    const id=ids.includes('benefits') ? 'benefits' : ids[0];
+    const year=id==='benefits' ? getDisplayInputs(trial.plan).ssReductionYear : null;
+    const effect=stressEffect(results,trial.results,year);
+    const notice=stressNotice(id,inputs,year,[effect]);
+    return {name,...trial,notice,unchanged:!effect.changed};
+  }
   function run(event) {
     event.preventDefault();
     try {
-      const tests = chosen.map(({id,name}) => ({name,...stressTrial(inputs,[id],values)}));
-      if (chosen.length > 1) tests.push({name:'Combined stress',...stressTrial(inputs,selected,values)});
+      const tests = chosen.map(({id,name}) => test([id],name));
+      if (chosen.length > 1) tests.push(test(selected,'Combined stress'));
       update({report:tests});
     } catch (err) {update({error:err.message});}
   }
@@ -88,7 +97,7 @@ export function StressLab({inputs,results,real,onApply,onSave,onYear,initialMode
       <button type="button" onClick={() => onApply(clearShock(inputs))}>Remove first-year override</button>
     </div>}
     {blocked && <p role="alert">Check the warnings in your current plan before trying these tests.</p>}
-    {!blocked && mode==='limits' && <StressRange key={JSON.stringify(inputs)} initialStress={first} inputs={inputs} results={results} real={real} onSave={onSave} onYear={onYear}/>}
+    {!blocked && mode==='limits' && <StressRange initialStress={first} inputs={inputs} results={results} real={real} onSave={onSave} onYear={onYear} onIncome={onIncome}/>}
     {!blocked && mode==='sequence' && <ReturnOrder key={JSON.stringify(inputs)} inputs={inputs} results={results} real={real} onYear={onYear}/>}
     {mode==='setbacks' && <>
       <p>Try one setback or combine several. You can change any of the examples. Running a test leaves your current plan unchanged.</p>
@@ -120,13 +129,13 @@ export function StressLab({inputs,results,real,onApply,onSave,onYear,initialMode
           <div className="stress-actions">
             <button className="primary-action" disabled={!selected.length || blocked}>Run {selected.length > 1 ? 'combined tests' : 'stress test'}</button>
             <button type="button" onClick={() => update({selected:[],values:{}})}>Clear selections</button>
-            <span role="status">{report ? (report.at(-1).name+' · '+(stressFigures(report.at(-1).results,report.at(-1).plan,real).firstGap
+            <span role="status">{report ? report.at(-1).notice?.title ?? (report.at(-1).name+' · '+(stressFigures(report.at(-1).results,report.at(-1).plan,real).firstGap
               ? 'You may need more to cover expenses.' : 'Your plan covers expenses in this test.')) : selected.length + ' selected'}</span>
           </div>
         </form>
         {error && <p role="alert">{error}</p>}
         {!error && !blocked && !report && <p className="stress-empty">Your results will appear here. Choose one or more setbacks, then run the test.</p>}
-        {report && <TrialResults inputs={inputs} results={results} report={report} real={real} onSave={onSave} onYear={onYear}/>}
+        {report && <TrialResults inputs={inputs} results={results} report={report} real={real} onSave={onSave} onYear={onYear} onIncome={onIncome}/>}
       </div>
     </>}
   </div>;

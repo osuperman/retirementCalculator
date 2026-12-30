@@ -47,7 +47,7 @@ const hints = {
     'All events':'What happens from start to finish?',
   },
   lifestyle: {
-    'Monthly preview':'What would a typical month cost and how do I apply this budget?',
+    'Monthly preview':'How would my monthly costs change at each spending level?',
     'Everyday categories':'How much goes to essentials and extras?',
     'Spending phases':'When might I spend more or less?',
     'Annual spending by age':'What’s my budget at each age?',

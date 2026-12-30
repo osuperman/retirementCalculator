@@ -7,6 +7,41 @@ export const forecastNames = {
   conservative: 'Conservative', expected: 'Expected', optimistic: 'Optimistic', custom: 'Custom',
 };
 
+export const forecastRates = [
+  ['preReturn', 'Investments before retirement'],
+  ['postReturn', 'Investments in retirement'],
+  ['cashReturn', 'Cash interest'],
+  ['inflation', 'General inflation', -99.99],
+  ['healthInflation', 'Healthcare inflation', 0],
+  ['ssCola', 'Social Security COLA', 0],
+  ['homeAppreciation', 'Home appreciation'],
+];
+
+// Recover only editor fields, including incomplete values that still need correction.
+export function restoreRateDraft(draft) {
+  const fields = [...forecastRates.map(([field])=>field),'homeValue'];
+  return Object.fromEntries(Object.entries(draft ?? {}).filter(([field,value])=>
+    fields.includes(field) && (typeof value==='string' || value===null)));
+}
+
+// Both the on-screen preview and the two copy actions use these exact edits.
+// Keep raw percentages while typing. Never replace a partial entry with zero.
+export function forecastEdits(custom, key, draft) {
+  const edits = {...custom?.[key]};
+  for (const [field, value] of Object.entries(draft)) {
+    const home = field === 'homeValue';
+    const min = forecastRates.find(([name])=>name===field)?.[2] ?? (home ? 0 : -100);
+    if (value === '' && (home || field==='ssCola' || field==='healthInflation')) {
+      edits[field] = null;
+    } else {
+      const number = Number(value);
+      if (value === '' || value == null || !Number.isFinite(number) || number < min || number > (home ? 1e12 : 100)) return null;
+      edits[field] = home ? number : number / 100;
+    }
+  }
+  return {...custom, [key]:edits};
+}
+
 // Each entry is a sensitivity test relative to the current plan, never an
 // external economic prediction. Keep sparse edits so untouched rates track it.
 const shifted = (rate, delta, floor = -1) =>

@@ -18,7 +18,7 @@ const cents = new Set(`balanceCash balanceTaxable balance401k balanceTradIra bal
   balanceInherited inheritedBasis inheritedPartialWithdrawalMinimum conversionBridge
   conversionMid conversionFinal tradIraBasis contribTradIra contribRothIra contribTaxable`.split(/\s+/));
 const flags = new Set(`pensionNyExempt useAcaSubsidyEstimate allowReserveAsLastResort useSepp
-  flexibleSpending salaryConfirmed rmdOverride iraRothEligible spouseSoleIra spouseSole401k
+  flexibleSpending salaryConfirmed retirementSpendingZeroConfirmed healthcarePre65Zero healthcarePost65Zero rmdOverride iraRothEligible spouseSoleIra spouseSole401k
   inheritedEligibleBeneficiary inheritedSpouseUniform reinvestSurplus`.split(/\s+/));
 const selections = {
   inheritedContinuation: ['unknown','bco','standard'],

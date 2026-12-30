@@ -4,6 +4,7 @@ import {fmtMoneyFull as money, effectiveSsClaimAge, getDisplayInputs} from '../f
 import {yearLabel,yearInText,yearSpan} from './yearLabels.js';
 import {ownersFor,scheduleYears} from './rothAnalysis.js';
 import {editableRothAmounts} from './rothAmounts.js';
+import {hasRothConversionFunds} from './rothOptions.js';
 import {editAccountsTitle} from './accountSections.js';
 
 function Milestones({person,inputs,owner,start}) {
@@ -36,8 +37,7 @@ export function RothStart({inputs,results,onCompare,onEdit,onCurrent,onPage,read
   const conversions=results.yearlyData.filter(row=>row.conversion>0);
   const total=real ? conversions.reduce((sum,row)=>sum+row.conversion/(1+display.inflation)**(row.year-start),0)
     : results.summary.totalConverted;
-  const funds=results.yearlyData.some(row=>row.k401>0 || row.tradIra>0 || row.conversion>0 || row.w401k>0 || row.wIra>0)
-    || display.balance401k>0 || display.balanceTradIra>0;
+  const funds=hasRothConversionFunds(display,results);
   const source=display.balance401k>0 && !display.balanceTradIra ? 'a pre-tax workplace plan' :
     display.balanceTradIra>0 && !display.balance401k ? 'a traditional IRA' : 'a pre-tax workplace plan or traditional IRA';
   return <div className="rx-start">

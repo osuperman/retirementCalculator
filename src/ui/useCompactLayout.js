@@ -11,6 +11,15 @@ function subscribe(listener) {
 
 const matches = () => laptop?.matches ?? false;
 
+const phone = typeof window === 'undefined' ? null : window.matchMedia('screen and (max-width:760px)');
+function subscribePhone(listener) {
+  phone?.addEventListener('change', listener);
+  return () => phone?.removeEventListener('change', listener);
+}
+export function usePhoneLayout() {
+  return useSyncExternalStore(subscribePhone, () => phone?.matches ?? false);
+}
+
 export function compactLayout(matchesScreen, reading) {
   return matchesScreen && reading.size === 'standard' && !reading.space;
 }

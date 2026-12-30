@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { HsaPayments, MarketplaceAssistance } from '../FinancialDetails.jsx';
 import { fieldLabel } from '../finance/fieldLabels.js';
+import { healthcareAmount } from '../finance/policy.js';
 import { healthcareCaptions, healthcareDates, monthNames } from './healthcareDates.js';
 import { healthcareHeading, healthcareSection } from './navigation.js';
 import { SectionRow } from './SectionRow.jsx';
@@ -45,7 +46,7 @@ function HealthcareCosts({person, inputs, change, owner, NumberInput}) {
     <MedicareStart {...{person,dates,change,NumberInput}}/>
     <div className="healthcare-fields healthcare-periods">
       <div data-review-field="healthcarePre65">
-        <NumberInput label={fieldLabel('healthcarePre65')} searchKey="healthcarePre65" value={person.healthcarePre65}
+        <NumberInput label={fieldLabel('healthcarePre65')} searchKey="healthcarePre65" nullable value={healthcareAmount(person,'healthcarePre65')}
           onChange={change('healthcarePre65')} prefix="$" step={1000}
           hint={dates && !before ? <><strong>You can skip this amount.</strong> {captions.healthcarePre65}</> : <>
             {before && <strong>{captions.healthcarePre65}</strong>}{' '}
@@ -53,7 +54,7 @@ function HealthcareCosts({person, inputs, change, owner, NumberInput}) {
           </>}/>
       </div>
       <div data-review-field="healthcarePost65">
-        <NumberInput label={fieldLabel('healthcarePost65')} searchKey="healthcarePost65" value={person.healthcarePost65}
+        <NumberInput label={fieldLabel('healthcarePost65')} searchKey="healthcarePost65" nullable value={healthcareAmount(person,'healthcarePost65')}
           onChange={change('healthcarePost65')} prefix="$" step={500}
           hint={dates && !withMedicare ? <><strong>You can skip this amount.</strong> {captions.healthcarePost65}</> : <>
             {withMedicare && <strong>{captions.healthcarePost65}</strong>}{' '}
@@ -72,6 +73,7 @@ export function RetirementHealthcare({inputs, update, updateCouple, household, N
   return <details className="retirement-healthcare" data-settings-title={healthcareSection}>
     <SectionRow title={healthcareHeading} section="healthcare" {...healthcareSummary(inputs)}/>
     <p>For each period in retirement, enter <strong>a full year of premiums and out-of-pocket costs</strong> in today’s dollars.
+      {' '}Enter 0 if you expect no costs. A blank amount counts as $0 in the projection until you enter an estimate.
       {couple && ' Split shared premiums between you so you count them once.'}</p>
     {shared.useAcaSubsidyEstimate && <p className="help-note">Include the full Marketplace premium before Medicare. We subtract estimated premium assistance separately.</p>}
     {(couple ? ['primary','spouse'] : ['individual']).map(owner=>

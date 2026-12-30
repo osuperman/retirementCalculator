@@ -49,7 +49,7 @@ const pages = {
     [
       'For $400 of essentials plus $100 of extras, enter $400 under Essential and $100 under Extras. We calculate the $500 total.',
       'Choose monthly or yearly amounts. Applying the categories replaces your previous everyday budget. Each category can appear only once at any age.',
-      'Compare both budgets in the same markets. In “Monthly preview”, choose “Apply budget” or “Save as new plan” to keep the changes.',
+      'Choose a spending level in “Monthly preview”. You can compare both levels in the same markets. Use “Apply budget” in the bottom bar to update your current plan or “Save as new plan” to keep a separate copy.',
     ],
     ['Essential spending','Today’s dollars','Spending guardrails'], 'guardrails'),
   accounts: guide(
@@ -151,7 +151,7 @@ const pages = {
     [
       'Start with “Expected.” It uses the rates in your current plan.',
       'Compare Conservative and Optimistic. To isolate one change, use Custom and adjust just inflation.',
-      'The rates are a preview. Other edits still change your current plan. Save a copy to keep the forecast or return to Expected to use your original rates.',
+      'Apply rates updates the forecast preview. To keep the edited rates in a separate plan, choose Save a copy and check the rates before saving.',
     ],
     ['Forecast','Inflation','Investment return'], 'stress'),
   stress: guide(
@@ -232,7 +232,7 @@ const settings = {
   spending: guide(
     'How much do you spend now? Think about which costs you expect to change when you retire.',
     [
-      'Before retirement, enter yearly everyday costs and healthcare. Without an estimate, we assume you spend your remaining pay.',
+      'Before retirement, enter yearly costs or we assume you spend your remaining pay. In retirement, choose Apply budget to include your everyday costs or confirm $0 if you have none.',
       'Open “'+healthcareHeading+'” and check your start month and year. Enter a full year of costs for each type of coverage you’ll use. Keep these costs separate from your everyday budget.',
       'Enter housing, loans, care and one-time bills once. The dates you choose can cover both periods.',
     ],

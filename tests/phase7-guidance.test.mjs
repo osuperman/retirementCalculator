@@ -35,6 +35,11 @@ test('checks look at both people and ignore an obsolete does-not-apply choice',(
   plan.couple.primary.healthcarePost65=5000;
   assert.match(field(planCoverage(plan),'healthcare').detail,/before Medicare/);
   plan.couple.spouse.healthcarePre65=1000;
+  const missing=field(planCoverage(plan,{healthcare:'na'}),'healthcare');
+  assert.equal(missing.status,'Partly entered');
+  assert.equal(missing.attention,true);
+  assert.deepEqual(missing.targets.map(t=>[t.owner,...t.fields]),[['spouse','healthcarePost65']]);
+  plan.couple.spouse.healthcarePost65=4500;
   assert.equal(field(planCoverage(plan,{healthcare:'na'}),'healthcare').status,'Entered');
   assert.equal(coverageKey(null,'single'),null);
   assert.notEqual(coverageKey('1','couple'),coverageKey('1','single'));

@@ -3,6 +3,12 @@ import {editableRothAmounts} from './rothAmounts.js';
 import {yearSpan} from './yearLabels.js';
 import {getDisplayInputs} from '../finance/engine.js';
 
+// Include money that arrives later or is withdrawn before a year-end balance is recorded.
+export function hasRothConversionFunds(display,results) {
+  return display.balance401k>0 || display.balanceTradIra>0 ||
+    results.yearlyData.some(row=>row.k401>0 || row.tradIra>0 || row.conversion>0 || row.w401k>0 || row.wIra>0);
+}
+
 export function scheduleLabel({name,plan,conversion}) {
   if (name==='Open plan') return conversion>0 ? 'Current plan' : 'Current plan · No projected conversions';
   if (name==='Custom schedule') return 'Your proposed amounts';

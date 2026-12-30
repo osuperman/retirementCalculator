@@ -1,4 +1,4 @@
-import { ageLabel, yearLabel } from './yearLabels.js';
+import { ageLabel, yearInText, yearLabel } from './yearLabels.js';
 import {useEffect, useRef, useState} from 'react';
 import { OptionChart } from './OptionChart.jsx';
 import { homeSaleFor } from './homeSale.js';
@@ -6,7 +6,7 @@ import { comparisonInheritances } from './inheritance.js';
 import { SaleAmount } from './HomeSale.jsx';
 import {computeShortfallInfo} from '../finance/engine.js';
 import {rateLabel} from './useSpendingSearch.js';
-import {stressFigures, stressTrial} from './stressModel.js';
+import {stressFigures, stressNotice, stressTrial} from './stressModel.js';
 import {sequenceTrials, sequenceWindow, stressTimeline, sweepOptions} from './stressAnalysis.js';
 
 const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
@@ -89,7 +89,7 @@ export function Impact({open,trial,real,onYear,matched=true,children}) {
     {children}
     <details>
       <summary>Annual balances and shortfalls</summary>
-      <p>Choose a year to open its details in the original plan. Leaving this page clears unsaved tests.</p>
+      <p>Choose a year to open its details in the original plan. Run the test again after changing your plan.</p>
       <div className="stress-scroll stress-years" tabIndex={0} role="region" aria-label="Yearly stress comparison">
         <table>
           <thead><tr>{['Year','Current portfolio value','Test portfolio value','Change','Current shortfall','Test shortfall'].map(k=><th key={k} scope="col">{k}</th>)}</tr></thead>
@@ -111,9 +111,8 @@ function focusResult(node) {
   }
 }
 
-function SweepForm({choice,inputs,results,real,onYear,onSave}) {
+function SweepForm({choice,inputs,results,real,onYear,onSave,onIncome,values,change}) {
   const {variable,other,id}=choice;
-  const [values,change]=useState({});
   const [pick,select]=useState(null);
   const task=useStressWorker();
   const from=values.from ?? choice.low;
@@ -123,6 +122,11 @@ function SweepForm({choice,inputs,results,real,onYear,onSave}) {
   const price=real?'real':'nominal';
   const funded=task.report?.filter(row=>!row.error && !row[price].firstGap) ?? [];
   const worstFunded=['crash','returns'].includes(id) ? funded[0] : funded.at(-1);
+  const firstYear=values.ssReductionYear ?? other.find(field=>field.field==='ssReductionYear')?.value;
+  const notice=task.report && stressNotice(id,inputs,firstYear,task.report.map(row=>row.effect));
+  const first=task.report?.[0]?.[price];
+  const last=task.report?.at(-1)?.[price];
+  const basis=real?'today’s dollars':'future dollars';
   function numberField(key,label,rule,value) {
     return <label key={key}>{label}
       <input type="number" step={rule.percent?'any':1} min={rule.min} max={rule.max} required
@@ -155,8 +159,12 @@ function SweepForm({choice,inputs,results,real,onYear,onSave}) {
     </form>
     {task.error && <p role="alert">{task.error}</p>}
     {task.report && <section className="stress-results">
-      <h3 role="status">{worstFunded ? 'Largest setback your plan covered in this test · '+caption(worstFunded.value) : 'None of these tests showed that you could cover every bill'}</h3>
-      <p>Your plan covered every bill in {funded.length} of {task.report.length} tests. Amounts between the ones we tried could give different results. Check each row for warnings or incomplete results. Totals use {real?'today’s dollars':'future dollars'}.</p>
+      <h3 role="status">{notice?.title ?? (worstFunded ? 'Largest setback your plan covered in this test · '+caption(worstFunded.value) : 'None of these tests showed that you could cover every bill')}</h3>
+      {notice ? <p>{notice.detail} {notice.income && <button type="button" onClick={onIncome}>Review income →</button>}</p> : <>
+        {id==='benefits' && first && last && <p>For cuts starting in {yearInText(firstYear,inputs)}, your projected ending portfolio value is <strong>{money(first.total)}</strong> with a {caption(from)} cut and <strong>{money(last.total)}</strong> with a {caption(to)} cut in {basis}.</p>}
+        <p>Your plan covered every bill in {funded.length} of {task.report.length} tests. Amounts between the ones we tried could give different results. Check each row for warnings or incomplete results.</p>
+      </>}
+      <p>Totals use {basis}.</p>
       <div className="stress-scroll" tabIndex={0} role="region" aria-label="Range results">
         <table><thead><tr>{['Value','First year with a shortfall','Total still needed','End year','Ending portfolio value','Details'].map(s=><th key={s} scope="col">{s}</th>)}</tr></thead>
           <tbody>{task.report.map(row=><tr key={row.value} aria-selected={pick?.name===label(row.value)}>
@@ -172,7 +180,7 @@ function SweepForm({choice,inputs,results,real,onYear,onSave}) {
       {pick && <div className="stress-inspected" key={pick.name}>
         <h4 role="status" tabIndex={-1} ref={focusResult}>{pick.name}</h4>
         <button type="button" onClick={()=>onSave(pick.plan,pick.name)}>Save selected test as a new plan</button>
-        <Impact open={{plan:inputs,results}} trial={pick} real={real} onYear={onYear}/>
+        <Impact open={{plan:inputs,results}} trial={pick} real={real} onYear={onYear} matched={!notice}/>
       </div>}
     </section>}
   </>;
@@ -181,15 +189,17 @@ function SweepForm({choice,inputs,results,real,onYear,onSave}) {
 export function StressRange({inputs,initialStress,...props}) {
   const choices=sweepOptions(inputs);
   const [selected,choose]=useState(initialStress);
+  const [values,change]=useState({});
   const choice=choices.find(c=>c.id===selected) ?? choices[0];
   return <>
     <p>How much of a setback could your plan handle? Choose a range and try up to 11 evenly spaced values. Select a completed test to see the details.</p>
     <label className="stress-choice">What should vary?
-      <select value={choice.id} onChange={e=>choose(e.target.value)}>
+      <select value={choice.id} onChange={e=>{choose(e.target.value);change({});}}>
         {choices.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
       </select>
     </label>
-    <SweepForm key={choice.id} choice={choice} inputs={inputs} {...props}/>
+    {/* Retain the chosen range on Back, but discard results from earlier plan inputs. */}
+    <SweepForm key={JSON.stringify([choice.id,inputs])} choice={choice} values={values} change={change} inputs={inputs} {...props}/>
   </>;
 }
 

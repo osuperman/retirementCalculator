@@ -19,7 +19,7 @@ import {editAccountsTitle} from './accountSections.js';
 import {RothAmountEditor} from './RothAmountEditor.jsx';
 import {RothYearSchedule} from './RothYearSchedule.jsx';
 import {RothFundingReview} from './RothFundingReview.jsx';
-import {confirmSchedule, reviewConcerns, scheduleLabel, visibleOptions} from './rothOptions.js';
+import {confirmSchedule, hasRothConversionFunds, reviewConcerns, scheduleLabel, visibleOptions} from './rothOptions.js';
 import {scrollToWorkspaceElement} from './revealSection.js';
 import './RothExplorer.css';
 
@@ -127,7 +127,7 @@ function Annual({current,choice,couple,real,selectedYear,onSelectYear,onYear,hom
 }
 
 function RothResults({choices,goal,onGoal,real,onApply,onSave,onYear,homeSale,events,step,selection,select,
-  onAssumptions,onReview,onBack,onEdit,year,pickYear,missingBudget,rate}) {
+  onAssumptions,onReview,onBack,onEdit,year,pickYear,missingBudget,rate,noFunds,onPage}) {
   const options=useRef(null);
   const [limits,setLimits] = useState(null);
   const [failure,setFailure] = useState('');
@@ -207,7 +207,9 @@ function RothResults({choices,goal,onGoal,real,onApply,onSave,onYear,homeSale,ev
           </small>}
         </button>)}
       </div>
-      <p role="status" className="rx-result-text">{loading ? 'Checking spending limits. This can take a minute.' : failure || (missingBudget ?
+      <p role="status" className="rx-result-text">{loading ? 'Checking spending limits. This can take a minute.' : failure || (noFunds ?
+        <>Every schedule shows $0 moved to Roth. Your plan has no projected pre-tax workplace or traditional IRA balance to convert.{' '}
+          <button type="button" className="metric-jump" onClick={()=>onPage('savings')}>{editAccountsTitle}</button></> : missingBudget ?
         'Enter your everyday retirement spending to see which schedules could cover your costs.' :
         !best ? 'No schedule passed all the checks for this goal. Review the concerns before choosing a schedule.' :
         best===current ? 'None of the schedules that passed the checks improved on your current plan for this goal.' :
@@ -258,7 +260,7 @@ function RothResults({choices,goal,onGoal,real,onApply,onSave,onYear,homeSale,ev
     </details>
     {choice.valid && <details className="rx-details rx-charts"><summary>Yearly charts and market tests</summary>
       <Annual current={baseline} {...{choice,couple,real,onYear,homeSale,events}} selectedYear={chosenYear} onSelectYear={pickYear}/>
-      <MatchedTest key={choice.name} current={baseline} choice={choice}/>
+      {!missingBudget && <MatchedTest key={choice.name} current={baseline} choice={choice}/>}
     </details>}
   </>;
 }
@@ -372,7 +374,8 @@ export function RothExplorer({inputs,results,real,onApply,onSave,onPage,onSettin
       {display.retirementShockRate!=null && <p>This comparison includes the market drop you set for your first year of retirement.</p>}
       {report?.request !== request ? <p role="status" data-roth-loading>Calculating conversion schedules…</p> :
         report.error ? <p role="alert" className="rx-caution">{report.error} <button className="metric-jump" onClick={finish}>Return to Roth options</button></p> :
-        <RothResults choices={report.choices} {...{goal,real,onSave,onYear,step,pickYear,missingBudget,rate}}
+        <RothResults choices={report.choices} {...{goal,real,onSave,onYear,step,pickYear,missingBudget,rate,onPage}}
+          noFunds={!hasRothConversionFunds(display,results) && report.choices.every(c=>c.valid && c.conversion===0)}
           selection={step==='review' ? (reviewed ? review.name : '') : selection}
           year={step==='current'?year??initialYear:year}
           homeSale={homeSaleFor(inputs,results,real)} events={inheritancesFor(inputs,results,real)}

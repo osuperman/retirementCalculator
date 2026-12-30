@@ -19,10 +19,13 @@ Start with the [unified audit verification](docs/UNIFIED_AUDIT_VERIFICATION.md) 
 
 ## Explore the planner
 
-New personal plans start in **Beginner** view unless you already chose a view. The sample and existing plans initially use **Advanced**. Switch views beside **Page guide**. The choice is saved in this browser and never changes your financial inputs.
+Choose **Guided** or **Compact** under **Help**. Both views use the same calculations. The choice is saved in this browser.
 
-- **Beginner** puts eight frequent tasks in the menu. Expand **More planning tools** for the rest. Search continues to find every page. Most guides open automatically on larger screens. Phones show a short introduction, and Roth explorer has its own walkthrough.
-- **Advanced** shows all pages in the menu and starts with the guides closed. **Page guide** works in either view. It gives three steps, definitions and a related action. During setup use **I’ve reviewed this. Continue** to record progress.
+- **Guided** shows page instructions and menu hints. On a phone, Summary puts the outlook first. Choose **Show Summary guide** to read the instructions in either view.
+- **Compact** starts with guides closed. Open **Help → Page guide** for steps, definitions and a related action.
+- During setup, **Mark Basics reviewed and continue** records that review. **Skip review for now** leaves the page unchecked. The number of pages reviewed is separate from missing details and plan alerts.
+- Enter everyday retirement spending and choose **Apply budget** before saving the current plan. If you expect no everyday costs, choose **Confirm $0 a year**. Enter healthcare for each period that applies to each person, including 0 for a period you expect to cost nothing.
+- In **Compare forecasts**, review the rates shown before saving a copy. The header action opens the new plan. The action below the rate editor leaves the current plan open.
 - **Explain my numbers** shows how the open projection produced a result. Pick a result and a year. **Inspect** opens that year for more detail. The Summary metrics also have a **Show the numbers** link inside **How to read this**.
 - **Glossary** includes definitions, examples, related terms and links back into the planner. Try searching for “What is IRMAA?” to go straight to a definition. The explanations and glossary run locally.
 
@@ -79,11 +82,13 @@ These tools run locally without any AI service or new network dependency.
 
 All five pages under **Retirement planning** work locally. No service, account connection or AI is needed. Saved plans and plan exports include your budget and account labels, so use nicknames and keep exports private.
 
-**Retirement budget** starts with the existing annual lifestyle amount. To switch to categories, enter monthly amounts at today’s prices. Desired spending includes essentials. A category applies from its start age through its end age, inclusive. Blank ages cover all retirement years. For couples, ages follow the primary person. Leave out healthcare, taxes, mortgage payments, debt payments, care and other bills already modeled elsewhere.
+Open **Edit my plan → Spending → Everyday costs in retirement**. Choose **Per month** or **Per year** and enter essentials and extras at today’s prices. The full desired budget includes both. Choose **All of retirement** to set a category’s start or end age. Both ages count. Clear both fields to cover all retirement years. For couples, ages follow the primary person. Leave out healthcare, taxes, mortgage payments, debt payments, care and other bills already modeled elsewhere.
 
 Each phase sets a percentage of both amounts until the next phase. The starting percentage is 100%. Changing the base annual amount scales all categories together before applying age limits and phases. A separate survivor amount takes precedence during survivor years. Automatic cuts can reduce only spending above the essential floor and preserve a separately entered survivor amount.
 
-Use **Compare 500 markets** to check how often the plan pays all bills at each spending level under the same simulated returns, without automatic cuts. Choose **Apply budget** to update the working plan or **Save as new plan** to keep a separate copy. Save or apply edits before leaving. Restoring the simple annual amount retains the last applied categories for later use.
+Choose a spending level in **Monthly preview**. Use **Compare 500 markets** to check how often the plan pays all bills at each level under the same simulated returns, without automatic cuts.
+
+The bottom bar shows the draft. Choose **Apply budget** to update the current plan or **Save as new plan** to keep a separate copy. While the section says **Changes not applied**, **Save plan** saves the current plan without the draft. Restoring the previous annual amount keeps the last applied categories for later use.
 
 **Accounts** lets you name accounts and institutions within each existing balance group. The projection still uses one total and one set of rules per group. Review basis and contribution settings when changing totals. After editing a total directly in Savings, use **Reconcile** to bring its breakdown up to date.
 

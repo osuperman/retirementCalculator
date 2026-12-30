@@ -8,7 +8,8 @@ import { hasRetirementSpending } from './planStories.js';
 // salary was confirmed. Keep whole lists together so rows never lose a field.
 const linked = [
   ['salaryIncome','salaryConfirmed'], ['rmdStartAge','rmdOverride'],
-  ['baseExpenses','lifestyleBudget'],
+  ['healthcarePre65','healthcarePre65Zero'], ['healthcarePost65','healthcarePost65Zero'],
+  ['baseExpenses','lifestyleBudget','retirementSpendingZeroConfirmed'],
   ['workingExpenses','workingExpensesItems'], ['survivorBaseExpenses','survivorBaseExpensesItems'],
 ];
 

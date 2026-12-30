@@ -1,6 +1,6 @@
 import { yearLabel } from './yearLabels.js';
 import { fieldLabel, withdrawalOrders } from '../finance/fieldLabels.js';
-import { HOME_COSTS } from '../finance/policy.js';
+import { healthcareAmount, HOME_COSTS } from '../finance/policy.js';
 // Presentation-only comparison of the inputs used by the active planning mode.
 // Inactive individual/couple settings remain saved but are not explanations of
 // changes to the displayed projection.
@@ -66,7 +66,15 @@ export function baselineChanges(beforeInputs, afterInputs) {
     if ((beforeObject || before === undefined) && (afterObject || after === undefined)) {
       const keys = [...new Set([...Object.keys(before || {}), ...Object.keys(after || {})])].filter(key => key !== 'scenarioVersion');
       if (keys.length) {
-        for (const key of keys) visit(before?.[key], after?.[key], [...path, key]);
+        for (const key of keys) {
+          if (['healthcarePre65Zero','healthcarePost65Zero','retirementSpendingZeroConfirmed'].includes(key)) continue;
+          const value = plan => {
+            if (key === 'baseExpenses' && plan?.baseExpenses === 0 && !plan.retirementSpendingZeroConfirmed) return null;
+            if (key === 'healthcarePre65' || key === 'healthcarePost65') return healthcareAmount(plan ?? {}, key);
+            return plan?.[key];
+          };
+          visit(value(before), value(after), [...path, key]);
+        }
         return;
       }
       if (beforeObject && afterObject) return;

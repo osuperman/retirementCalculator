@@ -1,5 +1,5 @@
 import { PROJECTION_START_YEAR } from '../finance/engine.js';
-import { aliveFraction } from '../finance/policy.js';
+import { aliveFraction, healthcareAmount } from '../finance/policy.js';
 import { medicalSchedule } from '../finance/schedule.js';
 import { yearInText } from './yearLabels.js';
 
@@ -22,6 +22,16 @@ export function healthcareCaptions(dates) {
     healthcarePre65: first,
     healthcarePost65: withMedicare ? 'Starting '+withMedicare : 'This plan has no retired months with Medicare.',
   };
+}
+
+// Keep the checklist, closed row and projection on the same calendar as the editor.
+export function healthcarePeriods(inputs, person) {
+  const dates = healthcareDates(inputs, person);
+  if (!dates) return null;
+  return [
+    {key:'healthcarePre65', label:'before Medicare', from:dates.before?.from},
+    {key:'healthcarePost65', label:'with Medicare', from:dates.withMedicare},
+  ].filter(period => period.from).map(period => ({...period, amount:healthcareAmount(person,period.key)}));
 }
 
 // Read the same retired months as the projection, including partial years.

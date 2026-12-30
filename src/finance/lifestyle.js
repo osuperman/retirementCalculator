@@ -93,6 +93,8 @@ export function firstLifestyle(plan) {
 export function setBudget(inputs, budget) {
   budget=scheduleBudget(budget);
   const changes = {lifestyleBudget:budget,baseExpenses:budget.enabled ? annualTotal(budget,budget.level) : budget.simpleAnnual};
+  const plan = inputs.mode === 'couple' ? inputs.couple.shared : inputs;
+  if (plan.retirementSpendingZeroConfirmed) changes.retirementSpendingZeroConfirmed = false;
   return inputs.mode === 'couple'
     ? {...inputs,couple:{...inputs.couple,shared:{...inputs.couple.shared,...changes}}}
     : {...inputs,...changes};

@@ -14,6 +14,8 @@
 .cost-toolbar,.cost-key,.cost-key div,.cost-links,.cost-switch { display:flex; align-items:center; flex-wrap:wrap; gap:6px 16px; }
 .cost-toolbar { justify-content:space-between; }
 .cost-toolbar select { font-weight:600; }
+.cost-missing { margin-top:16px; padding:12px 16px; border-radius:var(--radius-card); background:var(--warning-bg); color:var(--warning-ink); overflow-wrap:anywhere; }
+.cost-missing button { padding:8px 0; text-decoration:underline; text-underline-offset:3px; }
 .cost-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; margin:24px 0; }
 .cost-metrics dd { margin-top:4px; font:600 clamp(19px,2.6cqw,28px)/1.2 var(--display-font); letter-spacing:-.02em; color:var(--brand-header); overflow-wrap:anywhere; }
 .cost-report button, .cost-report summary { color:var(--interactive); font-weight:600; text-align:left; }

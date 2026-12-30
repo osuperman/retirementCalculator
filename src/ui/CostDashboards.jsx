@@ -7,6 +7,7 @@ import { COST_SECTIONS, healthcareSection, PAGE_TITLES } from './navigation.js';
 import { costRows, costSeries, costSummary, periodRows } from './costModel.js';
 import { MoneyYearPanel } from './MoneyYearPanel.jsx';
 import { fieldMoneyRole, moneyRole } from './moneyRoles.js';
+import { healthcareCoverage } from './planCoverage.js';
 import { yearLabel, yearSpan, yearTick } from './yearLabels.js';
 import './CostDashboards.css';
 
@@ -151,6 +152,7 @@ function CostDashboard({health=false,inputs,results,real,onPage,onYear,onSetting
   const {peak,totals} = costSummary(rows,totalKey);
   const inspect = (year,tab=health?'summary':'taxes') => onYear(year,tab);
   const notices = results.summary.modelNotices ?? [];
+  const gaps = health ? healthcareCoverage(inputs).missing : [];
   if (!rows.length || !results.summary.calculationValid || !Number.isFinite(totals[totalKey])) return <section className="cost-report">
     <p role="status">We need a few more details before we can show your costs. {results.summary.blockers?.[0]?.message ?? notices[0]}</p>
     <button onClick={()=>onPage('taxes')}>Review tax, Roth & HSA settings →</button>
@@ -168,6 +170,12 @@ function CostDashboard({health=false,inputs,results,real,onPage,onYear,onSetting
           {Object.entries(periods).map(([key,label])=><option key={key} value={key} disabled={!periodRows(all,key).length}>{label}</option>)}
         </select>
       </div>
+      {gaps.length > 0 && <div className="cost-missing">
+        <strong>Some healthcare estimates are missing.</strong> The plan counts each blank amount as $0. Enter a yearly estimate or enter 0 if you expect no costs.
+        {gaps.map(target=><div key={target.owner+target.fields[0]}>
+          <button type="button" onClick={()=>onSetting(target)}>{target.label} →</button>
+        </div>)}
+      </div>}
       <dl className="cost-metrics">
         {metrics.map(([key,label])=><div key={key}><dt>{label}</dt><dd data-money={costRole(key,totals[key])}>{money(totals[key])}</dd></div>)}
         <div><dt>Highest year</dt><dd>{peak ? <button onClick={()=>inspect(peak.year)}><b data-money={costRole(totalKey,peak[totalKey])}>{money(peak[totalKey])}</b> <span>in {yearLabel(peak.year,rows)} →</span></button> : 'None'}</dd></div>

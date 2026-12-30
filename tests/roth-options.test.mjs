@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { expenseGap, exploreRoth, withSchedules } from '../src/ui/rothAnalysis.js';
-import { confirmSchedule, reviewConcerns, scheduleLabel, visibleOptions } from '../src/ui/rothOptions.js';
+import { confirmSchedule, hasRothConversionFunds, reviewConcerns, scheduleLabel, visibleOptions } from '../src/ui/rothOptions.js';
+import { getDisplayInputs, simulatePlan } from '../src/finance/engine.js';
 import { couple, zero } from './fixtures.mjs';
 
 const family = {
@@ -12,6 +13,17 @@ const family = {
     {balanceCash:500000},
   ),
 };
+
+test('No conversion funds means no opening balance and no projected source in any year',()=>{
+  const cash={...zero,balanceCash:300000,baseExpenses:12000,planThroughAge:65};
+  const hasFunds=plan=>hasRothConversionFunds(getDisplayInputs(plan),simulatePlan(plan));
+  assert.equal(hasFunds(cash),false);
+  assert.equal(hasFunds({...cash,balanceRoth:20000,balanceTaxable:50000}),false);
+  assert.equal(hasFunds({...cash,balanceTradIra:10000}),true);
+  assert.equal(hasFunds({...cash,retirementAge:62,contrib401k:10000,salaryIncome:50000}),true);
+  assert.equal(hasFunds(family),true);
+  assert.equal(hasRothConversionFunds(cash,{yearlyData:[{wIra:1000,tradIra:0}]}),true);
+});
 
 test('the short list groups identical zero transfers while keeping distinct owners with equal household totals', ()=>{
   const all = exploreRoth(family);

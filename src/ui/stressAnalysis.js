@@ -2,7 +2,7 @@ import { getDisplayInputs, simulatePlan, simulateWithReturns } from '../finance/
 import { marketGenerator } from '../finance/risk.js';
 import { distributionYears } from '../finance/policy.js';
 import { fundingBounds } from '../finance/fundingStatus.js';
-import { stressFigures, stressOptions, stressTrial } from './stressModel.js';
+import { stressEffect, stressFigures, stressOptions, stressTrial } from './stressModel.js';
 
 const ranges = {
   crash:[-50,0], returns:[-2,8], prices:[1,6], health:[3,13],
@@ -43,10 +43,14 @@ export function stressSweep(inputs,{id,from,to,values={}}) {
   for (const extra of choice.other) {
     readNumber(values[extra.field] ?? extra.value,extra.min,extra.max,!extra.percent);
   }
+  let reference;
   return points.map(value=>{
     try {
       const trial=stressTrial(inputs,[id],{...values,[field]:value});
-      return {value,real:stressFigures(trial.results,trial.plan,true),nominal:stressFigures(trial.results,trial.plan,false)};
+      reference ??= trial.results;
+      const firstCutYear=id==='benefits' ? getDisplayInputs(trial.plan).ssReductionYear : null;
+      return {value,effect:stressEffect(reference,trial.results,firstCutYear),
+        real:stressFigures(trial.results,trial.plan,true),nominal:stressFigures(trial.results,trial.plan,false)};
     } catch(error) {
       return {value,error:error.message};
     }

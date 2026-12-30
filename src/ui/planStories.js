@@ -5,12 +5,24 @@ import { yearLabel, yearSpan, yearInText } from './yearLabels.js';
 const years = n => n === 1 ? '1 year' : n + ' years';
 const dollars = real => real ? 'today’s dollars' : 'future dollars';
 
+// New and older plans both store an unanswered annual budget as zero.
+// Only an explicit confirmation in Spending gives that zero a meaning.
+export function confirmedZeroSpending(plan) {
+  return plan.baseExpenses === 0 && plan.retirementSpendingZeroConfirmed === true;
+}
+
 export function hasRetirementSpending(inputs, results) {
   // A medical surcharge or a one-time bill can make spending positive
   // even if the plan has no everyday budget in any retirement year.
   const plan = getDisplayInputs(inputs);
-  return plan.baseExpenses > 0 && (!plan.lifestyleBudget?.enabled ||
-    results.yearlyData.some(row => row.phase !== 'accumulation' && budgetAtAge(plan,row.age).amount > 0));
+  if (confirmedZeroSpending(plan)) return true;
+  if (!(plan.baseExpenses > 0)) return false;
+  if (!plan.lifestyleBudget?.enabled) return true;
+  if (results) return results.yearlyData.some(row => row.phase !== 'accumulation' && budgetAtAge(plan,row.age).amount > 0);
+  // Setup reviews the working plan, even when a forecast is open.
+  for (let age=Math.max(plan.currentAge,plan.retirementAge); age<=plan.planThroughAge; age++)
+    if (budgetAtAge(plan,age).amount > 0) return true;
+  return false;
 }
 
 function retirementTiming(inputs) {

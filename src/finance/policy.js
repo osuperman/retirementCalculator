@@ -1,5 +1,6 @@
 // Explicit eligibility inputs. Unknown facts are not affirmative eligibility.
 import { ACCOUNT_DEFAULTS } from './accountRules.js';
+import { personName } from './fieldLabels.js';
 import { missingInheritanceAmount } from './inheritances.js';
 // Yearly bills of owning a home, at today's prices. They stop when it is sold.
 export const HOME_COSTS = ['homeInsurance', 'homeSchoolTax', 'homePropertyTax', 'homeFees', 'homeRepairs'];
@@ -7,6 +8,8 @@ export const HOME_COSTS = ['homeInsurance', 'homeSchoolTax', 'homePropertyTax', 
 export const POLICY_DEFAULTS = {
   ...ACCOUNT_DEFAULTS,
   salaryConfirmed: false,
+  healthcarePre65Zero: false,
+  healthcarePost65Zero: false,
   scenarioVersion: 2,
   projectionStartYear: null,
   rothFirstContributionYear: null,
@@ -182,6 +185,13 @@ export function transferSpousalAccounts(from,to,fromRoth,toRoth,fromPlan,toPlan)
   fromPlan.balance=0;fromPlan.basis=0;
 }
 
+// Older plans use zero for an empty healthcare field. Keep numeric inputs
+// for the calculation and remember when someone deliberately entered $0.
+export function healthcareAmount(person, key) {
+  const amount = person[key];
+  return amount === 0 && !person[key+'Zero'] ? null : amount;
+}
+
 export function financialNotices(inputs,rows=[],includeAdvisories=true) {
   const couple = inputs.mode === 'couple';
   const people = couple ? [inputs.couple.primary,inputs.couple.spouse] : [inputs];
@@ -227,6 +237,26 @@ export function financialNotices(inputs,rows=[],includeAdvisories=true) {
     if (p.deathYear != null && p.deathYear<startYear+p.retirementAge-p.currentAge) add(owner+'This person dies before they retire in this plan. Check what your household would spend, and if the pension would pay the surviving spouse.');
     if (p.currentAge<=66 && p.ssIncome>0 && (p.salaryIncome>0 || p.partTimeIncome>0) && !Object.keys(p.ssMonthlyEarnings || {}).length) add(owner+'Working while you get Social Security can lower your benefit. We spread your pay evenly over the year. Enter pay by month for a closer estimate.');
     if (p.currentAge>=65 && (![startYear-2,startYear-1].every(y=>shared.historicalMagi?.[y]!=null))) add(owner+'Your income for one or both of the last two years is missing. Medicare uses it to set extra charges. We use the current year’s income instead.');
+  }
+  // Only a partly filled schedule needs an extra review item. The setup
+  // checklist already asks whether entirely absent coverage applies.
+  if (includeAdvisories && rows.length) {
+    const periods = people.flatMap((p,i) => {
+      const prefix = couple ? personName(inputs, i===0?'primary':'spouse') + ': ' : '';
+      const before = rows.some(r => r.schedule?.medical?.[i]?.beforeMonths > 0);
+      const after = rows.some(r => {
+        const medical = r.schedule?.medical?.[i];
+        return medical && medical.afterStart <= medical.last;
+      });
+      return [
+        before && { amount:healthcareAmount(p,'healthcarePre65'), message:prefix+'Healthcare costs before Medicare are missing.' },
+        after && { amount:healthcareAmount(p,'healthcarePost65'), message:prefix+'Healthcare costs with Medicare are missing.' },
+      ].filter(Boolean);
+    });
+    if (periods.some(period=>period.amount!=null)) {
+      for (const period of periods) if (period.amount==null)
+        add(period.message+' The projection uses $0 for this estimate. Enter a yearly amount or enter 0 if you expect no costs.');
+    }
   }
   if (includeAdvisories && shared.inheritances?.some(missingInheritanceAmount))
     add('An inheritance you selected has no amount. Enter an amount above $0 or uncheck “Include in calculations”.');

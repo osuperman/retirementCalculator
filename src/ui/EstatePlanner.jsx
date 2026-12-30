@@ -10,6 +10,7 @@ import { inheritancesFor } from './inheritance.js';
 import { MoneyYearPanel } from './MoneyYearPanel.jsx';
 import { yearLabel, yearTick } from './yearLabels.js';
 import { estateSteps } from './estateSteps.js';
+import { PORTFOLIO_KEYS } from './accountPalette.js';
 import { estateDefaults, estateError, estateReport, setEstate } from '../finance/estate.js';
 import { hasSettingsChanges } from './saveState.js';
 import { COST_SECTIONS } from './navigation.js';
@@ -93,7 +94,7 @@ function Split({settings,change,allocation,issue}) {
   </section>;
 }
 
-function Estimate({sale,row,shared,settings,real,onYear,onGo}) {
+function Estimate({sale,row,balances,shared,settings,real,onYear,onGo}) {
   const gap=row.margin;
   const hasGoal=settings.target>0;
   const status=!row.funded?'Your income and portfolio may fall short of expenses. Review those years before relying on this estimate.'
@@ -110,9 +111,11 @@ function Estimate({sale,row,shared,settings,real,onYear,onGo}) {
         <div><dt>For beneficiaries</dt><dd>{money(row.available)}</dd></div>
         <div><dt>Legacy goal</dt><dd>{hasGoal?money(row.target):'Not set'}</dd></div>
         <div><dt>Charitable gift</dt><dd>{money(row.charity)}</dd></div>
-        <div><dt>After a {settings.shock}% decline</dt><dd>{money(row.downside)}</dd></div>
+        <div><dt>After a {settings.shock}% investment decline</dt><dd>{money(row.downside)}</dd></div>
       </dl>
       <p className="estate-status" role="status">{status}</p>
+      {settings.shock>0 && !PORTFOLIO_KEYS.some(key=>key!=='cash' && balances[key]>0) &&
+        <p>The estimate stays the same because no investments remain at year-end. The decline leaves cash and property values unchanged.</p>}
       {row.funded && row.goalsMet && !row.downsideMet && <p>The decline leaves too little for the same costs, gift or legacy goal.</p>}
       {!settings.homeValue && row.mortgage>0 && <p role="alert">We’ve subtracted your mortgage, but your home value is still $0. Enter what your home is worth so we can include your equity.</p>}
     </div>
@@ -189,7 +192,8 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
       <p>Fees use the positive estate value after estimated tax and debt, before fixed costs. A decline reduces noncash financial assets once at year-end. Earlier returns and home values stay unchanged.</p>
       </details>
       {invalid ? <p role="alert">{invalid}</p> : !row ? <p role="alert">We can’t estimate your estate yet. Check your growth rates and the dates in your plan.</p> :
-        <Estimate sale={sale} row={row} settings={draft} shared={shared} real={real} onYear={onYear} onGo={onGo}/>}
+        <Estimate sale={sale} row={row} balances={results.yearlyData.find(item=>item.year===row.year)}
+          settings={draft} shared={shared} real={real} onYear={onYear} onGo={onGo}/>}
     </section>
     <Split settings={draft} change={change} allocation={!issue && row} issue={!invalid && issue}/>
     <section data-jump="save-legacy">

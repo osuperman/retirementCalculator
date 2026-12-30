@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSettingsText } from '../src/finance/engine.js';
+import { parseSettingsText, simulatePlan, updatePerson } from '../src/finance/engine.js';
+import { healthcareAmount } from '../src/finance/policy.js';
+import { planCoverage } from '../src/ui/planCoverage.js';
+import { buildReviewItems } from '../src/ui/reviewModel.js';
+import { healthcareSummary, sectionCheck } from '../src/ui/sectionSummaries.js';
+import { baselineChanges } from '../src/ui/baselineChanges.js';
+import { changeGroups, testSetting } from '../src/ui/changeEffects.js';
 import { healthcareDates } from '../src/ui/healthcareDates.js';
 import { startPlan } from '../src/ui/startPlan.js';
 
@@ -60,4 +66,71 @@ test('yearly healthcare amounts import with both old and new labels',()=>{
     assert.equal(updates.healthcarePre65,10000);
     assert.equal(updates.healthcarePost65,5000);
   }
+});
+
+const review=(inputs,notes)=>planCoverage(inputs,notes).find(item=>item.id==='healthcare');
+function healthReviews(inputs) {
+  const {modelNotices}=simulatePlan(inputs).summary;
+  return buildReviewItems(modelNotices,inputs).filter(item=>sectionCheck([item],'healthcare'));
+}
+
+test('only periods with retired months need an estimate, including the first and last partial year',()=>{
+  const pre={...plan,healthcarePre65:12000};
+  const post={...plan,healthcarePost65:6000};
+  for (const [inputs,key,date] of [[pre,'healthcarePost65','January 2032 (age 65)'],[post,'healthcarePre65','January 2030 (age 63)']]) {
+    const check=review(inputs,{healthcare:'confirmed'});
+    assert.equal(check.status,'Partly entered');
+    assert.equal(check.attention,true);
+    assert.ok(check.detail.includes(date));
+    assert.deepEqual(check.targets[0].fields,[key]);
+    const [item]=healthReviews(inputs);
+    assert.equal(item.blocking,false);
+    assert.deepEqual(item.targets,[{owner:'individual',fields:[key]}]);
+  }
+  for (const inputs of [{...pre,healthcarePost65:6000},{...post,currentAge:70},{...pre,planThroughAge:64}]) {
+    assert.equal(review(inputs).status,'Entered');
+    assert.deepEqual(healthReviews(inputs),[]);
+  }
+  assert.equal(review({...pre,currentAge:70}).status,'Needs attention');
+});
+
+test('an explicit zero is distinct from blank through save, import, clearing and undo',()=>{
+  const pre={...plan,healthcarePre65:12000};
+  const entered=updatePerson(pre,{healthcarePost65:0});
+  const restored=parseSettingsText(JSON.stringify(entered)).updates;
+  assert.equal(healthcareAmount(pre,'healthcarePost65'),null);
+  assert.equal(healthcareAmount(restored,'healthcarePost65'),0);
+  assert.equal(review(restored).status,'Entered');
+  assert.match(healthcareSummary(restored).detail,/^\$0 a year with Medicare/);
+  assert.deepEqual(healthReviews(restored),[]);
+  const original=simulatePlan(pre);
+  assert.deepEqual(simulatePlan(restored).yearlyData,original.yearlyData);
+  const cleared=updatePerson(restored,{healthcarePost65:null});
+  assert.equal(review(cleared).status,'Partly entered');
+  assert.match(healthcareSummary(cleared).detail,/Not entered/);
+  const changes=baselineChanges(pre,entered);
+  assert.deepEqual(changes.map(c=>[c.path,c.before,c.after]),[['healthcarePost65','Not entered','$0.00']]);
+  const {undo}=testSetting({inputs:pre,results:original},entered,changeGroups(changes)[0]);
+  assert.deepEqual(undo,pre);
+  const imported=parseSettingsText('Yearly healthcare costs with Medicare: $0',pre);
+  assert.equal(review({...pre,...imported.updates}).status,'Entered');
+});
+
+test('a partner’s costs do not clear the other person’s remaining months',()=>{
+  const pair=startPlan(ages,{...ages,currentAge:68,retirementAge:65});
+  const {primary,spouse,shared}=pair.couple;
+  shared.projectionStartYear=2030;
+  Object.assign(primary,{name:'Sam',healthcarePre65:8500,medicareStartMonth:7,deathYear:2035,deathMonth:6});
+  Object.assign(spouse,{name:'Lee',healthcarePost65:4200});
+  assert.equal(review(pair).status,'Entered');
+  primary.deathMonth=7;
+  assert.equal(review(pair).status,'Partly entered');
+  assert.match(review(pair).detail,/Sam.*with Medicare from July 2035 \(ages 65 \/ 73\)/);
+  assert.deepEqual(healthReviews(pair)[0].targets,[{owner:'primary',fields:['healthcarePost65']}]);
+  spouse.name='Sam';
+  assert.match(review(pair).detail,/Sam \(Primary\)/);
+  assert.deepEqual(healthReviews(pair)[0].targets,[{owner:'primary',fields:['healthcarePost65']}]);
+  pair.couple.primary=updatePerson(primary,{healthcarePost65:0},2030);
+  assert.equal(review(pair).status,'Entered');
+  assert.match(healthcareSummary(pair).value,/\$0 with Medicare/);
 });
