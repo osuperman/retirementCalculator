@@ -20,7 +20,7 @@ export function ToolDialog({title,onClose,children}) {
   },[]);
   return <dialog ref={ref} className="planner-tool" aria-labelledby={id}
     onCancel={event=>{event.preventDefault();onClose();}}>
-    <div className="tool-heading"><h2 id={id}>{title}</h2><button onClick={onClose}>Close</button></div>
+    <div className="tool-heading"><h2 id={id}>{title}</h2><button className="inverse-action" onClick={onClose}>Close</button></div>
     <div className="tool-content">{children}</div>
   </dialog>;
 }

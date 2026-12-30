@@ -11,7 +11,7 @@ function AccountFields({person, set, couple, year,inputs,owner}) {
   const number = (field,label,factor=1) =>
     <label data-review-field={field} className="block">{label} {field.endsWith("Year") && person[field]>=1900 && ageLabel(person[field],inputs)}
       <input type="number" min="0" max={factor===100 ? 100 : undefined} step="any"
-        className="mt-1 block w-full rounded-lg border border-slate-300 p-2"
+        className="mt-1 block w-full"
         value={person[field]==null || (label.includes('($)') && !person[field])?'':Number((person[field]*factor).toFixed(5))}
         onChange={e=>set({[field]:e.target.value==='' && factor===100 ? null : Math.max(0,Number(e.target.value))/factor})}/>
     </label>;
@@ -21,7 +21,7 @@ function AccountFields({person, set, couple, year,inputs,owner}) {
     <div className="grid gap-3 sm:grid-cols-2">
       {number('tradIraBasis','After-tax money in your traditional IRA ($)')}
       <label>How your yearly contributions grow
-        <select className="mt-1 block w-full rounded-lg border border-slate-300 p-2" value={person.contributionGrowth || 'flat'} onChange={e=>set({contributionGrowth:e.target.value})}>
+        <select className="mt-1 block w-full" value={person.contributionGrowth || 'flat'} onChange={e=>set({contributionGrowth:e.target.value})}>
           <option value="flat">Same amount every year</option><option value="inflation">Go up with inflation</option><option value="salary">Go up with your salary</option>
         </select>
       </label>
@@ -59,7 +59,7 @@ export default function AccountRules({inputs,onChange,rows=[]}) {
         <AccountFields inputs={inputs} owner={key} person={couple ? inputs.couple[key] : inputs} set={changes=>update(key,changes)} year={year} couple={couple}/>
       </fieldset>)}
       {couple && <label className="block">Share of the brokerage account whose gains become tax-free when one spouse dies (%)
-        <input className="ml-2 rounded border p-1" type="number" min="0" max="100" value={Number(((shared.stepUpShare||0)*100).toFixed(3))} onChange={e=>update('shared',{stepUpShare:Math.max(0,Math.min(100,Number(e.target.value)))/100})}/>
+        <input className="ml-2" type="number" min="0" max="100" value={Number(((shared.stepUpShare||0)*100).toFixed(3))} onChange={e=>update('shared',{stepUpShare:Math.max(0,Math.min(100,Number(e.target.value)))/100})}/>
       </label>}
       <label className="block"><input type="checkbox" checked={!!shared.reinvestSurplus} onChange={e=>update('shared',{reinvestSurplus:e.target.checked})}/> Invest any extra money in retirement in the brokerage account. Leave this box clear to keep it in cash.</label>
       {deposits.length>0 && <details><summary>Additional contributions by year (future dollars)</summary>

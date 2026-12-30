@@ -260,7 +260,7 @@ export function ScenarioDialog({ request, onSubmit, onClose, error, fromSample, 
       {error && <p role="alert" className="save-error">{error}</p>}
       {request.kind !== 'delete' && <><label htmlFor={`${id}-name`}>Plan name</label>
       <input id={`${id}-name`} autoFocus value={name} maxLength={100} onChange={event => setName(event.target.value)} /></>}
-      <div className="dialog-actions"><button autoFocus={request.kind === 'delete'} type="button" onClick={onClose}>Cancel</button>
+      <div className="dialog-actions"><button className="secondary-action" autoFocus={request.kind === 'delete'} type="button" onClick={onClose}>Cancel</button>
         <button className="primary-action" disabled={!name.trim()}>{request.kind === 'delete' ? 'Delete plan' : request.edited ? 'Apply rates and save copy' : 'Save plan'}</button></div>
     </form>
   </dialog>;
@@ -393,10 +393,10 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
       </section>
       <ReviewLinkContext.Provider value={reviewSetting}>{children}</ReviewLinkContext.Provider>
       <nav className="settings-steps" aria-label="Move between pages">
-        {previous ? <button type="button" onClick={() => onPage(previous[0])}>← {previous[1]}</button> : <span />}
+        {previous ? <button type="button" className="secondary-action" onClick={()=>onPage(previous[0])}>← {previous[1]}</button> : <span />}
         {guided ? <div ref={setSetupFooter}/> : next
-          ? <button type="button" onClick={() => onPage(next[0])}>Go to {next[1]} →</button>
-          : <button type="button" onClick={() => onPage(null)}>See your results →</button>}
+          ? <button type="button" className="secondary-action" onClick={()=>onPage(next[0])}>Go to {next[1]} →</button>
+          : <button type="button" className="secondary-action" onClick={()=>onPage(null)}>See your results →</button>}
       </nav>
     </div>
   </section></SettingsPageContext.Provider></ReviewContext.Provider>;
@@ -525,7 +525,7 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
     tabIndex={0} className={`year-tab-panel${tab === key ? '' : ' is-closed'}`}>
     {content}
     <div className="year-panel-actions">
-      {key !== 'summary' && <button type="button" className="year-show-all year-return" onClick={() => setTab('summary')}>
+      {key !== 'summary' && <button type="button" className="secondary-action year-show-all year-return" onClick={() => setTab('summary')}>
         Back to {YEAR_TABS.summary}
       </button>}
       <button type="button" className="text-action" onClick={()=>onReport(row.year)}>Review {yearLabel(row.year,row)} in Reports →</button>
@@ -539,11 +539,11 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
           <div aria-live="polite"><strong>{choice.phase}</strong><h2 tabIndex={-1}>{choice.age} in {row.year}</h2>
             <p>{real ? "Today's dollars" : 'Future dollars'}</p></div>
           <div className="year-tools">
-            <button type="button" className="year-show-all" disabled={!index} onClick={() => onSelect(rows[index-1].year)}>Previous</button>
-            <button type="button" className="year-show-all" disabled={index === rows.length-1} onClick={() => onSelect(rows[index+1].year)}>Next year</button>
+            <button type="button" className="secondary-action year-show-all" disabled={!index} onClick={() => onSelect(rows[index-1].year)}>Previous</button>
+            <button type="button" className="secondary-action year-show-all" disabled={index === rows.length-1} onClick={() => onSelect(rows[index+1].year)}>Next year</button>
           </div>
         </div>
-        <div className="year-tabs" role="tablist" aria-label="Year details" onKeyDown={moveTab}>
+        <div className="control-switch year-tabs" role="tablist" aria-label="Year details" onKeyDown={moveTab}>
           {yearTabs.map(([key, label]) =>
             <button type="button" role="tab" key={key} id={`${id}-${key}`} aria-controls={`${id}-${key}-panel`}
               aria-selected={tab === key} tabIndex={tab === key ? 0 : -1} onClick={() => setTab(key)}>{label}</button>)}

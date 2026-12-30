@@ -183,7 +183,7 @@ function RothResults({choices,goal,onGoal,real,onApply,onSave,onYear,homeSale,ev
       {choice!==current && <button type="button" className="primary-action" onClick={async()=>{
         if(await confirmAction(confirmSchedule(current,choice),'Apply to current plan')) onApply(choice.plan,choice.label);
       }}>Apply to current plan</button>}
-      <button type="button" className="rx-outline" onClick={()=>onSave(choice.plan,'Roth · '+choice.label)}>Save a separate plan</button>
+      <button type="button" className="secondary-action rx-outline" onClick={()=>onSave(choice.plan,'Roth · '+choice.label)}>Save a separate plan</button>
     </>;
     return <>
       {warning}
@@ -231,7 +231,7 @@ function RothResults({choices,goal,onGoal,real,onApply,onSave,onYear,homeSale,ev
       <div className="rx-actions rx-next">
         <button type="button" className="primary-action" aria-describedby="roth-next-step"
           onClick={()=>onReview(choice.name,chosenYear)}>See how I’d pay the tax</button>
-        <button type="button" className="rx-outline" onClick={()=>onEdit(choice.plan,chosenYear,choice.label)}>Edit yearly amounts</button>
+        <button type="button" className="secondary-action rx-outline" onClick={()=>onEdit(choice.plan,chosenYear,choice.label)}>Edit yearly amounts</button>
         <span id="roth-next-step">The next screen shows which accounts would cover the cost.{' '}
           {choice===current ? 'Your plan already uses this schedule.' : <>Choose <strong>Apply to current plan</strong> there to use these amounts.</>}
         </span>

@@ -8,7 +8,10 @@ async function checkAction(summary, label) {
   await action.waitFor();
   assert.equal((await action.innerText()).trim(), label);
   const {width, height} = await action.boundingBox();
-  assert.ok(width >= 44 && height >= 44);
+  const phone = action.page().viewportSize().width <= 760;
+  assert.ok(width >= 44);
+  if (phone) assert.ok(height >= 44);
+  else assert.equal(height, 36);
   assert.ok(await summary.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
 }
 

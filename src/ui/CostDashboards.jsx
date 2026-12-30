@@ -183,7 +183,7 @@ function CostDashboard({health=false,inputs,results,real,onPage,onYear,onSetting
         {metrics.map(([key,label])=><div key={key}><dt>{label}</dt><dd data-money={costRole(key,totals[key])}>{money(totals[key])}</dd></div>)}
         <div><dt>Highest year</dt><dd>{peak ? <button onClick={()=>inspect(peak.year)}><b data-money={costRole(totalKey,peak[totalKey])}>{money(peak[totalKey])}</b> <span>in {yearLabel(peak.year,rows)} →</span></button> : 'None'}</dd></div>
       </dl>
-      <div role="group" data-page-view={views.indexOf(view)} className="cost-switch" aria-label="Breakdown">
+      <div role="group" data-page-view={views.indexOf(view)} className="control-switch cost-switch" aria-label="Breakdown">
         {views.map((v,i)=><button type="button" key={v.label} disabled={v.retired && !rows.some(row=>row.retired)}
           aria-pressed={view===v} onClick={()=>{
             if (v.retired && !retirementOnly) setPeriod('retirement');

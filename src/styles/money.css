@@ -13,7 +13,7 @@
   .outlook-hero { --money-transfer:var(--money-transfer-inverse); }
   .money-key { font:500 14px/1.5 var(--body-font); color:var(--ink-secondary); }
   .money-key > summary {
-    width:fit-content; min-height:44px; padding-block:11px;
+    width:fit-content; padding-block:11px;
     font-weight:600; cursor:pointer; color:var(--interactive);
     text-decoration:underline; text-underline-offset:3px;
   }

@@ -55,7 +55,7 @@ function PortfolioBreakdown({row,basis}) {
 export function YearControls({rows,index,onSelect,label='Selected year',formatYear,heading}) {
   const selected=rows[index];
   const age=selected && ageLabel(selected.year,selected);
-  return <div className={heading==null?'pv-years':'pv-years pv-year-heading'}>
+  return <div className={heading==null?'year-stepper pv-years':'year-stepper pv-years pv-year-heading'}>
     <button aria-label={'Previous year for '+label} disabled={index<=0} onClick={()=>onSelect(rows[index-1].year)}>‹</button>
     {heading!=null && selected && <span className="pv-year-caption" aria-hidden="true">
       {heading ? <>{heading} {age.toLowerCase()} ({selected.year})</> : <>{age}<small>{selected.year}</small></>}
@@ -101,7 +101,7 @@ export function ProjectionExplorer({rows,raw,selectedYear,onSelect,onYear,onGo,r
         <h3>How could my portfolio change over time?</h3>
         <p className="pv-intro">See how much you could have in cash and investments across all your accounts, after subtracting any remaining credit card debt.</p>
       </div>
-      <div className="pv-selector" role="group" aria-label="Portfolio view">
+      <div className="control-switch pv-selector" role="group" aria-label="Portfolio view">
         <button aria-pressed={!table} onClick={()=>setTable(false)}>Chart</button>
         <button aria-pressed={table} onClick={()=>setTable(true)}>Table</button>
         <button aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?'Standard size':'Expand'}</button>

@@ -16,9 +16,7 @@
 .dc-head {justify-content:space-between;background:var(--brand-tint);border-radius:10px;padding:18px 20px}
 .dc-head span {display:block;font-size:12px;color:var(--brand-emphasis);font-weight:650;margin-bottom:6px}
 .dc-head h3 {font-size:clamp(19px,2.6cqw,25px)}
-.dc-switch {margin:20px 0;gap:4px;padding:4px;background:var(--surface-muted);border-radius:10px;width:fit-content}
-.dc-switch button {border-radius:7px;padding:9px 15px;font-size:14px;font-weight:600;color:var(--ink-tertiary)}
-.dc-switch button[aria-pressed=true] {background:var(--surface);color:var(--brand-emphasis);box-shadow:none}
+.dc-switch {margin:20px 0;width:fit-content}
 .dc-panel ol {margin-top:14px}
 .dc-panel li {display:grid;grid-template-columns:30px minmax(0,1fr) minmax(135px,25%);gap:14px;padding:18px 0;border-top:1px solid var(--line);align-items:center}
 .dc-panel li>span {align-self:start;background:var(--surface-muted);color:var(--ink-secondary);font-weight:650;text-align:center;line-height:30px;border-radius:50%}
@@ -62,14 +60,13 @@
 .dc-panel .dc-priority p {font-size:15px;max-width:78ch}
 .dc-priority .primary-action {margin-top:12px}
 .dc-panel .dc-head {background:var(--surface-muted)}
-.dc-switch button[aria-pressed=true] {box-shadow:inset 0 -3px var(--chart-milestone)}
 .dc-panel table tr td:first-of-type {white-space:normal;min-width:132px}
 .dc-panel .option-chart button {font-size:14px}
 .dc-panel .option-chart .option-years button {font-size:24px}
 @container(max-width:680px) {
   .dc-fields {grid-template-columns:minmax(0,1fr);gap:0}
   .dc-panel li {grid-template-columns:30px minmax(0,1fr);gap:5px 12px}
-  .dc-panel li button {grid-column:2;justify-self:start;min-height:38px}
+  .dc-panel li button {grid-column:2;justify-self:start}
   .dc-switch,.dc-switch button {width:100%;text-align:left}
   .dc-head,.dc-highlight {padding:14px}
   .dc-panel th,.dc-panel td {padding:9px}

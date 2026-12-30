@@ -23,7 +23,6 @@
   text-align:left;
   text-decoration:underline;
   text-underline-offset:3px;
-  min-height:42px;
 }
 @media print {
   .retirement-brief div {display:none}

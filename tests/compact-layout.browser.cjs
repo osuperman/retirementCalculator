@@ -14,18 +14,18 @@ async function checkBasics(page, compact) {
   const header = page.locator('.planner-header');
   const headerHeight = (await header.boundingBox()).height;
   if (compact) assert.ok(Math.abs(headerHeight - 54) <= 1, 'The sample plan fits one 54px header row');
-  else assert.ok(headerHeight > 54);
+  else assert.ok(headerHeight >= 54);
   await checkHeaderPickers(page);
   for (const selector of ['.search-launch', '#planner-help-trigger', '.forecast-toolbar button', '#plan-actions-trigger']) {
     const { height } = await page.locator(selector).boundingBox();
-    assert.equal(height, compact ? 40 : 44, selector);
+    assert.equal(height, 36, selector);
   }
   assert.equal(await header.locator('.return-path').count(),0);
   const arrows=page.locator('.overview-heading .return-path button');
   assert.equal(await arrows.count(),2);
   const [back,forward]=await arrows.evaluateAll(b=>b.map(el=>[el.offsetWidth,el.offsetHeight,el.offsetTop]));
   assert.deepEqual(back,forward);
-  assert.deepEqual(back.slice(0,2),compact?[40,40]:[44,44]);
+  assert.deepEqual(back.slice(0,2),[36,36]);
   const titleSize = await page.locator('.workspace-heading .overview-heading h2')
     .evaluate(el => parseFloat(getComputedStyle(el).fontSize));
   if (compact) assert.equal(titleSize, 22);
@@ -37,7 +37,7 @@ async function checkBasics(page, compact) {
       const style = getComputedStyle(el);
       return [parseFloat(style.minHeight), parseFloat(style.fontSize)];
     });
-    assert.deepEqual(sizes, compact ? [32, 14] : [44, regularSize], name);
+    assert.deepEqual(sizes, [36, compact ? 14 : regularSize], name);
   }
 
   const row = page.locator('[data-settings-title="Your ages"] > .section-row');
@@ -56,8 +56,10 @@ async function checkBasics(page, compact) {
     : { minHeight:'56px', title:'18px', weight:'700', value:'16px', detail:'14px' });
 }
 
-async function check() {
-  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+async function check(primaryPointer) {
+  // Chromium flags: 4 = fine pointer, 2 = coarse. Model a laptop with both.
+  const args = primaryPointer ? ['--blink-settings=availablePointerTypes=6,primaryPointerType='+primaryPointer] : [];
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH, args});
   try {
     const p = await browser.newPage({viewport:{width:1536,height:780},reducedMotion:'reduce'});
     p.setDefaultTimeout(8000);
@@ -68,6 +70,10 @@ async function check() {
       return route.fulfill({path:'dist'+(path==='/'?'/index.html':path)});
     });
     await p.goto('http://localhost/');
+    if (primaryPointer) {
+      assert.ok(await p.evaluate(()=>matchMedia('(any-pointer:fine) and (any-pointer:coarse)').matches));
+      assert.equal(await p.evaluate(()=>matchMedia('(pointer:fine)').matches),primaryPointer===4);
+    }
     assert.equal(await p.locator('.start-page h1').evaluate(el=>getComputedStyle(el).fontSize),'32px');
     await p.getByText(/Explore the sample plan/).first().click();
     const layout = compact => p.locator(compact ? '.planner-app.compact-layout' : '.planner-app:not(.compact-layout)').waitFor();
@@ -109,7 +115,10 @@ async function check() {
     await resize(1024,780,false);
     await checkHeaderPickers(p);
     assert.deepEqual(await ageFields.evaluateAll(fields=>fields.map(el=>el.offsetHeight)),[36,36,36]);
-    await resize(1023,780,false);
+    await resize(761,780,false);
+    await checkHeaderPickers(p);
+    assert.deepEqual(await ageFields.evaluateAll(fields=>fields.map(el=>el.offsetHeight)),[36,36,36]);
+    await resize(760,780,false);
     await checkHeaderPickers(p,44);
     assert.ok(await ageFields.evaluateAll(fields=>fields.length===3 && fields.every(el=>el.offsetHeight>=44)));
     await ages.locator(':scope > .section-row').press('Enter');
@@ -144,7 +153,7 @@ async function check() {
     await age.fill('65');
     await age.press('Tab');
     await p.locator('.save-state[data-dirty=true]').waitFor();
-    assert.equal((await p.locator('.planner-header #save-current-plan').boundingBox()).height, 40);
+    assert.equal((await p.locator('.planner-header #save-current-plan').boundingBox()).height, 36);
     await panel.locator('.setup-toggle').press('Enter');
     for (const size of [[1440,1100,false],[1199,780,false],[1200,599,false],[1200,600,true],
       [1366,1000,true],[1366,1001,false],[1366,700,true]]) {
@@ -189,4 +198,4 @@ async function check() {
   }
 }
 
-check().catch(error=>{console.error(error);process.exitCode=1;});
+check().then(()=>check(4)).then(()=>check(2)).catch(error=>{console.error(error);process.exitCode=1;});

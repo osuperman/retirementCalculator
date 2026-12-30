@@ -50,12 +50,12 @@
 }
 .planner-header .scenario-menu summary {display:flex; align-items:center; gap:6px; color:var(--primary); font-weight:600}
 .planner-header .scenario-menu summary:hover {background:var(--surface-muted)}
-.planner-app .planner-header select {font-size:14px;font-weight:600;min-height:44px;padding:8px 10px;text-overflow:ellipsis}
+.planner-app .planner-header select {text-overflow:ellipsis}
 .plan-selectors {display:contents}
 .forecast-toolbar label {display:none}
 .forecast-toolbar { display:flex; gap:10px; margin-left:auto; align-items:center; }
 .forecast-toolbar button, .active-plan-label { color:var(--ink-tertiary); font-size:14px; font-weight:500; }
-.forecast-toolbar button {min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.forecast-toolbar button {text-decoration:underline;text-underline-offset:3px}
 .forecast-toolbar button:hover {color:var(--interactive)}
 .preview-note, .copy-notice { background:var(--brand-tint); color:var(--brand-emphasis); padding:10px 14px; display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; font-size:14px; }
 .preview-note { margin-bottom:14px; border-left:3px solid var(--primary); }
@@ -95,7 +95,7 @@
   .planner-app .planner-header select {font-size:14px; padding-inline:3px; min-width:0;grid-row:2;width:100%;max-width:none}
   .planner-app .scenario-toolbar select {grid-column:2}
   .planner-app .scenario-menu {grid-column:3;grid-row:1/3;align-self:end;justify-self:end}
-  .planner-app .scenario-menu summary {padding-inline:4px;min-height:44px;line-height:1.2}
+  .planner-app .scenario-menu summary {padding-inline:4px;line-height:1.2}
   .planner-app .scenario-menu > div {width:min(280px,90vw)}
 }
 @media (max-width:380px) {
@@ -107,8 +107,6 @@
   .planner-app .planner-header .plan-selectors {grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) 68px;gap:3px 6px}
 }
 .scenario-toolbar option { color:var(--ink); background:var(--surface); }
-.primary-action { background:var(--primary); border:1px solid var(--primary-border); border-radius:6px; color:var(--surface); font-weight:600; padding:9px 15px; }
-.primary-action:hover { background:var(--interactive); }
 .scenario-menu { position:relative; }
 .scenario-menu[open] > div { max-height: min(64dvh,540px); overflow-y:auto; overscroll-behavior:contain; }
 .scenario-menu summary { padding:8px; list-style:none; }
@@ -121,7 +119,7 @@
 .sidebar-resize-controls::before {content:'';position:absolute;inset:0 auto 0 -8px;border-left:1px solid var(--line)}
 .sidebar-collapse {
   position:sticky; top:calc(var(--workspace-header-height,0px) + 31vh); z-index:3;
-  display:grid; place-items:center; width:26px; margin-left:-8px; min-height:40px;
+  display:grid; place-items:center; width:26px; margin-left:-8px;
   background:var(--surface); color:var(--interactive); border:1px solid var(--brand-border);
   border-left:2px solid var(--interactive); border-radius:0 8px 8px 0;
 }
@@ -137,7 +135,9 @@
 .changes-panel { position:sticky; top:calc(var(--workspace-header-height,0px) + 24px); max-height:calc(100vh - var(--workspace-header-height,0px) - 44px); overflow-y:auto; padding:16px; border:1px solid var(--line-strong); border-radius:10px; background:var(--surface); }
 .changes-heading { display:flex; align-items:center; justify-content:space-between; }
 .changes-heading h2 { font-size:18px; font-weight:700; }
-.changes-heading button { padding:6px 10px; border:1px solid var(--line-strong); border-radius:6px; color:var(--interactive); font-weight:600; }
+.changes-panel > .help-note { margin-bottom:0; }
+.changes-panel > .text-action { margin-top:4px; text-align:left; text-wrap:balance; }
+.changes-panel > .muted { line-height:1.35; }
 .workspace-content > .dashboard-overview,.workspace-content > .workspace-heading { padding:0 0 20px; }
 .workspace-main > .plan-report > .dashboard-charts > div { box-shadow:none; }
 .workspace-settings .workspace-main { display:none; }
@@ -193,10 +193,6 @@
     overflow-y:auto;
     overscroll-behavior:contain;
   }
-  .planner-app .scenario-menu button,.planner-app .scenario-toolbar button,.planner-app .scenario-toolbar select,
-  .planner-app .dollar-switch button,.planner-app .settings-workspace input[type=number],
-  .planner-app .settings-workspace select,.planner-app .setup-bar button,
-  .start-page .start-layout aside button {min-height:44px}
   .planner-app .workspace-content :is(button,input,select,textarea,a,summary) {
     scroll-margin-top:calc(var(--workspace-header-height,0px) + 10px);
   }

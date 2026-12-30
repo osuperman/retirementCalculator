@@ -1,7 +1,6 @@
 .tracking-panel .balance-review > summary {
   font-size:var(--read-size,17px);
   font-weight:700;
-  min-height:44px;
 }
 .br-form {
   container-type:inline-size;
@@ -13,7 +12,6 @@
   font-size:var(--read-size,14px);
 }
 .tracking-panel .br-form input:not([type=checkbox]) {
-  min-height:44px;
   font-size:var(--read-size,16px);
 }
 .tracking-panel .br-form input[aria-invalid=true] {border-color:var(--negative-ink)}
@@ -33,7 +31,6 @@
 .br-row > :not(label) > small {display:none}
 .br-issue {display:block;text-align:left;color:var(--negative-ink);font-size:var(--read-size,14px)}
 .tracking-panel .br-notice {padding:8px 12px;color:var(--warning-ink);background:var(--warning-bg)}
-.tracking-panel .br-form button {min-height:44px}
 .br-preview {background:var(--brand-surface);padding:16px;border-radius:10px}
 .br-comparison {margin-block:12px}
 .br-comparison > div {

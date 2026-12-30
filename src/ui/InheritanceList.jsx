@@ -37,7 +37,7 @@ export function InheritanceWarning({plan,onReview}) {
     <span>{missing.length===1
       ? <><strong>Missing inheritance amount.</strong> Your projection leaves out “{entry.name.trim() || inheritanceTypes[entry.kind]}” until you enter an amount above $0.</>
       : <><strong>Missing inheritance amounts.</strong> Your projection leaves out {missing.length} selected inheritances with no amount.</>}</span>
-    <button type="button" onClick={onReview}>{missing.length===1?'Review inheritance':'Review first missing amount'} →</button>
+    <button type="button" className="text-action" onClick={onReview}>{missing.length===1?'Review inheritance':'Review first missing amount'} →</button>
   </div>;
 }
 
@@ -52,7 +52,7 @@ function Comparison({inputs,plan}) {
     return {label,scenario:inputs.mode==='couple'?{...inputs,couple:{...inputs.couple,shared:budget}}:budget};
   });
   return <div className="inherit-compare">
-    <button type="button" data-collapse-on-visit aria-expanded={open} onClick={()=>setOpen(!open)}>
+    <button type="button" className="secondary-action" data-collapse-on-visit aria-expanded={open} onClick={()=>setOpen(!open)}>
       {open?'Hide comparison':'Compare with and without future inheritances'}
     </button>
     {open && <>
@@ -73,7 +73,7 @@ function Comparison({inputs,plan}) {
         </table>
       </div>
       <p className="help-note">Withdrawals include money you draw from cash. We count payments from additional inherited accounts as deposits when they reach cash.</p>
-      <button type="button" onClick={()=>showPreview({source:inputs,rows:scenarios.map(({scenario,label})=>({
+      <button type="button" className="primary-action" onClick={()=>showPreview({source:inputs,rows:scenarios.map(({scenario,label})=>({
         label,ages:owners.map(owner=>firstFundedRetirement(scenario,owner)),
       }))})}>Test earlier retirement ages</button>
       {earlier && <div role="status">
@@ -176,8 +176,8 @@ export function InheritanceEntry({index, summary, children, onRemove}) {
     <div className="inherit-editor">
       {children}
       <div className="inherit-actions">
-        {onRemove && <button type="button" className="inherit-remove" onClick={onRemove}>Remove inheritance</button>}
-        <button type="button" onClick={done}>Done</button>
+        {onRemove && <button type="button" className="secondary-action destructive-action inherit-remove" onClick={onRemove}>Remove inheritance</button>}
+        <button type="button" className="primary-action" onClick={done}>Done</button>
       </div>
     </div>
   </details>;
@@ -250,7 +250,7 @@ export function InheritanceList({plan,calendar,change,start,end,controls,Section
         {renderEntries(false)}
         <div className="inherit-add">
           <SelectInput label="Type of inheritance" value={kind} onChange={setKind} options={choices(inheritanceTypes)}/>
-          <button type="button" onClick={()=>add(kind)}>+ Add inheritance</button>
+          <button type="button" className="secondary-action" onClick={()=>add(kind)}>+ Add inheritance</button>
         </div>
         <Comparison inputs={calendar} plan={plan}/>
       </div>
@@ -260,7 +260,7 @@ export function InheritanceList({plan,calendar,change,start,end,controls,Section
         <p>Enter each inherited retirement account here. For a Beneficiary Continuation Option (BCO), select it under Beneficiary arrangement.</p>
         {heldAccount}
         {renderEntries(true)}
-        <button type="button" onClick={()=>add('retirement')}>+ Add inherited retirement account / BCO</button>
+        <button type="button" className="secondary-action" onClick={()=>add('retirement')}>+ Add inherited retirement account / BCO</button>
       </div>
     </_Section>
   </>;

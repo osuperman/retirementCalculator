@@ -6,6 +6,7 @@
 <title>Sage color studio · Retirement Planner</title>
 <link rel="stylesheet" href="../src/styles/tokens.css">
 <link rel="stylesheet" href="../src/styles/base.css">
+<link rel="stylesheet" href="../src/styles/controls.css">
 <link rel="stylesheet" href="../src/styles/money.css">
 <link rel="stylesheet" href="../src/ui/FundingExplanation.css">
 <link rel="stylesheet" href="../src/ui/ProjectionExplorer.css">
@@ -24,9 +25,9 @@ header a { color:var(--interactive); font-weight:600; text-underline-offset:3px 
 h1 { font-size:clamp(32px,4vw,50px); margin:30px 0 0; line-height:1.1 }
 p { margin:6px 0 18px }
 h2 { font-size:24px; margin:0 }
-button { color:var(--primary); background:var(--surface); border:1px solid var(--line-strong); font:600 15px/1.5 var(--body-font); padding:10px 16px; border-radius:var(--radius-control); cursor:pointer }
-button:first-child { background:var(--primary); color:var(--ink-inverse); border-color:var(--primary) }
-button:hover { text-decoration:underline; text-underline-offset:3px }
+.tools button { color:var(--primary); background:var(--surface); border:1px solid var(--line-strong); font:600 15px/1.5 var(--body-font); padding:10px 16px; border-radius:var(--radius-control); cursor:pointer }
+.tools button:first-child { background:var(--primary); color:var(--ink-inverse); border-color:var(--primary) }
+.tools button:hover { text-decoration:underline; text-underline-offset:3px }
 input[type=checkbox] { width:18px; height:18px; accent-color:var(--primary); vertical-align:middle }
 .layout { display:grid; grid-template-columns:minmax(340px,1fr) minmax(0,1.85fr); align-items:start; gap:24px; margin:12px 0 40px }
 .panel { background:var(--surface); padding:22px; border-radius:var(--radius-panel) }
@@ -50,10 +51,8 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 }
 .masthead { font:600 21px var(--display-font); color:var(--brand-header); background:var(--surface); padding:14px 18px; border-radius:var(--radius-card) var(--radius-card) 0 0 }
 .action-sample {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin:0;padding:10px;background:var(--warning-bg);color:var(--warning-ink);font-weight:600;font-size:14px;border-radius:0 0 var(--radius-card) var(--radius-card)}
-.action-sample span {padding:7px 10px;border-radius:var(--radius-control);color:var(--primary);background:var(--surface);border:1px solid currentColor}
 .action-sample.saved {background:var(--surface);color:var(--ink-secondary);font-weight:400;border-top:1px solid var(--line-soft)}
-.action-sample.saved span {font-weight:600}
-.action-sample .save,.cta,.menu-sample div:first-child {color:var(--ink-inverse);background:var(--primary);border-color:var(--primary)}
+.menu-sample div:first-child {color:var(--ink-inverse);background:var(--primary);border-color:var(--primary)}
 .action-sample[hidden] {display:none}
 .draft-sample {display:block;text-align:center;line-height:1.5}
 .draft-sample u {color:var(--interactive);text-underline-offset:3px}
@@ -81,7 +80,7 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 .result { background:var(--brand-header); padding:clamp(18px,5cqw,32px); color:var(--hero-ink); border-radius:var(--radius-panel) }
 .result strong { color:var(--accent) }
 .result h3 { margin:10px 0 18px; font-size:clamp(26px,6cqw,40px); line-height:1.1; text-wrap:balance; max-width:23ch }
-.result span,.cta { display:inline-block; padding:10px 16px; font-weight:600; border-radius:var(--radius-control) }
+.result span { display:inline-block; padding:var(--button-pad-y) var(--button-pad-x); font-weight:600; border-radius:var(--control-corner) }
 .result span { background:var(--accent); color:var(--accent-ink) }
 .bar { font-weight:600 }
 .bar small { margin-top:2px; font-weight:400 }
@@ -99,10 +98,7 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 .menu-sample div:last-child { background:var(--brand-tint); color:var(--interactive); box-shadow:inset 3px 0 var(--interactive) }
 .menu-sample > span { padding:12px 0 6px; font-weight:600 }
 .menu-sample span { display:block }
-.year-sample div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:3px;background:var(--brand-tint);border-radius:var(--radius-control);margin-block:10px}
-.year-sample div span {display:grid;place-items:center;text-align:center;text-wrap:balance;color:var(--ink-tertiary);font-weight:500;padding:10px 6px;font-size:14px}
-.year-sample div span:last-child {background:var(--surface);color:var(--ink);font-weight:600;border-radius:9px}
-.year-sample > span {color:var(--interactive);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.year-sample div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-block:10px}
 @container (max-width:400px){.year-sample div{grid-template-columns:1fr}}
 .years-preview {font-size:15px;font-variant-numeric:tabular-nums}
 .years-preview div {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:8px;border-bottom:1px solid var(--line-soft)}
@@ -114,19 +110,13 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 .preview > details > summary span {color:var(--ink-tertiary)}
 .preview .inherit-held {margin-top:12px}
 .preview .inherit-held small {margin:0}
-.preview :is(.inherit-held,.example-basics) input {display:block;width:100%;min-height:44px;padding:10px;border:1px solid var(--line-strong);border-radius:var(--radius-control);background:var(--surface);color:var(--ink);font:inherit}
+.preview :is(.inherit-held,.example-basics) input {display:block;width:100%}
 .preview .example-basics {align-items:flex-start}
 .preview .example-basics > div {flex:1 1 20rem;min-width:0}
 .preview .example-year input {max-width:26em}
 .preview .example-basics input {margin-top:4px;font-weight:400}
 .preview .example-basics small {margin-top:4px;font-size:14px;font-weight:400}
-@media screen and (min-width:1024px) and (pointer:fine) and (not (any-pointer:coarse)) {
-  html:not([data-reading],[data-space]) .preview :is(.inherit-held,.example-basics) input {
-    min-height:36px; padding:5px 8px; border-radius:8px;
-  }
-  html:not([data-reading],[data-space]) .preview .example-age {max-width:14rem}
-}
-html[data-space] .preview :is(.inherit-held,.example-basics) input {min-height:46px}
+.preview .edit-action {display:inline-flex;align-items:center}
 .figures { color:var(--chart-savings) }
 .amount { font-size:30px; margin-right:8px }
 .marker { display:flex;align-items:center;gap:6px;color:var(--chart-savings);margin-bottom:6px }
@@ -180,7 +170,7 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
 <section class="preview" aria-label="Illustrative colors">
 <div class="masthead">Retirement Planner</div>
 <div id="saved-plan" class="action-sample saved">All changes saved</div>
-<div id="edited-plan" class="action-sample" hidden>Unsaved changes<span style="color:var(--brand-header)">Revert changes</span><span class="save">Save changes</span></div>
+<div id="edited-plan" class="action-sample" hidden>Unsaved changes<button class="secondary-action" type="button">Revert changes</button><button class="primary-action" type="button">Save changes</button></div>
 <div id="budget-draft" class="action-sample draft-sample" hidden>Plan saved · <u>Review budget draft</u><br>Choose Apply budget, then Save changes.</div>
 <div class="history-sample">←　→　<strong>Summary</strong>
   <span>Annual cash flow ⌄</span>
@@ -208,7 +198,7 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
   <h3>Your plan could cover expenses through age 90</h3>
   <span>Year-by-year detail</span>
 </div>
-<div class="bar"><span>Plan setup<small>0 of 6 pages reviewed</small></span><span class="cta">Start with Basics</span></div>
+<div class="bar"><span>Plan setup<small>0 of 6 pages reviewed</small></span><button id="example-start" class="primary-action" type="button">Start with Basics</button></div>
 <div class="bar example-basics">
   <div class="example-year"><label>Year for your starting account balances<input type="number" value="2027" min="2025" max="2150" step="1"></label></div>
   <div>
@@ -271,8 +261,11 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
 <div><strong>Estate &amp; beneficiaries</strong><small>What could I leave behind?</small></div>
 <div class="year-sample">
   <strong>2042 · Age 67</strong> · Future dollars
-  <div><span>Year summary</span><span>Account activity</span><span>Income and taxes</span></div>
-  <span>Back to Year summary</span>
+  <div class="control-switch" role="group" aria-label="Example year view">
+    <button type="button" aria-pressed="false">Year summary</button>
+    <button type="button" aria-pressed="false">Account activity</button>
+    <button type="button" aria-pressed="true">Income and taxes</button>
+  </div>
 </div>
 <div class="years-preview">
   <strong>All years · Full detail</strong>
@@ -298,7 +291,7 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
     </summary>
     <div class="inherit-editor">
       <label>Example account name<input id="example-account" value="Example 403(b)" maxlength="80"></label>
-      <div class="inherit-actions"><button id="example-done" type="button">Done</button></div>
+      <div class="inherit-actions"><button id="example-done" class="primary-action" type="button">Done</button></div>
     </div>
   </details>
 </details>
@@ -314,6 +307,19 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
 </div></main>
 <script>
 const get = id => document.getElementById(id)
+get('example-start').onclick = () => document.querySelector('.example-year input').focus()
+for (const button of document.querySelectorAll('#edited-plan button')) {
+  button.onclick = () => {
+    get('edited').click()
+    get('edited').focus()
+  }
+}
+const views = document.querySelectorAll('.year-sample button')
+for (const choice of views) {
+  choice.onclick = () => {
+    for (const button of views) button.setAttribute('aria-pressed',button === choice)
+  }
+}
 const preview = document.querySelector('.preview')
 get('example-account').oninput = event => {
   get('example-name').textContent = event.target.value.trim() || 'Account already in your plan'

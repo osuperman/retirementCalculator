@@ -290,7 +290,7 @@ async function run() {
     const desktopExport=await page.locator('#settings-export-textarea').inputValue();
     const session=await page.context().newCDPSession(page);
     await session.send('Emulation.setTouchEmulationEnabled',{enabled:true});
-    await page.waitForFunction(()=>matchMedia('(any-pointer:coarse)').matches);
+    await page.waitForFunction(()=>matchMedia('(pointer:coarse)').matches);
     assert.ok(await boxes.evaluateAll(fields=>fields.length===4 && fields.every(el=>el.offsetHeight>=44)));
     assert.equal(Math.round(await rowsHeight()-desktopHeight),60,'Six rows save 60 px on desktop');
     assert.equal(await answer.locator('.budget-monthly').innerText(),'$1,750 a month');

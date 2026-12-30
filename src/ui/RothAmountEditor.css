@@ -32,7 +32,7 @@
 .roth-amount-editor > .ra-field { margin-top: 16px; max-width: 28rem }
 .ra-field, .ra-frequency { min-width: 0; font-weight: 650 }
 .ra-field, .ra-field > label { display: grid; gap: 6px }
-.ra-field select { width: 100%; min-width: 0; font-weight: 500; min-height: 50px }
+.ra-field select { width: 100%; min-width: 0; font-weight: 500 }
 .ra-currency {
   display: flex;
   align-items: center;
@@ -66,13 +66,8 @@
 .ra-frequency > div {
   display: flex;
   flex-wrap: wrap;
-  border-radius: var(--radius-control);
-  background: var(--surface-muted);
-  border: 1px solid var(--line-strong);
 }
-.ra-frequency button { flex: 1 1 7em; color: var(--ink-secondary); padding: 10px 8px }
-.ra-frequency button[aria-pressed=true] { background: var(--primary); color: var(--ink-inverse) }
-.ra-frequency button[aria-pressed=false]:enabled:hover { background: var(--brand-tint) }
+.ra-frequency button { flex: 1 1 7em }
 .ra-years {
   margin-top: 16px;
   max-height: min(54vh, 480px);
@@ -87,7 +82,6 @@
 .ra-readback { margin-top: 20px; padding-top: 8px; border-top: 1px solid var(--line) }
 .ra-readback:empty { padding: 0 }
 .ra-actions { margin-block: 16px 8px }
-.roth-amount-editor .ra-actions .primary-action { min-height: 50px }
 @container roth-form (max-width: 41em) {
   .ra-fields { grid-template-columns: minmax(0,1fr) }
   .ra-actions .primary-action { width: 100% }

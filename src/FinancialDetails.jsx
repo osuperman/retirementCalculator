@@ -8,7 +8,7 @@ import { healthcareShortcut } from './ui/navigation.js';
 import { useContext, useId } from 'react';
 import { ReviewContext } from './ui/ReviewContext.js';
 import { fieldReviews } from './ui/reviewModel.js';
-const inputClass='mt-1 block w-full rounded border border-slate-300 bg-white p-2 text-sm text-slate-900';
+const inputClass='mt-1 block w-full';
 
 function useDetailFields(values,onChange,owner) {
   const reviews = useContext(ReviewContext);

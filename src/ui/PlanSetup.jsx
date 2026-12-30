@@ -78,7 +78,7 @@ export function PlanSetup({ active, page, onPage, onNavigate, onCost, onSetting,
   }
 
   // Compact Summary keeps the next action in its toolbar and the checklist below the chart.
-  const nextAction = next && <button type="button" onClick={() => visit(next)}>{checked.length ? 'Continue' : 'Start'} with {next.label} →</button>;
+  const nextAction = next && <button className="primary-action" type="button" onClick={() => visit(next)}>{checked.length ? 'Continue' : 'Start'} with {next.label} →</button>;
   return <section aria-label="Plan setup" className={'plan-setup print:hidden'+(guided && next?' guided-setup':'')}>
     <div className="setup-bar">
       <button type="button" aria-expanded={open} aria-controls={id} className="setup-toggle" onClick={() => setOpen(!open)}>
@@ -89,7 +89,7 @@ export function PlanSetup({ active, page, onPage, onNavigate, onCost, onSetting,
         <span aria-live="polite">{checked.length} of {steps.length} pages reviewed</span>
       </button>
       {unreviewed
-        ? <button type="button" onClick={() => {
+        ? <button className="primary-action" type="button" onClick={() => {
           toggle(current);
           if (guided) {
             if (following) visit(following);
@@ -98,10 +98,10 @@ export function PlanSetup({ active, page, onPage, onNavigate, onCost, onSetting,
         }}>{guided ? 'Mark '+current.label+' reviewed and '+(following?'continue →':'see results →') : 'Mark as reviewed'}</button>
         : next
           ? (shortcut ? createPortal(nextAction, shortcut) : nextAction)
-          : current && <button type="button" onClick={() => onNavigate('plan')}>See results →</button>}
+          : current && <button className="primary-action" type="button" onClick={() => onNavigate('plan')}>See results →</button>}
     </div>
     {guided && current && footer && createPortal(
-      <button type="button" onClick={()=>nextPage ? visit(nextPage) : onNavigate('plan')}>
+      <button className="secondary-action" type="button" onClick={()=>nextPage ? visit(nextPage) : onNavigate('plan')}>
         {unreviewed ? 'Skip review for now' : nextPage ? 'Go to '+nextPage.label : 'See your results'} →
       </button>,footer)}
     {guided && next && !open && <div className="setup-path">

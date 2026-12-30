@@ -8,7 +8,6 @@
 .retirement-healthcare details > summary { cursor:pointer; padding:12px 0; font-weight:600; color:var(--interactive); }
 .retirement-healthcare .healthcare-example > summary { text-decoration:underline; text-underline-offset:3px; }
 .retirement-healthcare details:not(.medicare-date,.healthcare-example) { margin-block:0; border-top:1px solid var(--line); }
-.retirement-healthcare .healthcare-example > summary { min-height:44px; }
 .retirement-healthcare .healthcare-example[open] { border-bottom:1px solid var(--line); }
 .retirement-healthcare details:not(.medicare-date)[open] { padding-bottom:16px; }
 .retirement-healthcare details:not(.medicare-date) > p { margin-top:8px; }
@@ -36,7 +35,7 @@
   .settings-editor .spending-editor details[data-settings-title] > :not(summary) { margin-inline:12px; }
 }
 .settings-editor .section-body label:has(> input[type=checkbox]), .settings-editor .financial-details label:has(> input[type=checkbox]) { display:flex; align-items:flex-start; gap:8px; }
-.settings-editor label > input[type=checkbox] { margin-top:3px; flex:none; width:16px; height:16px; }
+.settings-editor label > input[type=checkbox] { margin-top:3px; flex:none; }
 .settings-editor :is(.financial-details,.inherit-fields) [data-needs-review=true] { border-color:var(--warning); background:var(--warning-bg); }
 .settings-editor input[type=number]:disabled { background:var(--surface-muted); color:var(--ink-tertiary); cursor:not-allowed; opacity:1; }
 .help-note { position:relative; margin:8px 0; padding:9px 12px 9px 38px;  border-radius:4px; background:var(--brand-tint); color:var(--ink-secondary); font-size:14px; line-height:1.5; }
@@ -49,7 +48,7 @@
 .review-actions { display:flex; flex-wrap:wrap; gap:8px 16px; margin-top:8px; }
 .review-actions button { color:var(--interactive); font-weight:600; text-decoration:underline; text-underline-offset:3px; }
 .projection-notice .review-actions button {
-  margin-top:0; min-height:32px; text-align:left; background:transparent; border:0;
+  margin-top:0; text-align:left; background:transparent; border:0;
   padding:0; color:var(--interactive); overflow-wrap:anywhere;
 }
 .projection-notice + .projection-notice { margin-top:10px }
@@ -70,7 +69,6 @@
 .settings-editor > .bg-white [data-settings-page] > [data-settings-title] { margin-block:0; border-radius:0; }
 .settings-editor > .bg-white [data-settings-page]:not([hidden]) ~ [data-settings-page] > [data-settings-title],
 .settings-editor > .bg-white [data-settings-title] + [data-settings-title] { border-top:1px solid var(--line-soft); }
-.settings-editor [data-settings-page] > .pd-add { color:var(--interactive); font-weight:600; text-decoration:underline; text-underline-offset:3px; }
 .settings-editor [data-settings-title] > .section-row:focus-visible { outline-offset:-4px; }
 .settings-editor .section-body { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 24px; padding:20px; }
 .settings-editor .section-body[hidden] { display:none; }
@@ -78,7 +76,6 @@
 .settings-editor label { font-size:14px; }
 .settings-editor p { line-height:1.6; }
 .settings-steps { display:flex; justify-content:space-between; gap:12px; margin-top:20px; }
-.settings-steps button:not(.primary-action) { padding:9px 15px; border:1px solid var(--line-strong); border-radius:var(--radius-control); color:var(--interactive); font-weight:600; }
 .financial-details { padding:18px!important; background:var(--canvas)!important; }
 .financial-group { grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 24px; border-top:1px solid var(--line); padding-top:16px; }
 .financial-group legend { font-size:16px; font-weight:600; padding-right:12px; margin-bottom:10px; }

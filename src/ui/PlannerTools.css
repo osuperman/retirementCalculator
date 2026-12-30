@@ -12,11 +12,9 @@
   background:var(--brand-header); color:var(--ink-inverse); z-index:1;
 }
 .tool-heading h2 { font:700 24px/1.2 var(--display-font); flex:1 }
-.tool-heading button { color:var(--ink-inverse); padding:6px 12px; border:1px solid currentColor; border-radius:6px }
-.tool-heading button:focus-visible { outline-color:var(--focus-inverse) }
 .tool-content { padding:20px }
 .tool-content button:not(.primary-action) {
-  color:var(--interactive); text-align:left; font-weight:600; min-height:38px;
+  color:var(--interactive); text-align:left; font-weight:600;
 }
 .tool-content button:hover,.next-steps button:hover { text-decoration:underline }
 .tool-content label { display:block; font-weight:600 }
@@ -37,7 +35,7 @@
 .reading-sizes { display:flex; flex-wrap:wrap; width:100% }
 .reading-sizes button { flex:1 1 auto }
 .tool-content .reading-option { display:flex; align-items:flex-start; gap:12px; padding:14px 0; border-top:1px solid var(--line); cursor:pointer }
-.reading-option input { width:21px; height:21px; margin-top:2px; accent-color:var(--primary); flex:none }
+.reading-option input { margin-top:2px; accent-color:var(--primary); flex:none }
 .reading-option small { display:block; font-weight:400; color:var(--ink-secondary); font-size:15px }
 .reading-actions { justify-content:space-between; margin-top:18px }
 @media screen {
@@ -63,5 +61,4 @@
 }
 @media(max-width:540px) {
   .tool-heading,.tool-content { padding:14px }
-  .planner-tool button { min-height:44px }
 }

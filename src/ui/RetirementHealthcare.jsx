@@ -23,7 +23,7 @@ function MedicareStart(props) {
       </div>
       <div>
         <label className="block text-xs" data-review-field="medicareStartMonth">{fieldLabel('medicareStartMonth')}
-          <select aria-describedby={monthHint} className="mt-1 block w-full rounded border border-slate-300 bg-white p-2"
+          <select aria-describedby={monthHint} className="mt-1 block w-full"
             value={person.medicareStartMonth || 1} onChange={event=>change('medicareStartMonth')(Number(event.target.value))}>
             {monthNames.map((month,i)=><option value={i+1} key={month}>{month}</option>)}
           </select>

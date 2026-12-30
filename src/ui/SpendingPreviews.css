@@ -41,15 +41,15 @@
 .everyday-comparison .current-budget th {font-weight:700}
 :is(.everyday-comparison,.budget-experiment) .budget-link {
   background:none;color:var(--interactive);font-weight:600;line-height:1.35;
-  min-height:40px;text-decoration:underline;text-underline-offset:3px;
+  text-decoration:underline;text-underline-offset:3px;
   padding:5px 0;text-align:left;
 }
 .everyday-comparison .budget-label {display:flex;align-items:center;gap:0 14px;flex-wrap:wrap}
-.everyday-comparison .budget-label .budget-link {min-height:34px;padding:3px 0}
+.everyday-comparison .budget-label .budget-link {padding:3px 0}
 .everyday-comparison .budget-detail {font-weight:400;color:var(--ink-secondary)}
 .everyday-comparison .current-budget:has(.budget-detail) > th {padding-block:8px 3px}
 .everyday-comparison .current-budget:has(.budget-detail) .budget-label {margin-top:-3px}
-:is(.everyday-comparison,.budget-experiment) .budget-actions .event-launch button {min-height:40px;padding:5px 0}
+:is(.everyday-comparison,.budget-experiment) .budget-actions .event-launch button {padding:5px 0}
 :is(.everyday-comparison,.budget-experiment) .budget-actions {display:flex;gap:0 18px;flex-wrap:wrap}
 .everyday-comparison .budget-test {margin-top:4px;padding-top:8px;border-top:1px solid var(--line-strong)}
 .everyday-comparison .basis-label {display:none}
@@ -98,11 +98,6 @@
   .everyday-comparison .budget-label {justify-content:space-between}
   .everyday-comparison .budget-actions {gap:0 12px}
 }
-@media (pointer:coarse), (max-width:760px) {
-  .everyday-comparison .budget-label .budget-link,
-  :is(.everyday-comparison,.budget-experiment) .budget-actions button,
-  .budget-experiment-body summary {min-height:44px}
-}
 @media print {.everyday-comparison :is(.budget-link,.budget-actions) {display:none}}
 .event-launch {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-top:8px}
 .event-launch button,.tl-view .event-launch button {
@@ -110,7 +105,6 @@
   text-decoration:underline;
   text-underline-offset:3px;
   font-weight:600;
-  min-height:44px;
   padding:8px 0;
   text-align:left;
 }
@@ -120,7 +114,6 @@
 .event-preview select {
   display:block;
   width:100%;
-  min-height:44px;
   background:var(--surface);
   color:var(--ink);
   border:1px solid var(--line-strong);
@@ -131,10 +124,9 @@
 }
 .event-preview .event-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));column-gap:16px}
 .event-preview .event-warning,.event-preview [role=alert] {background:var(--warning-bg);color:var(--warning-ink);padding:12px;margin-bottom:16px}
-.event-preview .event-warning input {width:20px;height:20px;vertical-align:middle;accent-color:var(--primary);margin-right:10px}
+.event-preview .event-warning input {vertical-align:middle;accent-color:var(--primary);margin-right:10px}
 .event-preview .event-answer {background:var(--surface-muted);padding:14px 16px;border-radius:var(--radius-card);margin-block:16px 10px}
 .event-actions {display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
-.event-actions button {min-height:44px}
 .event-use {position:sticky;bottom:0;padding:10px 0;background:var(--paper);border-top:1px solid var(--line)}
 @media (max-height:560px),(max-width:540px) {
   .event-use {position:static}

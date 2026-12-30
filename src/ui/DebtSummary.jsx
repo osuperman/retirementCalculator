@@ -81,7 +81,7 @@ function MarketTest({options}){
     }catch{set({error:true});}
     return ()=>worker?.terminate();
   },[running,options,attempt]);
-  if(!running) return <button className="pd-add" onClick={()=>start(true)}>Test options in 500 matching markets</button>;
+  if(!running) return <button className="secondary-action pd-add" onClick={()=>start(true)}>Test options in 500 matching markets</button>;
   if(state.error) return <p role="alert">We couldn’t finish the market tests. Your loan entries are unchanged.{' '}
     <button type="button" className="underline" onClick={()=>{set({});retry(attempt+1);}}>Retry market tests</button></p>;
   if(!state.scores) return <p role="status">Testing markets · {state.done||0} of 500</p>;

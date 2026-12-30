@@ -11,10 +11,9 @@
     --focus:var(--contrast-focus); --positive:var(--contrast-primary); --warning-ink:var(--contrast-warning);
     --negative:var(--contrast-danger); --negative-ink:var(--negative); --hero-ink-soft:var(--hero-ink);
   }
-  html[data-contrast] :is(input,select,textarea,button):not(:disabled) { border-color:currentColor }
   html[data-contrast] :is(.recharts-cartesian-axis text,.recharts-cartesian-axis-tick-value) { fill:var(--ink) }
-  html[data-reading] body :is(.planner-app,.start-page,dialog,.planner-search) :is(
-    p,li,small,button,summary,label,legend,input,select,textarea,td,th,dt,dd,caption,kbd,
+  html[data-reading] body :is(.planner-app,.start-page,dialog,[role=dialog],.planner-search) :is(
+    p,li,small,button:where(:not(.year-stepper > button)),summary,label,legend,input,select,textarea,td,th,dt,dd,caption,kbd,
     .summary-name,.workspace-nav-title,.workspace-status,.metric-basis,.help-mode,.outlook-chart-caption,.save-state,
     .start-page aside a,.compact-metric > span,.setup-toggle span:last-child,.reading-option small
   ) { font-size:var(--read-size)!important; line-height:1.42; overflow-wrap:anywhere }
@@ -28,8 +27,6 @@
   html[data-reading] .planner-app :is(.workspace-nav button,.planner-menu-toggle,.search-launch,.dollar-switch button,.setup-toggle,.help-actions button,.assistant-launch) { white-space:normal; height:auto; min-width:0 }
   html[data-reading] .planner-app .setup-toggle { flex-wrap:wrap; gap:6px }
   html[data-reading] :is(.page-help,.planner-app,.planner-tool) .dollar-switch { flex-shrink:1; min-width:0 }
-  html[data-space] :is(.planner-app,.start-page,dialog) :is(button,summary,select,input:not([type=checkbox],[type=radio],[type=range])) { min-height:46px; padding-block:8px }
-  html[data-space] :is(.planner-app,.start-page,dialog) :is(input[type=checkbox],input[type=radio]) { min-width:21px; min-height:21px }
   html[data-space] :is(.workspace-nav-row,.settings-field,.help-row,.outlook-metrics,.question-links button) { margin-block:6px }
   html[data-space] :is(.planner-app,.planner-tool) :is(td,th) { padding-block:12px }
   html:is([data-space],[data-reading]) .planner-app .scenario-menu > div { width:min(300px,85vw) }
@@ -47,7 +44,6 @@
 
   html[data-reading] .year-workspace { container:year-workspace / inline-size }
   html[data-reading] :is(.year-list button,.year-list small,.composition-legend,.composition-legend strong) { font-size:var(--read-size) }
-  html[data-contrast] .year-tabs button[aria-selected=true] { border-color:var(--primary); font-weight:800 }
   html[data-reading] :is(.year-flow h3,.year-flow li,.year-groups dl > div) { flex-wrap:wrap; row-gap:4px }
   html[data-reading] .year-flow strong { white-space:nowrap }
   html[data-reading] .year-groups dd { margin-inline-start:auto }

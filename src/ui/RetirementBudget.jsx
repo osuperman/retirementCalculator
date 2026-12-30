@@ -176,7 +176,7 @@ function BudgetActions({preview,level,issue,correction,message,inUse,empty,onSav
       </>)}
     </div>
     <button disabled={!!issue} onClick={onSave}>Save as new plan</button>
-    <button className="rb-primary" data-budget-apply="" disabled={!!issue || inUse} onClick={apply}>Apply budget</button>
+    <button className="primary-action rb-primary" data-budget-apply="" disabled={!!issue || inUse} onClick={apply}>Apply budget</button>
   </div>;
 }
 
@@ -354,7 +354,7 @@ function Editor({plan,inputs,onApply,onSave,message,isSample:sample,draft,edit,c
       detail={showRowError ? correction : changed ? 'Draft' : null}>
       <div className="rb-line rb-heading">
         <strong>Enter amounts</strong>
-        <div className="rb-units" data-budget-units="" role="group" aria-label="Enter amounts">
+        <div className="control-switch rb-units" data-budget-units="" role="group" aria-label="Enter amounts">
           {[1,12].map(value=><button type="button" key={value} aria-pressed={unit===value}
             onClick={()=>setUnit(value)}>{value===1?'Per month':'Per year'}</button>)}
         </div>

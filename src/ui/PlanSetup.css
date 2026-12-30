@@ -40,15 +40,7 @@
 .setup-bar > button:not(.setup-toggle) {
   grid-column:-2;
   grid-row:1;
-  min-height:48px;
-  padding:8px 20px;
-  border-radius:var(--radius-control);
-  background:var(--primary);
-  color:var(--ink-inverse);
-  font-size:16px;
-  font-weight:600;
 }
-.setup-bar > button:not(.setup-toggle):hover {background:var(--brand-emphasis)}
 .setup-toggle:hover,.setup-list button:hover strong,.setup-path button:hover {text-decoration:underline;text-underline-offset:3px}
 
 .plan-setup > .preview-note {
@@ -66,7 +58,7 @@
 .plan-setup p {padding:10px 0}
 .setup-list,.setup-list li,.setup-path,.coverage-review[open] {border-top:1px solid var(--line-soft)}
 .setup-list li {display:flex;align-items:center;gap:12px}
-.setup-list input {width:18px;height:18px;accent-color:var(--primary);cursor:pointer}
+.setup-list input {accent-color:var(--primary);cursor:pointer}
 .setup-list button {text-align:left;flex:1;padding:10px 0}
 .setup-list strong {color:var(--interactive);margin-right:8px}
 .setup-path {display:flex;gap:4px 8px;flex-wrap:wrap;padding-top:12px}

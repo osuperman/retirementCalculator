@@ -39,13 +39,6 @@
     background:var(--surface-muted); border:0; border-radius:var(--radius-card);
     padding:var(--inset-pad,clamp(16px,2cqw,22px));
   }
-  .planner-workspace :is(.myp-controls,.rr-inspect .rr-pick,.option-years) button {
-    background:var(--surface); color:var(--interactive); border:0;
-    min-width:38px; min-height:44px; border-radius:var(--radius-control);
-  }
-  .planner-workspace :is(.myp-controls,.rr-inspect .rr-pick,.option-years) select {
-    border-radius:var(--radius-control);
-  }
   .planner-workspace :is(.myp-amount,.rr-inspect dl div,.option-chart .option-value) {
     border-bottom:1px solid var(--line); padding-block:8px;
   }
@@ -168,10 +161,6 @@
   .section-issue-actions .text-action, .save-state > .text-action, .settings-editor .help-note .text-action {
     margin:0; text-align:left; overflow-wrap:anywhere; text-decoration:underline; text-underline-offset:3px;
   }
-  .section-issue-actions .text-action {min-height:36px}
-  @media (pointer:coarse), (max-width:760px) {
-    .section-issue-actions .text-action {min-height:44px}
-  }
   .section-value {
     min-width:0; text-align:right; text-wrap:pretty;
     font-size:var(--read-size,1rem); font-weight:600; font-variant-numeric:tabular-nums;
@@ -189,10 +178,6 @@
   }
   .settings-editor .settings-section .section-body { padding:var(--section-pad,20px); gap:16px 24px }
   .settings-editor .section-body > * { min-width:0 }
-  :is(.settings-editor,.cost-sections) :is(input:not([type=checkbox],[type=radio],[type=range]),select) {
-    min-height:44px; max-width:100%; font-size:1rem; border-radius:var(--radius-control); font-weight:400;
-  }
-  :is(.settings-editor,.cost-sections) :is(input,select).border-slate-300:not([aria-invalid=true]):not([data-needs-review=true]) {border-color:var(--line-strong)}
   :is(.settings-editor,.cost-sections) label { color:var(--ink-secondary); font-weight:600 }
   :is(.settings-editor,.cost-sections) input[type=checkbox] { accent-color:var(--primary) }
   .estate-view > section:first-child { padding-top:0 }
@@ -207,26 +192,5 @@
       padding:14px 12px; font-size:1rem;
     }
     .section-badge { font-size:.875rem }
-  }
-}
-
-@media screen {
-  :is(.planner-app,.start-page,.planner-tool) :is(
-    .dollar-switch,.help-mode,.pv-selector,.year-view-switch,.year-filter,.year-tabs,
-    .dc-switch,.cost-switch,.stress-modes,.rr-switch,.start-options,.reading-sizes
-  ) {
-    gap:2px; padding:3px; background:var(--brand-tint); border:0; border-radius:var(--radius-control);
-    & button {
-      padding:8px 12px; min-height:44px; border:0; border-radius:calc(var(--radius-control) * .75);
-      font-size:14px; color:var(--ink-secondary); background:transparent; font-weight:500; box-shadow:none;
-    }
-    & button:is([aria-selected=true],[aria-pressed=true]) {
-      color:var(--ink); background:var(--surface); font-weight:600;
-    }
-    & button:hover { text-decoration:underline; text-underline-offset:3px }
-  }
-  .planner-app .year-filter button:focus-visible { outline-color:var(--focus) }
-  html[data-contrast] :is([role=group],.reading-sizes) button[aria-pressed=true], html[data-contrast] .year-tabs [aria-selected=true] {
-    border:2px solid var(--ink); text-decoration:underline;
   }
 }

@@ -18,7 +18,7 @@ export function HelpMenu({beginner,onView,onGuide,onExplain,onGlossary,onGo,onAs
       <p id={description+'-sharing'}>Review the financial details you’d share before sending a question.</p>
       <div className="help-preferences">
         <button type="button" aria-haspopup="dialog" onClick={()=>onGo({tool:'reading'})}>Reading preferences</button>
-        <div className="help-mode" role="group" aria-label="Planner view" aria-describedby={description}>
+        <div className="control-switch help-mode" role="group" aria-label="Planner view" aria-describedby={description}>
           <button type="button" aria-pressed={beginner} onClick={()=>onView('beginner')}>Guided</button>
           <button type="button" aria-pressed={!beginner} onClick={()=>onView('advanced')}>Compact</button>
         </div>

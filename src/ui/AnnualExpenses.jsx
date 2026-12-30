@@ -36,7 +36,7 @@ export function AnnualExpenses({inputs,field,onApply}) {
       : 'After one of you dies, these amounts replace the household budget. We continue to count the surviving spouse’s healthcare separately.'}</p>
     {total!=null && entries && <p role="status"><strong><span data-money={moneyRole(total,'out')}>{fmtMoneyFull(total)}</span> a year</strong></p>}
     {total!=null && !entries && <label className="block">Annual estimate ($)
-      <NumericField className="block w-full rounded-lg border p-2" min={0} step="any" value={total}
+      <NumericField className="block w-full" min={0} step="any" value={total}
         onValue={value=>{
           if (value<0) return;
           const changed={...plan,[field]:value};
@@ -45,14 +45,14 @@ export function AnnualExpenses({inputs,field,onApply}) {
     </label>}
     {Object.entries(entries ?? {}).map(([name,value])=><div key={name} className="flex flex-wrap items-end gap-3">
       <label>{name} ($ per year)
-        <NumericField emptyZero className="block w-full rounded-lg border p-2" min={0} step="any" value={value}
+        <NumericField emptyZero className="block w-full" min={0} step="any" value={value}
           onValue={cost=>{if (cost>=0 && cost<=1e10) apply({...entries,[name]:cost});}}/>
       </label>
       <button type="button" className="font-semibold underline" aria-label={'Remove '+name} onClick={()=>remove(name)}>Remove</button>
     </div>)}
     {(total==null || entries) && available.length>0 && <label className="block">
       {working?'Add an expense before retirement':'Add a survivor expense'}
-      <select className="block max-w-full rounded-lg border p-2" value="" onChange={e=>add(e.target.value)}>
+      <select className="block max-w-full" value="" onChange={e=>add(e.target.value)}>
         <option value="" disabled>Choose a category</option>
         {available.map(name=><option key={name}>{name}</option>)}
       </select>

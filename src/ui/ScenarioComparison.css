@@ -9,9 +9,8 @@
 .scenario-custom {grid-column:1/-1; margin-block:8px 4px; min-width:0}
 .scenario-custom form {display:flex; flex-wrap:wrap; gap:6px 14px; align-items:end}
 .scenario-custom label {display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-weight:600; min-width:0; max-width:100%}
-.scenario-custom :is(input,select) {border:1px solid var(--line-strong); border-radius:6px; padding:5px 8px; min-height:38px; background:var(--surface); font-size:16px; min-width:0; max-width:100%}
+.scenario-custom :is(input,select) {border:1px solid var(--line-strong); border-radius:6px; padding:5px 8px; background:var(--surface); font-size:16px; min-width:0; max-width:100%}
 .scenario-custom input {width:9em}
-.scenario-custom form button {min-height:38px}
 .scenario-custom .scenario-hint {margin:4px 0; color:var(--ink-tertiary); font-size:14px; line-height:1.45}
 .scenario-custom .scenario-hint:empty {display:none}
 @container (max-width:960px) {
@@ -20,7 +19,7 @@
 }
 @container (max-width:480px) {
   .scenario-custom label {display:flex; flex-basis:100%; justify-content:space-between}
-  .scenario-custom :is(input,select) {width:min(100%,10em); min-height:42px}
+  .scenario-custom :is(input,select) {width:min(100%,10em)}
 }
 .scenario-custom [role=alert] {color:var(--negative-ink)}
 .scenario-custom .scenario-focus {margin-top:10px}

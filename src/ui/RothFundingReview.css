@@ -19,7 +19,7 @@
 }
 .rf-review .rf-picker label { min-width:0; font-weight:600; align-items:center; gap:8px; }
 .rf-review .rf-picker select {
-  min-width:0; max-width:100%; min-height:44px; padding:8px;
+  min-width:0; max-width:100%; padding:8px;
   color:var(--ink); border:1px solid var(--line-strong); border-radius:var(--radius-control); background:var(--surface);
 }
 .rf-review .rf-sources { padding-inline-start:1.3em; list-style:disc; }
@@ -44,7 +44,6 @@
   border-top:2px solid var(--ink); font-weight:700; padding-top:12px; font-size:1.06em;
 }
 .rf-review details { margin:8px 0; }
-.rf-review summary, .rf-review button { min-height:44px; }
 .rf-review summary { color:var(--interactive); font-weight:650; cursor:pointer; padding-block:10px; }
 .rf-review details:last-of-type { border-block:1px solid var(--line); margin-block:20px; }
 .rf-review .rf-actions { margin-top:20px; }

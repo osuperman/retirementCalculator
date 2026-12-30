@@ -10,8 +10,7 @@
   display:flex;align-items:center;gap:14px;min-width:0;overflow-wrap:anywhere;
 }
 :is(.planner-actions,.plan-save) button {
-  min-height:44px;gap:8px;justify-content:center;border-radius:8px;
-  padding:8px 16px;font-weight:700;border:2px solid currentColor;
+  gap:8px;justify-content:center;
 }
 :is(.planner-actions,.plan-save) svg {flex:none}
 .planner-actions:not(:has(.plan-save)) {
@@ -22,7 +21,7 @@
 .plan-save .save-state:focus { outline:3px solid var(--focus); outline-offset:3px }
 /* Keep the arrows in the same two slots, even on the first page. */
 .trail-heading {
-  --trail-size:44px;
+  --trail-size:var(--control-height);
   position:relative; display:flex; flex-grow:2; gap:6px; align-items:center; min-width:0; max-width:100%;
 }
 .trail-heading h2 {min-width:0;overflow-wrap:anywhere}
@@ -72,13 +71,9 @@
   max-height:min(50dvh,395px);overflow-y:auto;overscroll-behavior:contain;
 }
 .return-list strong {display:block;padding:6px 10px;font-size:15px}
-.return-list button {width:100%;text-align:left;justify-content:start;padding:8px 10px;min-height:44px}
+.return-list button {width:100%;text-align:left;justify-content:start;padding:8px 10px}
 .return-list p {margin:4px 10px 12px;font-size:14px}
 .plan-save {flex-shrink:0;max-width:100%}
-.plan-save button {background:var(--brand-header);color:var(--ink-inverse);border-color:var(--brand-header)}
-.plan-save button.revert-changes:not(:hover) {background:var(--paper);color:var(--brand-header)}
-.plan-save button:hover:enabled {background:var(--brand-header-control);text-decoration:underline;text-underline-offset:3px}
-.planner-app .plan-save button:disabled {background:var(--surface-muted);border-color:var(--line);color:var(--ink-tertiary);opacity:1}
 .save-state {color:var(--ink-secondary);font-size:14px}
 .budget-guidance {line-height:1.25}
 .budget-guidance > span {display:block;font-weight:500}
@@ -94,8 +89,7 @@
 }
 .workspace-dialog.save-question {max-height:90dvh;overflow:auto;overflow-wrap:anywhere}
 .save-question .dialog-actions {flex-wrap:wrap;gap:8px 16px;align-items:center}
-.save-question button {min-height:44px;font-weight:650;text-decoration:underline;text-underline-offset:3px}
-.save-question .save-now {padding:8px 14px;background:var(--brand-header);color:var(--ink-inverse);border-radius:8px;text-decoration:none}
+.save-question button {font-weight:650;text-decoration:underline;text-underline-offset:3px}
 .save-question .discard-edits {color:var(--negative)}
 @media(max-width:960px) {
   .plan-save {flex-flow:row wrap;justify-content:center;gap:4px 12px}
@@ -108,7 +102,6 @@
   .planner-app .trail-heading h2 {flex:none;min-width:0;overflow-wrap:anywhere;max-width:calc(100% - 144px)}
   .trail-heading .return-recent {margin-left:auto;max-width:44%}
   .planner-actions {font-size:14px;padding:6px 10px}
-  .planner-actions button {padding:7px 10px}
   .plan-save {text-align:center}
 }
 @media(max-width:760px) and (max-height:520px) {
@@ -116,7 +109,8 @@
 }
 @media(max-width:460px) {
   .planner-actions {gap:6px}
-  .planner-actions button {padding:6px;gap:4px}
+  .planner-actions button {gap:4px}
+  .plan-save:has(.revert-changes + #save-current-plan) .save-state {flex-basis:100%;justify-content:center}
   .plan-save svg {display:none}
 }
 @media print {.planner-actions {display:none!important}}

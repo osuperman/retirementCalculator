@@ -1,0 +1,219 @@
+/* One control system for the planner, dialogs and offline palette. Components
+   arrange controls. Visual changes and new variants belong here. */
+@media screen {
+  :root {
+    --touch-target:44px;
+    --control-height:var(--touch-target);
+    --control-corner:var(--radius-control);
+    --control-line:1px solid;
+    --control-font-size:15px;
+    --field-font-size:16px;
+    --field-pad-y:8px;
+    --field-pad-x:10px;
+    --button-pad-y:8px;
+    --button-pad-x:14px;
+    --choice-size:18px;
+    --year-arrow-size:22px;
+    --switch-gap:2px;
+    --switch-inset:3px;
+    --inline-target:24px;
+  }
+  :root[data-space] {
+    --control-height:46px;
+    --choice-size:21px;
+  }
+  :root[data-reading] {--year-arrow-size:var(--read-heading)}
+
+  /* A convertible may report touch as primary even with a mouse attached.
+     The whole system changes density together, independent of window height. */
+  @media (min-width:761px) and (any-pointer:fine) {
+    :root:not([data-reading],[data-space]) {
+      --control-height:36px;
+      --control-corner:8px;
+      --field-font-size:15px;
+      --field-pad-y:5px;
+      --field-pad-x:8px;
+      --button-pad-y:4px;
+      --button-pad-x:12px;
+    }
+  }
+
+  /* Keep the browser's own step size, hit area and keyboard behavior. */
+  input[type=number]:enabled:not([readonly])::-webkit-inner-spin-button {opacity:1}
+
+  /* Use minimums so multi-line text and descriptions can grow. */
+  :root :is(.planner-app,.start-page,dialog,[role=dialog],.planner-error,.preview) {
+    & :is(button,summary,select,textarea,input:not([type=range],[type=radio],[type=checkbox],[type=hidden]),
+      .rb-caption,.pv-year-caption,.edit-action,[role=option]):where(:not(.ra-currency *,.sr-only,.section-row)) {
+      min-height:var(--control-height);
+    }
+    & :is(button,summary,.edit-action):where(:not(.section-row,.sidebar-collapse,.scenario-cell,
+      .ra-steps button,.plot-milestones button,.tl-dates button,.explore-details button,.fg-body li button)) {
+      font-family:var(--body-font);
+      border-radius:var(--control-corner);
+    }
+
+    /* The visible caption and the native picker under it share the same box.
+       Inline units and chevrons keep their own horizontal clearance. */
+    & :is(input:not([type=range],[type=checkbox],[type=radio],[type=hidden]),
+      select,textarea,.rb-caption,.pv-year-caption):where(:not(.ra-currency *,.sr-only)) {
+      max-width:100%;
+      border-radius:var(--control-corner);
+      font:400 var(--field-font-size)/1.35 var(--body-font);
+      font-variant-numeric:tabular-nums;
+      padding-block:var(--field-pad-y);
+      &:not(.has-prefix,.has-suffix,.pv-year-caption + select,.pv-year-caption) {padding-inline:var(--field-pad-x)}
+      color:var(--ink);
+      background-color:var(--surface);
+      border:var(--control-line) var(--line-strong);
+      &:disabled {background-color:var(--surface-muted);color:var(--ink-tertiary)}
+      &[data-needs-review=true] {border-color:var(--warning);background-color:var(--warning-bg)}
+      &[aria-invalid=true],&:is(.forecast-fields input:invalid) {border-color:var(--negative-ink);background-color:var(--negative-bg)}
+      &:is(select,.rb-caption,.pv-year-caption) {font-weight:500}
+    }
+    & input[type=number].has-prefix {padding-inline:calc(12px + 1em) var(--field-pad-x)}
+    & input[type=number].has-suffix {padding-inline:var(--field-pad-x) calc(12px + 1.375em)}
+    & input[type=number].has-prefix.has-suffix {padding-inline-start:calc(12px + 1em)}
+    & textarea.plan-text {height:16rem}
+    & input[type=file]::file-selector-button {
+      color:var(--interactive);font:600 1em/1.35 var(--body-font);cursor:pointer;padding-right:12px;
+    }
+    & input:is([type=checkbox],[type=radio]):not(.sr-only) {
+      flex:none;width:var(--choice-size);height:var(--choice-size);accent-color:var(--primary);
+    }
+    & input[type=range] {
+      height:var(--control-height);margin-block:0;accent-color:var(--primary);cursor:pointer;
+      &:focus-visible {outline-offset:-3px;border-radius:var(--control-corner)}
+    }
+    & .term-info {align-items:center;justify-content:center;min-width:var(--inline-target);min-height:var(--inline-target)}
+
+    /* Standalone actions. The surrounding page owns placement, never emphasis. */
+    & :is(button.primary-action,button.secondary-action,button.inverse-action,.edit-action) {
+      padding:var(--button-pad-y) var(--button-pad-x);
+      border-radius:var(--control-corner);
+      font:600 var(--control-font-size)/1.35 var(--body-font);
+      text-decoration:none;
+      text-align:center;
+      border:var(--control-line) var(--line-strong);
+      background:var(--surface);
+      color:var(--interactive);
+      &:enabled:hover {background:var(--brand-tint)}
+    }
+    & button.primary-action {
+      background:var(--primary);color:var(--ink-inverse);border-color:var(--primary-border);
+      &:enabled:hover {background:var(--brand-emphasis)}
+    }
+    & button.inverse-action {
+      flex:none;background:transparent;color:var(--ink-inverse);border-color:currentColor;
+      &:enabled:hover {background:var(--brand-header-control)}
+      &:focus-visible {outline-color:var(--focus-inverse)}
+    }
+    & button.secondary-action.destructive-action {
+      color:var(--negative-ink);border-color:currentColor;
+      &:enabled:hover {background:var(--negative-bg)}
+    }
+    & :is(button.primary-action,button.secondary-action):disabled {
+      background:var(--surface-muted);color:var(--ink-tertiary);border-color:var(--line);opacity:1;
+    }
+    & button.secondary-action:is([aria-pressed=true],[aria-expanded=true]),
+    & .edit-summary:is(:hover,:focus-visible) > .edit-action {background:var(--brand-tint)}
+    & button.text-action {
+      font:600 14px/1.35 var(--body-font);color:var(--interactive);
+      text-decoration:underline;text-underline-offset:3px;
+      &:enabled:hover {text-decoration-thickness:2px}
+    }
+
+    /* One treatment for tabs, view choices and unit selectors. Group layout
+       can reflow from a row to a grid without changing selection or focus. */
+    & .control-switch {
+      gap:var(--switch-gap);padding:var(--switch-inset);
+      background:var(--brand-tint);border:0;
+      border-radius:calc(var(--control-corner) + var(--switch-inset));
+      & > button {
+        padding:var(--button-pad-y) var(--switch-pad-x,var(--button-pad-x));
+        background:transparent;border:0;border-radius:var(--control-corner);
+        box-shadow:none;color:var(--ink-secondary);text-align:center;
+        font:500 14px/1.25 var(--body-font);
+        text-decoration:none;
+        &:is([aria-selected=true],[aria-pressed=true],[aria-current=page]) {
+          background:var(--surface);color:var(--ink);font-weight:600;box-shadow:none;
+        }
+        &:enabled:hover {text-decoration:underline;text-underline-offset:3px}
+        &:focus-visible {position:relative;z-index:1;outline-color:var(--focus)}
+      }
+    }
+
+    & .year-stepper > select {text-align:center;min-width:0}
+    & .year-stepper > button {
+      min-width:var(--control-height);padding:0;
+      font:600 var(--year-arrow-size)/1 var(--body-font);text-align:center;
+      background:var(--surface);color:var(--interactive);border:0;
+      &:enabled:hover {background:var(--brand-tint);text-decoration:none}
+    }
+  }
+
+  @media (forced-colors:active) {
+    .control-switch > button:is([aria-selected=true],[aria-pressed=true],[aria-current=page]) {
+      outline:2px solid Highlight;outline-offset:-3px;text-decoration:underline;
+    }
+  }
+  :root .planner-header :is(#planner-help-trigger,#plan-actions-trigger,select) {
+    font:600 14px/1.35 var(--body-font);border-radius:var(--control-corner);
+  }
+  :root .planner-header .search-launch {font:500 14px/1.35 var(--body-font)}
+  [role=dialog] button[aria-label=Close] {min-width:var(--control-height)}
+  :root[data-contrast] :is(input,select,textarea,button):not(:disabled) {border-color:currentColor}
+  :root[data-contrast] .control-switch > button:is([aria-selected=true],[aria-pressed=true],[aria-current=page]) {
+    border:2px solid var(--ink);text-decoration:underline;
+  }
+}
+
+@media screen and (min-width:761px) and (any-pointer:fine) {
+  :root:not([data-reading],[data-space]) {
+    /* Preserve spacing inside full rows, cards and chart controls. */
+    & :is(.planner-app,.start-page,dialog,[role=dialog],.planner-error) :is(button,summary,.edit-action):where(:not(
+      .section-row,.edit-summary,.ra-steps button,.scenario-cell,.rx-choices button,
+      .scroll-cue button,.sidebar-collapse,.budget-guidance button,.rb-remove,
+      .plot-milestones button,.tl-dates button,.explore-details button,.fg-body li button
+    )) {
+      padding-block:var(--button-pad-y);
+    }
+    & .planner-header {padding-block:8px;min-height:54px}
+    & .compact-layout .planner-header {padding-block:6px}
+    & .planner-header #plan-actions-trigger {padding-block:var(--button-pad-y)}
+
+    /* The native select sits over this visible age and year. */
+    & .pv-panel .pv-year-caption {font-weight:600}
+    & .pv-panel .pv-year-caption small {display:inline;margin-left:.5em}
+
+    /* In a wide Roth editor put the two step buttons side by side. The border
+       belongs to the wrapper, so the three inner controls share its inside height. */
+    @container roth-form (min-width:22em) {
+      & .roth-amount-editor .ra-currency {padding-left:var(--field-pad-x);border-radius:var(--control-corner)}
+      & .roth-amount-editor .ra-steps {grid-auto-flow:column}
+      & .roth-amount-editor .ra-currency :is(input[type=text],button) {
+        min-height:calc(var(--control-height) - 2px);
+        padding-block:0;
+        font-size:1em;
+      }
+    }
+
+    /* Bound the whole entry so the currency or percent sign follows its value. */
+    & .settings-editor .number-entry, & .preview .example-age {max-width:14rem}
+    & .settings-editor .number-entry:has(.has-prefix) {max-width:18rem}
+    & .rb-editor :is(.rb-heading,.rb-columns,.rb-category) {max-width:54rem}
+    @container (min-width:800px) {
+      & .spending-editor .rb-editor :is(.rb-columns,.rb-category) {
+        grid-template-columns:minmax(0,1.7fr) repeat(2,minmax(0,1fr)) minmax(0,1.2fr) var(--touch-target);
+      }
+    }
+    & .rb-editor .rb-category .rb-equivalent {padding-top:2px}
+    & .rb-category {--target-inset:max(0px,(var(--touch-target) - var(--control-height)) / 2)}
+    /* The native picker and remove button retain a 44px target around the
+       shorter visible field. Long category names can still wrap. */
+    & .rb-editor .rb-category .rb-choice select,
+    & .rb-editor .rb-category .rb-remove {min-height:var(--touch-target);margin-block:calc(-1 * var(--target-inset))}
+    & .rb-editor .rb-category .rb-caption {padding-block:2px}
+    & .rb-editor .rb-category :is(.rb-amount,.rb-ages label) {padding-block:var(--target-inset);margin-block:calc(-1 * var(--target-inset))}
+  }
+}

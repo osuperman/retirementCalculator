@@ -67,7 +67,7 @@ export function OptionChart({title,real,rows,series,moneyField,initialYear,detai
         </ResponsiveContainer>
       </div>
       <div className="option-inspect">
-        <div className="option-years print:hidden">
+        <div className="year-stepper option-years print:hidden">
           <button type="button" aria-label="Previous year" disabled={!i} onClick={()=>setYear(rows[i-1].year)}>‹</button>
           <select aria-label={title+' year'} value={selected.year} onChange={e=>setYear(Number(e.target.value))}>
             {rows.map(r=><option key={r.year} value={r.year}>{label(r.year)}</option>)}

@@ -39,7 +39,7 @@ export function PlanStart({compact,onCreate,onSample,onImport,onBack,onBackup,on
       <div className="start-layout">
         <form onSubmit={submit} onChange={()=>setError('')}>
           <h2>Who is this plan for?</h2>
-          <div className="start-options" role="group" aria-label="Household">
+          <div className="control-switch start-options" role="group" aria-label="Household">
             <button type="button" aria-pressed={!couple} onClick={()=>{setCouple(false);setError('');}}>Just me</button>
             <button type="button" aria-pressed={couple} onClick={()=>{setCouple(true);setError('');}}>Married couple</button>
           </div>

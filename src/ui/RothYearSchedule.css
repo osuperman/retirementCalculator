@@ -32,10 +32,10 @@
 .rys-head { font-weight: 650; color: var(--ink-secondary) }
 .rys-columns > :nth-child(2) { text-align: right }
 .rys-list { position: relative; max-height: 23rem; overflow-y: auto }
-.rys-list label { min-height: 46px; border-top: 1px solid var(--line); cursor: pointer }
+.rys-list label { min-height: var(--control-height); border-top: 1px solid var(--line); cursor: pointer }
 .rys-list label > :first-child { display: flex; align-items: center; gap: 8px; font-weight: 600 }
 .rys-list label > :last-child { color: var(--ink-secondary) }
-.rys-list input { flex: none; width: 17px; height: 17px; margin: 0 }
+.rys-list input { flex: none; margin: 0 }
 .rys-list label:hover { background: var(--row-hover) }
 .rys-list label:has(:checked) { box-shadow: inset 4px 0 var(--primary); background: var(--brand-tint) }
 .rys-list label:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px }

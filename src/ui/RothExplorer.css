@@ -45,20 +45,18 @@
 .rx-paths label:hover,.rx-choices button:hover,.rx-outline:hover {background:var(--brand-surface)}
 .rx-paths label:has(:checked),.rx-choices button[aria-pressed=true] {background:var(--brand-tint);border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
 .rx-paths label strong {display:block;font-size:18px;color:var(--ink)}
-.rx-paths input {appearance:auto;width:21px;height:21px;flex:none;margin-top:3px;accent-color:var(--primary)}
+.rx-paths input {appearance:auto;flex:none;margin-top:3px;accent-color:var(--primary)}
 .rx-actions {color:var(--ink-secondary);font-size:15px}
 .rx-actions :is(.primary-action,.rx-outline),.rx-shortcut .primary-action {
-  display:inline-flex;gap:10px;align-items:center;justify-content:center;min-height:46px;padding:10px 18px;
-  font-weight:650;font-size:16px;border-radius:var(--radius-control);border:1px solid var(--primary)
+  display:inline-flex;gap:10px;align-items:center;justify-content:center
 }
-.rx-outline {color:var(--primary);background:var(--surface)}
 .rx-shortcut strong {font-size:19px;margin-right:auto}
 .rx-controls {justify-content:space-between}
 .rx-controls > * {min-width:0;max-width:100%}
 .rx-guide a {color:var(--interactive);text-decoration:underline}
 .rx-controls label {font-weight:600}
 .rx-controls select {
-  background:var(--surface);color:var(--ink);max-width:100%;min-height:44px;
+  background:var(--surface);color:var(--ink);max-width:100%;
   padding:6px 10px;border:1px solid var(--line-strong);border-radius:var(--radius-control)
 }
 .rx-controls input {accent-color:var(--interactive)}
@@ -106,7 +104,7 @@
 .rx-scroll thead th:first-child { z-index:2; }
 .rx-scroll .rx-selected > * { background:var(--brand-tint); }
 .rx-scroll .rx-selected th { box-shadow:inset 3px 0 var(--interactive),1px 0 var(--line); }
-.rx-scroll button { display:block; color:var(--interactive); min-height:32px; width:170px; text-align:left; }
+.rx-scroll button { display:block; color:var(--interactive); width:170px; text-align:left; }
 .rx-scroll button:hover, .rx-scroll button[aria-pressed=true] { text-decoration:underline; }
 .rx-open { color:var(--positive-ink); font-weight:600; }
 .rx-proposal { color:var(--brand-emphasis); }
@@ -115,6 +113,6 @@
 @media (max-width:640px) {
   .rx-controls select { display:block; margin-top:4px; font-size:16px; }
   .rx-years tbody th { min-width:86px; }
-  .rx-scroll button { width:105px; min-height:40px; }
+  .rx-scroll button { width:105px; }
   .rx-scroll :is(th,td) { padding:6px; }
 }

@@ -49,8 +49,8 @@ ol.funding-order li:first-child { background:var(--primary); color:var(--ink-inv
 }
 .funding-accounts-heading { align-items:center; flex-wrap:wrap; margin-bottom:12px; }
 .funding-accounts-heading h4 { margin:0; }
-.funding-accounts-heading label { display:flex; align-items:center; gap:10px; cursor:pointer; min-height:44px; margin-block:-8px; }
-.funding-accounts-heading input { width:20px; height:20px; flex:none; }
+.funding-accounts-heading label { display:flex; align-items:center; gap:10px; cursor:pointer; min-height:var(--control-height); margin-block:-8px; }
+.funding-accounts-heading input { flex:none; }
 .funding-account { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px 24px; }
 .funding-account + .funding-account { border-top:1px solid var(--line); margin-top:18px; padding-top:18px; }
 .funding-account dl { grid-column:span 3; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; }

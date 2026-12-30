@@ -56,7 +56,7 @@ export function ExplainNumbers(props) {
             </select>
           </label>}
         </div>}
-        {selectable && jumps.length>0 && <div className="explain-dates" role="group" aria-label="Jump to a year">
+        {selectable && jumps.length>0 && <div className="control-switch explain-dates" role="group" aria-label="Jump to a year">
           {jumps.map(([name,date])=><button type="button" key={name}
             aria-pressed={date===year} onClick={()=>chooseYear(date)}>{name} · {yearLabel(date,yearlyData)}</button>)}
         </div>}

@@ -31,7 +31,7 @@
 .cost-key i { width:12px; height:12px; border-radius:3px; }
 .cost-series { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
 .cost-series button {
-  display:flex; align-items:center; flex-wrap:wrap; gap:7px; min-height:40px;
+  display:flex; align-items:center; flex-wrap:wrap; gap:7px;
   max-width:100%; padding:7px 10px; font-size:14px; line-height:1.35; font-weight:500;
   border:1px solid var(--line-strong); border-radius:var(--radius-control); background:var(--surface); color:var(--ink-secondary);
 }
@@ -63,11 +63,10 @@
 .cost-review { padding-top:18px; border-top:1px solid var(--line); margin-top:12px; }
 .cost-links { margin-top:12px; gap:4px 22px; }
 .cost-links button { padding:8px 0; }
-.cost-conversions button {margin-inline-end:12px; min-height:28px; text-align:left; white-space:normal}
+.cost-conversions button {margin-inline-end:12px; text-align:left; white-space:normal}
 @container (max-width:790px) {
   .cost-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .cost-metrics dd { font-size:18px; }
-  .cost-switch button { min-height:42px; }
   .cost-key { display:grid; }
   .cost-key b { margin-left:auto; }
   .cost-report .cost-chart { height:210px; }

@@ -21,7 +21,7 @@ export function RetirementRoadmap({inputs,results,real,onGo,scenarioId,draftKey}
   return <section className="retirement-roadmap print:hidden" aria-label={TIMELINE_SECTIONS.roadmap}>
     <div className="roadmap-heading">
       <h3>{TIMELINE_SECTIONS.roadmap}</h3>
-      <div role="group" aria-label="How far ahead to look">
+      <div className="control-switch" role="group" aria-label="How far ahead to look">
         {[1,3,5].map(n=><button key={n} aria-pressed={horizon===n} onClick={()=>setHorizon(n)}>
           {n===1?'Next 12 months':n+' years'}
         </button>)}

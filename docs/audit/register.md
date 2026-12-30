@@ -58,6 +58,12 @@ Future returns, personal benefit entitlements, plan elections and unpublished la
 | Monthly calendar and source amounts | [MC01–MC09](monthly-calendar.md) | [Monthly arithmetic and source attribution](../../tests/monthly-calendar.test.mjs) and [opening, editing and returning to a month](../../tests/monthly-calendar.browser.cjs) |
 | Adjustable annual spending examples and input links | [ES01–ES04](edit-sources.md) | [Rates, amounts and links](../../tests/edit-sources.test.mjs) and [reviewing and switching](../../tests/edit-sources.browser.cjs) |
 
+## Shared control review on December 30, 2026
+
+The control refresh changes the presentation of inputs and actions in App, AccountRules, AuditSummary, InheritanceList and PlannerWorkspace. The percentage conversions and rounding in AccountRules and AuditSummary are unchanged. Pagination and year navigation still select the same records. No calculation, rate, unit or timing rule changed.
+
+The [control checks](../../tests/control-density.browser.cjs) open the sample plan, change and revert the retirement age in Quick edits, visit the planner pages and compare the exported plan with its original text. The export must match exactly. A separate before-and-after check with six spending categories kept the same $1,750 monthly budget and identical exported settings.
+
 ## Review schedule
 
 Check IRS brackets, inflation adjustments and contribution limits, SSA wage and earnings limits, CMS premiums, HHS poverty guidelines, IRS premium credit percentages, New York instructions, the market dataset and December CPI when new publications appear. Distinguish the year of publication from the applicable income or coverage year. Keep checked editions and identify any extrapolated values explicitly. Review the sources at least quarterly and immediately after a rule change. Document the date, new and unchanged rules and resulting tests before moving the review date forward.

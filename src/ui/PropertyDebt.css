@@ -20,9 +20,9 @@
 .pd-panel .pd-item,.pd-actions {display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px;margin-top:10px}
 .pd-panel .pd-item {padding:12px 14px;background:var(--surface-muted);border-radius:8px;justify-content:space-between}
 .pd-item .pd-actions {margin:0}
-.pd-panel button:not(.primary-action),.pd-panel summary {color:var(--interactive);font-weight:600;font-size:14px;text-align:left;min-height:34px}
+.pd-panel button:not(.primary-action),.pd-panel summary {color:var(--interactive);font-weight:600;font-size:14px;text-align:left}
 .pd-panel button:not(.primary-action):hover,.pd-panel summary:hover {text-decoration:underline}
-.pd-panel .pd-add {margin-top:12px;border:1px solid var(--brand-border);background:var(--brand-surface);border-radius:8px;padding:8px 14px}
+.pd-panel .pd-add {margin-top:12px}
 .pd-panel dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0}
 .pd-panel dt,.pd-panel small {font-size:13px;color:var(--ink-tertiary)}
 .pd-panel dd {font-weight:700;font-size:clamp(16px,2.2cqw,23px)}
@@ -36,7 +36,6 @@
 .pd-events button {padding:7px 12px;border:1px solid var(--brand-border);border-radius:6px}
 .pd-events button[aria-pressed=true] {background:var(--brand-tint);box-shadow:inset 0 -3px var(--chart-milestone)}
 .pd-panel .option-years select {width:auto;margin-top:0;flex:1}
-.pd-panel .option-years button:not(.primary-action) {font-size:22px;min-width:40px;min-height:40px;text-align:center}
 .pd-panel p,.pd-panel dt,.pd-panel small,.pd-dialog p,.pd-panel label,.pd-dialog label {font-size:14px}
 .pd-panel dd {font-family:var(--display-font);color:var(--brand-header)}
 .pd-panel table {width:100%;white-space:nowrap;text-align:right;font-size:13px}
@@ -54,7 +53,6 @@
   .pd-panel dl {grid-template-columns:1fr}
   .pd-fields {grid-template-columns:1fr}
   .pd-dialog input,.pd-panel select {font-size:16px}
-  .pd-panel button {min-height:42px}
 }
 @media print {
   .pd-table,.pd-events div {overflow:visible;max-height:none}

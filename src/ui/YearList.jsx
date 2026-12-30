@@ -46,9 +46,9 @@ export function YearList({ years, selected, onSelect, onShowAll, valueLabel }) {
     </button>
     <div className="year-list" data-open={picker}>
       <div className="year-nav-top"><strong>Your years</strong>
-        <button type="button" className="year-show-all" onClick={() => {show(false); onShowAll();}}>See all years</button>
+        <button type="button" className="secondary-action year-show-all" onClick={() => {show(false); onShowAll();}}>See all years</button>
       </div>
-      <div className="year-filter">{['Every year','Key years'].map((name,i) =>
+      <div className="control-switch year-filter">{['Every year','Key years'].map((name,i) =>
         <button key={name} type="button" aria-pressed={keyOnly === Boolean(i)}
           onClick={() => {filter(Boolean(i)); expand({[active.id]:true});}}>{name}</button>)}</div>
       <div className="year-columns"><span>Age and year</span><span>{valueLabel}</span></div>

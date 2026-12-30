@@ -10,7 +10,6 @@
 .decision-sheet .decision-market {margin:10px 0 14px;color:var(--ink-secondary)}
 .decision-sheet ol {list-style:decimal;padding-inline-start:22px;margin-block:6px}
 .decision-sheet .decision-notes {font-size:14px;margin-top:14px;border-top:1px solid var(--line);padding-top:8px;color:var(--ink-tertiary)}
-.decision-view .rr-buttons button {min-height:44px}
 @container(max-width:580px) {
   .decision-sheet table,.decision-sheet thead,.decision-sheet tbody {display:block}
   .decision-sheet tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}

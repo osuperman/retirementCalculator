@@ -7,7 +7,7 @@
 .workspace-heading .page-navigation + .workspace-status {padding-top:0;border-top:0}
 .page-navigation button {
   display:inline-flex; align-items:center; justify-content:center; gap:6px;
-  min-width:44px; min-height:44px; padding:8px;
+  min-width:var(--control-height); padding:8px;
   font:600 14px/1.35 var(--body-font); color:var(--interactive);
   border-radius:8px; overflow-wrap:anywhere;
 }
@@ -27,14 +27,10 @@
   .page-navigation button.healthcare-shortcut {flex:1 0 100%}
 }
 .related-views {
-  display:flex; align-items:stretch; padding:3px; margin-right:auto;
-  background:var(--brand-tint); border-radius:var(--radius-control); max-width:100%;
+  display:flex; align-items:stretch; margin-right:auto;
+  max-width:100%;
 }
-.related-views button {padding-inline:14px;color:var(--ink-secondary);text-wrap:balance}
-.related-views button[aria-current] {
-  background:var(--surface); color:var(--brand-header); font-weight:750;
-  box-shadow:0 1px 3px var(--shadow-menu);
-}
+.related-views button {text-wrap:balance}
 .page-sections {display:contents}
 .page-sections button[aria-expanded=true] svg {transform:rotate(180deg)}
 .page-sections ul:not([hidden]) {
@@ -47,12 +43,12 @@
 .page-sections small {font:400 14px/1.35 var(--body-font);color:var(--ink-secondary)}
 @container workspace (max-width:1150px) {
   html[data-reading] .related-views {width:100%}
-  html[data-reading] .related-views button {flex:1 1 0%;padding-inline:6px}
+  html[data-reading] .related-views button {flex:1 1 0%;--switch-pad-x:6px}
 }
 @container workspace (max-width:870px) {
   .page-navigation {gap:4px 8px}
   .related-views {width:100%}
-  .related-views button {flex:1 1 0%;padding-inline:6px}
+  .related-views button {flex:1 1 0%;--switch-pad-x:6px}
 }
 @container workspace (max-width:475px) {
   .page-navigation {margin-bottom:12px;gap:4px;justify-content:space-between}

@@ -15,7 +15,7 @@ function RelatedViews({active, page, navigate, onPage}) {
     ['accounts', 'Review balances', 'What are my starting balances?'],
     ['settings', editAccountsTitle, 'Where do I enter balances, contributions and my cash reserve?'],
   ] : projections.map(id => [id, PAGE_TITLES[id], PAGE_HINTS[id]]);
-  return <nav className={accounts ? 'related-views' : 'related-views plan-views'} aria-label={accounts ? 'Account views' : 'Plan views'}>
+  return <nav className={accounts ? 'control-switch related-views' : 'control-switch related-views plan-views'} aria-label={accounts ? 'Account views' : 'Plan views'}>
     {views.map(([id,label,hint])=><button type="button" key={id} title={hint}
       aria-current={active===id ? 'page' : undefined}
       onClick={()=>{ if (active!==id) id==='settings' ? onPage('savings') : navigate(id); }}>

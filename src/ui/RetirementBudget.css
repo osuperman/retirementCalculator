@@ -21,7 +21,7 @@
 .rb-disclosure[open]:not(.budget-experiment) {padding-bottom:12px}
 .rb-disclosure > summary {
   display:flex; align-items:center; gap:6px 10px; flex-wrap:wrap;
-  padding:10px 0; min-height:48px; cursor:pointer; list-style:none;
+  padding:10px 0; cursor:pointer; list-style:none;
   font-size:var(--read-size,16px); font-weight:650; color:var(--interactive);
 }
 .rb-disclosure > summary::-webkit-details-marker {display:none}
@@ -36,13 +36,8 @@
 }
 .rb-disclosure[data-jump=categories] > summary > span {font-weight:650;color:var(--warning-ink)}
 .rb-heading {font-size:var(--read-size,16px); margin-bottom:4px}
-.rb-units {display:inline-grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:100%;gap:3px;padding:3px;background:var(--brand-tint);border-radius:var(--radius-control)}
-.rb-editor .rb-heading .rb-units button:enabled {
-  padding:6px 12px;min-height:40px;font-size:var(--read-size,15px);font-weight:500;
-  color:var(--ink-secondary);border-radius:calc(var(--radius-control) - 2px);text-decoration:none;text-align:center;text-wrap:balance;
-}
-.rb-editor .rb-heading .rb-units button[aria-pressed=true] {background:var(--surface);color:var(--ink);font-weight:650}
-.rb-editor .rb-heading .rb-units button:enabled:hover {text-decoration:underline;text-underline-offset:3px}
+.rb-units {display:inline-grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:100%}
+.rb-units button {text-align:center;text-wrap:balance}
 .rb-disclosure > .rb-coverage,.rb-disclosure > [data-jump=age-budget] {padding-bottom:0}
 .rb-disclosure .rb-coverage h3,.rb-disclosure [data-jump=age-budget] h3 {font-size:var(--read-size,16px)}
 .rb-disclosure .rb-line > label {display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
@@ -57,11 +52,8 @@
 .rb-editor p,.rb-row,.rb-band,.rb-actions,.rb-pair {margin-top:10px}
 .rb-editor button {color:var(--interactive);font-weight:600;text-align:left}
 .rb-editor button:not(.rb-primary):enabled {text-decoration:underline;text-underline-offset:3px}
-.rb-editor p button {min-height:auto}
 .rb-editor button:hover {text-decoration:underline}
 .rb-editor button:disabled {opacity:.5;cursor:default;text-decoration:none}
-.rb-editor .rb-primary {background:var(--primary);color:var(--ink-inverse);padding:10px 18px;border-radius:var(--radius-control);text-align:center}
-.rb-editor .rb-primary:enabled:hover {background:var(--brand-emphasis)}
 .rb-line,.rb-legend {display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;justify-content:space-between}
 .rb-pair>div {color:var(--brand-emphasis);background:var(--surface-muted);padding:6px 12px;border-radius:var(--radius-card);font-weight:600;font-size:14px}
 .rb-row {display:grid;align-items:end;gap:10px}
@@ -71,7 +63,7 @@
 .rb-row label {min-width:0}
 .rb-row input,.rb-editor select {
   background:var(--surface);border:1px solid var(--line-strong);border-radius:7px;
-  padding:8px;color:var(--ink);font-size:14px;max-width:100%;min-height:40px;
+  padding:8px;color:var(--ink);font-size:14px;max-width:100%;
 }
 .rb-row input,.rb-row select {display:block;width:100%;margin-top:3px}
 .rb-editor p[role=alert] {color:var(--warning-ink);background:var(--warning-bg);border-radius:var(--radius-control);padding:12px 16px}
@@ -79,7 +71,7 @@
 .rb-editor [role=alert],.rb-editor :where(section) [role=status]:not(:empty) {padding:10px 0;font-weight:600}
 
 .rb-columns,.rb-category {
-  grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr)) minmax(0,1.4fr) 44px;
+  grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr)) minmax(0,1.4fr) var(--touch-target);
   gap:8px;
 }
 .rb-columns,.rb-category > label > span:first-child,.rb-range .rb-choice > span:first-child {
@@ -93,11 +85,10 @@
   font-size:var(--read-size,14px);font-weight:400;color:var(--ink-muted);font-variant-numeric:tabular-nums;
 }
 .rb-category .rb-amount:not(:focus-within) .rb-equivalent[data-zero] {visibility:hidden}
-.rb-category .rb-remove {display:grid;place-items:center;width:44px;height:44px}
+.rb-category .rb-remove {display:grid;place-items:center;width:var(--touch-target);height:var(--touch-target)}
 .rb-remove:enabled:hover {background:var(--brand-tint)}
 .rb-range {min-width:0}
 .rb-ages {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:8px;margin-top:6px}
-.rb-ages input {min-height:44px}
 .rb-category p[role=alert] {grid-column:1/-1;margin:0}
 .rb-category .rb-age-warning {grid-column:1/-1;margin:0;color:var(--warning-ink);font-weight:600;overflow-wrap:anywhere}
 /* Wrap the selected name while retaining the native picker and keyboard controls. */
@@ -106,7 +97,7 @@
 .rb-caption {
   display:flex;align-items:center;justify-content:space-between;gap:6px;
   border:1px solid var(--line-strong);border-radius:var(--radius-control);background:var(--surface);
-  min-height:44px;padding:3px 10px;font-size:var(--read-size,16px);line-height:1.2;color:var(--ink);
+  padding:3px 10px;font-size:var(--read-size,16px);line-height:1.2;color:var(--ink);
 }
 .compact-layout .rb-caption {font-size:15px}
 .rb-caption::after {
@@ -179,7 +170,7 @@ html:has(.rb-editor :is(section,details):focus-within) {
   .rb-category > label > span:first-child,.rb-range .rb-choice > span:first-child {display:none}
 }
 @container (width < 600px) {
-  .rb-category {grid-template-columns:repeat(2,minmax(0,1fr)) 44px}
+  .rb-category {grid-template-columns:repeat(2,minmax(0,1fr)) var(--touch-target)}
   .rb-category + .rb-category {padding-top:12px;margin-top:12px;border-top:1px solid var(--line)}
   .rb-category > .rb-choice {grid-column:1/3}
   .rb-category > label:nth-child(3) {grid-column:2/-1}
@@ -188,9 +179,9 @@ html:has(.rb-editor :is(section,details):focus-within) {
 }
 @container (width < 411px) {
   .rb-editor .rb-heading {column-gap:6px}
-  .rb-editor .rb-heading .rb-units button:enabled {padding-inline:8px;min-height:44px}
+  .rb-editor .rb-heading .rb-units button:enabled {--switch-pad-x:8px}
   .rb-pair,.rb-phase {grid-template-columns:minmax(0,1fr)}
-  .rb-category {grid-template-columns:minmax(0,1fr) 44px}
+  .rb-category {grid-template-columns:minmax(0,1fr) var(--touch-target)}
   .rb-category > .rb-choice {grid-column:1}
   .rb-category > label:nth-child(n+2) {grid-column:1/-1}
   .rb-remove {grid-area:1/2}

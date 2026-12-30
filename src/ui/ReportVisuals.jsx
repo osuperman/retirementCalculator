@@ -135,7 +135,7 @@ function YearPanel({model,selected,yearRows,pick,onYear,section,milestones}) {
   const year=Number(selected.Year);
   const sectionLink=section==='taxes'?'taxes':section==='assets'?'accounts':undefined;
   return <div className="rr-inspect">
-    {data.length>1?<div className="rr-line rr-pick">
+    {data.length>1?<div className="year-stepper rr-line rr-pick">
       <button aria-label="Previous year" disabled={index===0} onClick={()=>pick(Number(data[index-1].Year))}>‹</button>
       <select aria-label="Year to explore" value={year} onChange={e=>pick(Number(e.target.value))}>
         {data.map(d=><option key={d.Year} value={d.Year}>{yearLabel(d.Year,yearRows)}</option>)}

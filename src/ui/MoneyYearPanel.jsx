@@ -18,13 +18,13 @@ export function MoneyYearPanel({title,rows,year,pick,fields,real,children,onYear
   const content=<>
     <div className="myp-heading">
       <b>{title} · {real?'Today’s':'Future'} dollars</b>
-      <button type="button" onClick={()=>expand(!expanded)}>{expanded?'Close chart':'Expand chart'}</button>
+      <button type="button" className="secondary-action" onClick={()=>expand(!expanded)}>{expanded?'Close chart':'Expand chart'}</button>
     </div>
     {legend}
     <div className="myp-layout">
       <div className="myp-plot">{children}</div>
       <div className="myp-detail">
-        <div className="myp-controls">
+        <div className="year-stepper myp-controls">
           <button type="button" aria-label="Previous year" disabled={!index} onClick={()=>pick(rows[index-1].year)}>‹</button>
           <select aria-label={title+' year'} value={year} onChange={e=>pick(Number(e.target.value))}>
             {rows.map(r=><option key={r.year} value={r.year}>{yearLabel(r.year,r)}</option>)}

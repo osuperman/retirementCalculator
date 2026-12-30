@@ -17,7 +17,7 @@
 .cp-view label { font-weight:600; }
 .cp-view select,.cp-actions button {
   border:1px solid var(--line-strong); border-radius:6px; padding:9px 12px;
-  background:var(--surface); color:var(--ink); max-width:100%; min-height:42px; font-weight:600;
+  background:var(--surface); color:var(--ink); max-width:100%; font-weight:600;
 }
 .cp-choices select { display:block; margin-top:5px; width:100%; font-size:16px; }
 .cp-actions button { color:var(--interactive); border-color:var(--brand-border); background:var(--brand-tint); }
@@ -61,9 +61,9 @@
 .cp-diff td { text-align:left; background:var(--brand-surface); }
 .cp-diff td:last-child { background:var(--positive-bg); }
 @media screen {
-  .cp-diff td .text-action {display:inline-block; text-align:left; margin:0 0 0 .65em; min-height:26px; text-decoration:underline; white-space:normal; line-height:1.4}
+  .cp-diff td .text-action {display:inline-block; text-align:left; margin:0 0 0 .65em; text-decoration:underline; white-space:normal; line-height:1.4}
   @container (max-width:510px) {
-    .cp-diff td .text-action {display:block; margin:0; min-height:32px}
+    .cp-diff td .text-action {display:block; margin:0}
   }
 }
 .cp-diff thead th { text-align:left; }

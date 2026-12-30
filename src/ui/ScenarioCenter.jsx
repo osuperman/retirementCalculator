@@ -9,7 +9,7 @@ import './ScenarioCenter.css';
 // One temporary tooltip at a time, or all explanations inline for touch and reading.
 const ActionTips = createContext(null);
 
-function PlanAction({icon, tip, onClick, children, buttonRef, ...props}) {
+function PlanAction({icon, tip, onClick, children, buttonRef, className='secondary-action', ...props}) {
   const Icon = icon;
   const [shown, setShown] = useContext(ActionTips);
   const id = useId();
@@ -48,7 +48,7 @@ function PlanAction({icon, tip, onClick, children, buttonRef, ...props}) {
 
   return <div className="library-action" onPointerEnter={event=>{ if (event.pointerType==='mouse') show(); }}
     onPointerLeave={hide}>
-    <button type="button" ref={buttonRef} {...props} aria-describedby={id}
+    <button type="button" ref={buttonRef} className={className} {...props} aria-describedby={id}
       onFocus={event=>{ if (event.currentTarget.matches(':focus-visible')) show(); }}
       onBlur={hide} onClick={()=>{ hide(); onClick(); }}>
       <Icon size={18} aria-hidden="true" focusable="false"/>{children}
@@ -121,7 +121,7 @@ function PlanRow({item,active,selected,full,real,busy,hasBase,onSelect,onOpen,on
       <label>Notes<textarea name="notes" defaultValue={item.notes || ''} maxLength={2000} rows={3}/></label>
       <div className="library-form-actions">
         <button type="submit" className="primary-action" disabled={busy}>Save details</button>
-        <button type="button" onClick={closeEditor}>Cancel</button>
+        <button type="button" className="secondary-action" onClick={closeEditor}>Cancel</button>
       </div>
     </form>}
   </li>;

@@ -166,8 +166,8 @@ export default function PlanningPanel({ inputs, results, initialKind='retirement
           <YearField inputs={inputs} min={start} max={end-1} defaultValue={Math.min(start+20,end-1)}>Year of death</YearField>
           <label>How much of your budget would the surviving spouse need? (%)<input required type="number" name="survivor" min={0} max={100} defaultValue={75} /></label>
         </>}
-        <button disabled={pending}>{pending ? 'Comparing…' : 'Compare'}</button>
-        {pending && <button type="button" onClick={() => setJob(null)}>Cancel</button>}
+        <button className="primary-action" disabled={pending}>{pending ? 'Comparing…' : 'Compare'}</button>
+        {pending && <button className="secondary-action" type="button" onClick={() => setJob(null)}>Cancel</button>}
       </form>
       <p>{descriptions[kind]} Your current plan stays the same.</p>
       {best && <p role="status"><b>{best}</b></p>}

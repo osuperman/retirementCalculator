@@ -8,7 +8,7 @@ import { AnnualExpenses } from './AnnualExpenses.jsx';
 import { SectionRow } from './SectionRow.jsx';
 import { workingSummary } from './sectionSummaries.js';
 
-const inputClass = 'mt-1 block w-full max-w-sm rounded-lg border border-slate-300 bg-white p-2 font-normal disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500';
+const inputClass = 'mt-1 block w-full max-w-sm';
 
 // Shown on Basics, next to the ages it applies to.
 export function PlanStartYear({inputs, update}) {

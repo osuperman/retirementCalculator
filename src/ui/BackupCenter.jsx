@@ -199,10 +199,10 @@ export function BackupCenter({onClose,dirty,saving,initialRestore=false,onImport
     onCancel={event=>{event.preventDefault();close();}}>
     <div className="backup-heading">
       <h2 id="backup-heading">Back up or restore everything</h2>
-      <button onClick={close} disabled={busy}>Close</button>
+        <button className="inverse-action" onClick={close} disabled={busy}>Close</button>
     </div>
     <div className="backup-content">
-      <div className="backup-options">
+      <div className="control-switch backup-options">
         {['Make a backup','Restore from a file'].map((label,i)=><button key={label} aria-pressed={restore===!!i}
           onClick={()=>{setRestore(!!i);setError('');}} disabled={disabled}>{label}</button>)}
       </div>

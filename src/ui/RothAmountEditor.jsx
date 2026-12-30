@@ -220,7 +220,7 @@ export function RothAmountEditor({inputs, results, initial = inputs, year, owner
             </div>
             <fieldset className="ra-frequency">
               <legend>How often?</legend>
-              <div>
+              <div className="control-switch">
                 <button type="button" aria-pressed={!repeat} onClick={()=>setLast(null)}>
                   {!repeat && <span aria-hidden="true">✓ </span>}Once
                 </button>

@@ -29,9 +29,9 @@ export function SavePrompt({canSave, saveLabel, saving, previewing, invalid, iss
       }}>{invalid ? 'Review entry' : 'Export this plan'} →</button>
     </p>}
     <div className="dialog-actions">
-      <button type="button" onClick={close}>Cancel</button>
+      <button type="button" className="secondary-action" onClick={close}>Cancel</button>
       {pending && <button type="button" className="discard-edits" onClick={()=>{close();onDiscard();}}>Discard edits and open</button>}
-      <button type="button" className="save-now" disabled={!canSave} onClick={()=>{close();onSave();}}>{saveLabel}</button>
+      <button type="button" className="primary-action save-now" disabled={!canSave} onClick={()=>{close();onSave();}}>{saveLabel}</button>
     </div>
   </dialog>;
 }

@@ -25,7 +25,7 @@
 }
 .explain-numbers button {
   color:var(--interactive);font-weight:600;border-radius:7px;
-  padding:7px 10px;min-height:40px;
+  padding:7px 10px;
 }
 .explain-numbers button:hover {background:var(--brand-tint-hover)}
 .explain-body {padding:18px 22px 22px}
@@ -33,12 +33,10 @@
 .explain-choose label {font-size:13px;font-weight:600}
 .explain-choose label:only-child {grid-column:1/-1}
 .explain-choose select {
-  display:block;width:100%;background:var(--surface);color:var(--ink);min-height:42px;
+  display:block;width:100%;background:var(--surface);color:var(--ink);
   border-radius:7px;border:1px solid var(--line-strong);margin-top:4px;padding:6px;font-size:15px;font-weight:400;
 }
 .explain-dates,.explain-links {display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:8px}
-.explain-dates button {font-size:13px}
-.explain-dates button[aria-pressed=true] {background:var(--brand-tint);color:var(--brand-emphasis)}
 .explain-result {
   background:var(--brand-tint);color:var(--brand-emphasis);border-radius:10px;padding:14px;
   font-weight:600;margin:14px 0 10px;text-align:center;
@@ -61,7 +59,6 @@
   .explain-choose {grid-template-columns:1fr}
   .explain-choose select {font-size:16px}
   .explain-links button {width:100%}
-  .explain-numbers button {min-height:44px}
-  .explain-dates button {padding:5px 7px}
+  .explain-dates button {--switch-pad-x:7px}
 }
 @media print {.explain-numbers {display:none!important}}

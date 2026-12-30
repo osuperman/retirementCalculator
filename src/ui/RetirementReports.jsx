@@ -64,7 +64,7 @@ function SectionNav({blocks,active,go,id,index}) {
     document.getElementById(id+target)?.focus();
   }
   return <>
-    <div role="tablist" className="rr-tabs" aria-label="Report sections" onKeyDown={move}>
+    <div role="tablist" className="control-switch rr-tabs" aria-label="Report sections" onKeyDown={move}>
       {blocks.map(({key,heading})=><button role="tab" key={key} id={id+key} aria-selected={key===active}
         tabIndex={key===active?0:-1} aria-controls={key===active?id+'panel':undefined} onClick={()=>go(key)}>
         {heading}
@@ -90,7 +90,7 @@ function ReportSection({block,report,props,year,pick}) {
       {!!data.length && <div className="rr-buttons">
         {!table && hasChart(key) && (block.trend || data).length>1 &&
           <button onClick={()=>expand(!expanded)} aria-pressed={expanded}>{expanded?'Reduce chart':'Expand chart'}</button>}
-        <div role="group" aria-label="Display section" className="rr-switch">
+        <div role="group" aria-label="Display section" className="control-switch rr-switch">
           <button aria-pressed={!table} onClick={()=>setTable(false)}>{view}</button>
           <button aria-pressed={table} onClick={()=>setTable(true)}>Table</button>
         </div>
@@ -254,9 +254,9 @@ export function RetirementReports(props) {
           const end=Number(e.target.value);
           change({from,to:end},'Showing '+period({from,to:end},results)+'.');
         }}>{yearOptions(years.filter(y=>y>=from))}</select></label>
-        <button className="rr-outline" ref={editButton} data-collapse-on-visit aria-expanded={editing} aria-controls={id+'edit'}
+        <button className="secondary-action rr-outline" ref={editButton} data-collapse-on-visit aria-expanded={editing} aria-controls={id+'edit'}
           onClick={()=>{edit(!editing);show(false);revealChange();}}>Edit sections ({count})</button>
-        <button className="rr-outline" disabled={!report} aria-pressed={preview}
+        <button className="secondary-action rr-outline" disabled={!report} aria-pressed={preview}
           onClick={()=>{show(!preview);edit(false);revealChange();}}>{preview?'Back to sections':'Preview full report'}</button>
       </div>
       <div id={id+'edit'} hidden={!editing} className="rr-edit">

@@ -226,7 +226,7 @@ function Center({initialMode='review',onGo,onYear,...props}) {
       </div>
       <button onClick={()=>onYear(facts.firstGap ?? end)}>See what happens in {yearLabel(facts.firstGap ?? end,results)} →</button>
     </div>
-    <div className="dc-switch" data-page-view={mode} role="group" aria-label="Decision tools">{Object.entries(modes).map(([id,label])=>
+    <div className="control-switch dc-switch" data-page-view={mode} role="group" aria-label="Decision tools">{Object.entries(modes).map(([id,label])=>
       <button key={id} onClick={()=>setMode(id)} aria-pressed={id===mode}>{label}</button>)}</div>
     {mode==='review' && <section>
       <h3>Where should I start?</h3>

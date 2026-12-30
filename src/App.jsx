@@ -195,7 +195,7 @@ function TermInfo({ text }) {
 
   return (
     <span
-      className="relative ml-1 inline-flex cursor-help select-none align-middle"
+      className="term-info relative inline-flex cursor-help select-none align-middle"
       role="button"
       tabIndex={0}
       aria-label={text}
@@ -304,11 +304,7 @@ function NumberInput({ label, value, onChange, prefix, suffix, step = 1, min, ma
           min={min}
           max={max}
           step={step}
-          className={`w-full rounded-md border border-slate-300 bg-white text-slate-900 text-sm py-1.5 ${
-            prefix ? "has-prefix" : "pl-3"
-          } ${
-            suffix ? "has-suffix" : "pr-3"
-          } focus:border-indigo-500 transition`}
+          className={`w-full${prefix ? " has-prefix" : ""}${suffix ? " has-suffix" : ""}`}
         />
         {suffix && (
           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">
@@ -345,7 +341,7 @@ function TextInput({ label, value, onChange, hint }) {
         type="text"
         value={value || ""}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 transition focus:border-indigo-500"
+        className="w-full"
       />
       {hint && <p id={`${id}-hint`} className="text-xs text-slate-500 mt-1">{hint}</p>}
     </div>
@@ -475,7 +471,7 @@ function SelectInput({ label, value, onChange, options, hint, info }) {
         aria-describedby={hint ? `${id}-hint` : undefined}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-md border border-slate-300 bg-white text-slate-900 text-sm py-1.5 px-2 focus:border-indigo-500 transition"
+        className="w-full"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -735,13 +731,13 @@ function SkippedImportLines({text, skipped, onEdit}) {
         }
       }
       return <li key={index} className="[overflow-wrap:anywhere]">
-        <button type="button" className="underline font-semibold py-2" onClick={()=>onEdit(line)}>
+        <button type="button" className="text-action" onClick={()=>onEdit(line)}>
           Edit {line!=null ? 'line '+(line+1) : 'settings'}{label && ' · '+(label.length>80 ? label.slice(0,80)+'…' : label)}
         </button>
         {' '}{reason==='could not read value' ? 'Check the value and units.' : 'Use the label from the plan export.'}
       </li>;
     })}</ul>
-    {skipped.length>limit && <button type="button" className="underline font-semibold py-2" onClick={()=>setLimit(limit+6)}>
+    {skipped.length>limit && <button type="button" className="text-action" onClick={()=>setLimit(limit+6)}>
       Show more skipped lines ({skipped.length-limit} left)
     </button>}
   </>;
@@ -882,14 +878,14 @@ function SettingsImport({ open, onClose, onApply, onRestore }) {
             onChange={(e) => { setText(e.target.value); setResult(null); }}
             autoFocus
             placeholder="Paste your plan settings here."
-            className="w-full h-64 text-xs font-mono p-2 border border-slate-300 rounded bg-slate-50 text-slate-800"
+            className="w-full plan-text"
           />
-          <div className="flex items-center gap-3 mt-3">
+          <div className="flex flex-wrap items-center gap-3 mt-3">
             <button
               type="button"
               onClick={handleLoad}
               disabled={!text.trim()}
-              className="text-xs bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded font-medium transition"
+              className="primary-action"
             >
               Load Settings
             </button>
@@ -900,7 +896,7 @@ function SettingsImport({ open, onClose, onApply, onRestore }) {
                   setText("");
                   setResult(null);
                 }}
-                className="text-xs text-slate-500 hover:text-slate-700"
+                className="text-action mt-0"
               >
                 Clear
               </button>
@@ -909,7 +905,7 @@ function SettingsImport({ open, onClose, onApply, onRestore }) {
             <button
               type="button"
               onClick={onClose}
-              className="text-xs text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded border border-slate-300 transition"
+              className="secondary-action"
             >
               {loaded ? "Done" : "Cancel"}
             </button>
@@ -925,9 +921,9 @@ function SettingsImport({ open, onClose, onApply, onRestore }) {
                 : result.reason}
               {!!result.skipped?.length && <SkippedImportLines text={text} skipped={result.skipped} onEdit={editLine}/>}
               <div className="flex gap-4 flex-wrap">
-                {result.kind!=='backup' && <button type="button" className="underline font-semibold py-2" onClick={()=>sourceFile.current.click()}>Choose another file</button>}
-                {['backup','file'].includes(result.kind) && <button type="button" className="underline font-semibold py-2" onClick={()=>{onClose();onRestore();}}>Restore from a file →</button>}
-                {!result.skipped?.length && result.kind!=='backup' && <button type="button" className="underline font-semibold py-2" onClick={()=>editLine()}>Edit settings text</button>}
+                {result.kind!=='backup' && <button type="button" className="text-action" onClick={()=>sourceFile.current.click()}>Choose another file</button>}
+                {['backup','file'].includes(result.kind) && <button type="button" className="text-action" onClick={()=>{onClose();onRestore();}}>Restore from a file →</button>}
+                {!result.skipped?.length && result.kind!=='backup' && <button type="button" className="text-action" onClick={()=>editLine()}>Edit settings text</button>}
               </div>
             </div>
           )}
@@ -1426,7 +1422,7 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
           <button
             type="button"
             onClick={handleCopy}
-            className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded font-medium transition"
+            className="primary-action"
           >
             {copied ? "✓ Copied!" : "Copy All as Text"}
           </button>
@@ -1476,7 +1472,7 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
               aria-label="Complete plan export"
               readOnly
               value={buildPlainText()}
-              className="mt-2 w-full h-64 text-xs font-mono p-2 border border-slate-300 rounded bg-slate-50 text-slate-800"
+              className="mt-2 w-full plan-text"
               onClick={(e) => e.target.select()}
             />
           </details>
@@ -2754,7 +2750,7 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
 
 // One always-visible slider+number pair. Slider for exploration (continuous
 // live feedback), number input for exact entry — both bound to the same state.
-function LeverRow({ label, value, onChange, min, max, step, isPercent = false, prefix, wholeRange }) {
+function LeverRow({ label, value, onChange, min, max, step, isPercent = false, wholeRange }) {
   const id = useId();
   const display = isPercent ? Math.round(value * 10000) / 100 : value;
   const emit = (n) => {
@@ -2763,25 +2759,15 @@ function LeverRow({ label, value, onChange, min, max, step, isPercent = false, p
   };
   const clamped = Math.min(max, Math.max(min, display));
   return (
-    <div className="mb-2.5 last:mb-0">
-      <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className="text-xs font-medium text-slate-600">{label}</label>
-        <div className="relative">
-          {prefix && (
-            <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-slate-400 text-[12px] pointer-events-none">
-              {prefix}
-            </span>
-          )}
-          <NumericField
-            id={id}
-            value={display}
-            wholeRange={wholeRange}
-            step={step}
-            onValue={emit}
-            className={`w-24 text-right rounded border border-slate-300 bg-white text-slate-900 text-xs py-0.5 pr-1.5 ${prefix ? "has-prefix" : "pl-1.5"} focus:ring-1`}
-          />
-        </div>
-      </div>
+    <div className="quick-control">
+      <label htmlFor={id}>{label}</label>
+      <NumericField
+        id={id}
+        value={display}
+        wholeRange={wholeRange}
+        step={step}
+        onValue={emit}
+      />
       <input
         type="range"
         min={min}
@@ -2789,23 +2775,17 @@ function LeverRow({ label, value, onChange, min, max, step, isPercent = false, p
         step={step}
         value={clamped}
         onChange={(e) => emit(Number(e.target.value))}
-        className="w-full accent-indigo-600 mt-1 cursor-pointer"
         aria-label={label}
       />
     </div>
   );
 }
 
-// The handful of inputs that drive most outcomes, pinned at the top of the
-// sidebar so users can drag them and watch the results bar react. Every
-// lever also exists in the detailed sections below — same state, two views.
-
-
+// Quick edits and the detailed forms share the same plan inputs.
 function KeyLevers({ inputs, isCouple, update, updateCouple }) {
-    const couple = isCouple ? normalizeCoupleInputs(inputs.couple) : null;
+  const couple = isCouple ? normalizeCoupleInputs(inputs.couple) : null;
   return (
     <div className="quick-controls">
-      <div>
       {isCouple ? (
         <>
           <LeverRow
@@ -2873,8 +2853,6 @@ function KeyLevers({ inputs, isCouple, update, updateCouple }) {
           />
         </>
       )}
-      <p className="muted">Spending is at today’s prices and leaves out healthcare.</p>
-      </div>
     </div>
   );
 }
@@ -2913,7 +2891,7 @@ function CashStrategyInputs({
           id={strategyId}
           value={strategy}
           onChange={(e) => onChange("cashStrategy")(e.target.value)}
-          className="w-full rounded-md border border-slate-300 bg-white text-slate-900 text-sm py-1.5 px-2 focus:border-indigo-500 transition"
+          className="w-full"
         >
           {CASH_STRATEGY_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
@@ -4633,7 +4611,7 @@ export default function RetirementPlanner() {
     </div>}
     <div ref={setSetupSlot}/>
   </div>;
-  const dollarSwitch = <div className="dollar-switch" role="group" aria-label="Display dollars">
+  const dollarSwitch = <div className="control-switch dollar-switch" role="group" aria-label="Display dollars">
     <button aria-pressed={!showRealDollars} onClick={() => setShowRealDollars(false)}>Future dollars</button>
     <button aria-pressed={showRealDollars} onClick={() => setShowRealDollars(true)}>Today's dollars</button>
   </div>;
@@ -4661,10 +4639,10 @@ export default function RetirementPlanner() {
     <span ref={saveStateRef} className="save-state" role="status" tabIndex={-1} data-dirty={isDirty || budgetPending || editingRates}>
       {saveMessage()}
     </span>
-    {canRevert && <button type="button" className="revert-changes" aria-haspopup="dialog" disabled={saveStatus==='saving'} onClick={()=>revertDialog.current.showModal()}>Revert changes</button>}
+    {canRevert && <button type="button" className="secondary-action revert-changes" aria-haspopup="dialog" disabled={saveStatus==='saving'} onClick={()=>revertDialog.current.showModal()}>Revert changes</button>}
     {showSave && (basisNeedsCorrection || exclusionNeedsCorrection || problem?.field
-      ? <button type="button" id="save-current-plan" onClick={fixValidationEntry} aria-describedby="plan-validation">Fix to save</button>
-      : <button type="button" id="save-current-plan" onClick={()=>handleSaveScenario()} disabled={!canSave}>
+      ? <button type="button" id="save-current-plan" className="primary-action" onClick={fixValidationEntry} aria-describedby="plan-validation">Fix to save</button>
+      : <button type="button" id="save-current-plan" className="primary-action" onClick={()=>handleSaveScenario()} disabled={!canSave}>
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3zM7 3v6h9V3M7 21v-8h10v8"/></svg>
       {saveLabel}
     </button>)}
@@ -4758,8 +4736,8 @@ export default function RetirementPlanner() {
           {(profiles || previewing) && ' This also resets your forecast settings.'}
         </p>
         <div className="dialog-actions">
-          <button type="button" onClick={()=>revertDialog.current.close()}>Keep editing</button>
-          <button type="button" className="save-now" onClick={revertChanges}>Revert changes</button>
+          <button type="button" className="secondary-action" onClick={()=>revertDialog.current.close()}>Keep editing</button>
+          <button type="button" className="primary-action save-now" onClick={revertChanges}>Revert changes</button>
         </div>
       </dialog>
       <SavePrompt saving={saveStatus==='saving'} invalid={invalidForSave} onExport={exportPlan} onFix={fixPlanEntry}
@@ -4867,8 +4845,8 @@ export default function RetirementPlanner() {
                 Number.isFinite(chartData.at(-1)?.Baseline) && baseline.inputs.mode===inputs.mode && (
                 <p>Year-end portfolio value in {yearLabel(comparison.afterHorizon,results)} ({dollarBasis.toLowerCase()}) · Starting point {fmtMoneyFull(chartData.at(-1).Baseline)} → Now {fmtMoneyFull(endingValue)}</p>)}
             </div>
-            <button onClick={toggleChanges}>{showChanges?'Close changes':'Review or undo edits'}</button>
-            <button onClick={handleSaveAsScenario} disabled={!canCreate}>Save a copy</button>
+            <button className="text-action" onClick={toggleChanges}>{showChanges?'Close changes':'Review or undo edits'}</button>
+            <button className="text-action" onClick={handleSaveAsScenario} disabled={!canCreate}>Save a copy</button>
           </div>}
         {activeTab==='plan' && <InheritanceWarning plan={displayInputs} onReview={()=>openSetting({
           owner:isCouple?'shared':'individual',fields:['inheritanceAmount'],
@@ -4919,55 +4897,39 @@ export default function RetirementPlanner() {
           reviews={reviewItems} onYear={year => {setShowAllYears(false); setSelectedYear(year); navigate('years');}}>
           <div className="bg-white rounded-lg border border-slate-200 p-5 shadow-sm">
             <SettingsPage id="basics"><Section title="Who this plan is for" {...householdSummary(inputs)}>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="control-switch grid grid-cols-2" role="group" aria-label="Who this plan is for">
                 <button
                   type="button"
                   onClick={() => updateMode("single")}
-                  className={`rounded border px-3 py-2 text-xs font-semibold transition ${
-                    !isCouple
-                      ? "border-indigo-600 bg-indigo-600 text-white"
-                      : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-                  }`}
+                  aria-pressed={!isCouple}
                 >
                   Individual
                 </button>
                 <button
                   type="button"
                   onClick={() => updateMode("couple")}
-                  className={`rounded border px-3 py-2 text-xs font-semibold transition ${
-                    isCouple
-                      ? "border-indigo-600 bg-indigo-600 text-white"
-                      : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-                  }`}
+                  aria-pressed={isCouple}
                 >
                   Married Couple
                 </button>
               </div>
               {!isCouple && (
                 <div className="mt-3">
-                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                  <span className="block text-xs font-medium text-slate-600 mb-1">
                     How do you file your taxes?
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
+                  </span>
+                  <div className="control-switch grid grid-cols-2" role="group" aria-label="How do you file your taxes?">
                     <button
                       type="button"
                       onClick={() => update("filingStatus")("single")}
-                      className={`rounded border px-3 py-2 text-xs font-semibold transition ${
-                        inputs.filingStatus !== "mfj"
-                          ? "border-indigo-600 bg-indigo-600 text-white"
-                          : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-                      }`}
+                      aria-pressed={inputs.filingStatus !== "mfj"}
                     >
                       Single
                     </button>
                     <button
                       type="button"
                       onClick={() => update("filingStatus")("mfj")}
-                      className={`rounded border px-3 py-2 text-xs font-semibold transition ${
-                        inputs.filingStatus === "mfj"
-                          ? "border-indigo-600 bg-indigo-600 text-white"
-                          : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-                      }`}
+                      aria-pressed={inputs.filingStatus === "mfj"}
                     >
                       Married (joint)
                     </button>
@@ -4984,7 +4946,7 @@ export default function RetirementPlanner() {
                 </div>
               )}
             </Section></SettingsPage>
-            <SettingsPage id="savings"><button type="button" className="pd-add" onClick={()=>navigate('debts')}>Review credit cards in {spendingSections.debts} →</button></SettingsPage>
+            <SettingsPage id="savings"><button type="button" className="text-action" onClick={()=>navigate('debts')}>Review credit cards in {spendingSections.debts} →</button></SettingsPage>
             <SettingsPage id="taxes">
               <div className="rx-shortcut">
                 <strong>Roth conversions</strong>
@@ -5726,7 +5688,7 @@ export default function RetirementPlanner() {
               </p>
               <button
                 onClick={() => setDiagnostics(runSelfTests())}
-                className="shrink-0 text-xs bg-white hover:bg-slate-50 text-slate-700 px-3 py-1.5 rounded border border-slate-300 transition"
+                className="shrink-0 secondary-action"
                 title="Checks that the planner’s math works as expected"
               >
                 Test the calculator
@@ -6131,7 +6093,7 @@ export default function RetirementPlanner() {
                 <h2>All years</h2>
                 <p>Projected retirement years · {dollarBasis}</p>
               </div>
-              <div className="year-view-switch print:hidden" role="group" aria-label="Year table view">
+              <div className="control-switch year-view-switch print:hidden" role="group" aria-label="Year table view">
                 <button type="button" aria-pressed={!fullYearTable} onClick={() => setFullYearTable(false)}>{YEAR_TABLES.compact}</button>
                 <button type="button" aria-pressed={fullYearTable} onClick={() => setFullYearTable(true)}>{YEAR_TABLES.full}</button>
               </div>
@@ -6335,9 +6297,10 @@ export default function RetirementPlanner() {
                 {activeTab !== 'plan' && !needsSpending && <NextSteps tab={activeTab} onGo={openSearchResult} simple={reading.simple}/>}
         </div>
         {showChanges && <aside className="changes-panel print:hidden" aria-label="Quick edits" onKeyDown={event => { if (event.key === 'Escape') closeChanges(); }}>
-          <div className="changes-heading"><h2 ref={focusOnOpen} tabIndex={-1}>Quick edits</h2><button type="button" onClick={closeChanges}>Close</button></div>
-          <p className="help-note"><strong>These edits change your current plan.</strong> You can undo them below. Your saved plan stays unchanged until you save.</p>
-              <button type="button" className="underline" onClick={editCurrentBudget}>Edit retirement costs in Spending →</button>
+          <div className="changes-heading"><h2 ref={focusOnOpen} tabIndex={-1}>Quick edits</h2><button type="button" className="secondary-action" onClick={closeChanges}>Close</button></div>
+          <p className="help-note"><strong>Edits apply now.</strong> Undo them below. Your saved plan stays the same until you save.</p>
+          <button type="button" className="text-action underline" onClick={editCurrentBudget}>Edit retirement costs in <span className="whitespace-nowrap">Spending →</span></button>
+          <p className="muted">Spending uses today’s prices and excludes healthcare.</p>
           <KeyLevers inputs={inputs} isCouple={isCouple} update={update} updateCouple={updateCouple} />
           <BaselineControls comparison={comparison} baseline={baseline} inputs={inputs} results={results} previewing={previewing} onGo={openSearchResult} onSetting={openSetting}
             savedInputs={activeScenario && !activeScenario.isBase ? saveBaseline : null}
@@ -6578,7 +6541,7 @@ function PlannerChat({
             <button
               type="button"
               onClick={() => onOpenChange?.(!open)}
-              className="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              className="secondary-action"
               aria-expanded={!collapsed}
             >
               {collapsed ? "Show" : "Hide"}
@@ -6592,7 +6555,7 @@ function PlannerChat({
           <pre className="max-h-40 overflow-auto">{JSON.stringify(profile,null,2)}</pre>
         </details>
         {needsCode && <label className="block text-xs">Private chat access code
-          <input className="block w-full border rounded p-1" type="password" value={code} autoComplete="off" onChange={e=>setCode(e.target.value)} />
+          <input className="block w-full" type="password" value={code} autoComplete="off" onChange={e=>setCode(e.target.value)} />
         </label>}
       </div>
 
@@ -6605,7 +6568,7 @@ function PlannerChat({
               type="button"
               onClick={() => ask(question)}
               disabled={loading || !authorized}
-              className="text-xs px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 disabled:opacity-50"
+              className="secondary-action"
             >
               {question}
             </button>
@@ -6713,12 +6676,7 @@ function PlannerChat({
                               [`${idx}-${suggestionIdx}`]: result,
                             }));
                           }}
-                          className={`mt-3 text-xs px-3 py-1.5 rounded font-medium ${
-                            appliedSuggestions[`${idx}-${suggestionIdx}`]
-                              ?.applied.length > 0
-                              ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                              : "bg-indigo-600 hover:bg-indigo-700 text-white"
-                          }`}
+                          className="primary-action mt-3"
                         >
                           {appliedSuggestions[`${idx}-${suggestionIdx}`]
                             ?.applied.length > 0
@@ -6757,12 +6715,12 @@ function PlannerChat({
             onChange={(event) => setDraft(event.target.value)}
             placeholder="Ask about cash drawdown, spending capacity, Roth conversions, taxes, or a change you want to test..."
             rows={compact ? 2 : 3}
-            className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="flex-1"
           />
           <button
             type="submit"
             disabled={loading || !authorized || draft.trim().length === 0}
-            className="self-stretch rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="self-stretch primary-action"
           >
             Send
           </button>
@@ -6835,7 +6793,7 @@ function RiskAnalysis({
             <button
               onClick={runMC}
               disabled={mcRunning}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm px-4 py-2 rounded font-medium transition disabled:opacity-50"
+              className="primary-action"
             >
               {mcRunning
                 ? "Running 500 tests…"

@@ -107,7 +107,7 @@
 }
 
 /* Tailwind utility roles also apply to the start page and portal dialogs. */
-.planner-app, .start-page, dialog, .planner-search {
+.planner-app, .start-page, dialog, [role=dialog], .planner-search {
   --font-sans: var(--body-font);
   --font-mono: var(--body-font);
   --color-white: var(--surface);

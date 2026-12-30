@@ -329,7 +329,7 @@ function Editor({inputs,results,real,onApply,onSave,cardBalance,onCost,onYear,ex
           </div>
         </div>;
       })}
-      <button className="pd-add" type="button" disabled={draft[list].length>=50} onClick={()=>edit({list,index:draft[list].length})}>
+      <button className="secondary-action pd-add" type="button" disabled={draft[list].length>=50} onClick={()=>edit({list,index:draft[list].length})}>
         + Add {property?'property':'loan or card'}
       </button>
     </section>;

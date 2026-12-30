@@ -16,7 +16,7 @@ html:has(.planner-workspace), .planner-search .search-results {
 }
 .planner-app .scroll-cue button,.planner-search .scroll-cue button {
   display:flex;align-items:center;justify-content:center;gap:5px;color:var(--interactive);background:transparent;
-  min-height:44px;font:inherit;font-weight:700;border:0;padding:4px 6px;border-radius:6px;
+  font:inherit;font-weight:700;border:0;padding:4px 6px;border-radius:6px;
 }
 .scroll-cue button span {font-size:20px;line-height:1}
 .scroll-cue button.scroll-more {min-width:8em}

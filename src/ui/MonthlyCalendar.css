@@ -17,7 +17,6 @@
 .planning-study .mc-calendar button {
   display:inline-flex;
   gap:4px;
-  min-height:32px;
   align-items:center;
   color:var(--interactive);
   background:transparent;
@@ -29,7 +28,7 @@
   text-decoration:underline;
   text-underline-offset:3px;
 }
-.mc-calendar .mc-row button { width:100%; min-height:36px }
+.mc-calendar .mc-row button { width:100% }
 .mc-calendar .mc-row svg { flex:none }
 .mc-calendar .mc-selected svg { transform:rotate(90deg) }
 .mc-calendar [data-month-detail] td { text-align:left; padding:0 }
@@ -77,7 +76,6 @@
     }
     .mc-calendar .mc-column { display:inline; color:var(--ink-secondary) }
     .mc-calendar .mc-item { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:0 6px; padding:2px 0 }
-    .mc-calendar .mc-detail button,.mc-calendar .mc-row button { min-height:44px }
   }
   @container month (max-width:21rem) {
     .mc-calendar .mc-item { grid-template-columns:minmax(0,1fr) minmax(0,1fr) }

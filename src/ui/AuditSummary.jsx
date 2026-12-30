@@ -41,14 +41,14 @@ export function RiskBlocked({blockers, partial = false, onSetting, onReview}) {
       <p className="mt-1">{blockers.length === 1 ? 'One setting needs' : `${blockers.length} settings need`} your attention first. We need a complete result to tell how your plan holds up.</p>
       <ul className="mt-3 space-y-3">{blockers.map(item => <li key={item.owner+item.fields[0]}>
         <p>{item.message}</p>
-        <button type="button" className="min-h-11 font-semibold text-indigo-700 underline" onClick={() => onSetting(item)}>
+            <button type="button" className="font-semibold text-indigo-700 underline" onClick={() => onSetting(item)}>
           {item.fields[0] === 'workingBudgetVersion' ? 'Review working budget update' : 'Review “'+fieldLabel(item.fields[0])+'”'}
         </button>
       </li>)}</ul>
       <p className="mt-2">Then come back here and run the test again.</p>
     </> : <>
       <p className="mt-1">We couldn’t finish calculating taxes in any of these market tests. We need a complete result to tell how your plan holds up.</p>
-      <button type="button" className="min-h-11 font-semibold text-indigo-700 underline" onClick={onReview}>Open Things to check</button>
+          <button type="button" className="font-semibold text-indigo-700 underline" onClick={onReview}>Open Things to check</button>
     </>}
   </div>;
 }
@@ -100,9 +100,9 @@ export function RiskRules({inputs,onChange}) {
     <p className="help-note">If your portfolio value drops a lot in one year, the plan can cut your everyday spending the next year. Money you take out counts as part of the drop. Health costs, debt payments and one-time costs are never cut. “Simulate different markets” uses this if “Spend less after a bad year” is selected.</p>
     <div className="grid gap-3 sm:grid-cols-2">
       {[['flexibleTriggerRate','How big a drop starts the cut',.15],['flexibleCutRate','How much to cut spending',.1],['ssReductionRate','Cut to Social Security',0]].map(([key,label,value])=>
-        <label key={key}>{label} (%)<input className="block border rounded p-2 w-full" type="number" min="0" max="100" step="any" value={+((plan[key]??value)*100).toFixed(6)}
+        <label key={key}>{label} (%)<input className="block w-full" type="number" min="0" max="100" step="any" value={+((plan[key]??value)*100).toFixed(6)}
           onChange={e=>set({[key]:Number(e.target.value)/100})}/></label>)}
-      <label>Year the Social Security cut starts {ageLabel(plan.ssReductionYear,inputs)}<input type="number" className="block border rounded p-2 w-full" placeholder="No cut" value={plan.ssReductionYear??''} onChange={e=>set({ssReductionYear:e.target.value?Number(e.target.value):null})}/></label>
+      <label>Year the Social Security cut starts {ageLabel(plan.ssReductionYear,inputs)}<input type="number" className="block w-full" placeholder="No cut" value={plan.ssReductionYear??''} onChange={e=>set({ssReductionYear:e.target.value?Number(e.target.value):null})}/></label>
     </div>
     {plan.ssReductionRate>0 && !plan.ssReductionYear && <p role="alert" className="help-note">Enter the year the cut starts, or it won’t be used.</p>}
     <p className="help-note">What if your Social Security benefit were smaller than expected? Enter the percentage you’d like to test, or leave it at 0 for full benefits.</p>

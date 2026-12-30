@@ -23,7 +23,7 @@
 .start-layout legend {font-size:16px;font-weight:650}
 .start-layout p {font-size:15px}
 .start-page [role=alert] {color:var(--negative-ink);padding:10px 0;font-weight:600}
-.start-layout .primary-action {margin:22px 0 12px;width:100%;min-height:46px}
+.start-layout .primary-action {margin:22px 0 12px;width:100%}
 .start-layout aside ul {padding-left:18px;list-style:disc;margin:12px 0}
 .start-layout li {margin-top:8px}
 .start-layout li::marker {color:var(--primary)}

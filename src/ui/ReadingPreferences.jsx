@@ -11,7 +11,7 @@ export function ReadingPreferences({value,change,temporary,onClose}) {
     <p>Try a setting here. It takes effect right away and leaves your plan figures alone.</p>
     <fieldset className="reading-options">
       <legend>Text size</legend>
-      <div className="reading-sizes">
+      <div className="control-switch reading-sizes">
         {Object.entries({standard:'Standard',large:'Large',extra:'Extra large'}).map(([size,title])=>
           <button key={size} aria-pressed={value.size===size} onClick={()=>change({...value,size})}>{title}</button>)}
       </div>

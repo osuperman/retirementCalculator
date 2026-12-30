@@ -87,7 +87,7 @@ export function StressLab({inputs,results,real,onApply,onSave,onYear,onIncome,on
     } catch (err) {update({error:err.message});}
   }
   return <div className="stress-lab">
-    <div role="group" data-page-view={mode} className="stress-modes" aria-label="Test type">
+    <div role="group" data-page-view={mode} className="control-switch stress-modes" aria-label="Test type">
       {[['setbacks','Setbacks'],['limits','Test a range'],['sequence','Return order']].map(([id,label])=>
         <button key={id} type="button" aria-pressed={mode===id} onClick={()=>setMode(id)}>{label}</button>)}
     </div>

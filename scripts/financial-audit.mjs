@@ -54,7 +54,7 @@ stage('reference-replay',['scripts/replay-audit.mjs']);
 stage('annuity',['scripts/verify-annuity.mjs']);
 const checks=['audit-journey','audit-followup','copy-drafts','decision-feedback','plan-views','all-years','summary-charts','year-costs','manage-plans','estate-export',
   'roth-guided','inheritances','debts-rent','healthcare-money','what-if-readiness','entry-conflicts','account-entry',
-  'summary-decisions','decision-review','spending-previews','balance-review'];
+  'summary-decisions','decision-review','spending-previews','balance-review','control-density'];
 if (!built) results.push({name:'browser',passed:false,reason:'Build failed. No stale build was tested.'});
 else {
   let canLaunch=false;

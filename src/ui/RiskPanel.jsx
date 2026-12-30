@@ -103,7 +103,7 @@ export default function RiskPanel({inputs, age, onSetting, onReview}) {
     task.postMessage({inputs, settings});
   }
     const fields = list => list.map(([key,label,value,min,max]) => <label key={key}>{label}
-    <input className="block w-full rounded border p-2 disabled:bg-slate-100 disabled:text-slate-500" name={key} type="number" required={key!=='legacy'} min={min} max={max} disabled={matchPlan && ['stockMean','stockVol','bondMean','bondVol'].includes(key)}
+    <input className="block w-full" name={key} type="number" required={key!=='legacy'} min={min} max={max} disabled={matchPlan && ['stockMean','stockVol','bondMean','bondVol'].includes(key)}
       step={label.includes('(%)') ? 'any' : 1} defaultValue={value} />
   </label>);
   return <section className="risk-analysis space-y-3 rounded-lg border border-slate-200 bg-white p-5 text-sm shadow-sm">
@@ -114,7 +114,7 @@ export default function RiskPanel({inputs, age, onSetting, onReview}) {
       <fieldset disabled={busy} className="space-y-3">
         {detailed && <p>Essentials follow the categories and phases in your retirement budget.</p>}
         <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-3">{fields(detailed ? main.slice(1) : main)}
-          <label>Number of tests<select name="count" className="block w-full rounded border p-2">
+          <label>Number of tests<select name="count" className="block w-full">
             {[500,1000,5000,10000].map(n => <option key={n}>{n}</option>)}
           </select></label>
         </div>
@@ -135,7 +135,7 @@ export default function RiskPanel({inputs, age, onSetting, onReview}) {
         <p>Average growth is the arithmetic mean. The option for more unusually large gains or losses uses a Student t distribution with 5 degrees of freedom. Inflation has a −0.25 correlation with bonds and a 0.5 correlation with cash. The starting number is the random seed. The same number gives the same markets.</p>
       </details>
       {busy ? <button type="button" onClick={() => {worker.current.terminate(); setBusy(false);}}>Cancel</button>
-        : <button className="rounded bg-slate-800 px-4 py-2 text-white" type="submit">Run the detailed tests</button>}
+        : <button className="primary-action" type="submit">Run the detailed tests</button>}
     </form>
     {busy && <p role="status">Running the tests… <progress aria-label="Running the tests"/></p>}
     {result?.error && <p role="alert">{result.error}{' '}
