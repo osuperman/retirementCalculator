@@ -241,6 +241,37 @@ async function check() {
     assert.equal(await page.locator('.stress-select:visible').count(),0);
     assert.ok((await box('.stress-results')).x>(await box('.stress-setbacks form')).x);
     assert.ok((await box('.stress-impact .option-chart')).y<(await box('.stress-numbers')).y);
+    // The answer is on the road, and the current plan is the solid green line.
+    const setback = visible('.stress-impact .option-chart');
+    await setback.locator('.age-road').waitFor();
+    assert.match(await setback.locator('.option-chart-head').innerText(),/The bar of ages shows/);
+    const look = await setback.evaluate(root=>{
+      const probe = document.createElement('i');
+      const color = name=>{probe.style.color=`var(${name})`;return getComputedStyle(probe).color;};
+      root.append(probe);
+      const looks = selector=>[...root.querySelectorAll(selector)].map(path=>({stroke:getComputedStyle(path).stroke,dash:path.getAttribute('stroke-dasharray')}));
+      // The current plan is drawn last, on top.
+      const lines = looks('.account-graph .recharts-line-curve').reverse();
+      const samples = looks('.option-value svg path');
+      const result = {lines,samples,green:color('--chart-savings'),purple:color('--chart-comparison'),
+        dashedGrid:root.querySelectorAll('.recharts-cartesian-grid line[stroke-dasharray]').length};
+      probe.remove();
+      return result;
+    });
+    assert.equal(look.lines.length,2);
+    assert.deepEqual(look.lines[0],{stroke:look.green,dash:null});
+    assert.deepEqual(look.samples,look.lines,'The list shows each line as it is drawn');
+    assert.equal(look.lines[1].stroke,look.purple);
+    assert.ok(look.lines[1].dash);
+    assert.equal(look.dashedGrid,0);
+    // Pointing at the graph lists each plan once, never the pale fill behind it.
+    await setback.locator('.account-graph').scrollIntoViewIfNeeded();
+    const graph = await setback.locator('.account-graph').boundingBox();
+    await page.mouse.move(graph.x+graph.width/2,graph.y+graph.height/2,{steps:4});
+    await setback.locator('.chart-tooltip').waitFor({timeout:5000});
+    const named = await setback.locator('.chart-tooltip-row > span').allInnerTexts();
+    const listed = await setback.locator('.option-value dt').allInnerTexts();
+    assert.deepEqual(named.sort(),listed.sort());
     await page.locator('.stress-pick input:enabled:not(:checked)').first().check();
     await run.click();
     await visible('.stress-select select').selectOption({index:0});

@@ -14,10 +14,9 @@
 }
 .tracking-panel input[type=checkbox] {accent-color:var(--primary);margin-top:3px;flex:none}
 .tracking-panel label:has(textarea) {margin-top:16px}
-.tracking-panel button:not(.primary-action) {padding:5px 0}
+.tracking-panel button:not(.primary-action,.option-chart *) {padding:5px 0}
 .track-row,.track-progress,.track-buttons,.track-entry,.track-key {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
 .track-row {justify-content:space-between}
-.tracking-panel .pv-years {max-width:100%;margin:0}
 .track-group,.track-complete {margin-top:20px}
 .track-group h4 {padding-bottom:8px}
 .track-group h4 span {color:var(--negative-ink);border-left:1px solid var(--line-strong);padding-left:12px;margin-left:12px;font-size:14px}
@@ -34,15 +33,7 @@
 .track-entry label {flex:1 1 170px}
 .track-buttons {margin:10px 0;gap:10px 22px}
 .track-compare {border-top:1px solid var(--line);padding-top:16px}
-.track-figures {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
-.track-figures div {border-top:1px solid var(--line-strong);padding-top:8px;font-size:14px;color:var(--ink-tertiary)}
-.track-figures strong {display:block;font-size:clamp(18px,2.5cqw,24px);color:var(--ink)}
-.track-figures small {display:block}
 .track-key {font-size:14px;color:var(--ink-tertiary);margin-top:14px}
-.track-key strong {color:var(--interactive)}
-.track-compare .track-key {margin-top:0;color:var(--chart-savings)}
-.track-compare .track-key strong {color:var(--chart-comparison)}
-.track-compare .track-chart {cursor:crosshair}
 .track-scroll tr[aria-current] {background:var(--brand-tint);font-weight:650}
 .track-scroll tr[aria-current] th {box-shadow:inset 3px 0 var(--interactive)}
 .track-chart {height:220px;overflow:clip}
@@ -56,7 +47,6 @@
 .track-scroll thead th {z-index:1}
 .track-scroll td button+button {margin-left:8px}
 @container(max-width:600px) {
-  .track-figures {grid-template-columns:minmax(0,1fr)}
   .track-list li {align-items:flex-start;flex-direction:column;gap:2px}
   .track-list li button {margin-left:30px;max-width:calc(100% - 30px)}
   .track-entry {display:grid;grid-template-columns:minmax(0,1fr)}
@@ -64,6 +54,4 @@
   .track-progress progress {width:100%}
 }
 @container(max-width:300px) {
-  .tracking-panel .pv-years {display:grid;grid-template-columns:1fr 1fr;width:100%}
-  .tracking-panel .pv-years select {grid-column:1/-1;grid-row:1;width:100%}
 }

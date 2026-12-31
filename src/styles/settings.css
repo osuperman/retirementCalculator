@@ -26,8 +26,8 @@
 }
 .spending-editor :is(.rb-editor,.pd-panel) { border:0; padding-inline:0; }
 .spending-editor .cost-sections .pd-panel :is(input,select,button) { max-width:100%; }
-.settings-editor .section-body label:has(> input[type=checkbox]), .settings-editor .financial-details label:has(> input[type=checkbox]) { display:flex; align-items:flex-start; gap:8px; }
-.settings-editor label > input[type=checkbox] { margin-top:3px; flex:none; }
+.settings-editor :is(.section-body,.financial-details) :is(label,.help-field):has(> input[type=checkbox]) { display:flex; align-items:flex-start; gap:8px; }
+.settings-editor :is(label,.help-field) > input[type=checkbox] { margin-top:3px; flex:none; }
 .settings-editor :is(.financial-details,.inherit-fields) [data-needs-review=true] { border-color:var(--warning); background:var(--warning-bg); }
 .settings-editor input[type=number]:disabled { cursor:not-allowed; }
 .section-body .notice,.financial-group .notice { grid-column:1/-1; }

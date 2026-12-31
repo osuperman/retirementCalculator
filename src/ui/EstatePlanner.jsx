@@ -1,14 +1,10 @@
 import { confirmAction } from './confirmAction.js';
 import { useId, useRef, useState } from 'react';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { ChartTooltip } from './ChartTooltip.jsx';
 import { homeSaleFor, saleDetail } from './homeSale.js';
-import { SaleAmount, SaleNotice } from './HomeSale.jsx';
-import { selectedYearLine, saleMarker, inheritanceMarkers } from './saleMarker.jsx';
-import { InheritanceNotice } from './InheritanceNotice.jsx';
+import { SaleAmount } from './HomeSale.jsx';
 import { inheritancesFor } from './inheritance.js';
-import { MoneyYearPanel } from './MoneyYearPanel.jsx';
-import { yearLabel, yearTick } from './yearLabels.js';
+import { OptionChart } from './OptionChart.jsx';
+import { yearLabel } from './yearLabels.js';
 import { estateSteps } from './estateSteps.js';
 import { PORTFOLIO_KEYS } from './accountPalette.js';
 import { estateDefaults, estateError, estateReport, setEstate } from '../finance/estate.js';
@@ -16,40 +12,24 @@ import { hasSettingsChanges } from './saveState.js';
 import { COST_SECTIONS } from './navigation.js';
 import { EditSummary } from './EditSummary.jsx';
 import { revealSection } from './revealSection.js';
+import { HelpField } from './HelpTip.jsx';
+import { fieldHelp } from './fieldHelp.js';
 import './EstatePlanner.css';
 
 const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
-const compact=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:1,notation:'compact'});
 const money=n=>dollars.format(n);
 const number=s=>s===''?'':Number(s);
+const estateHelp={exitRate:fieldHelp.exitRate,costs:fieldHelp.settlementCosts};
 
 function Projection({rows,onPick,row,setYear,real,sale,deposits}) {
-  const gifts=inheritanceMarkers(deposits);
   return <section data-jump="estate-years">
     <h3>How the amount changes over time</h3>
     <p>Each year shows what you could leave behind at that point. We deduct gifts and settlement costs once for the year you choose.</p>
-    <div className="estate-key"><span>For beneficiaries</span><span>After a decline</span><span>Goal</span></div>
-    <MoneyYearPanel legend={<><SaleNotice sale={sale} onSelect={setYear}/><InheritanceNotice deposit={deposits} onSelect={setYear}/></>} title="Estimated legacy" rows={rows} year={row.year} pick={setYear} real={real}
-      fields={[['For beneficiaries',money(row.available)],['After a decline',money(row.downside)],['Goal',row.target?money(row.target):'Not set']]}
-      onYear={onPick} link={'See the estimate for '+yearLabel(row.year,row)}>
-    <div className="estate-chart">
-      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        <LineChart data={rows} margin={{top:8+gifts.space,right:22,left:0,bottom:0}} accessibilityLayer aria-label="Estimated legacy by year"
-          onClick={point=>{if (point?.activeLabel!=null) setYear(Number(point.activeLabel));}}>
-          <CartesianGrid vertical={false} stroke="var(--line-soft)"/>
-          <XAxis dataKey="year" minTickGap={22} interval="preserveStartEnd" tickFormatter={year=>yearTick(year,rows)} tick={{fontSize:12,fill:'var(--ink-muted)'}}/>
-          <YAxis width={68} tickFormatter={value=>compact.format(value)} tick={{fontSize:12,fill:'var(--ink-muted)'}}/>
-          <Tooltip content={<ChartTooltip lines deposits={deposits} sales={[sale]}/>} formatter={money} labelFormatter={year=>yearLabel(year,rows)+', '+(real?'today’s dollars':'future dollars')} isAnimationActive={false}/>
-          <Line dataKey="available" name="For beneficiaries" stroke="var(--chart-comparison)" dot={rows.length===1} strokeWidth={2.5} isAnimationActive={false}/>
-          <Line dataKey="downside" name="After a decline" stroke="var(--chart-range)" dot={rows.length===1} strokeDasharray="5 3" strokeWidth={2} isAnimationActive={false}/>
-          <Line dataKey="target" name="Goal" stroke="var(--interactive)" dot={rows.length===1} strokeDasharray="3 4" strokeWidth={2} isAnimationActive={false}/>
-          {selectedYearLine(row.year)}
-          {saleMarker(sale)}
-            {gifts.lines}
-        </LineChart>
-      </ResponsiveContainer>
-    </div>
-    </MoneyYearPanel>
+    <OptionChart title="Estimated legacy" rows={rows} real={real} selectedYear={row.year} onSelectYear={setYear}
+      sales={sale?[sale]:[]} deposits={deposits}
+      series={[['available','For beneficiaries'],['downside','After a decline'],...(rows.some(r=>r.target)?[['target','Goal']]:[])]}
+      details={row=>!row.target && <p>Goal: Not set</p>}
+      onYear={onPick} link={year=>'See the estimate for '+yearLabel(year,rows)}/>
     <details>
       <summary>Annual estimates</summary>
       <div role="region" aria-label="Annual estate estimates" tabIndex={0} className="estate-scroll">
@@ -184,7 +164,7 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
   const correction=key=>keyToFix===key ? {'aria-invalid':true,'aria-describedby':errorId,'data-estate-correction':''} : {};
   const fix=keyToFix && <button type="button" className="text-action" onClick={event=>{
     const target=event.currentTarget.closest('.estate-view').querySelector('[data-estate-correction]');
-    revealSection(target?.closest('label'),true);
+    revealSection(target?.closest('label,.help-field'),true);
   }}>{action}</button>;
   const preview=issue?financial:draft;
   const plan=invalid?null:setEstate(inputs,preview);
@@ -200,9 +180,10 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
     const undo=!initialEstate && !hasSettingsChanges(next,estateDefaults());
     onApply(setEstate(inputs,undo ? null : next));
   };
-  const field=(key,label,max=1e12,min=0)=><label ref={key==='homeValue' ? home : key==='target' ? goal : null}>{label}
-    <input {...correction(key)} type="number" min={min} max={max} step="any" value={label.includes('($)') ? draft[key] || '' : draft[key]} onChange={e=>change({[key]:label.includes('($)') ? Number(e.target.value) : number(e.target.value)})}/>
-  </label>;
+  const field=(key,label,max=1e12,min=0)=><HelpField id={errorId+key} label={label} help={estateHelp[key]}
+    innerRef={key==='homeValue' ? home : key==='target' ? goal : null}>
+    <input id={errorId+key} {...correction(key)} type="number" min={min} max={max} step="any" value={label.includes('($)') ? draft[key] || '' : draft[key]} onChange={e=>change({[key]:label.includes('($)') ? Number(e.target.value) : number(e.target.value)})}/>
+  </HelpField>;
   return <div className="estate-view">
     <section>
       <h3>What could you leave behind?</h3>

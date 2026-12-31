@@ -1,6 +1,6 @@
 # Age road and Summary’s joined charts
 
-Checked on December 31, 2026. These entries cover how the planner draws figures from the projection. Summary, Financial timeline, Portfolio over time, Year by year and Roth conversions share one road, so SR01 and SR02 apply to all five. Portfolio over time also shows the chosen year’s exact portfolio value, the same row total as on Summary and Year by year. They add no projection rule and use no outside source.
+Checked on December 31, 2026. These entries cover how the planner draws figures from the projection. Summary, Financial timeline, Portfolio over time, Year by year and Roth conversions share one road, so SR01 and SR02 apply to all five. Market crash & other setbacks and Find changes to try use the same road for the tested plan, with that plan’s own rows and summary. Portfolio over time also shows the chosen year’s exact portfolio value, the same row total as on Summary and Year by year. They add no projection rule and use no outside source.
 
 ## SR01 · Which years are covered
 
@@ -26,11 +26,11 @@ Checked on December 31, 2026. These entries cover how the planner draws figures 
 
 ## SR03 · Dollar lines
 
-- **Shown as:** the dollar amounts on both charts.
-- **Formula:** the smallest step from 1, 2, 2.5, 5 or 10 times a power of ten that keeps the lines above zero to the chosen number, two for the curve and three for the bars.
-- **Code:** `dollarTicks` and `chartDollars` in `src/ui/projectionView.js`.
-- **Worked example:** a peak of $1,047,153 with two lines uses $500,000 steps, so the chart shows $0.5M and $1.0M. A peak of $7,150,000 uses $2,500,000 steps.
-- **No effect:** a plan with no balance shows no dollar line above zero.
+- **Shown as:** the dollar amounts on both Summary charts, and on every chart by year: comparisons, taxes, healthcare, estate, property and loans, plan history and reports.
+- **Formula:** the smallest step from 1, 2, 2.5, 5 or 10 times a power of ten that keeps the lines above zero to the chosen number, two for the curve, three for the bars and five for a larger chart. When an amount can be below zero, the step comes from the largest distance from zero in either direction, and the same step continues below zero.
+- **Code:** `dollarTicks` and `chartDollars` in `src/ui/projectionView.js`, drawn by `src/ui/dollarAxis.jsx`.
+- **Worked example:** a peak of $1,047,153 with two lines uses $500,000 steps, so the chart shows $0.5M and $1.0M. A peak of $7,150,000 uses $2,500,000 steps. A property worth up to $300,000 with a net value as low as −$120,000 and three lines uses $100,000 steps: −$100K, $0, $100K, $200K and $300K.
+- **No effect:** a plan with no balance shows no dollar line above zero. A chart with no negative amount keeps the lines it had before December 31, 2026.
 - **Tolerance:** exact.
 - **Test ID:** SR03 in `tests/age-road.test.mjs`.
 

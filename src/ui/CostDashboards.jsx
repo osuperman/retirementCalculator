@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { selectedYearLine } from './saleMarker.jsx';
+import { Bar, Line, ReferenceDot } from 'recharts';
 import { PaleBar } from './PaleBar.jsx';
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { getDisplayInputs } from '../finance/engine.js';
@@ -13,19 +12,23 @@ import { MoneyYearPanel } from './MoneyYearPanel.jsx';
 import { fieldMoneyRole, moneyRole } from './moneyRoles.js';
 import { healthcareCoverage } from './planCoverage.js';
 import { ProjectionBlocker, ProjectionNotices } from './ProjectionNotices.jsx';
-import { yearLabel, yearSpan, yearTick } from './yearLabels.js';
+import { yearLabel, yearSpan } from './yearLabels.js';
+import { HelpTip } from './HelpTip.jsx';
+import { fieldHelp } from './fieldHelp.js';
 import { PageTabs, TabPanel } from './PageTabs.jsx';
 import './CostDashboards.css';
 
 const dollar = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
-const compact = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:1});
 const money = value => Number.isFinite(value) ? dollar.format(value) : '—';
 // These are tax and healthcare components specific to costRows. Income
 // measures used for tax calculations and premium assistance stay neutral.
 const costs = new Set(['payroll','combinedTax','ordinary','gains','investment','state','penalties','care','combinedCare','pre','post']);
 const costRole = (key,value) => costs.has(key) ? moneyRole(value,'out')
   : fieldMoneyRole(key==='qualified'?'hsaWithdrawal':key,value);
-const palette = ['var(--chart-savings)','var(--chart-range)','var(--chart-milestone)','var(--chart-comparison)','var(--negative)'];
+const palette = ['var(--chart-savings)','var(--account-taxable)','var(--chart-tax)','var(--chart-comparison)','var(--account-ira)'];
+const costHelp = {payroll:'ficaTax',gains:'federalGains',investment:'investmentTax',magi:'magi',taxableBenefits:'taxableSs',
+  conversion:'conversion',rmd:'rmdAmount',inheritedRmd:'inheritedRmdAmount',subsidy:'acaSubsidy',surcharge:'irmaaSurcharge',qualified:'hsaQualifiedExpenses'};
+const CostTip = ({name,children}) => costHelp[name] ? <HelpTip about={children}>{fieldHelp[costHelp[name]]}</HelpTip> : null;
 const strokes = [undefined,'8 4','3 3','12 3 2 3','5 3 2 3'];
 const periods = {all:'Whole plan',working:'Before retirement',retirement:'In retirement',decade:'First 10 retirement years'};
 const taxViews = [
@@ -50,7 +53,6 @@ function History({rows,view,onYear,real,selectedYear,onSelectYear}) {
   const {totals} = costSummary(rows,fields[0][0]);
   // Grouped bars can shrink to fractions of a pixel over long periods.
   // Stack only additive components. Separate lines keep overlapping measures independent.
-  const Chart=view.lines?LineChart:BarChart;
   const [solo,setFocus]=useState(null);
   const {series,visible,empty}=costSeries(rows,view.series,solo);
   const mark=rows.length>1?'line':'point';
@@ -64,39 +66,29 @@ function History({rows,view,onYear,real,selectedYear,onSelectYear}) {
     <p>Totals for {yearSpan(first,last,rows)}, in {real ? 'today’s dollars' : 'future dollars'}</p>
     {view.lines?<div className="cost-series" role="group" aria-label="Choose an amount to view on its own">
       <button type="button" aria-pressed={!solo} onClick={()=>setFocus(null)}>{showAll}</button>
-      {series.map(({key,label,index})=><button type="button" key={key} aria-pressed={solo===key} onClick={()=>setFocus(solo===key?null:key)}>
+      {series.map(({key,label,index})=><span className="cost-choice" key={key}><button type="button" aria-pressed={solo===key} onClick={()=>setFocus(solo===key?null:key)}>
         <svg width="32" height="12" aria-hidden="true">{rows.length>1?<line x1="0" x2="32" y1="6" y2="6" stroke={palette[index]} strokeWidth="3" strokeDasharray={strokes[index]}/>:<circle cx="12" cy="6" r="5" fill={palette[index]}/>}</svg>
         <span>{label}</span> <b>{money(totals[key])}</b>
-      </button>)}
+      </button><CostTip name={key}>{label}</CostTip></span>)}
     </div>:<div className="cost-key">{series.map(({key,label,index})=>
-      <div key={key}><i aria-hidden="true" style={{color:palette[index]}}/>{label}<b>{money(totals[key])}</b></div>)}</div>}
+      <div key={key}><i aria-hidden="true" style={{color:palette[index]}}/><span>{label}<CostTip name={key}>{label}</CostTip></span><b>{money(totals[key])}</b></div>)}</div>}
     {view.lines && <p>{view.note} Select a label to see its {mark} on its own.</p>}
-    {!empty && rows.length>1 && <p className="cost-marker"><i aria-hidden="true"/>Selected year: <strong>{yearLabel(selected.year,selected)}</strong>. Choose another year on the chart or with the arrows.</p>}
   </>;
   return <>
-    <MoneyYearPanel title={view.label} rows={rows} year={selected.year} pick={pick} legend={legend}
-      fields={fields.map(([key,label])=>[label,money(selected[key]),costRole(key,selected[key])])} real={real} onYear={onYear}>
-    {empty?<p className="cost-empty" role="status">{solo?visible[0].label:view.label}: $0 in {rows.length===1?yearLabel(first,rows):'every year in this period'}. {solo?'Choose '+showAll+' to see the other amounts.':'Try a different period to see other years.'}</p>:
-    <div className="cost-chart" role="group" aria-label={(solo?visible[0].label:view.label)+' by year. Pick a year for its breakdown.'}>
-      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        {/* Mouse focus would reset the tooltip to the first keyboard tick on click. */}
-        <Chart data={rows} accessibilityLayer aria-label={(solo?visible[0].label:view.label)+' by year'} maxBarSize={42} margin={{top:10,right:26,left:0,bottom:0}}
-          onMouseDown={(_,event)=>event.preventDefault()}
-          onClick={point=>{ if (point?.activeLabel != null) pick(Number(point.activeLabel)); }}>
-          <CartesianGrid vertical={false} strokeDasharray="3 4" stroke="var(--line)"/>
-          <XAxis dataKey="year" tickFormatter={year=>yearTick(year,rows)} minTickGap={22} interval="preserveStartEnd" tickLine={false} axisLine={false} tick={{fontSize:12,fill:'var(--ink-muted)'}}/>
-          <YAxis width={62} tickFormatter={n=>compact.format(n)} tickLine={false} axisLine={false} tick={{fontSize:12,fill:'var(--ink-muted)'}}/>
-          <Tooltip content={<ChartTooltip lines={view.lines}/>} labelFormatter={year=>(year===selected.year?'Selected':'Preview')+': '+yearLabel(year,rows)+', '+(real?'today’s dollars':'future dollars')} isAnimationActive={false} formatter={money} cursor={view.lines?{stroke:'var(--ink-secondary)'}:{fill:'var(--brand-tint)'}}/>
-          {visible.map(({key,label,index,hasAmount})=>view.lines?
-            <Line key={key} name={label} dataKey={key} type="linear" stroke={palette[index]} strokeDasharray={strokes[index]} strokeWidth={3}
-              strokeOpacity={hasAmount?1:0} activeDot={hasAmount?{r:5}:false} dot={false} isAnimationActive={false}/>:
-            <Bar key={key} name={label} dataKey={key} fill={palette[index]} stackId="total" shape={<PaleBar/>} isAnimationActive={false}/>)}
-          {rows.length>1 && selectedYearLine(selected.year)}
-          {view.lines && visible.map(({key,index,hasAmount})=>hasAmount && <ReferenceDot key={key} x={selected.year}
-            y={selected[key]} r={5} stroke="var(--surface)" strokeWidth={2} fill={palette[index]} isFront/>)}
-        </Chart>
-      </ResponsiveContainer>
-    </div>}
+    <MoneyYearPanel title={view.label} rows={rows} year={selected.year} pick={pick} legend={legend} real={real} onYear={onYear}
+      amounts={<dl>{fields.map(([key,label])=><div key={key} className="option-value"><dt>{label}</dt>
+        <dd data-money={costRole(key,selected[key])}>{money(selected[key])}</dd></div>)}</dl>}
+      empty={empty && <p className="pv-curve cost-empty" role="status">{solo?visible[0].label:view.label}: $0 in {rows.length===1?yearLabel(first,rows):'every year in this period'}. {solo?'Choose '+showAll+' to see the other amounts.':'Try a different period to see other years.'}</p>}
+      label={(solo?visible[0].label:view.label)+' by year. Pick a year for its breakdown.'}
+      {...{[view.lines?'lines':'stack']:visible.map(({key})=>key)}}
+      tooltip={<ChartTooltip lines={view.lines} formatter={money}
+        labelFormatter={year=>(year===selected.year?'Selected':'Preview')+': '+yearLabel(year,rows)+', '+(real?'today’s dollars':'future dollars')}/>}>
+      {visible.map(({key,label,index,hasAmount})=>view.lines?
+        <Line key={key} name={label} dataKey={key} type="linear" stroke={palette[index]} strokeDasharray={strokes[index]} strokeWidth={2.5}
+          strokeOpacity={hasAmount?1:0} activeDot={hasAmount?{r:5}:false} dot={false} isAnimationActive={false}/>:
+        <Bar key={key} name={label} dataKey={key} fill={palette[index]} stackId="total" maxBarSize={42} shape={<PaleBar/>} isAnimationActive={false}/>)}
+      {view.lines && visible.map(({key,index,hasAmount})=>hasAmount && <ReferenceDot key={key} x={selected.year}
+        y={selected[key]} r={5} stroke="var(--surface)" strokeWidth={2} fill={palette[index]} isFront/>)}
     </MoneyYearPanel>
     {!view.lines && <p>{view.note}</p>}
     <details className="cost-ledger">

@@ -1,16 +1,12 @@
 import { confirmAction } from './confirmAction.js';
 import { ProjectionBlocker } from './ProjectionNotices.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { ChartTooltip } from './ChartTooltip.jsx';
-import { MoneyYearPanel } from './MoneyYearPanel.jsx';
+import { OptionChart } from './OptionChart.jsx';
 import { fieldMoneyRole, moneyRole } from './moneyRoles.js';
 import { homeSaleFor } from './homeSale.js';
-import { SaleNotice, SaleAmount } from './HomeSale.jsx';
-import { selectedYearLine, saleMarker, inheritanceMarkers } from './saleMarker.jsx';
-import { InheritanceNotice } from './InheritanceNotice.jsx';
+import { SaleAmount } from './HomeSale.jsx';
 import { inheritancesFor } from './inheritance.js';
-import { yearLabel, yearTick } from './yearLabels.js';
+import { yearLabel } from './yearLabels.js';
 import { RothSideBySide } from './RothSideBySide.jsx';
 import { fmtMoneyFull, getDisplayInputs } from '../finance/engine.js';
 import { rateLabel } from './useSpendingSearch.js';
@@ -25,7 +21,6 @@ import {scrollToWorkspaceElement} from './revealSection.js';
 import './RothExplorer.css';
 
 const money = value => Number.isFinite(value) ? fmtMoneyFull(value) : '—';
-const compact = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:1});
 const delta = value => Math.round(Math.abs(value)) ? money(Math.abs(value))+(value>0?' higher':' lower') : 'Same amount';
 const annualRole = (measure,value) => fieldMoneyRole(measure==='primary' || measure==='spouse' ? 'conversion' : measure,value);
 const charts = {conversion:'Moved to Roth IRA',tax:'Income tax and penalties',medical:'Healthcare',surcharge:'Medicare surcharges',
@@ -72,7 +67,6 @@ function Annual({current,choice,couple,real,selectedYear,onSelectYear,onYear,hom
   const compared=current.name==='Open plan'?'your current plan':'the plan without conversions';
   const sale=measure==='wealth' ? homeSale : null;
   const deposits=measure==='wealth' ? events : [];
-  const gifts=inheritanceMarkers(deposits);
   const data = choice.series.map((row,i)=>({year:row.year, age:row.age, spouseAge:row.spouseAge,
     now:current.series[i][measure], proposed:row[measure]}));
   const year = leadYear(current,choice);
@@ -86,29 +80,11 @@ function Annual({current,choice,couple,real,selectedYear,onSelectYear,onYear,hom
       </select></label>
     </div>
     {measure==='deferred' && <p>This chart shows the year-end balances of pre-tax workplace plans and traditional IRAs.</p>}
-    <p><span className="rx-open">━━ {baseline}</span>, <strong className="rx-proposal">– – {choice.label}</strong></p>
-    <MoneyYearPanel title={columns[measure]} rows={data} year={selected.year} pick={onSelectYear} real={real}
-      legend={<><SaleNotice sale={sale} onSelect={onSelectYear}/><InheritanceNotice deposit={deposits} onSelect={onSelectYear}/></>}
-      fields={[[baseline,money(selected.now),annualRole(measure,selected.now)],
-        [choice.label,money(selected.proposed),annualRole(measure,selected.proposed)],['Difference from '+compared,delta(selected.proposed-selected.now)]]}
-      onYear={year=>onYear(year,'taxes')} link={'Current plan taxes in '+yearLabel(selected.year,current.series)}>
-    <div className="rx-chart">
-      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        <LineChart data={data} margin={{top:10+gifts.space,right:24,left:0,bottom:0}} accessibilityLayer aria-label={columns[measure]+' by year'}
-          onClick={point=>{if (point?.activeLabel!=null) onSelectYear(Number(point.activeLabel));}}>
-          <CartesianGrid vertical={false} stroke="var(--line-soft)"/>
-          <XAxis dataKey="year" tickFormatter={year=>yearTick(year,data)} interval="preserveStartEnd" minTickGap={22} tick={{fontSize:12,fill:'var(--ink-muted)'}}/>
-          <YAxis width={64} tickFormatter={v=>compact.format(v)} tick={{fontSize:12,fill:'var(--ink-muted)'}}/>
-          <Tooltip content={<ChartTooltip lines deposits={deposits} sales={[sale]}/>} formatter={money} labelFormatter={year=>yearLabel(year,data)+', '+(real?'today’s dollars':'future dollars')} isAnimationActive={false}/>
-          <Line dataKey="now" name={baseline} stroke="var(--chart-savings)" dot={data.length===1} strokeWidth={2.5} isAnimationActive={false}/>
-          <Line dataKey="proposed" name={choice.label} stroke="var(--chart-comparison)" strokeDasharray="6 4" dot={data.length===1} strokeWidth={2.5} isAnimationActive={false}/>
-          {selectedYearLine(selected.year)}
-          {saleMarker(sale)}
-            {gifts.lines}
-        </LineChart>
-      </ResponsiveContainer>
-    </div>
-    </MoneyYearPanel>
+    <OptionChart title={columns[measure]} rows={data} real={real} selectedYear={selected.year} onSelectYear={onSelectYear}
+      moneyField={measure==='primary' || measure==='spouse' ? 'conversion' : measure} sales={sale?[sale]:[]} deposits={deposits}
+      series={choice.label.startsWith('Current plan') ? [['proposed',choice.label],['now',baseline]] : [['now',baseline],['proposed',choice.label]]}
+      details={row=><p>Difference from {compared}: {delta(row.proposed-row.now)}</p>}
+      onYear={year=>onYear(year,'taxes')} link={year=>'Current plan taxes in '+yearLabel(year,current.series)}/>
     <p>{year ? 'Starting in '+yearLabel(year,data)+', this schedule could leave you with a higher estimated after-tax portfolio value than '+compared+' every year.' : 'This schedule doesn’t consistently leave you with a higher estimated after-tax portfolio value than '+compared+' through the final year.'}</p>
     <details><summary>Annual figures and projected conversions</summary>
       <div className="rx-scroll rx-years" tabIndex={0} role="region" aria-label="Annual conversion comparison">

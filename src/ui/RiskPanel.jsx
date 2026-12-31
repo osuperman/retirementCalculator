@@ -1,6 +1,8 @@
 import {rateLabel} from './useSpendingSearch.js';
 import {RiskBlocked} from './AuditSummary.jsx';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useId, useEffect, useRef, useState } from 'react';
+import { HelpField } from './HelpTip.jsx';
+import { fieldHelp } from './fieldHelp.js';
 import './RiskPanel.css';
 import {yearLabel} from './yearLabels.js';
 
@@ -22,6 +24,7 @@ const market = [
   ['seed', 'Starting number for the random markets', 42, 0, 4294967295],
 ];
 const assumptions = [...main, ...market];
+const marketHelp = {stockVol:fieldHelp.stockVolatility, correlation:fieldHelp.correlation, seed:fieldHelp.seed};
 
 const dollars = value => value.toLocaleString('en-US', {style:'currency', currency:'USD', maximumFractionDigits:0});
 
@@ -64,6 +67,7 @@ function Comparison({rows,label,inputs}) {
 
 export default function RiskPanel({inputs, age, onSetting, onReview}) {
   const worker = useRef(null);
+  const id = useId();
   const form = useRef(null);
   const [result, setResult] = useState(null);
     const [busy, setBusy] = useState(false);
@@ -102,10 +106,10 @@ export default function RiskPanel({inputs, age, onSetting, onReview}) {
     };
     task.postMessage({inputs, settings});
   }
-    const fields = list => list.map(([key,label,value,min,max]) => <label key={key}>{label}
-    <input className="block w-full" name={key} type="number" required={key!=='legacy'} min={min} max={max} disabled={matchPlan && ['stockMean','stockVol','bondMean','bondVol'].includes(key)}
+    const fields = list => list.map(([key,label,value,min,max]) => <HelpField key={key} id={id+key} label={label} help={marketHelp[key]}>
+    <input id={id+key} className="block w-full" name={key} type="number" required={key!=='legacy'} min={min} max={max} disabled={matchPlan && ['stockMean','stockVol','bondMean','bondVol'].includes(key)}
       step={label.includes('(%)') ? 'any' : 1} defaultValue={value} />
-  </label>);
+  </HelpField>);
   return <section className="risk-analysis space-y-3 rounded-lg border border-line-soft bg-surface p-5 text-sm shadow-sm">
     <details>
     <summary>More detailed tests (optional)</summary>

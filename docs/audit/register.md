@@ -74,7 +74,7 @@ The [control checks](../../tests/control-density.browser.cjs) open the sample pl
 
 | Area | Calculation IDs | Executable evidence |
 | --- | --- | --- |
-| Which years the road marks as covered, where each year sits and the dollar lines | [SR01–SR03](summary-road.md) | [Coverage, positions and round amounts](../../tests/age-road.test.mjs) |
+| Which years the road marks as covered, where each year sits and the dollar lines, including amounts below zero | [SR01–SR03](summary-road.md) | [Coverage, positions and round amounts](../../tests/age-road.test.mjs) |
 | Where each age sits on the small roads in the spending grid | [SR04](summary-road.md) | [Ages by their share of the plan](../../tests/scenario-comparison.test.mjs) |
 | Each account group as a share of all account balances | [SR05](summary-road.md) | [A quarter, all, a sliver and none](../../tests/account-list.test.mjs) |
 | The road beside each saved plan on Manage plans | [SR06](summary-road.md) | [Shared ages, a shortfall and a missing budget](../../tests/age-road.test.mjs) |

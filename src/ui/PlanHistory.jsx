@@ -1,10 +1,11 @@
 import { confirmAction } from './confirmAction.js';
 import { useId, useRef, useState } from 'react';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 import { ChartTooltip } from './ChartTooltip.jsx';
-import { SaleNotice, SaleAmount } from './HomeSale.jsx';
-import { selectedYearLine, saleMarkers, inheritanceMarkers } from './saleMarker.jsx';
-import { InheritanceNotice } from './InheritanceNotice.jsx';
+import { SaleAmount } from './HomeSale.jsx';
+import { OptionChart } from './OptionChart.jsx';
+import { dollarAxis } from './dollarAxis.jsx';
+import { largestChange } from './projectionView.js';
 import { baselineChanges } from './baselineChanges.js';
 import { localDate } from './trackingStore.js';
 import { captureSnapshot, comparisonRows, money, projectionFigures, saveBalance } from './trackingModel.js';
@@ -12,14 +13,11 @@ import { TrackingPanel } from './TrackingPanel.jsx';
 import { BalanceReview } from './BalanceReview.jsx';
 import { hasSeparateCards, separateCardNote } from './balanceReview.js';
 import { yearLabel, yearSpan, yearTick, ageLabel } from './yearLabels.js';
-import { largestChange } from './projectionView.js';
-import { YearControls } from './ProjectionExplorer.jsx';
 
 const signed=n=>n==null?'—':(n>=.5?'+':'')+money(n);
 const actual=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 const change=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',signDisplay:'exceptZero'});
 const dateText=stamp=>new Date(stamp).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-const compact=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:1});
 const yearEnd=(projection,date)=>projection?.years.find(row=>row.year===Number(date.slice(0,4)))?.total;
 const chartDate=time=>new Date(time).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'});
 
@@ -62,23 +60,24 @@ function BalanceChart({balances,open,snapshot}) {
     return [actual.format(value),item.dataKey==='recorded'?name:name+', '+ageLabel(date.slice(0,4),source.inputs)];
   };
   const series=[
-    ['recorded','Recorded balance','var(--chart-savings)'],
-    ['plan','Current plan, Dec 31','var(--chart-comparison)','5 4'],
-    ['saved','Snapshot, Dec 31','var(--chart-milestone)','2 3'],
+    ['recorded','Recorded balance','var(--account-taxable)'],
+    ['plan','Current plan, Dec 31','var(--chart-savings)'],
+    ['saved','Snapshot, Dec 31','var(--chart-comparison)','6 4'],
   ].filter(([key])=>rows.some(row=>row[key]!=null));
+  const shown=series.map(([key])=>key);
   return <>
     <div className="track-key">{series.map(([key,name,color])=>
-      <span key={key} style={{color}}>{key==='recorded'?'●':key==='plan'?'□':'○'} {name}</span>)}</div>
+      <span key={key}><b aria-hidden="true" style={{color}}>{key==='recorded'?'●':key==='plan'?'□':'○'}</b> {name}</span>)}</div>
     <div className="track-chart" role="group" aria-label="Recorded balances and available year-end projections. Exact values follow.">
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        <LineChart data={rows} accessibilityLayer aria-label="Recorded balances and year-end projections" margin={{top:12,right:16,bottom:0,left:0}}>
-          <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="var(--line)"/>
+        <LineChart data={rows} accessibilityLayer aria-label="Recorded balances and year-end projections" margin={{top:22,right:16,bottom:0,left:64}}>
+          <CartesianGrid vertical={false} syncWithTicks stroke="var(--line)"/>
           <XAxis dataKey="time" type="number" domain={rows.length===1?[rows[0].time-1,rows[0].time+1]:['dataMin','dataMax']} ticks={rows.map(row=>row.time)}
-            tickFormatter={dateTick} minTickGap={22} interval="preserveEnd" tick={{fontSize:12,fill:'var(--ink-muted)'}} tickLine={false}/>
-          <YAxis width={68} axisLine={false} tickLine={false} tickFormatter={n=>compact.format(n)} tick={{fontSize:12,fill:'var(--ink-muted)'}}/>
+            tickFormatter={dateTick} minTickGap={22} interval="preserveEnd" tick={{fontSize:14,fill:'var(--ink-secondary)'}} tickLine={false}/>
+          {dollarAxis(rows,shown,[],4)}
           <Tooltip content={<ChartTooltip lines/>} isAnimationActive={false} labelFormatter={chartDate} formatter={projectedValue}/>
           {series.map(([key,name,color,dash])=><Line key={key} name={name} dataKey={key}
-            stroke={color} strokeDasharray={dash} strokeWidth={2} connectNulls isAnimationActive={false}
+            stroke={color} strokeDasharray={dash} strokeWidth={2.5} connectNulls isAnimationActive={false}
             dot={<BalanceMark dataKey={key} stroke={color}/>}/>)}
         </LineChart>
       </ResponsiveContainer>
@@ -195,7 +194,6 @@ function SnapshotComparison({first,second,onYear}) {
   // Do not recalculate older snapshots using today's projection rules.
   const deposits=[first,second].flatMap(snapshot=>(snapshot.deposits??[])
     .filter(d=>rows.some(r=>r.year===d.year)).map(d=>({...d,plan:snapshot.title})));
-  const gifts=inheritanceMarkers(deposits);
   const sales=[first,second].flatMap(({inputs,title})=>{
     const plan=inputs.mode==='couple'?inputs.couple.shared:inputs;
     const year=plan.saleYear;
@@ -207,7 +205,6 @@ function SnapshotComparison({first,second,onYear}) {
   const changes=baselineChanges(first.inputs,second.inputs);
   const describe=y=>comparisonDate(y,first,second);
   const gapDate=plan=>plan.gap==null?'None':yearLabel(plan.gap,plan.inputs);
-  const datedValue=(value,name,item)=>[money(value),name+', '+ageLabel(item.payload.year,item.dataKey==='before'?first.inputs:second.inputs)];
   const differentAges=last && ageLabel(last.year,first.inputs)!==ageLabel(last.year,second.inputs);
   return <div className="track-compare">
     <h4>{second.title} compared with {first.title}</h4>
@@ -220,39 +217,14 @@ function SnapshotComparison({first,second,onYear}) {
             {current!==largest && <button className="text-action" onClick={()=>pick(largest.year)}>Show {describe(largest.year)}</button>}</>}
         {current!==last && <button className="text-action" onClick={()=>pick(last.year)}>End of {describe(last.year)}: {signed(last.difference)}</button>}
       </div>
-      <div className="track-row">
-        <strong>Year-end portfolio values in future dollars</strong>
-        <YearControls rows={rows} index={rows.indexOf(current)} onSelect={pick} label="Snapshot comparison year" formatYear={describe}/>
-      </div>
-      <div className="track-figures" aria-live="polite">
-        <div>{first.title}<small>{yearLabel(current.year,first.inputs)}</small><strong>{money(current.before)}</strong></div>
-        <div>{second.title}<small>{yearLabel(current.year,second.inputs)}</small><strong>{money(current.after)}</strong></div>
-        <div>Difference at end of {describe(current.year)}<strong>{signed(current.difference)}</strong></div>
-      </div>
+      {differentAges && <p>The ages under the chart are from {first.title}. Choose a year to see both plans’ ages.</p>}
+      <OptionChart title="Year-end portfolio values" rows={rows} real={false} labelYear={describe}
+        tickAge={value=>ageLabel(value,first.inputs).replace(/^Ages? /,'').replace(' / ','/')}
+        selectedYear={current.year} onSelectYear={pick} sales={sales} deposits={deposits}
+        series={[['after',second.title],['before',first.title]]}
+        details={row=><p>Difference: {signed(row.difference)}</p>}
+        onYear={second.id?undefined:onYear} link={value=>'See '+yearLabel(value,second.inputs)+' in your current plan'}/>
       <p>You’re comparing year-end portfolio values for the years both plans cover. Each plan keeps its own assumptions.</p>
-      {sales.map(s=><SaleNotice key={s.plan} sale={s} onSelect={pick}/>)}
-      <InheritanceNotice deposit={deposits} onSelect={pick}/>
-      <div className="track-row">
-        <div className="track-key"><span>– – {first.title}, {ageLabel(current.year,first.inputs).toLowerCase()}</span><strong>━━ {second.title}, {ageLabel(current.year,second.inputs).toLowerCase()}</strong></div>
-        {!second.id && <button className="text-action" onClick={()=>onYear(current.year)}>See {yearLabel(current.year,second.inputs)} in your current plan</button>}
-      </div>
-      {differentAges && <p>The chart axis uses ages from {first.title}. Choose a year to see both plans’ ages.</p>}
-      <div className="track-chart" aria-label="Projected portfolio value by year. Values follow the chart." role="group">
-        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <LineChart data={rows} accessibilityLayer aria-label="Projected portfolio value by year" margin={{top:8+gifts.space,bottom:0,right:12,left:0}}
-            onClick={point=>{if (point?.activeLabel!=null) pick(+point.activeLabel);}}>
-            <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="var(--line)"/>
-            <XAxis dataKey="year" tickFormatter={value=>yearTick(value,first.inputs)} tickLine={false} minTickGap={22} interval="preserveEnd" tick={{fontSize:12,fill:'var(--ink-muted)'}}/>
-            <YAxis width={68} axisLine={false} tickLine={false} tickFormatter={n=>compact.format(n)} tick={{fontSize:12,fill:'var(--ink-muted)'}}/>
-            {saleMarkers(sales)}
-            {gifts.lines}
-            <Tooltip content={<ChartTooltip lines sales={sales} deposits={deposits}/>} isAnimationActive={false} formatter={datedValue} labelFormatter={year=>'End of '+year+', future dollars'}/>
-            {selectedYearLine(current.year)}
-            <Line dataKey="before" strokeDasharray="5 4" stroke="var(--chart-savings)" strokeWidth={2} name={first.title} isAnimationActive={false} dot={rows.length===1}/>
-            <Line dataKey="after" stroke="var(--chart-comparison)" strokeWidth={2.5} name={second.title} isAnimationActive={false} dot={rows.length===1}/>
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
       <details>
         <summary>Compare all {rows.length} shared {rows.length===1?'year':'years'}</summary>
         <div className="track-scroll" role="region" tabIndex={0} aria-label="Annual comparisons"><table>

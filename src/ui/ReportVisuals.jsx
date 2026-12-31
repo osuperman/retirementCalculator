@@ -1,11 +1,14 @@
 import { useLayoutEffect, useRef } from 'react';
-import { Area, Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, Bar, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from 'recharts';
+import { AccountChart } from './AccountChart.jsx';
+import { PaleBar } from './PaleBar.jsx';
 import { yearLabel, yearTick } from './yearLabels.js';
 import { reportHeading, reportInsight, reportSeries } from './reportView.js';
 import { ChartTooltip, SeriesMark } from './ChartTooltip.jsx';
-import { selectedYearLine, saleMarker, inheritanceMarkers } from './saleMarker.jsx';
+import { saleMarker, inheritanceMarkers } from './saleMarker.jsx';
 import { saleColumn, saleColor, saleDash } from './homeSale.js';
 import { moneyRole } from './moneyRoles.js';
+import './MoneyYearPanel.css';
 
 const currency=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
 const compact=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:1});
@@ -53,47 +56,31 @@ export function ReportTable({block,onYear,year,yearRows}) {
   </div>;
 }
 
-function Plot({model,selected,pick,print,yearRows,real}) {
+// One set of marks for the screen and the printed copy.
+const marks=series=>series.map(({type,field,color,dashed})=>{
+  const props={dataKey:field,isAnimationActive:false};
+  if (type==='area') return <Area key={field} {...props} stackId="balances" fill={color}
+    fillOpacity={series.length>1?1:.14} stroke={series.length>1?'var(--ink-secondary)':color}
+    strokeWidth={series.length>1?.7:2.5} activeDot={false}/>;
+  if (type==='line') return <Line key={field} {...props} dot={false} activeDot={false} stroke={color}
+    strokeWidth={2.5} strokeDasharray={dashed?'6 4':undefined}/>;
+  return <Bar key={field} {...props} maxBarSize={50} fill={color} shape={<PaleBar/>} stackId="amounts"/>;
+});
+
+function PrintPlot({model,yearRows}) {
   const {data,series,sale,deposits}=model;
   const gifts=inheritanceMarkers(deposits,String);
-  const index=data.indexOf(selected);
-  const step=event=>{
-    const target={ArrowLeft:index-1,ArrowDown:index-1,ArrowRight:index+1,ArrowUp:index+1,Home:0,End:data.length-1}[event.key];
-    if (target==null) return;
-    event.preventDefault();
-    if (data[target]) pick(Number(data[target].Year));
-  };
-  const timeline=<ComposedChart data={data} stackOffset="sign" width={print?642:undefined} height={print?192:undefined}
-    margin={{top:(print?8:29)+gifts.space,left:0,right:12,bottom:0}} maxBarSize={50}
-    onClick={pick ? event=>{if (event?.activeLabel) pick(Number(event.activeLabel));}:undefined}>
-    <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="var(--line)"/>
-    <XAxis dataKey="Year" tickLine={false} axisLine={false} interval="preserveEnd" tickFormatter={y=>yearTick(y,yearRows)} minTickGap={20} height={35}
-      tick={{fontSize:print?12:14,fill:'var(--ink-tertiary)'}}/>
-    <YAxis width={70} tickLine={false} axisLine={false} tick={{fontSize:print?12:14,fill:'var(--ink-tertiary)'}}
-      tickFormatter={v=>compact.format(v)}/>
-    {!print && <Tooltip content={<ChartTooltip series={series} sales={[sale]} deposits={deposits}/>} formatter={format}
-      labelFormatter={year=>yearLabel(year,yearRows)+', '+(real?'today’s dollars':'future dollars')}
-      isAnimationActive={false} cursor={{fill:'var(--brand-tint)',stroke:'var(--line-strong)'}}/>}
-    {series.map(({type,field,color,dashed})=>{
-      const props={dataKey:field,isAnimationActive:false};
-      if (type==='area') return <Area key={field} {...props} stackId="balances" fill={color}
-        fillOpacity={series.length>1?1:.14} stroke={series.length>1?'var(--ink-secondary)':color}
-        strokeWidth={series.length>1?.7:3} activeDot={false}/>;
-      if (type==='line') return <Line key={field} {...props} dot={false} activeDot={false} stroke={color}
-        strokeWidth={3} strokeDasharray={dashed?'7 4':undefined}/>;
-      return <Bar key={field} {...props} fill={color} stroke="var(--surface)" strokeWidth={.45} stackId="amounts"/>;
-    })}
-    {selected && selectedYearLine(selected.Year,{label:{value:yearTick(selected.Year,yearRows),position:'top',offset:12,dx:(.5-index/(data.length-1))*145,
-        fill:'var(--ink)',fontSize:14,fontWeight:700,stroke:'var(--surface)',strokeWidth:4,paintOrder:'stroke'}})}
-    {saleMarker(sale,String(sale?.year))}
-    {gifts.lines}
-  </ComposedChart>;
   return <>
-    <div className="rr-key">{series.map(s=><span key={s.field}><SeriesMark color={s.color} line={s.type==='line'} dash={s.dashed?'7 4':undefined}/>{s.field}</span>)}</div>
-    {print?timeline:<div className="rr-chart" role="slider" tabIndex={0} aria-label="Chart year"
-      aria-valuemin={data[0].Year} aria-valuemax={data.at(-1).Year} aria-valuenow={selected.Year} aria-valuetext={yearLabel(selected.Year,yearRows)} onKeyDown={step}>
-      <ResponsiveContainer width="100%" height="100%" minWidth={0}>{timeline}</ResponsiveContainer>
-    </div>}
+    <div className="rr-key">{series.map(s=><span key={s.field}><SeriesMark color={s.color} line={s.type==='line'} pale={s.type==='bar'} dash={s.dashed?'6 4':undefined}/>{s.field}</span>)}</div>
+    <ComposedChart data={data} stackOffset="sign" width={642} height={192} margin={{top:8+gifts.space,left:0,right:12,bottom:0}}>
+      <CartesianGrid vertical={false} syncWithTicks stroke="var(--line)"/>
+      <XAxis dataKey="Year" tickLine={false} axisLine={false} interval="preserveEnd" tickFormatter={y=>yearTick(y,yearRows)} minTickGap={20} height={35}
+        tick={{fontSize:12,fill:'var(--ink-tertiary)'}}/>
+      <YAxis width={70} tickLine={false} axisLine={false} tick={{fontSize:12,fill:'var(--ink-tertiary)'}} tickFormatter={v=>compact.format(v)}/>
+      {marks(series)}
+      {saleMarker(sale,String(sale?.year))}
+      {gifts.lines}
+    </ComposedChart>
   </>;
 }
 
@@ -128,33 +115,27 @@ function Metrics({block,onYear,yearRows}) {
   </dl>;
 }
 
-function YearPanel({model,selected,yearRows,pick,onYear,section,milestones}) {
+function YearAmounts({model,selected,yearRows,onYear,section,milestones}) {
   const {columns,data}=model;
-  const index=data.indexOf(selected);
   const year=Number(selected.Year);
   const sectionLink=section==='taxes'?'taxes':section==='assets'?'accounts':undefined;
-  return <div className="rr-inspect">
-    {data.length>1?<div className="year-stepper rr-line rr-pick">
-      <button aria-label="Previous year" disabled={index===0} onClick={()=>pick(Number(data[index-1].Year))}>‹</button>
-      <select aria-label="Year to explore" value={year} onChange={e=>pick(Number(e.target.value))}>
-        {data.map(d=><option key={d.Year} value={d.Year}>{yearLabel(d.Year,yearRows)}</option>)}
-      </select>
-      <button aria-label="Next year" disabled={index===data.length-1} onClick={()=>pick(Number(data[index+1].Year))}>›</button>
-    </div>:<h4>{yearLabel(year,yearRows)}</h4>}
+  return <>
+    {data.length===1 && <h4>{yearLabel(year,yearRows)}</h4>}
     <div aria-live="polite" aria-atomic="true">
+      {data.length>1 && <span className="sr-only">{yearLabel(year,yearRows)}</span>}
       {milestones.length>0 && <p className="rr-event">{milestones.join(', ')}</p>}
       <dl>{columns.slice(1).map(field=>{
         if(field===saleColumn && selected[field]==null) return null;
         const entry=model.series.find(s=>s.field===field);
         const role=reportRole(field,selected[field]);
-        return <div key={field} className="rr-line">
-          <dt>{field===saleColumn && data.length>1 && <SeriesMark line color={saleColor} dash={saleDash}/>}{entry && data.length>1 && <SeriesMark color={entry.color} line={entry.type==='line'} dash={entry.dashed?'7 4':undefined}/>}{field}</dt>
+        return <div key={field} className="option-value">
+          <dt>{field===saleColumn && data.length>1 && <SeriesMark line color={saleColor} dash={saleDash}/>}{entry && data.length>1 && <SeriesMark color={entry.color} line={entry.type==='line'} pale={entry.type==='bar'} dash={entry.dashed?'6 4':undefined}/>}{field}</dt>
           <dd data-money={role} className={role==='gap'?'rr-gap':undefined}>{format(selected[field])}</dd>
         </div>;
       })}</dl>
     </div>
     <button className="text-action" onClick={()=>onYear(year,sectionLink)}>See {yearLabel(year,yearRows)}</button>
-  </div>;
+  </>;
 }
 
 // Printed graphs use a fixed SVG size so a hidden print portal never measures zero.
@@ -165,7 +146,27 @@ export function PrintGraphic({block,report}) {
   if (!block.data.length) return null;
   if (block.key==='estate') return <EstateSteps block={block} to={yearLabel(to,yearRows)}/>;
   if (!model || model.data.length<2) return null;
-  return <div className="rr-print-plot"><Plot model={model} yearRows={yearRows} print/></div>;
+  return <div className="rr-print-plot"><PrintPlot model={model} yearRows={yearRows}/></div>;
+}
+
+// The same layout as every other chart by year: picker and amounts at the left.
+function ReportChart({model,year,pick,yearRows,real,children}) {
+  const {data,series,sale,deposits}=model;
+  const gifts=inheritanceMarkers(deposits);
+  const ages=new Map(yearRows.map(row=>[row.year,row]));
+  const rows=data.map(row=>({...ages.get(Number(row.Year)),...row,year:Number(row.Year)}));
+  const fields=wanted=>series.filter(({type})=>(type==='line')===wanted).map(({field})=>field);
+  return <div className="option-chart">
+    <AccountChart picker="Year to explore" rows={rows} raw={rows} year={year} onSelect={pick} label="Chart year"
+      top={Math.max(22,12+gifts.space)} lines={fields(true)} stack={fields(false)} stackOffset="sign"
+      tooltip={<ChartTooltip series={series} sales={[sale]} deposits={deposits} formatter={format}
+        labelFormatter={value=>yearLabel(value,yearRows)+', '+(real?'today’s dollars':'future dollars')}/>}
+      list={<div className="pv-worth option-amounts">{children}</div>}>
+      {marks(series)}
+      {saleMarker(sale)}
+      {gifts.lines}
+    </AccountChart>
+  </div>;
 }
 
 export function SectionVisual({block,report,year,pick,onYear,onGo}) {
@@ -199,17 +200,15 @@ export function SectionVisual({block,report,year,pick,onYear,onGo}) {
   const milestones=events.filter(([date,label])=>Number(date)===current && !(block.sale && label.startsWith('Home sale: '))).map(([,label])=>label);
   if (block.sale?.year===current && !block.columns.includes(saleColumn)) milestones.push('Home sale: '+format(block.sale.amount)+' added to cash');
   const insight=reportInsight(key,rows,format,yearRows);
+  const amounts=<YearAmounts {...{model,selected,yearRows,onYear,milestones}} section={key}/>;
   return <>
     {key==='outlook' && <Metrics block={block} yearRows={yearRows} onYear={onYear}/>}
     {insight && <p className="rr-insight">{insight}</p>}
-    <div className="rr-split">
-      <div>
-        {rows.length>1?<><Plot model={model} real={report.real} yearRows={yearRows} selected={selected} pick={pick}/>
-          <p className="rr-hint">Choose a year on the chart, use the arrow keys or select a year to see exact amounts.</p>
-        </>:key==='outlook'?<p>Choose a longer period to see how your portfolio changes over time.</p>:
-          <><h4>Breakdown for {yearLabel(current,yearRows)}</h4><Breakdown rows={model.series.map(s=>[s.field,selected[s.field]])}/></>}
-      </div>
-      <YearPanel {...{model,selected,yearRows,pick,onYear,milestones}} section={key}/>
-    </div>
+    {rows.length>1 ? <ReportChart {...{model,year:current,pick,yearRows}} real={report.real}>{amounts}</ReportChart>
+    : <div className="rr-split">
+      {key==='outlook'?<p>Choose a longer period to see how your portfolio changes over time.</p>:
+        <div><h4>Breakdown for {yearLabel(current,yearRows)}</h4><Breakdown rows={model.series.map(s=>[s.field,selected[s.field]])}/></div>}
+      <div className="rr-inspect">{amounts}</div>
+    </div>}
   </>;
 }

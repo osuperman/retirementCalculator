@@ -3,18 +3,22 @@ import { defaultRmdStartAge } from '../finance/engine.js';
 import { accountSections } from './accountSections.js';
 import { SectionRow } from './SectionRow.jsx';
 import { additionalSummary } from './sectionSummaries.js';
-import { useContext } from 'react';
+import { useContext, useId } from 'react';
+import { HelpField } from './HelpTip.jsx';
+import { fieldHelp } from './fieldHelp.js';
 import { ReviewLinkContext } from './ReviewContext.js';
 
 function AccountFields({person, set, couple, year,inputs,owner}) {
   const onSetting = useContext(ReviewLinkContext);
+  const id = useId();
   const number = (field,label,factor=1) =>
-    <label data-review-field={field} className="block">{label} {field.endsWith("Year") && person[field]>=1900 && ageLabel(person[field],inputs)}
-      <input type="number" min="0" max={factor===100 ? 100 : undefined} step="any"
+    <HelpField id={`${id}-${field}`} data-review-field={field} className="block" about={label} help={fieldHelp[field]}
+      label={<>{label} {field.endsWith("Year") && person[field]>=1900 && ageLabel(person[field],inputs)}</>}>
+      <input id={`${id}-${field}`} type="number" min="0" max={factor===100 ? 100 : undefined} step="any"
         className="mt-1 block w-full"
         value={person[field]==null || (label.includes('($)') && !person[field])?'':Number((person[field]*factor).toFixed(5))}
         onChange={e=>set({[field]:e.target.value==='' && factor===100 ? null : Math.max(0,Number(e.target.value))/factor})}/>
-    </label>;
+    </HelpField>;
   const check = (field,label) =>
     <label data-review-field={field} className="block"><input type="checkbox" checked={!!person[field]} onChange={e=>set({[field]:e.target.checked})}/> {label}</label>;
   return <div className="space-y-3">

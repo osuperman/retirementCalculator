@@ -9,26 +9,37 @@ export function chartYears(rows) {
 const millions=new Intl.NumberFormat('en-US',{minimumFractionDigits:1,maximumFractionDigits:6});
 const thousands=new Intl.NumberFormat('en-US',{maximumFractionDigits:3});
 
-// Use a common unit for every plotted series and keep fractional ticks exact.
-const peak=(rows,lines,stack)=>rows.reduce((most,row)=>Math.max(most,
-  ...lines.map(key=>Math.abs(row[key] || 0)),
-  stack.reduce((sum,key)=>sum+Math.abs(row[key] || 0),0)
-),0);
-
-export function chartDollars(rows,lines=['total'],stack=[]) {
-  const max=peak(rows,lines,stack);
-  if (max>=1_000_000) return value=>'$'+millions.format(value/1_000_000)+'M';
-  if (max>=10_000) return value=>'$'+thousands.format(value/1_000)+'K';
-  return value=>'$'+value.toLocaleString('en-US');
+// The lowest and highest amounts on a chart, with zero always in view.
+function extent(rows,lines,stack) {
+  let least=0,most=0;
+  for (const row of rows) {
+    const parts=stack.map(key=>row[key] || 0);
+    const amounts=[...lines.map(key=>row[key] || 0),
+      parts.reduce((sum,part)=>sum+Math.max(0,part),0),parts.reduce((sum,part)=>sum+Math.min(0,part),0)];
+    least=Math.min(least,...amounts);
+    most=Math.max(most,...amounts);
+  }
+  return [least,most];
 }
 
-// Round amounts for a short chart: up to the given number of lines above zero.
+// Use a common unit for every plotted series and keep fractional ticks exact.
+export function chartDollars(rows,lines=['total'],stack=[]) {
+  const [least,most]=extent(rows,lines,stack);
+  const max=Math.max(most,-least);
+  const [format,size,unit]=max>=1_000_000 ? [millions,1_000_000,'M'] : max>=10_000 ? [thousands,1_000,'K'] : [thousands,1,''];
+  return value=>value ? (value<0?'−$':'$')+format.format(Math.abs(value)/size)+unit : '$0';
+}
+
+// Round amounts for a short chart: up to the given number of lines above zero,
+// and the same step below zero when an amount can be negative.
 export function dollarTicks(rows,lines,stack=[],parts=3) {
-  const max=peak(rows,lines,stack);
+  const [least,most]=extent(rows,lines,stack);
+  const max=Math.max(most,-least);
   if (!max) return [0];
   const unit=10**Math.floor(Math.log10(max/parts));
   const step=[1,2,2.5,5,10].map(size=>size*unit).find(size=>max/size<parts+1);
-  return Array.from({length:Math.floor(max/step)+1},(_,i)=>i*step);
+  const from=-Math.floor(-least/step);
+  return Array.from({length:Math.floor(most/step)-from+1},(_,i)=>(from+i)*step);
 }
 
 // These are the year-end groups returned by the projection. Roth workplace

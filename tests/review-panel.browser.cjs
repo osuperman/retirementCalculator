@@ -155,7 +155,7 @@ async function run() {
     for (const [,,box] of boxes) assert.equal(kept[box],true,box);
     assert.equal(await right.locator('.panel-review-link:visible').count(),0);
     await openPageSection(right,'Advanced tax settings');
-    await right.getByLabel('Age required withdrawals start (RMD)').fill('74');
+    await right.getByLabel('Age required withdrawals start (RMD)',{exact:true}).fill('74');
     await right.locator('.panel-review-link:visible').filter({hasText:'Required withdrawal age'}).waitFor();
     assert.equal(await right.locator('[data-review-field=rmdAgeChecked] input').isChecked(),false);
     await right.close();

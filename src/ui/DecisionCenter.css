@@ -4,7 +4,7 @@
   overflow-wrap:anywhere;
 }
 .dc-panel h3 {font-size:20px;font-weight:700;line-height:1.35}
-.dc-panel p,.dc-panel label span,.dc-panel .dc-path span {font-size:14px;line-height:1.6;color:var(--ink-tertiary)}
+.dc-panel p,.dc-panel label span {font-size:14px;line-height:1.6;color:var(--ink-tertiary)}
 .dc-panel p {margin-top:5px}
 .dc-head,.dc-line {display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px}
 .dc-head {justify-content:space-between;padding:16px 0 18px;border-bottom:1px solid var(--line-strong)}

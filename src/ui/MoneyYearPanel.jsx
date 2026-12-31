@@ -1,46 +1,47 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { AccountChart } from './AccountChart.jsx';
 import { yearLabel } from './yearLabels.js';
 import './Dialog.css';
 import './MoneyYearPanel.css';
 
-// Use the displayed rows for every control, including when a period is filtered.
-// The caller determines the optional role from the amount before formatting.
-export function MoneyYearPanel({title,rows,year,pick,fields,real,children,onYear,link,legend}) {
+/* A titled chart by year, used on every page that compares amounts. The year
+   picker and that year's amounts sit at the left. `raw` defaults to the rows,
+   so a filtered period keeps its own years. Other props go to the chart. */
+export function MoneyYearPanel({title,note,rows,raw=rows,year,pick,real,amounts,onYear,link,legend,marks,formatYear,children,...chart}) {
   const [expanded,expand]=useState(false);
-  const modal=useRef(null);
-  useEffect(()=>{
-    if (!expanded) return;
-    const dialog=modal.current;
-    dialog.showModal();
-    return ()=>dialog.close();
+  const dialog=useRef(null);
+  useLayoutEffect(()=>{
+    if (expanded) dialog.current.showModal();
   },[expanded]);
-  const index=rows.findIndex(row=>row.year===year);
-  if (index<0) return null;
-  const content=<>
-    <div className="myp-heading">
-      <b>{title} in {real?'today’s':'future'} dollars</b>
-      <button type="button" className="secondary-action" onClick={()=>expand(!expanded)}>{expanded?'Close chart':'Expand chart'}</button>
+  if (!rows.some(row=>row.year===year)) return null;
+  const label=formatYear ? formatYear(year) : yearLabel(year,rows);
+  const content=inDialog=><>
+    <div className="option-chart-head">
+      <div><strong>{title}</strong> in {real?'today’s dollars':'future dollars'}{note && <p>{note}</p>}</div>
+      <button type="button" className="secondary-action print:hidden" onClick={()=>{
+        if (inDialog) dialog.current.close();
+        else expand(true);
+      }}>{inDialog?'Close chart':'Expand chart'}</button>
     </div>
     {legend}
-    <div className="myp-layout">
-      <div className="myp-plot">{children}</div>
-      <div className="myp-detail">
-        <div className="year-stepper myp-controls">
-          <button type="button" aria-label="Previous year" disabled={!index} onClick={()=>pick(rows[index-1].year)}>‹</button>
-          <select aria-label={title+' year'} value={year} onChange={e=>pick(Number(e.target.value))}>
-            {rows.map(r=><option key={r.year} value={r.year}>{yearLabel(r.year,r)}</option>)}
-          </select>
-          <button type="button" aria-label="Next year" disabled={index===rows.length-1} onClick={()=>pick(rows[index+1].year)}>›</button>
-        </div>
+    <AccountChart picker={title+' year'} formatYear={formatYear} rows={rows} raw={raw} year={year} onSelect={pick}
+      label={title+'. Select a year for exact amounts.'} {...chart}
+      list={<div className="pv-worth option-amounts">
         <div aria-live="polite" aria-atomic="true">
-          <span className="sr-only print:not-sr-only">{yearLabel(year,rows)}</span>
-          {fields.map(([label,amount,role])=><div className="myp-amount" key={label}><span>{label}</span><b data-money={role}>{amount}</b></div>)}
+          <span className="sr-only print:not-sr-only">{label}</span>
+          {amounts}
         </div>
-        {onYear && <button type="button" className="text-action myp-jump" onClick={()=>{expand(false);onYear(year);}}>{link || 'See the details for '+yearLabel(year,rows)}</button>}
-      </div>
-    </div>
+        {onYear && <button className="text-action print:hidden" type="button" onClick={()=>{
+          if (expanded) dialog.current.close();
+          onYear(year);
+        }}>{link || 'See the details for '+label}</button>}
+      </div>}>
+      {children}
+    </AccountChart>
+    {marks}
   </>;
-  return <div className="myp-shell">
-    {expanded ? <dialog aria-label={title} className="app-dialog myp-dialog" ref={modal} onCancel={()=>expand(false)}>{content}</dialog> : content}
+  return <div className="option-chart">
+    {content(false)}
+    <dialog className="app-dialog" ref={dialog} aria-label={title} onClose={()=>expand(false)}>{expanded && content(true)}</dialog>
   </div>;
 }

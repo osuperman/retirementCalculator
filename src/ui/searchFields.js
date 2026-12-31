@@ -119,12 +119,15 @@ export function fieldLabels() {
     const owner=label.closest('[data-review-owner]')?.dataset.reviewOwner || section.dataset.searchOwner;
     const balance=label.closest('[data-balance]');
     const entry=label.closest('[data-inheritance-index]')?.dataset.inheritanceIndex;
+    // An explained field keeps its icon beside the label, inside a shared box.
+    const box=label.closest('.help-field') ?? label;
+    let element=label;
+    while (!element.contains(control)) element=element.parentElement;
     const key=label.dataset.searchKey || label.dataset.costField ||
-      (balance && control.type==='number' ? balance.dataset.reviewField : label.dataset.reviewField) ||
+      (balance && control.type==='number' ? balance.dataset.reviewField : box.dataset.reviewField) ||
       byLabel.get(text) || (text.endsWith(' contributions per year') && page==='savings' ? 'contrib401k' : null);
     if (!labels.has(title)) labels.set(title,[]);
-    labels.get(title).push({label:text,key,owner,page,entry,control,
-      element:label.contains(control) ? label : label.parentElement});
+    labels.get(title).push({label:text,key,owner,page,entry,control,element});
   }
   return labels;
 }

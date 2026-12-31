@@ -20,12 +20,11 @@
 .cost-metrics button span { display:block; margin-top:4px; font:600 14px/1.4 var(--body-font); letter-spacing:0; }
 .cost-key { margin:6px 0 14px; }
 .cost-ledger tr[aria-current] > * {background:var(--brand-tint)}
-.cost-report .myp-detail {border:0;border-radius:var(--radius-card)}
-.cost-report .cost-chart {height:270px}
 .cost-key div { gap:6px; }
 .cost-key i { width:14px; height:14px; border-top:3px solid; background:color-mix(in srgb,currentColor 20%,var(--surface)); }
 .cost-series { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
-.cost-series button {
+.cost-choice { display:inline-flex; align-items:center; max-width:100%; }
+.cost-series button:not(.help-mark) {
   display:flex; align-items:center; flex-wrap:wrap; gap:7px;
   max-width:100%; padding:7px 10px; font-size:14px; line-height:1.35; font-weight:500;
   border:1px solid var(--line-strong); border-radius:var(--radius-notice); background:var(--surface); color:var(--ink-secondary);
@@ -36,10 +35,7 @@
   background:var(--brand-tint); color:var(--brand-header); font-weight:650;
   border-color:var(--brand-header);
 }
-.cost-report .cost-marker { margin-bottom:12px; color:var(--ink-secondary); }
-.cost-marker i { display:inline-block; height:16px; border-left:2.5px solid var(--marker); margin:0 8px 0 3px; vertical-align:middle; }
 .cost-report .cost-empty { padding:24px; background:var(--surface-muted); text-align:center; color:var(--ink); border-radius:var(--radius-card); }
-.cost-chart { height:240px; cursor:pointer; }
 .cost-ledger { border-top:1px solid var(--line); padding:10px 0; margin-top:16px; }
 .cost-ledger > div { overflow:auto; max-height:420px; }
 .cost-ledger table { border-collapse:separate; border-spacing:0; width:100%; font-size:14px; }
@@ -61,11 +57,10 @@
   .cost-metrics dd { font-size:18px; }
   .cost-key { display:grid; }
   .cost-key b { margin-left:auto; }
-  .cost-report .cost-chart { height:210px; }
 }
 @container (max-width:520px) {
-  .cost-series button { width:100%; }
-  .cost-series button:not(:first-child) { display:grid; grid-template-columns:24px minmax(0,1fr) auto; }
+  .cost-series > *,.cost-series button:not(.help-mark) { width:100%; }
+  .cost-choice > button:not(.help-mark) { display:grid; grid-template-columns:24px minmax(0,1fr) auto; }
   .cost-series button svg { width:24px; }
 }
 @container (max-width:400px) {

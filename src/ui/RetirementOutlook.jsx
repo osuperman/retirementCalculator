@@ -83,7 +83,7 @@ export function RetirementOutlook({ hasShock, rows, shortfall, summary, retireme
                 <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--chart-savings)" stopOpacity={0.22} /><stop offset="100%" stopColor="var(--chart-savings)" stopOpacity={0.015} /></linearGradient></defs>
                 <XAxis type="number" dataKey="age" domain={first.age === last.age ? [first.age - 1, last.age + 1] : [first.age, last.age]} ticks={outlook.ticks} interval={0} tickLine={false} axisLine={false}
                   tick={({ x, y, payload }) => <text x={x} y={y + 15} textAnchor={payload.value === first.age ? 'start' : payload.value === last.age ? 'end' : 'middle'} fill="var(--ink-muted)" fontSize={14}>Age {payload.value}</text>} />
-                <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 4" />
+                <CartesianGrid vertical={false} stroke="var(--line)" />
                 <YAxis width={70} tickCount={4} tickFormatter={value => value ? fmtMoney(value) : '$0'} tick={{fontSize:13,fill:'var(--ink-muted)'}} tickLine={false} axisLine={false} domain={[min=>Math.min(0,min), 'auto']} />
                 {saleRow && saleMarker(saleRow.homeSale,saleRow.age)}
                 {gifts.lines}

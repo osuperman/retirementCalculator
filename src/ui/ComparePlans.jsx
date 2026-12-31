@@ -12,7 +12,7 @@ import { groupReport, measures } from './savedComparison.js';
 import { matchedResult } from './decisionReview.js';
 import { fieldMoneyRole } from './moneyRoles.js';
 import './ComparePlans.css';
-import { ageLabel, yearLabel, yearSpan, yearTick } from './yearLabels.js';
+import { ageLabel, yearLabel, yearSpan } from './yearLabels.js';
 
 const dollars = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD', maximumFractionDigits:0});
 const money = n => Number.isFinite(n) ? dollars.format(n) : '—';
@@ -101,9 +101,9 @@ function AnnualComparison({report, plans, names, real, target, selectedYear, onS
       : yearLabel(year,plans[active(year)[0]]?.results);
   };
   const differentAges=rows.some(({year})=>new Set(active(year).map(i=>ageLabel(year,plans[i].results))).size>1);
-  function tick(year) {
+  function tickAge(year) {
     const i=active(year)[0];
-    return (differentAges && i!=null ? letters[i]+': ' : '')+yearTick(year,plans[i]?.results);
+    return (differentAges && i!=null ? letters[i]+': ' : '')+ageLabel(year,plans[i]?.results).replace(/^Ages? /,'').replace(' / ','/');
   }
   return <section className="cp-annual">
     <div className="cp-flex">
@@ -113,7 +113,7 @@ function AnnualComparison({report, plans, names, real, target, selectedYear, onS
       </select></label>
     </div>
     {differentAges && <p>These plans use different ages. The letter on each date identifies the plan used for the age on the chart. Choose a year to see every plan’s ages.</p>}
-    <OptionChart title={measures[metric]} moneyField={moneyField} rows={rows} real={real} labelYear={yearCaption} tickYear={tick}
+    <OptionChart title={measures[metric]} moneyField={moneyField} rows={rows} real={real} labelYear={yearCaption} tickAge={tickAge}
       selectedYear={selectedYear} onSelectYear={onSelectYear}
       sales={metric==='total' || metric==='homeSale' ? sales : []}
       deposits={metric==='total' || metric==='inheritance' ? comparisonInheritances(plans.map((p,i)=>({...p,plan:'Plan '+letters[i]})),real) : []}
@@ -181,7 +181,7 @@ function MarketSummary({test, plans, target, samePeriod, onReport}) {
       <button className="primary-action" type="button" onClick={test.toggle}>{test.running?'Cancel market test':match?'Test again':
         plans.length===2?'Test both in the same markets':'Test all in the same markets'}</button>
       <button className="text-action" type="button" onClick={()=>reveal('.cp-market select')}>Full market test</button>
-      <button className="text-action" type="button" onClick={()=>reveal('.cp-annual .option-years select')}>Review selected year</button>
+      <button className="text-action" type="button" onClick={()=>reveal('.cp-annual .pv-years select')}>Review selected year</button>
       <button className="text-action" type="button" onClick={onReport}>Open decision summary in Reports</button>
     </div>
   </div>;

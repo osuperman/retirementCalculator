@@ -43,11 +43,11 @@
     font-size:var(--read-size,15px);
     line-height:1.5;
   }
-  .planner-workspace :is(.myp-detail,.rr-inspect,.option-inspect,.rx-guide,.stress-first) {
+  .planner-workspace :is(.rr-inspect,.rx-guide,.stress-first) {
     background:var(--surface-muted); border:0; border-radius:var(--radius-card);
     padding:var(--inset-pad,clamp(16px,2cqw,22px));
   }
-  .planner-workspace :is(.myp-amount,.rr-inspect dl div,.option-chart .option-value) {
+  .planner-workspace :is(.rr-inspect dl div,.option-chart .option-value) {
     border-bottom:1px solid var(--line); padding-block:8px;
   }
   .planner-workspace :is(.stress-lab form,.stress-lab .stress-empty) { border:0; background:var(--surface-muted); border-radius:var(--radius-panel) }

@@ -13,9 +13,9 @@
 .pd-panel .pd-item {padding:12px 14px;background:var(--surface-muted);border-radius:var(--control-corner);justify-content:space-between}
 .pd-item .pd-actions {margin:0}
 .pd-panel .pd-add {margin-top:12px}
-.pd-panel dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0}
-.pd-panel dt,.pd-panel small {font-size:14px;color:var(--ink-tertiary)}
-.pd-panel dd {font-weight:700;font-size:clamp(16px,2.2cqw,24px)}
+.pd-panel dl:not(.option-chart *) {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0}
+.pd-panel dt:not(.option-chart *),.pd-panel small {font-size:14px;color:var(--ink-tertiary)}
+.pd-panel dd:not(.option-chart *) {font-weight:700;font-size:clamp(16px,2.2cqw,24px)}
 .pd-panel label,.pd-dialog label {display:block;min-width:0;color:var(--ink-secondary);font-size:14px;font-weight:600;margin-top:12px}
 .pd-dialog input,.pd-panel select {display:block;max-width:100%;width:100%;padding:9px 10px;margin-top:4px}
 .pd-panel select {width:min(100%,420px)}
@@ -25,9 +25,9 @@
 .pd-events div {display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;max-height:160px;overflow:auto;padding:4px}
 .pd-events button {padding:7px 12px;border:1px solid var(--brand-border);border-radius:var(--control-corner)}
 .pd-events button[aria-pressed=true] {background:var(--brand-tint);box-shadow:inset 0 -3px var(--chart-milestone)}
-.pd-panel .option-years select {width:auto;margin-top:0;flex:1}
+.pd-panel .pv-years select {margin-top:0}
 .pd-panel p,.pd-panel dt,.pd-panel small,.pd-dialog p,.pd-panel label,.pd-dialog label {font-size:14px}
-.pd-panel dd {font-family:var(--display-font);color:var(--brand-header)}
+.pd-panel dd:not(.option-chart *) {font-family:var(--display-font);color:var(--brand-header)}
 .pd-panel table {width:100%;white-space:nowrap;text-align:right;font-size:14px}
 .pd-panel :is(th,td):first-child {text-align:left}
 .pd-panel th,.pd-panel td {padding:8px 10px;border-bottom:1px solid var(--line)}
@@ -38,7 +38,7 @@
 .pd-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;align-items:end}
 @container(max-width:570px) {
   .pd-table tbody th,.pd-table th button {white-space:normal;min-width:92px;max-width:110px;text-wrap:balance}
-  .pd-panel dl {grid-template-columns:1fr}
+  .pd-panel dl:not(.option-chart *) {grid-template-columns:1fr}
   .pd-fields {grid-template-columns:1fr}
 }
 @media print {

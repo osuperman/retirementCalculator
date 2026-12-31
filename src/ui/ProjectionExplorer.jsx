@@ -18,9 +18,9 @@ import './ProjectionExplorer.css';
 
 const money=value=>Number.isFinite(value)?fmtMoneyFull(value):'—';
 
-export function YearAgeAxisTick({ x, y, payload, rows }) {
+export function YearAgeAxisTick({ x, y, payload, rows, ages:agesIn }) {
   const year=payload.value;
-  const ages=ageLabel(year,rows).replace(/^Ages? /,'').replace(' / ','/');
+  const ages=agesIn ? agesIn(year) : ageLabel(year,rows).replace(/^Ages? /,'').replace(' / ','/');
   return <text x={x} y={y+10} textAnchor="middle" fontSize={13} fill="var(--ink-muted)">
     <tspan x={x} fontWeight={700} fill="var(--ink)">{ages}</tspan>
     <tspan x={x} dy={17}>{year}</tspan>
@@ -51,7 +51,7 @@ export function YearControls({rows,index,onSelect,label='Selected year',formatYe
   return <div className={heading==null?'year-stepper pv-years':'year-stepper pv-years pv-year-heading'}>
     <button aria-label={'Previous year for '+label} disabled={index<=0} onClick={()=>onSelect(rows[index-1].year)}>‹</button>
     {heading!=null && selected && <span className="pv-year-caption" aria-hidden="true">
-      {heading ? <>{heading} {age.toLowerCase()} ({selected.year})</> : age+', '+selected.year}
+      {heading ? <>{heading} {age.toLowerCase()} ({selected.year})</> : formatYear ? formatYear(selected.year) : age+', '+selected.year}
     </span>}
     <select aria-label={label} title={heading!=null?'Select a year':undefined} value={selected?.year} onChange={event=>onSelect(+event.target.value)}>
       {rows.map(r=><option key={r.year} value={r.year}>{formatYear?formatYear(r.year):yearLabel(r.year,r)}</option>)}

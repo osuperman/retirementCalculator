@@ -125,6 +125,11 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 .preview .example-basics {align-items:flex-start}
 .preview .example-basics > div {flex:1 1 20rem;min-width:0}
 .preview .example-year input {max-width:26em}
+.example-help {position:relative;display:flex;align-items:center;gap:6px;margin-bottom:4px;font-weight:600}
+.example-help svg {width:16px;height:16px;fill:none;stroke:var(--ink-muted);stroke-width:1.5;stroke-linecap:round}
+.example-help [data-open] {fill:var(--interactive);stroke:var(--interactive)}
+.example-help [data-open] path {stroke:var(--ink-inverse)}
+.example-tip {max-width:304px;margin-top:8px;padding:10px 14px;border:1px solid var(--line-strong);border-radius:var(--radius-notice);background:var(--surface);color:var(--ink);box-shadow:0 4px 12px var(--shadow-panel);font-size:14px;line-height:1.45}
 .preview .example-basics input {margin-top:4px;font-weight:400}
 .preview .example-basics small {margin-top:4px;font-size:14px;font-weight:400}
 .preview .edit-action {display:inline-flex;align-items:center}
@@ -246,6 +251,11 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
 </div>
 <div class="bar"><span>Plan setup<small>0 of 6 pages reviewed</small></span><button id="example-start" class="primary-action" type="button">Start with Basics</button></div>
 <div class="bar example-basics">
+  <div>
+    <p class="example-help">Traditional IRA <svg viewBox="0 0 16 16" role="img" aria-label="Help icon"><circle cx="8" cy="8" r="7.2"/><path d="M8 7.3v4.2M8 4.7v.01"/></svg></p>
+    <p class="example-help">Year you first put money in a Roth IRA <svg data-open viewBox="0 0 16 16" role="img" aria-label="Help icon, open"><circle cx="8" cy="8" r="7.2"/><path d="M8 7.3v4.2M8 4.7v.01"/></svg></p>
+    <div class="example-tip">The first tax year you put money in any Roth IRA. An old statement or Form 5498 can show the year.</div>
+  </div>
   <div class="example-year"><label>Year for your starting account balances<input type="number" value="2027" min="2025" max="2150" step="1"></label></div>
   <div>
     <label>Plan until age<input class="example-age" type="number" value="90" aria-describedby="age-hint"></label>

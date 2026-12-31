@@ -5,6 +5,7 @@ import { homeSaleFor } from './homeSale.js';
 import { comparisonInheritances } from './inheritance.js';
 import { SaleAmount } from './HomeSale.jsx';
 import {computeShortfallInfo} from '../finance/engine.js';
+import { hasRetirementSpending } from './planStories.js';
 import {rateLabel} from './useSpendingSearch.js';
 import {stressFigures, stressNotice, stressTrial} from './stressModel.js';
 import {sequenceTrials, sequenceWindow, stressTimeline, sweepOptions} from './stressAnalysis.js';
@@ -64,6 +65,7 @@ function MatchedMarkets({inputs,trial}) {
 }
 
 export function Impact({open,trial,real,onYear,matched=true,children}) {
+  const [year,pick]=useState(null);
   const rows=stressTimeline(open,trial,real);
   const sale=homeSaleFor(trial.plan,trial.results,real);
   const last=rows.findLast(row=>row.open!=null);
@@ -75,13 +77,14 @@ export function Impact({open,trial,real,onYear,matched=true,children}) {
       sales={sale?[sale]:[]}
       deposits={comparisonInheritances([{plan:'Current plan',inputs:open.plan,results:open.results},
         {plan:trial.name,inputs:trial.plan,results:trial.results}],real)}
-      initialYear={worst.year} series={[['open','Current plan'],['total',trial.name]]}
-      markers={[[worst.year,'Lowest difference'],...(firstShortfallYear ? [[firstShortfallYear,'First shortfall in this test']] : [])]}
+      initialYear={worst.year} selectedYear={year} onSelectYear={pick} series={[['open','Current plan'],['total',trial.name]]}
+      road={{missingBudget:!hasRetirementSpending(trial.plan,trial.results),events:[
+        {year:firstShortfallYear,type:'shortfall',label:'First shortfall'}]}}
       details={row=><p>{row.open==null?'Beyond your current plan.':'Difference: '+money(row.difference)}
         <br/>Amount still needed in this test: {money(row.unpaid)}</p>}/>
     <div className="stress-numbers">
       <div>Portfolio change in {yearLabel(last.year,trial.results)}<strong>{money(last.difference)}</strong>Last shared year</div>
-      <div>Lowest difference<strong>{money(worst.difference)}</strong>At the end of {yearLabel(worst.year,trial.results)}</div>
+      <div>Lowest difference<strong>{money(worst.difference)}</strong>At the end of <button className="text-action" type="button" onClick={()=>pick(worst.year)}>{yearLabel(worst.year,trial.results)}</button></div>
       <div>Change in total shortfall<strong>{money(gapChange)}</strong>Through {yearLabel(last.year,trial.results)}</div>
       <div>Years with a shortfall<strong>{unpaid}</strong>Under {trial.name}</div>
     </div>

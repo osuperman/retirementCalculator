@@ -87,7 +87,7 @@ async function check() {
       await checkAction(row, 'Edit');
       await row.press('Enter');
       assert.equal(await balance.inputValue(), '138000');
-      assert.equal(await held.getByLabel('Beneficiary arrangement').inputValue(), 'bco');
+      assert.equal(await held.getByLabel('Beneficiary arrangement',{exact:true}).inputValue(), 'bco');
 
       // The account list excludes future deposits, so list positions alone
       // cannot identify the correct entry in the inheritance editor.

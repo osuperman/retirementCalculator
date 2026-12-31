@@ -114,7 +114,7 @@ async function check() {
     const toggle=page.locator('[data-settings-title="Income"] [data-section-toggle]:visible').first();
     await toggle.waitFor();
     if (await toggle.getAttribute('aria-expanded')==='false') await toggle.click();
-    await page.getByLabel(/Yearly Social Security at full retirement age/).first().fill('24000');
+    await page.getByRole('spinbutton',{name:/Yearly Social Security at full retirement age/}).first().fill('24000');
     await page.keyboard.press('Tab');
     await page.goBack();
     await select.waitFor();

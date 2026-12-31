@@ -7,6 +7,7 @@ import { comparisonInheritances } from './inheritance.js';
 import { SaleAmount } from './HomeSale.jsx';
 import { fmtMoneyFull, getDisplayInputs, simulatePlan } from '../finance/engine.js';
 import { decisionLimits, decisionMetrics } from '../finance/decisionSearch.js';
+import { hasRetirementSpending } from './planStories.js';
 import { decisionNotes, decisionOwners, ownerName, scenarioIdeas } from './decisionModel.js';
 import { ProjectionBlocker, ProjectionNotices } from './ProjectionNotices.jsx';
 import { PageTabs, TabPanel } from './PageTabs.jsx';
@@ -33,7 +34,8 @@ function Path({inputs,results,choice,real,onYear}) {
       sales={sale?[sale]:[]}
       deposits={comparisonInheritances([{plan:'Current plan',inputs,results},{plan:'Selected change',inputs:choice.plan,results:trial}],real)}
       initialYear={choice.firstGap} series={[['open','Current plan'],['trial','Selected change']]}
-      markers={choice.firstGap ? [[choice.firstGap,'First shortfall with this change']] : []}
+      road={{missingBudget:!hasRetirementSpending(choice.plan,trial),events:[
+        {year:choice.firstGap,type:'shortfall',label:'First shortfall'}]}}
       details={row=><p>{difference(row.trial-row.open,'portfolio value')}</p>}/>
     <details><summary>Annual balances and projection notes</summary>
       {trial.summary.modelNotices.filter(note=>!results.summary.modelNotices.includes(note)).map(note=>

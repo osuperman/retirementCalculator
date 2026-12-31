@@ -50,23 +50,16 @@
 .rr-next {margin-top:12px}
 .rr-split,.rr-estate {display:grid;grid-template-columns:minmax(0,1.85fr) minmax(315px,1fr);gap:24px;align-items:start}
 .rr-inspect {background:var(--surface-muted);padding:12px 18px;border-top:3px solid var(--chart-milestone);border-radius:var(--control-corner);font-size:15px}
-.rr-inspect .rr-pick {gap:6px}
 .rr-inspect button {padding:4px 0}
-.rr-inspect .rr-pick select {flex:1}
 .rr-inspect h4 {text-align:center}
-.rr-inspect .rr-event {font-weight:600;color:var(--chart-milestone);text-align:center;margin-bottom:6px}
+.rr-panel .rr-event {font-weight:600;color:var(--ink);margin-bottom:6px}
+.rr-panel .rr-gap {color:var(--negative-ink);font-weight:600}
+.rr-expanded .account-graph.year-plot.pv-curve {min-height:clamp(320px,60dvh,610px)}
 .rr-inspect dl div {border-bottom:1px solid var(--line);padding:7px 0}
 .rr-inspect dd {font-weight:650}
-.rr-inspect .rr-gap {color:var(--negative-ink);font-weight:600}
 .rr-inspect>button {margin-top:8px}
 .rr-key {gap:6px 14px;margin:12px 0;font-size:14px;color:var(--ink-secondary)}
 .rr-key span {display:inline-flex;gap:7px;align-items:center}
-.rr-inspect .series-mark {margin-right:5px}
-.rr-chart {height:250px;cursor:pointer}
-.rr-expanded .rr-split {grid-template-columns:1fr}
-.rr-expanded .rr-chart {height:clamp(300px,50dvh,480px)}
-.rr-expanded .rr-inspect dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));column-gap:24px}
-.rr-expanded .rr-inspect .rr-pick {justify-content:center}
 .rr-bars>div {display:flex;position:relative;gap:6px 10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:12px 0;padding-bottom:14px;font-size:15px}
 .rr-bars dd {font-weight:650}
 .rr-track {position:absolute;bottom:0;left:0;height:8px;border-radius:var(--radius-mark);background:var(--surface-muted);width:100%}
@@ -136,11 +129,6 @@
   .rr-controls label select {width:min(65%,215px)}
   .rr-inspect {padding-inline:10px}
   .rr-scroll tbody th:has(button) {white-space:normal;min-width:112px}
-}
-@container(max-width:330px) {
-  .rr-inspect .rr-pick {display:grid;grid-template-columns:1fr 1fr}
-  .rr-inspect .rr-pick select {grid-column:1/-1;grid-row:1;width:100%}
-  .rr-inspect .rr-pick button {width:100%}
 }
 @media print {
   body:has(.workspace-reports):has(.rr-print) > :not(.rr-print) {display:none!important}

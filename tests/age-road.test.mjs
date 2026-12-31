@@ -88,6 +88,16 @@ test('SR03 dollar lines use round amounts and start at zero',()=>{
   assert.equal(chartDollars(rows,[],['income','withdrawals','gap'])(200_000),'$200K');
 });
 
+test('SR03 dollar lines continue below zero for a negative amount',()=>{
+  const home=[{value:300_000,net:-120_000},{value:280_000,net:40_000}];
+  assert.deepEqual(dollarTicks(home,['value','net'],[],3),[-100_000,0,100_000,200_000,300_000]);
+  const money=chartDollars(home,['value','net']);
+  assert.deepEqual([-100_000,0,300_000].map(money),['−$100K','$0','$300K']);
+  assert.deepEqual(dollarTicks([{net:-90}],['net'],[],3),[-75,-50,-25,0]);
+  // Stacked parts on each side of zero add up separately.
+  assert.deepEqual(dollarTicks([{a:200,b:100,c:-100}],[],['a','b','c'],3),[-100,0,100,200,300]);
+});
+
 test('an account that stays at $0 draws no line, and a balance still falls to zero', () => {
   const rows=[[90,40],[80,0],[70,0],[60,0],[50,25],[40,0]].map(([Cash,Inherited],i)=>({year:2030+i,Cash,Inherited,total:Cash+Inherited}));
   const drawn=hideEmptyAccounts(rows,['Cash','Inherited']);

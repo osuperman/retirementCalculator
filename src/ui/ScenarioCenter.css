@@ -56,7 +56,7 @@
 .library-tip[role=tooltip] {
   position:absolute;z-index:20;bottom:calc(100% + 9px);left:var(--tip-left);
   width:min(308px,100vw - 32px);padding:10px 14px;border-radius:var(--radius-notice);
-  background:var(--brand-header);color:var(--ink-inverse);box-shadow:0 4px 12px var(--shadow-menu);
+  background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);box-shadow:0 4px 12px var(--shadow-panel);
 }
 /* Skip buttons the pointer is only passing over. Keyboard tips appear immediately. */
 .library-action button:not(:focus-visible) + [role=tooltip] {animation:library-hover .25s step-end}
@@ -64,12 +64,13 @@
 /* Bridge the gap so the pointer can move onto the explanation. */
 .library-tip[role=tooltip]::before {content:"";position:absolute;inset:100% 0 auto;height:10px}
 .library-tip[role=tooltip]::after {
-  content:"";position:absolute;left:var(--tip-center);bottom:-5px;
+  content:"";position:absolute;left:calc(var(--tip-center) - 1px);bottom:-6px;
   width:10px;height:10px;transform:translateX(-50%) rotate(45deg);background:inherit;
+  border:solid var(--line-strong);border-width:0 1px 1px 0;
 }
 .library-tip[data-below] {bottom:auto;top:calc(100% + 9px)}
 .library-tip[data-below]::before {inset:auto 0 100%}
-.library-tip[data-below]::after {bottom:auto;top:-5px}
+.library-tip[data-below]::after {bottom:auto;top:-6px;border-width:1px 0 0 1px}
 .scenario-library[data-tips] .library-actions {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .scenario-library[data-tips] .library-actions .library-action {
   display:grid;grid-template-columns:minmax(200px,15em) minmax(0,1fr);align-items:center;gap:14px;

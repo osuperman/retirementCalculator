@@ -35,7 +35,7 @@ async function check(){
     assert.match(await header.innerText(),/26\.8 percentage points lower/);
     assert.match(await p.locator('.cp-market').innerText(),/−26\.8 pp/);
     await button('Review selected year').click();
-    const year=p.locator('.cp-annual .option-years select:visible');
+    const year=p.locator('.cp-annual .pv-years select:visible');
     assert.ok(await year.evaluate(e=>document.activeElement===e));
     await year.selectOption('2031');
     await button('Open decision summary in Reports').click();

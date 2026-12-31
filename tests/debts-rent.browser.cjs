@@ -61,6 +61,15 @@ const assert=require('node:assert/strict');
     await page.locator('details[data-settings-title="Debts and loans"] > summary').click();
     assert.equal(await page.locator('dialog.workspace-dialog[open]').count(),0);
     await page.getByText('Car example',{exact:true}).first().waitFor();
+    // Each amount beside the loan graph keeps a full row, with its name on one line.
+    const amounts=page.locator('.pd-panel .option-chart:visible .option-amounts').first();
+    await amounts.waitFor();
+    const lines=await amounts.evaluate(list=>[...list.querySelectorAll('.option-value')].map(row=>{
+      const name=row.querySelector('dt').getBoundingClientRect();
+      return {full:row.offsetWidth>=list.clientWidth-1,short:name.height<30};
+    }));
+    assert.ok(lines.length>1);
+    assert.ok(lines.every(line=>line.full && line.short),JSON.stringify(lines));
     await page.getByText('Test options in 500 matching markets').click();
     await page.getByText('Tests that covered expenses without spending cuts').waitFor({timeout:90000});
     await page.getByText('+ Add loan or card').click();

@@ -43,7 +43,7 @@
   /* Use minimums so multi-line text and descriptions can grow. */
   :root :is(.planner-app,.start-page,dialog,[role=dialog],.planner-error,.preview) {
     & :is(button,summary,select,textarea,input:not([type=range],[type=radio],[type=checkbox],[type=hidden]),
-      .rb-caption,.pv-year-caption,.edit-action,[role=option]):where(:not(.ra-currency *,.sr-only,.section-row,.road-plate)) {
+      .rb-caption,.pv-year-caption,.edit-action,[role=option]):where(:not(.ra-currency *,.sr-only,.section-row,.road-plate,.help-mark)) {
       min-height:var(--control-height);
     }
     & :is(button,summary,.edit-action):where(:not(.section-row,.sidebar-collapse,.scenario-cell,
@@ -84,7 +84,12 @@
       height:var(--control-height);margin-block:0;accent-color:var(--primary);cursor:pointer;
       &:focus-visible {outline-offset:-3px;border-radius:var(--control-corner)}
     }
-    & .term-info {align-items:center;justify-content:center;min-width:var(--inline-target);min-height:var(--inline-target)}
+    /* The quiet “i” beside an unfamiliar word. Its target is larger than its mark. */
+    & .help-mark {
+      display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0;line-height:1;cursor:help;
+      min-width:var(--inline-target);min-height:var(--inline-target);color:var(--ink-muted);
+      &:is(:hover,[aria-expanded=true]) {color:var(--interactive)}
+    }
 
     /* Standalone actions. The surrounding page owns placement, never emphasis. */
     & :is(button.primary-action,button.secondary-action,.edit-action) {

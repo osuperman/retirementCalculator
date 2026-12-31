@@ -64,21 +64,22 @@ export function presetName(sections) {
   return match?.[0] || '';
 }
 
+// The same colors as the matching charts on Summary, taxes, healthcare and property.
 const green='var(--chart-savings)';
 const comparison='var(--chart-comparison)';
-const blue='var(--chart-range)';
-const milestone='var(--chart-milestone)';
+const blue='var(--account-taxable)';
+const brown='var(--chart-tax)';
 const line=(field,color,dashed=false)=>({field,type:'line',color,dashed});
 const bar=(field,color)=>({field,type:'bar',color});
 const charts={
   outlook:[{field:'Year-end portfolio value',type:'area',color:green}],
-  spending:[bar('Income',green),bar('Account withdrawals',blue),line('Spending',milestone,true)],
+  spending:[bar('Income','var(--money-in)'),bar('Account withdrawals','var(--money-transfer)'),line('Spending',comparison,true)],
   assets:PORTFOLIO_KEYS.map(key=>({
     field:accountLabel(key),type:'area',color:accountColor(key),
   })),
-  taxes:[bar('Income tax',green),bar('Payroll tax',blue),line('Roth conversions',milestone,true)],
+  taxes:[bar('Income tax',green),bar('Payroll tax',blue),line('Roth conversions',comparison,true)],
   health:[bar('Net medical costs',green),bar('Long-term care',blue)],
-  property:[line('Property value',green),line('Mortgages',milestone,true),line('Other loans',comparison),line('Net equity',blue,true)],
+  property:[line('Property value',green),line('Mortgages',comparison,true),line('Other loans',brown,true),line('Net equity',blue,true)],
 };
 
 // Bind graph values to the exact fields used for the table and CSV. Keep

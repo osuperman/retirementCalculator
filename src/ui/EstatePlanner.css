@@ -29,12 +29,7 @@
 .estate-track i {width:1px;background:var(--ink-muted)}
 .estate-view p,.estate-view label,.estate-metrics dt {font-size:14px}
 .estate-view .estate-metrics dd {font-family:var(--display-font);color:var(--brand-header)}
-.estate-actions,.estate-key {display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-top:12px}
-.estate-key {font-size:14px;color:var(--ink-tertiary)}
-.estate-key span::before {content:"";display:inline-block;vertical-align:middle;border-top:3px solid var(--chart-comparison);width:20px;margin-right:5px}
-.estate-key span:nth-child(2)::before {border-top:2px dashed var(--chart-range)}
-.estate-key span:nth-child(3)::before {border-top:2px dotted var(--interactive)}
-.estate-chart {height:230px}
+.estate-actions {display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-top:12px}
 .estate-scroll {overflow:auto;max-height:360px}
 .estate-scroll table {width:100%;font-size:14px;text-align:right;white-space:nowrap}
 .estate-scroll th,.estate-scroll td {padding:5px 9px;border-bottom:1px solid var(--line)}

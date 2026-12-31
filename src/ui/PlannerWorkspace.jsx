@@ -21,6 +21,8 @@ import { withdrawalLabel } from './accountPalette.js';
 import { yearFigures } from './projectionView.js';
 import { fieldMoneyRole, moneyRole } from './moneyRoles.js';
 import { MoneyKey } from './MoneyKey.jsx';
+import { HelpWord } from './HelpTip.jsx';
+import { fieldHelp } from './fieldHelp.js';
 import { findSection, revealSection } from './revealSection.js';
 import { Dialog } from './Dialog.jsx';
 import './PlannerNavigation.css';
@@ -470,7 +472,7 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
     const included = label.startsWith('Included ');
     return <div key={key} hidden={!showZeros && isZero && key !== 'total' && key !== 'unmetCashFlow'}
       className={`year-value${isZero ? ' is-zero' : ''}${included ? ' is-included' : ''}${key === 'total' ? ' is-total' : ''}${key === 'unmetCashFlow' && row[key] > 0 ? ' is-shortfall' : ''}`}>
-      <dt>{label}
+      <dt><HelpWord help={fieldHelp[key]}>{label}</HelpWord>
         {(key==='ss' || key==='pension') && <IncomeEditorLinks inputs={inputs} benefit={key==='ss'} onSetting={onSetting}/>}
       </dt><dd data-money={fieldMoneyRole(key,amount)}>{fmtMoneyFull(amount)}</dd>
     </div>;

@@ -87,9 +87,6 @@
 .rx-scroll .rx-selected th { box-shadow:inset 3px 0 var(--interactive),1px 0 var(--line); }
 .rx-scroll button { display:block; color:var(--interactive); width:170px; text-align:left; }
 .rx-scroll button:hover, .rx-scroll button[aria-pressed=true] { text-decoration:underline; }
-.rx-open { color:var(--positive-ink); font-weight:600; }
-.rx-proposal { color:var(--brand-emphasis); }
-.rx-chart { height:240px; width:100%; }
 .rx-view progress { margin-top:10px; accent-color:var(--interactive); }
 @media (max-width:640px) {
   .rx-controls select { display:block; margin-top:4px; }

@@ -48,14 +48,16 @@ export function revealSection(element, focusInput = false) {
       { outline: '3px solid transparent', outlineOffset: '2px' },
     ], 2500);
     const editable='input:not([type=hidden]):enabled, select:enabled, textarea:enabled';
+    // A help icon sits before its field. It is never where a link should land.
+    const action=':not(.help-mark)';
     // A link to a budget group lands on its title. A link to a specific field
     // inside that group still lands directly on the field.
     const target = element.matches('details.rb-disclosure') ? element.querySelector(':scope > summary') :
       element.matches('button:enabled, [data-month-topic]') ? element :
       focusInput ? (element.matches(editable) ? element :
       element.querySelector('input[data-needs-review=true]:enabled, select[data-needs-review=true]:enabled') ??
-      element.querySelector(editable) ?? element.querySelector('button:enabled, summary'))
-      : element.querySelector(':scope > button, :scope > summary') ?? element.querySelector('h3[tabindex], button, input');
+      element.querySelector(editable) ?? element.querySelector(`button${action}:enabled, summary`))
+      : element.querySelector(':scope > button, :scope > summary') ?? element.querySelector(`h3[tabindex], button${action}, input`);
     target?.focus({ preventScroll: true });
   });
 }

@@ -2,6 +2,8 @@ import { marketplaceStatus } from './finance/marketplaceStatus.js';
 import { fieldLabel } from './finance/fieldLabels.js';
 import { countsPastPlanPenalty } from './finance/policy.js';
 import { NumericField } from './ui/PlannerWorkspace.jsx';
+import { HelpField, HelpWord } from './ui/HelpTip.jsx';
+import { fieldHelp } from './ui/fieldHelp.js';
 import { finishFieldEdit } from './ui/finishFieldEdit.js';
 import { EditSummary } from './ui/EditSummary.jsx';
 import { SectionRow } from './ui/SectionRow.jsx';
@@ -37,24 +39,24 @@ function useDetailFields(values,onChange,owner) {
       <option value="1">Single or qualifying survivor</option>
     </select>
   </label>);
+  const field=(key,label,note,control,check)=><HelpField key={key} data-review-field={key} id={`${fieldId}-${key}`}
+    className={check ? 'flex gap-2 text-xs text-ink-secondary' : 'block text-xs text-ink-secondary'}
+    label={label} help={fieldHelp[key]} note={note} check={check}>{control}</HelpField>;
   const number=(key,label,nullable=false,placeholder)=> {
     const unconfirmed=nullable && values[key] == null && !placeholder;
-    return <label data-review-field={key} className="block text-xs text-ink-secondary" key={key}>{label}
+    return field(key,label,marker(key,unconfirmed),
       <NumericField {...attributes(key,unconfirmed)} className={inputClass} min="0" step="any" nullable={nullable}
         emptyZero={!nullable && label.includes('($)')} data-unconfirmed={unconfirmed}
-        placeholder={placeholder ?? (nullable ? 'Not entered' : undefined)} value={values[key]} onValue={onChange(key)}/>
-      {marker(key,unconfirmed)}
-    </label>;
+        placeholder={placeholder ?? (nullable ? 'Not entered' : undefined)} value={values[key]} onValue={onChange(key)}/>);
   };
-  const select=(key,label,options)=><label data-review-field={key} className="block text-xs text-ink-secondary" key={key}>{label}<select {...attributes(key, (values[key] ?? options[0][0]) === 'unknown')} className={inputClass} data-unconfirmed={(values[key] ?? options[0][0]) === "unknown"} value={values[key] ?? options[0][0]} onChange={e=>onChange(key)(e.target.value)}>{options.map(([value,text])=><option key={value} value={value}>{text}</option>)}</select>{marker(key, (values[key] ?? options[0][0]) === 'unknown')}</label>;
-  const check=(key,label)=><label data-review-field={key} className="flex gap-2 text-xs text-ink-secondary" key={key}><input {...attributes(key)} type="checkbox" checked={values[key]===true} onChange={e=>onChange(key)(e.target.checked)}/><span>{label}{marker(key)}</span></label>;
+  const select=(key,label,options)=>field(key,label,marker(key,(values[key] ?? options[0][0]) === 'unknown'),<select {...attributes(key, (values[key] ?? options[0][0]) === 'unknown')} className={inputClass} data-unconfirmed={(values[key] ?? options[0][0]) === "unknown"} value={values[key] ?? options[0][0]} onChange={e=>onChange(key)(e.target.value)}>{options.map(([value,text])=><option key={value} value={value}>{text}</option>)}</select>);
+  const check=(key,label)=>field(key,label,marker(key),<input {...attributes(key)} type="checkbox" checked={values[key]===true} onChange={e=>onChange(key)(e.target.checked)}/>,true);
   const date=(key,label)=><label data-review-field={key} className="block text-xs text-ink-secondary" key={key}>{label}<input {...attributes(key)} className={inputClass} type="date" value={values[key] || ''} onChange={e=>onChange(key)(e.target.value)}/>{marker(key)}</label>;
-  const percent=(key,label,nullable=false)=><label data-review-field={key} className="block text-xs text-ink-secondary">{label} (%)
+  const percent=(key,label,nullable=false)=>field(key,label+' (%)',marker(key,nullable && values[key]==null),
     <NumericField {...attributes(key,nullable && values[key]==null)} className={inputClass} min="0" max="100" step="any" nullable={nullable}
       value={values[key]==null ? null : Number((values[key]*100).toFixed(10))}
-      onValue={value=>onChange(key)(value==null ? null : value/100)}/>{marker(key,nullable && values[key]==null)}
-  </label>;
-  const history=(key,label,years)=><fieldset data-review-field={key} className="space-y-2"><legend className="font-medium text-sm">{label}</legend>{marker(key)}
+      onValue={value=>onChange(key)(value==null ? null : value/100)}/>);
+  const history=(key,label,years)=><fieldset data-review-field={key} aria-label={label} className="space-y-2"><legend className="font-medium text-sm"><HelpWord help={fieldHelp[key]}>{label}</HelpWord></legend>{marker(key)}
     {years.map(year=><label className="block text-xs" key={year}>{year}
       <input data-needs-review={pending(key).length>0 && values[key]?.[year]==null || undefined} aria-describedby={pending(key).length ? `${fieldId}-${key}-note` : undefined} className={inputClass}
         type="number" min="0" placeholder="Not entered" value={values[key]?.[year] ?? ''} onChange={e=>{

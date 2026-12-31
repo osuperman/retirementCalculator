@@ -94,9 +94,27 @@ test('pages place shared controls and boxes without restyling them',()=>{
 
 test('windows share one frame and backdrop',()=>{
   // Search, full-size charts and the money panel show content from the page, so they build the window themselves.
-  const own = ['ui/Dialog.jsx','ui/MoneyYearPanel.jsx','ui/OptionChart.jsx','ui/PlannerSearch.jsx'];
+  const own = ['ui/Dialog.jsx','ui/MoneyYearPanel.jsx','ui/PlannerSearch.jsx'];
   clean(code.filter(file=>/<dialog\b/.test(read(file)) && !own.includes(file)),'Use the Dialog component in ui/Dialog.jsx.');
   clean(all.filter(item=>item.rules.at(-1).includes('::backdrop') && item.file!=='styles/base.css').map(item=>item.at),'styles/base.css sets the backdrop.');
+});
+
+test('charts share one light grid, and gray and red never stand for a plan',()=>{
+  const pages=code.filter(file=>/from 'recharts'/.test(read(file)) || /reportView/.test(file));
+  clean(pages.filter(file=>/<CartesianGrid[^>]*strokeDasharray/.test(read(file))),'Grid lines are solid and light. Dashes belong to a compared line.');
+  clean(pages.filter(file=>/<Line\b[^>]*(?:chart-milestone|--negative)/.test(read(file))),'Use the comparison colors in ui/OptionChart.jsx.');
+});
+
+test('every explanation behind a help icon is used, short and plain',async()=>{
+  const {fieldHelp}=await import('../src/ui/fieldHelp.js');
+  const source=code.filter(file=>!file.endsWith('fieldHelp.js')).map(read).join('\n');
+  for (const [key,text] of Object.entries(fieldHelp)) {
+    assert.match(source,new RegExp('\\b'+key+'\\b'),key+' has no icon');
+    // Early payments and inherited plans need room for their penalty rules.
+    assert.ok(text.length<=(['useSepp','recaptureTax','inheritedPlan'].includes(key)?400:240),key+' is too long for an icon: '+text.length);
+    assert.match(text,/^[A-Z“$].*[.?]$/s,key+' should be full sentences');
+    assert.doesNotMatch(text,/[—·]/,key);
+  }
 });
 
 // ESLint's no-undef doesn't read component names, and a missing one only fails when its page opens.

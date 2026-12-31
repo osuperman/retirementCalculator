@@ -68,7 +68,7 @@ Avoid “savings” by itself. A person looking for a bank account, a paycheck d
 - Say **At reserve** when all remaining cash is set aside. Show the balance, the target and the first year this happens. Explain how inflation affects the target and how much of any new withdrawal replaces a reduction elsewhere. Use an inherited contract’s name and type when the withdrawal belongs to that account. Once a payment goes into cash or brokerage, identify the account used for spending.
 - Give comparison results a clear reference. Say “$200 more each month than your current plan.” A ranking reflects the goal, limits and options tested. Mention the trade-off and let the reader decide.
 - Explain simulated results as counts or shares of completed tests, with the actual denominator used. If a range includes unfinished tests, explain the endpoints. Identify any automatic spending cuts and keep a single setback separate from a probability.
-- Explain an unfamiliar term where it first matters, then offer the glossary or a short example. Keep exact names in financial reports. Avoid unexplained abbreviations on buttons and status messages.
+- Explain an unfamiliar term where it first matters, then offer the glossary or a short example. In a help icon, use one to three short sentences. Only a term with a penalty attached may run longer. Say what it is, then why it matters or where to find the number, such as the form or statement that shows it. Keep exact names in financial reports. Avoid unexplained abbreviations on buttons and status messages.
 
 ## Make the next action clear
 

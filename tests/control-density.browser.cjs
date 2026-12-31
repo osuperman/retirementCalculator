@@ -27,7 +27,7 @@ function measure(expected) {
       if (lane < 24 || el.offsetWidth < 24) problem('small plate target');
       continue;
     }
-    if (el.matches('.term-info,.ra-steps button,.scroll-cue button,.sidebar-collapse')) {
+    if (el.matches('.help-mark,.ra-steps button,.scroll-cue button,.sidebar-collapse')) {
       if (height < 24 || el.offsetWidth < 24) problem('small icon target');
       continue;
     }

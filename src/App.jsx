@@ -69,6 +69,8 @@ import { StressLab } from './ui/StressLab.jsx';
 import { scenarioAges } from './ui/scenarioComparison.js';
 import CashFlowPanel from './ui/CashFlowPanel.jsx';
 import { useSpendingSearch } from './ui/useSpendingSearch.js';
+import { HelpTip, HelpWord } from './ui/HelpTip.jsx';
+import { fieldHelp } from './ui/fieldHelp.js';
 import { RiskBlocked, RiskCuts, RiskFixes, RiskRules, RiskSummary, SpendingEstimate, SpendingTest } from './ui/AuditSummary.jsx';
 import { scaledBudget } from './finance/fundingStatus.js';
 import AccountRules from './ui/AccountRules.jsx';
@@ -142,91 +144,27 @@ import { createContext, useContext, useState, useCallback, useMemo, useEffect, u
 import { flushSync } from "react-dom";
 import { Area, Bar, Line } from "recharts";
 
-const TERM_HELP = {
-  aca:
-    "Health insurance you buy yourself through the Marketplace (healthcare.gov or your state’s site). You may get help with the price, depending on your income and family size.",
-  bco:
-    "Some companies let the person who inherits a retirement account keep it invested instead of cashing out. This is called a Beneficiary Continuation Option (BCO). You can withdraw at any age without the 10% early-withdrawal penalty, but you usually still owe income tax, and you must take money out on a schedule. A spouse who moves the account into their own name loses this protection until age 59½.",
-  bcoContract:
-    "Contract-specific BCO terms are separate from federal beneficiary rules. An Equitable EQUI-VEST Series 201 endorsement may waive withdrawal charges and require final liquidation at the deceased owner's stated age, but an age-based deadline is not universal and must be entered from the actual endorsement.",
-  flexibleSpending:
-    "After a year when your portfolio value drops a lot, the plan spends less on everyday costs for one year. Set how big the drop and the cut are under “Possible spending and Social Security cuts”.",
-  fra:
-    "The age you get your full Social Security benefit. It is 66 if you were born from 1943 to 1954, and rises to 67 if you were born in 1960 or later. Start earlier and you get less. Wait, up to age 70, and you get more.",
-  hsa:
-    "An account for health costs. You pay no tax on money you take out for eligible medical bills.",
-  hysa:
-    "Money in checking, savings or high-yield savings accounts. It earns the interest rate you enter under “Interest on cash and savings accounts”.",
-  irmaa:
-    "An extra monthly charge for Medicare if your income is above certain limits. Its official name is IRMAA.",
-  magi:
-    "The income figure the government uses to decide on Marketplace premium assistance and Medicare surcharges. Its official name is MAGI. Moving money to a Roth raises it.",
-  mfj:
-    "Married Filing Jointly. Couple mode always uses married-joint brackets and thresholds; Individual mode uses your selected filing status (Single or Married joint).",
-  niit:
-    "An extra 3.8% tax on investment income when your income is above $250,000 (married filing jointly) or $200,000 (single).",
-  rmd:
-    "Money you must take out of most pre-tax retirement accounts each year once you reach a certain age. Also called required minimum distributions (RMDs).",
-  ruleOf55:
-    "If you leave your job in or after the year you turn 55, you can take money from that employer’s 401(k) or 403(b) without the 10% early-withdrawal penalty, if the plan allows it. It does not work for IRAs or accounts from past employers.",
-  sepp:
-    "A way to take money from a retirement account before 59½ without the 10% penalty. You agree to a fixed payment every year for 5 years or until 59½, whichever is longer. If you break the schedule, you owe the penalties you avoided. Check with a tax professional first. Its official name is SEPP, or rule 72(t).",
-};
-
-function TermInfo({ text }) {
-  const [state, setState] = useState('closed');
-  const isOpen = state !== 'closed';
-  const preview = () => setState(current => current === 'closed' ? 'preview' : current);
-  const toggle = () => setState(current => current === 'pinned' ? 'closed' : 'pinned');
-
-  return (
-    <span
-      className="term-info relative inline-flex cursor-help select-none align-middle"
-      role="button"
-      tabIndex={0}
-      aria-label={text}
-      aria-expanded={isOpen}
-      onFocus={preview}
-      onBlur={() => setState('closed')}
-      onKeyDown={event => {
-        if (!['Enter',' ','Escape'].includes(event.key)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        if (event.key === 'Escape') setState('closed');
-        else if (!event.repeat) toggle();
-      }}
-      onClick={(event) => {
-        // A help control inside a label must not activate its input.
-        event.preventDefault();
-        event.stopPropagation();
-        event.currentTarget.focus({preventScroll:true});
-        toggle();
-      }}
-      onMouseEnter={preview}
-      onMouseLeave={() => setState(current => current === 'pinned' ? current : 'closed')}
-    >
-      <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-line-strong bg-surface text-[12px] font-bold leading-none text-ink-muted">
-        ?
-      </span>
-      <span
-        className={`pointer-events-none absolute left-1/2 bottom-full z-50 mb-2 w-64 -translate-x-1/2 rounded-md border border-line-strong bg-ink px-3 py-2 text-left text-xs font-normal leading-relaxed text-surface shadow-lg ${
-          isOpen ? "block" : "hidden"
-        }`}
-        aria-hidden="true"
-      >
-        {text}
-      </span>
-    </span>
-  );
+// The icon sits beside the label, never inside it, so the field keeps a short name.
+function FieldName({id,help,searchKey,children}) {
+  if (!help) return <label htmlFor={id} data-search-key={searchKey} className="block text-xs font-medium text-ink-tertiary mb-1">{children}</label>;
+  return <div className="text-xs font-medium text-ink-tertiary mb-1">
+    <span className="help-line"><label htmlFor={id} data-search-key={searchKey}>{children}</label><HelpTip about={children}>{help}</HelpTip></span>
+  </div>;
 }
 
-function TermLabel({ children, info }) {
-  return (
-    <span className="inline-flex items-center">
-      {children}
-      <TermInfo text={info} />
-    </span>
-  );
+function BadYearChoice({checked,onChange}) {
+  const id=useId();
+  return <div className="flex items-start gap-2">
+    <input id={id} aria-describedby={`${id}-note`} type="checkbox" checked={checked} onChange={event=>onChange(event.target.checked)} className="mt-0.5"/>
+    <div>
+      <div className="text-xs font-medium text-ink-secondary">
+        <span className="help-line"><label htmlFor={id}>Spend less after a bad year</label><HelpTip about="spending less after a bad year">{fieldHelp.flexibleSpending}</HelpTip></span>
+      </div>
+      <div id={`${id}-note`} className="text-xs text-ink-muted mt-0.5">
+        Cut everyday spending for one year after your portfolio value drops a lot. “Simulate different markets” shows your plan with and without this.
+      </div>
+    </div>
+  </div>;
 }
 
 const claimAgeRange = [62, 70];
@@ -267,9 +205,7 @@ function NumberInput({ label, value, onChange, prefix, suffix, step = 1, min, ma
     <div className="mb-3" data-review-field={review?.field}
       onFocus={event=>{if(event.target.id===id) remember({value,outcome});}}
       onBlur={()=>finishFieldEdit(()=>remember(null))}>
-      <label htmlFor={id} data-search-key={searchKey} className="block text-xs font-medium text-ink-tertiary mb-1">
-        {info ? <TermLabel info={info}>{label}</TermLabel> : label}
-      </label>
+      <FieldName id={id} help={info} searchKey={searchKey}>{label}</FieldName>
       <div className="relative number-entry">
         {prefix && (
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-sm pointer-events-none">
@@ -318,7 +254,7 @@ function ChosenRmdAge({person, update}) {
 }
 
 function SocialSecurityGrowth({plan, update}) {
-  return <NumberInput label="Social Security annual increase (COLA)" suffix="%" nullable step="any"
+  return <NumberInput label="Social Security annual increase (COLA)" info={fieldHelp.ssCola} suffix="%" nullable step="any"
     value={plan.ssCola == null ? null : Number((plan.ssCola*100).toFixed(8))}
     onChange={value=>update('ssCola')(value == null ? null : value/100)}
     hint="Leave blank to follow inflation. A fixed rate replaces inflation indexing for benefits from the start of the projection." />;
@@ -432,7 +368,7 @@ function BrokerageBasis({value,onChange}) {
   const invalid=invalidBasis(value);
   // An out-of-range value such as 100.001% must never look like a valid 100%.
   return <div data-brokerage-basis="">
-    <NumberInput label={fieldLabel('taxableBasisPct')} suffix="%" min={0} max={100} step={0.1}
+    <NumberInput label={fieldLabel('taxableBasisPct')} info={fieldHelp.taxableBasisPct} suffix="%" min={0} max={100} step={0.1}
       value={invalid ? value*100 : Math.round(value*10000)/100}
       onChange={percent=>onChange(percent/100)}
       error={invalid && 'Enter a percentage from 0 to 100 before saving. Enter the account balance in the dollar field above.'}
@@ -459,9 +395,7 @@ function SelectInput({ label, value, onChange, options, hint, info }) {
   const id = useId();
   return (
     <div className="mb-3">
-      <label htmlFor={id} className="block text-xs font-medium text-ink-tertiary mb-1">
-        {info ? <TermLabel info={info}>{label}</TermLabel> : label}
-      </label>
+      <FieldName id={id} help={info}>{label}</FieldName>
       <select
         id={id}
         aria-describedby={hint ? `${id}-hint` : undefined}
@@ -1903,13 +1837,13 @@ function EarlyAccessStrategyPanel({
               : "bg-negative-bg text-negative-ink border-negative-border"
           }`}
         >
-          <TermLabel info={TERM_HELP.ruleOf55}>
+          <HelpWord about="the Rule of 55" help={fieldHelp.ruleOf55}>
             {anyRuleOf55
               ? anyIneligible
                 ? "Rule of 55: partial"
                 : "Rule of 55: applies, with limits"
               : "Rule of 55: not available"}
-          </TermLabel>
+          </HelpWord>
         </span>
       </div>
       <p className="text-xs text-ink-muted mb-4">
@@ -2180,9 +2114,7 @@ function EarlyAccessStrategyPanel({
           )}
           <li>
             <span className="font-medium">
-              <TermLabel info={TERM_HELP.sepp}>
-                SEPP / 72(t) payments
-              </TermLabel>
+              <HelpWord about="SEPP payments" help={fieldHelp.useSepp}>SEPP / 72(t) payments</HelpWord>
             </span>{" "}
             follow a strict schedule. Before starting, ask a professional how long you’d need to keep it up and what changing the payments could cost.
           </li>
@@ -2465,15 +2397,17 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
       />
       <BalanceInput owner={variant} field="balance401k"
         label={`${employerPlanLabel} pre-tax balance`}
+        info={fieldHelp.balance401k}
         value={person.balance401k}
         onChange={onChange("balance401k")}
         prefix="$"
         step={1000}
       />
-      <BalanceInput owner={variant} field="balanceRoth401k" label="Roth workplace balance" hint="Enter only the Roth portion. Enter the pre-tax portion in the pre-tax field." prefix="$" step={1000}
+      <BalanceInput owner={variant} field="balanceRoth401k" label="Roth workplace balance" info={fieldHelp.balanceRoth401k} hint="Enter only the Roth portion. Enter the pre-tax portion in the pre-tax field." prefix="$" step={1000}
         value={person.balanceRoth401k || 0} onChange={onChange("balanceRoth401k")}/>
       <BalanceInput owner={variant} field="balanceTradIra"
         label="Traditional IRA"
+        info={fieldHelp.balanceTradIra}
         value={person.balanceTradIra}
         onChange={onChange("balanceTradIra")}
         prefix="$"
@@ -2481,6 +2415,7 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
       />
       <BalanceInput owner={variant} field="balanceRoth"
         label="Roth IRA"
+        info={fieldHelp.balanceRoth}
         value={person.balanceRoth}
         onChange={onChange("balanceRoth")}
         prefix="$"
@@ -2488,6 +2423,7 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
       />
       <NumberInput
         label="Total you have put into your Roth IRA"
+        info={fieldHelp.rothBasis}
         value={person.rothBasis || 0}
         onChange={onChange("rothBasis")}
         prefix="$"
@@ -2500,7 +2436,7 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
         onChange={onChange("balanceHsa")}
         prefix="$"
         step={1000}
-        info={TERM_HELP.hsa}
+        info={fieldHelp.balanceHsa}
       />
       <NumberInput
         label={`${employerPlanLabel} contributions per year`}
@@ -2512,6 +2448,7 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
       />
       <NumberInput
         label={fieldLabel('contribMatch')}
+        info={fieldHelp.contribMatch}
         value={person.contribMatch}
         onChange={onChange("contribMatch")}
         prefix="$"
@@ -2559,7 +2496,7 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
         onChange={onChange("ssIncome")}
         prefix="$"
         step={1000}
-        info={TERM_HELP.fra}
+        info={fieldHelp.ssIncome}
       />
       <SocialSecurityTiming person={person} start={shared.projectionStartYear} onChange={onChange("ssAge")} />
       <NumberInput
@@ -2576,6 +2513,7 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
       />
       <PctInput
         label="Yearly pension increase"
+        info={fieldHelp.pensionCola}
         value={person.pensionCola}
         onChange={onChange("pensionCola")}
       />
@@ -2601,7 +2539,8 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
       <SettingsPage id="taxes"><Section owner={variant} section="required" title={`${who}: required withdrawals and Roth conversions`}
         {...personTaxSummary(person, shared)}>
       <NumberInput
-        label="Age required withdrawals start (RMD)" searchKey="rmdStartAge"
+        label="Age required withdrawals start (RMD)"
+        info={fieldHelp.rmdStartAge} searchKey="rmdStartAge"
         value={person.rmdStartAge}
         onChange={onChange("rmdStartAge")}
         hint={person.rmdOverride ? `You changed this. The age set by law is ${defaultRmdStartAge(person.currentAge,shared.projectionStartYear ?? PROJECTION_START_YEAR)}.` : 'Set by law, based on birth year.'}
@@ -2610,6 +2549,7 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
       <RothOptimizer inputs={person} owner={variant} onRoth={onRoth} apply={onChange("rothSchedule")} start={shared.projectionStartYear}>
       <NumberInput
         label="Move to Roth each year from retirement through age 59"
+        info={fieldHelp.rothConversion}
         value={person.conversionBridge}
         onChange={onChange("conversionBridge")}
         prefix="$"
@@ -2909,10 +2849,11 @@ function CoupleInputs({ couple, updateCouple, onSetting, onRoth, penaltyImpact =
           onChange={sharedChange("balanceCash")}
           prefix="$"
           step={1000}
-          info={TERM_HELP.hysa}
+          info={fieldHelp.balanceCash}
         />
         <BalanceInput owner="shared" field="balanceTaxable"
           label="Brokerage account (not a retirement account)"
+          info={fieldHelp.balanceTaxable}
           value={shared.balanceTaxable}
           onChange={sharedChange("balanceTaxable")}
           prefix="$"
@@ -2976,6 +2917,7 @@ function CoupleInputs({ couple, updateCouple, onSetting, onRoth, penaltyImpact =
         />
         <PctInput
           label="Growth per year after you retire"
+          info={fieldHelp.postReturn}
           value={shared.postReturn}
           onChange={sharedChange("postReturn")}
         />
@@ -2983,7 +2925,7 @@ function CoupleInputs({ couple, updateCouple, onSetting, onRoth, penaltyImpact =
           label={fieldLabel('cashReturn')}
           value={shared.cashReturn}
           onChange={sharedChange("cashReturn")}
-          info={TERM_HELP.hysa}
+          info={fieldHelp.cashReturn}
         />
         <PctInput
           label="How fast prices rise each year (inflation)"
@@ -2995,34 +2937,20 @@ function CoupleInputs({ couple, updateCouple, onSetting, onRoth, penaltyImpact =
       <SettingsPage id="special"><Section title="Market ups and downs" shared {...marketSummary(shared)}>
         <PctInput
           label="How much your investments swing in a year"
+          info={fieldHelp.portfolioVolatility}
           value={shared.portfolioVolatility}
           onChange={sharedChange("portfolioVolatility")}
           hint="A higher number means bigger ups and downs. This is used only in “Simulate different markets”."
         />
         <PctInput
           label="Brokerage growth lost to taxes each year"
+          info={fieldHelp.taxableAnnualTaxDrag}
           value={shared.taxableAnnualTaxDrag}
           onChange={sharedChange("taxableAnnualTaxDrag")}
           hint="Estimate the cost of taxes on trades inside your funds. We calculate tax on interest, regular dividends and withdrawals separately."
         />
         <div className="mb-3 mt-2 p-2 bg-surface-muted rounded-md border border-line-soft">
-          <label className="flex items-start gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={shared.flexibleSpending !== false}
-              onChange={(e) => sharedChange("flexibleSpending")(e.target.checked)}
-              className="mt-0.5"
-            />
-            <div>
-              <div className="text-xs font-medium text-ink-secondary">
-                <TermLabel info={TERM_HELP.flexibleSpending}>
-                  Spend less after a bad year </TermLabel>
-              </div>
-              <div className="text-xs text-ink-muted mt-0.5">
-                Cut everyday spending for one year after your portfolio value drops a lot. “Simulate different markets” shows your plan with and without this.
-              </div>
-            </div>
-          </label>
+          <BadYearChoice checked={shared.flexibleSpending !== false} onChange={sharedChange("flexibleSpending")}/>
         </div>
       </Section></SettingsPage>
       <SettingsPage id="taxes"><Section title="Your tax return" shared {...taxReturnSummary(shared)}>
@@ -4929,10 +4857,11 @@ export default function RetirementPlanner() {
                 prefix="$"
                 step={1000}
                 hint={`Earns ${fmtPct(inputs.cashReturn)} interest a year. You can change this under “Growth and inflation”.`}
-                info={TERM_HELP.hysa}
+                info={fieldHelp.balanceCash}
               />
               <BalanceInput field="balanceTaxable"
                 label="Brokerage account (not a retirement account)"
+                info={fieldHelp.balanceTaxable}
                 value={inputs.balanceTaxable}
                 onChange={update("balanceTaxable")}
                 prefix="$"
@@ -4941,15 +4870,17 @@ export default function RetirementPlanner() {
               <BrokerageBasis value={inputs.taxableBasisPct} onChange={update("taxableBasisPct")}/>
               <BalanceInput field="balance401k"
                 label="Pre-tax 401(k) or similar workplace balance"
+                info={fieldHelp.balance401k}
                 value={inputs.balance401k}
                 onChange={update("balance401k")}
                 prefix="$"
                 step={1000}
               />
-              <BalanceInput field="balanceRoth401k" label="Roth workplace balance" hint="Enter only the Roth portion. Enter the pre-tax portion in the pre-tax field." prefix="$" step={1000}
+              <BalanceInput field="balanceRoth401k" label="Roth workplace balance" info={fieldHelp.balanceRoth401k} hint="Enter only the Roth portion. Enter the pre-tax portion in the pre-tax field." prefix="$" step={1000}
                 value={inputs.balanceRoth401k || 0} onChange={update("balanceRoth401k")}/>
               <BalanceInput field="balanceTradIra"
                 label="Traditional IRA"
+                info={fieldHelp.balanceTradIra}
                 value={inputs.balanceTradIra}
                 onChange={update("balanceTradIra")}
                 prefix="$"
@@ -4957,6 +4888,7 @@ export default function RetirementPlanner() {
               />
               <BalanceInput field="balanceRoth"
                 label="Roth IRA"
+                info={fieldHelp.balanceRoth}
                 value={inputs.balanceRoth}
                 onChange={update("balanceRoth")}
                 prefix="$"
@@ -4964,6 +4896,7 @@ export default function RetirementPlanner() {
               />
               <NumberInput
                 label="Total you have put into your Roth IRA"
+                info={fieldHelp.rothBasis}
                 value={inputs.rothBasis || 0}
                 onChange={update("rothBasis")}
                 prefix="$"
@@ -4976,7 +4909,7 @@ export default function RetirementPlanner() {
                 onChange={update("balanceHsa")}
                 prefix="$"
                 step={1000}
-                info={TERM_HELP.hsa}
+                info={fieldHelp.balanceHsa}
               />
             </Section></SettingsPage>
 
@@ -4995,7 +4928,7 @@ export default function RetirementPlanner() {
                   <button className="text-action" type="button" onClick={()=>update('balanceInherited')(inputs.accountList.balanceInherited[0].amount)}>Use the listed balance</button>
                 </>}
               </div>}
-              <SelectInput label="Beneficiary arrangement"
+              <SelectInput label="Beneficiary arrangement" info={fieldHelp.inheritedPlan}
                 options={continuationChoices} value={inputs.inheritedContinuation ?? "unknown"}
                 onChange={update("inheritedContinuation")}
                 hint="Choose Beneficiary Continuation Option (BCO) if your contract says so. Enter fees and deadlines separately."/>
@@ -5011,7 +4944,6 @@ export default function RetirementPlanner() {
                 prefix="$"
                 step={1000}
                 hint="A retirement account or annuity you inherited and still hold as the person who inherited it. If you don’t have one, leave this at $0."
-                info={TERM_HELP.bco}
               />
               {((inputs.balanceInherited || 0) > 0 || inputs.inheritedContinuation === "bco") && (
                 <>
@@ -5332,6 +5264,7 @@ export default function RetirementPlanner() {
               />
               <PctInput
                 label="Growth per year after you retire"
+                info={fieldHelp.postReturn}
                 value={inputs.postReturn}
                 onChange={update("postReturn")}
               />
@@ -5340,7 +5273,7 @@ export default function RetirementPlanner() {
                 value={inputs.cashReturn}
                 onChange={update("cashReturn")}
                 hint="Used for your cash every year of the plan."
-                info={TERM_HELP.hysa}
+                info={fieldHelp.cashReturn}
               />
               <PctInput
                 label="How fast prices rise each year (inflation)"
@@ -5353,36 +5286,20 @@ export default function RetirementPlanner() {
             <SettingsPage id="special"><Section title="Market ups and downs" {...marketSummary(inputs)}>
               <PctInput
                 label="How much your investments swing in a year"
+                info={fieldHelp.portfolioVolatility}
                 value={inputs.portfolioVolatility}
                 onChange={update("portfolioVolatility")}
                 hint="A higher number means bigger ups and downs. This is used only in “Simulate different markets”."
               />
               <PctInput
                 label="Brokerage growth lost to taxes each year"
+                info={fieldHelp.taxableAnnualTaxDrag}
                 value={inputs.taxableAnnualTaxDrag}
                 onChange={update("taxableAnnualTaxDrag")}
                 hint="Estimate the cost of taxes on trades inside your funds. We calculate tax on interest, regular dividends and withdrawals separately."
               />
               <div className="mb-3 mt-2 p-2 bg-surface-muted rounded-md border border-line-soft">
-                <label className="flex items-start gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={inputs.flexibleSpending !== false}
-                    onChange={(e) =>
-                      update("flexibleSpending")(e.target.checked)
-                    }
-                    className="mt-0.5"
-                  />
-                  <div>
-                    <div className="text-xs font-medium text-ink-secondary">
-                      <TermLabel info={TERM_HELP.flexibleSpending}>
-                        Spend less after a bad year </TermLabel>
-                    </div>
-                    <div className="text-xs text-ink-muted mt-0.5">
-                      Cut everyday spending for one year after your portfolio value drops a lot. “Simulate different markets” shows your plan with and without this.
-                    </div>
-                  </div>
-                </label>
+                <BadYearChoice checked={inputs.flexibleSpending !== false} onChange={update("flexibleSpending")}/>
               </div>
             </Section></SettingsPage>
 
@@ -5398,6 +5315,7 @@ export default function RetirementPlanner() {
               />
               <NumberInput
                 label={fieldLabel('contribMatch')}
+                info={fieldHelp.contribMatch}
                 value={inputs.contribMatch}
                 onChange={update("contribMatch")}
                 prefix="$"
@@ -5412,7 +5330,6 @@ export default function RetirementPlanner() {
                 step={500}
                 note={!['family','self'].includes(inputs.hsaCoverage)}
                 hint={['family','self'].includes(inputs.hsaCoverage) ? `The most you can put in for a full year is ${fmtMoneyFull(currentContributionLimits.hsa)}.` : `Not counted yet. Choose your HSA coverage under “${taxSettingsTitle}”.`}
-                info={TERM_HELP.hsa}
               />
             </Section></SettingsPage>
 
@@ -5450,7 +5367,7 @@ export default function RetirementPlanner() {
                 prefix="$"
                 step={1000}
                 hint="Find this on your statement at ssa.gov. We adjust it for the age you choose to start."
-                info={TERM_HELP.fra}
+                info={fieldHelp.ssIncome}
               />
               <SocialSecurityTiming person={inputs} start={inputs.projectionStartYear} onChange={update("ssAge")} />
             </Section></SettingsPage>
@@ -5498,6 +5415,7 @@ export default function RetirementPlanner() {
                   )}
                   <PctInput
                     label="Yearly pension increase"
+                    info={fieldHelp.pensionCola}
                     value={inputs.pensionCola}
                     onChange={update("pensionCola")}
                     hint="How much your payment goes up each year. Enter 0 if it never goes up."
@@ -5529,6 +5447,7 @@ export default function RetirementPlanner() {
               <RothOptimizer inputs={inputs} apply={update("rothSchedule")} onRoth={openRoth}>
               <NumberInput
                 label="Each year from retirement through age 59"
+                info={fieldHelp.rothConversion}
                 value={inputs.conversionBridge}
                 onChange={update("conversionBridge")}
                 prefix="$"
@@ -5555,7 +5474,8 @@ export default function RetirementPlanner() {
 
             <SettingsPage id="taxes"><Section title="Advanced tax settings" section="required" {...advancedTaxSummary(inputs)}>
               <NumberInput
-                label="Age required withdrawals start (RMD)" searchKey="rmdStartAge"
+                label="Age required withdrawals start (RMD)"
+                info={fieldHelp.rmdStartAge} searchKey="rmdStartAge"
                 value={inputs.rmdStartAge || results.summary.rmdStartAge}
                 onChange={update("rmdStartAge")}
                 hint={`${inputs.rmdOverride ? 'You changed this. ' : ''}The age set by law for you is ${defaultRmdStartAge(inputs.currentAge,inputs.projectionStartYear ?? PROJECTION_START_YEAR)}.`}
@@ -5599,7 +5519,7 @@ export default function RetirementPlanner() {
                 </div>
               )}
               <div className="mt-2 text-xs text-ink-muted leading-relaxed">
-                <TermLabel info={TERM_HELP.irmaa}>Medicare surcharges (IRMAA)</TermLabel> depend on your{" "} <TermLabel info={TERM_HELP.magi}>income</TermLabel> from two years earlier. If the plan doesn’t have that income yet, it uses the same year’s income, so treat those years as rough estimates.
+                <HelpWord help={fieldHelp.irmaaSurcharge}>Medicare surcharges (IRMAA)</HelpWord> depend on your{" "} <HelpWord about="the income Medicare uses" help={fieldHelp.magi}>income</HelpWord> from two years earlier. If the plan doesn’t have that income yet, it uses the same year’s income, so treat those years as rough estimates.
               </div>
             </Section></SettingsPage>
               </>
@@ -5863,8 +5783,7 @@ export default function RetirementPlanner() {
                         <span className="font-medium">Roth conversions</span>{" "}
                         before Social Security starts pushing up your taxable
                         income. Watch for{" "}
-                        <span className="font-medium">IRMAA</span>
-                        <TermInfo text={TERM_HELP.irmaa} /> (Medicare premium
+                        <span className="font-medium"><HelpWord help={fieldHelp.irmaaSurcharge}>IRMAA</HelpWord></span> (Medicare premium
                         surcharges based on income).
                       </p>
                     </div>
@@ -5941,8 +5860,8 @@ export default function RetirementPlanner() {
                   <p>Choose a year to see exact amounts. Compare spending and taxes with income and account withdrawals. A shortfall shows how much more you’d need to cover expenses.</p>
                   <p>Income includes spendable pay, Social Security and pensions. A Roth conversion moves money between accounts. It can affect taxes, but it doesn’t pay bills.</p>
                   <p>In Full detail, select a bar to see year-end balances by account and any credit card debt. Longer bars mean more assets. A dash means there’s no amount to show.</p>
-                  <p>RMD means required minimum distribution. IRMAA<TermInfo text={TERM_HELP.irmaa} /> is a Medicare surcharge. Marketplace premium assistance<TermInfo text={TERM_HELP.aca} /> reduces your insurance premiums. Tax includes any early withdrawal penalties.</p>
-                  {displayInputs.balanceInherited > 0 && <p>Inherited accounts include withdrawals under a Beneficiary Continuation Option (BCO)<TermInfo text={TERM_HELP.bco} />.</p>}
+                  <p>RMD means required minimum distribution. <HelpWord help={fieldHelp.irmaaSurcharge}>IRMAA</HelpWord> is a Medicare surcharge. <HelpWord help={fieldHelp.acaSubsidy}>Marketplace premium assistance</HelpWord> reduces your insurance premiums. Tax includes any early withdrawal penalties.</p>
+                  {displayInputs.balanceInherited > 0 && <p>Inherited accounts include withdrawals under a <HelpWord about="Beneficiary Continuation Options" help={fieldHelp.inheritedPlan}>Beneficiary Continuation Option (BCO)</HelpWord>.</p>}
                   {isCouple && <p>Your age appears first, followed by your spouse’s. In Full detail, choose “Show figures by person” for each person’s income, withdrawals and transfers.</p>}
                 </div>
               </details>
