@@ -28,7 +28,7 @@ export function annualTasks(inputs,results,year,real=false) {
       'Compare changes',{tab:'decisions',mode:'optimize'});
   const milestones=timelineEvents(inputs,results,real).filter(e=>e.year===year && !e.target.year && !['Plan begins','Plan ends'].includes(e.label));
   if (milestones.length)
-    add('dates','Confirm this year’s milestones',milestones.map(e=>e.edit?.field==='saleYear' && e.detail ? e.label+' · '+e.detail : e.label).join(' · '),'Check dates',{tab:'timeline'});
+    add('dates','Confirm this year’s milestones',milestones.map(e=>e.edit?.field==='saleYear' && e.detail ? e.label+': '+e.detail : e.label).join(', '),'Check dates',{tab:'timeline'});
   if (row.phase==='accumulation') {
     // Employer deposits already include contributions to the Roth portion.
     const deposits=r=>(r.contribution401kApplied || 0)+(r.contributionMatchApplied || 0);

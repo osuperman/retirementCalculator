@@ -25,7 +25,7 @@ export function balanceRows(inputs) {
   function add(owner,field,type,name,amount,index=null,extra='') {
     const title=joint ? {shared:'Shared',primary:'Primary',spouse:'Spouse'}[owner] : '';
     const person=joint && owner!=='shared'?part(inputs,owner).name:'';
-    const label=[title,person!==title?person:'',type,name,extra].filter(Boolean).join(' · ');
+    const label=[title,person!==title?person:'',type,name,extra].filter(Boolean).join(', ');
     const id=JSON.stringify([owner,field,person,name,extra,field==='inheritances'?index:null]);
     rows.push({id,owner,field,index,label,opening:cents(amount)/100,debt:field==='creditCardDebt'});
   }
@@ -44,7 +44,7 @@ export function balanceRows(inputs) {
     const personal=joint && e.kind==='retirement';
     const owner=personal?e.owner:household;
     const type=e.kind==='stocks'?'Inherited investments':'Inherited retirement account';
-    add(owner,'inheritances',type,e.name,e.amount*e.share/100,plan.inheritances.indexOf(e),e.date+' · '+e.share+'% share');
+    add(owner,'inheritances',type,e.name,e.amount*e.share/100,plan.inheritances.indexOf(e),e.date+', '+e.share+'% share');
   }
   if (plan.creditCardDebt>0) add(household,'creditCardDebt','Credit card debt','',plan.creditCardDebt);
   return rows;

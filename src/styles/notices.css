@@ -1,4 +1,4 @@
-/* Every message box in the app. Information is pale green, a reminder or
+/* Every message box in the app. Information is gray, a reminder or
    warning (data-level=warning) is amber and a problem (data-level=problem) is
    rose. The icon repeats the level, so it never depends on color alone.
    Page files may only change the outer margin. */

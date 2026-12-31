@@ -14,7 +14,7 @@ export function SavePrompt({canSave, saveLabel, saving, previewing, invalid, iss
         onCancel();
         if (invalid) onFix();
         else onExport();
-      }}>{invalid ? 'Review entry' : 'Export this plan'} →</button>
+      }}>{invalid ? 'Review entry' : 'Export this plan'}</button>
     </p>}
     <div className="dialog-actions">
       <button type="button" className="secondary-action" onClick={onCancel}>Cancel</button>

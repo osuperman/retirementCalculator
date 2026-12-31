@@ -14,17 +14,17 @@
 .estate-recipient strong {padding:9px 0}
 .estate-view label {min-width:0;color:var(--ink-secondary);font-size:14px;font-weight:600}
 .estate-view input,.estate-view select {display:block;width:100%;padding:9px 10px;margin-top:6px}
-.estate-highlight {margin:16px 0 12px;background:var(--brand-tint);border-radius:var(--radius-notice);padding:12px 18px}
+.estate-highlight {margin:16px 0 12px;border-block:1px solid var(--line-strong);padding:14px 0}
 .estate-highlight p:first-child {color:var(--brand-emphasis);font-weight:600;margin-top:0}
 .estate-view .estate-status {color:var(--ink);font-weight:600;margin-top:12px}
 .estate-metrics {grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;margin-top:10px}
 .estate-metrics dt {color:var(--ink-secondary);font-size:14px}
 .estate-metrics dd {font-size:clamp(16px,2.3cqw,22px);font-weight:700}
 .estate-steps {margin-top:12px}
-.estate-steps > div {display:grid;grid-template-columns:30% minmax(0,1fr);gap:12px;padding:8px 10px;border-bottom:1px solid var(--line-soft);align-items:center}
+.estate-steps > div {display:grid;grid-template-columns:30% minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--line-soft);align-items:center}
 .estate-steps dd {display:grid;grid-template-columns:minmax(0,1fr) minmax(112px,24%);gap:14px;text-align:right;font-weight:600;align-items:center}
-.estate-total {font-weight:700;color:var(--brand-emphasis);background:var(--brand-surface)}
-.estate-track {height:14px;position:relative;background:var(--surface-muted)}
+.estate-total {font-weight:700;color:var(--brand-emphasis)}
+.estate-track {height:8px;position:relative;background:var(--surface-muted)}
 .estate-track i,.estate-track b {position:absolute;top:0;height:100%;border-radius:var(--radius-mark)}
 .estate-track i {width:1px;background:var(--ink-muted)}
 .estate-view p,.estate-view label,.estate-metrics dt {font-size:14px}
@@ -49,7 +49,6 @@
 @container(max-width:445px) {
   .estate-fields,.estate-metrics,.estate-recipient {grid-template-columns:minmax(0,1fr)}
   .estate-metrics div {display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
-  .estate-highlight {padding:12px}
   .estate-actions {gap:3px 16px}
 }
 @media print {

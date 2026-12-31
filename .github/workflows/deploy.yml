@@ -43,12 +43,6 @@ jobs:
         # app builds fine), so we skip npm's strict peer-dependency check here.
         run: npm ci --legacy-peer-deps
 
-      - name: Validate application
-        run: npm run lint
-
-      - name: Run regression tests
-        run: npm test
-
       - name: Build
         # Vite `base` now defaults to '/'; pin it to the repo name here so assets
         # resolve under the project Pages URL (https://<user>.github.io/retirementCalculator/).

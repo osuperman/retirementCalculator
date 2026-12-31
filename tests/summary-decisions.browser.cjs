@@ -43,10 +43,10 @@ async function check() {
       }
     };
     await fits(review,loss);
-    // The shared page controls come first, so at the largest text only the first action fits above the fold.
+    // The shared page controls come first, so at the largest text the answer and its first action fit.
     await page.evaluate(key=>localStorage.setItem(key,JSON.stringify({size:'extra',space:true,contrast:true})),readingKey);
     await page.reload();
-    await fits(review);
+    await fits(phone.getByRole('heading').first(),loss);
     assert.match(await phone.innerText(),/High early withdrawal/);
     assert.equal(await page.locator('.outlook-story:visible').count(),0);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

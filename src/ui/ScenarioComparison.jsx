@@ -1,6 +1,6 @@
 import { Fragment, useId, useRef, useState } from 'react';
 import { fmtMoney, fmtMoneyFull, getDisplayInputs, isCoupleMode, normalizeCoupleInputs } from '../finance/engine.js';
-import { budgetDifference, previewBudget, scenarioChange, scenarioStatus } from './scenarioComparison.js';
+import { budgetDifference, previewBudget, scenarioChange, scenarioStatus, roadShare } from './scenarioComparison.js';
 import { dollars } from './moneyFormat.js';
 import { confirmedZeroSpending } from './planStories.js';
 import { ProjectionBlocker } from './ProjectionNotices.jsx';
@@ -8,10 +8,10 @@ import './ScenarioComparison.css';
 
 const SPENDING = ['Spend less', 'Spend the same', 'Spend more'];
 const STATUS = {
-  lasts: ['✓', until => `Money lasts to age ${until}`],
-  close: ['!', until => `Lasts to age ${until} · Low ending balance`],
-  short: ['✕', () => 'You may need more to cover expenses'],
-  review: ['?', () => 'No estimate for this option'],
+  lasts: until => `Money lasts to age ${until}`,
+  close: until => `Lasts to age ${until}, low ending balance`,
+  short: () => 'You may need more to cover expenses',
+  review: () => 'No estimate for this option',
 };
 
 export default function ScenarioComparison({ scenarios, inputs, results, real, onReal, adjust, onSave, onTest, onYear, onPreview, onGo, onSetting }) {
@@ -30,10 +30,11 @@ export default function ScenarioComparison({ scenarios, inputs, results, real, o
   const at = (age, column) => scenarios.filter(s => s.retirementAge === age)[column];
   const value = s => adjust(s.portfolioAtEnd, s.endYear + 1);
   const status = s => scenarioStatus(s, s.realEnd);
-  const largest = Math.max(1, ...scenarios.filter(s => s.valid && !s.failed).map(value));
   const base = at(planAge, 1);
   const until = base.endAge ?? plan.planThroughAge;
   const retired = ages.length === 1;
+  // Every box draws the same ages, so a later date starts farther along the road.
+  const along = age => roadShare(age, ages[0], until) + '%';
   const selected=pick?.source===inputs && !pick.custom ? at(pick.age,pick.column) : null;
   const custom=pick?.source===inputs && pick.custom;
   const form=draft?.source===inputs ? draft : {source:inputs,mode:'amount',value:'',age:planAge};
@@ -72,7 +73,7 @@ export default function ScenarioComparison({ scenarios, inputs, results, real, o
         : base.failed ? `Your money runs short${base.shortAge == null ? '' : ` at age ${base.shortAge}`}. Your plan runs through age ${until}.`
         : `Your money lasts to age ${until}, with ${fmtMoney(value(base))} left.`}</strong>
       {!zero && base.valid && !base.failed && <> At today’s prices, you’d have {status(base)==='close' ? 'less than five' : 'at least five'} years of your everyday budget left. Summary also checks early withdrawals.{' '}
-        <button type="button" className="text-action" onClick={()=>onYear(base.endYear,'accounts')}>Review {base.endYear} accounts →</button></>}
+        <button type="button" className="text-action" onClick={()=>onYear(base.endYear,'accounts')}>Review {base.endYear} accounts</button></>}
     </p>
     {!base.valid && <ProjectionBlocker {...{inputs,results,onSetting,onGo,onYear}}>Complete your projection to compare retirement budgets.</ProjectionBlocker>}
     <h3>{zero ? retired ? 'Your retirement projection' : 'Choose a retirement age to compare' : 'Choose a budget'+(retired?'':' and retirement age')+' to compare with your plan'}</h3>
@@ -115,7 +116,7 @@ export default function ScenarioComparison({ scenarios, inputs, results, real, o
       <caption className="sr-only">Money left at age {until}, by retirement age and yearly spending</caption>
       <thead><tr><th scope="col">When {couple ? who : 'you'} {retired ? 'retired' : couple ? 'retires' : 'retire'}</th>
         {columns.map(i => <th scope="col" key={i}>{zero ? 'Confirmed budget' : SPENDING[i]}<small>{perYear(at(ages[0], i))}</small>
-          {i!==1 && <small>Preview · {difference(at(ages[0],i))}</small>}</th>)}</tr></thead>
+          {i!==1 && <small>Preview: {difference(at(ages[0],i))}</small>}</th>)}</tr></thead>
       <tbody>{ages.map(age => <Fragment key={age}><tr>
         <th scope="row">Age {age}{!couple && <small>{at(age, 0).yearsOfRetirement} years retired</small>}
           {couple && <small>{couple.spouse.name || 'Spouse'} retires at {couple.spouse.retirementAge}</small>}</th>
@@ -123,17 +124,20 @@ export default function ScenarioComparison({ scenarios, inputs, results, real, o
           const label = zero ? 'Confirmed budget' : SPENDING[i];
           const s = at(age, i);
           const kind = status(s);
-          const [icon, text] = STATUS[kind];
+          const text = STATUS[kind];
           const shown = kind === 'lasts' || kind === 'close';
-          return <td key={label} data-label={label+', '+perYear(s)+(i===1?'':' · Preview · '+difference(s))}><button type="button"
+          return <td key={label} data-label={label+', '+perYear(s)+(i===1?'':', Preview: '+difference(s))}><button type="button"
               aria-pressed={selected===s} ref={selected===s?selectedButton:null}
               onClick={()=>setPick(selected===s ? null : {age,column:i,source:inputs})}
               className={`scenario-cell is-${kind}${s === base ? ' is-current' : ''}`}>
-            <span className="sr-only">Age {age}, {perYear(s)}. {i!==1 && 'Preview · '+difference(s)}</span>
+            <span className="sr-only">Age {age}, {perYear(s)}. {i!==1 && 'Preview: '+difference(s)}</span>
             {s === base && <span className="scenario-current">Current plan</span>}
             <strong>{shown ? fmtMoney(value(s)) : kind === 'short' && s.shortAge != null ? `Runs short at age ${s.shortAge}` : '—'}</strong>
-            {shown && <span className="scenario-bar" aria-hidden="true"><i style={{ width: `${Math.max(2, value(s) / largest * 100)}%` }} /></span>}
-            <span className="scenario-status"><b aria-hidden="true">{icon}</b> {text(until)}</span>
+            {(shown || kind === 'short') && <span className="scenario-road" aria-hidden="true">
+              <i style={{ left: along(age), right: 0 }} />
+              {kind === 'short' && <i data-kind="short" style={{ left: along(Math.max(age, s.shortAge ?? age)), right: 0 }} />}
+            </span>}
+            <span className={kind === 'short' ? 'sr-only' : 'scenario-status'}>{kind === 'close' && <b aria-hidden="true">! </b>}{text(until)}</span>
             {selected===s && <span className="scenario-chosen" aria-hidden="true"><span>Selected </span>✓</span>}
           </button>{selected===s && <div className="scenario-mobile">{preview(s)}</div>}</td>;
         })}
@@ -144,13 +148,13 @@ export default function ScenarioComparison({ scenarios, inputs, results, real, o
       {changes.length>0 && <details className="scenario-one">
         <summary>If you change one thing</summary>
         <ul className="scenario-changes">{changes.map(([title, s]) => <li key={title}>
-          <strong>{title}</strong><span>Preview · {difference(s)}</span><span>{scenarioChange(base, s, { value, money: fmtMoney, until })}</span>
+          <strong>{title}</strong><span>Preview: {difference(s)}</span><span>{scenarioChange(base, s, { value, money: fmtMoney, until })}</span>
         </li>)}</ul>
       </details>}
       <dl className="scenario-key">
-        <div><dt>✓ Money lasts to age {until}</dt><dd>All your bills are paid to the end of your plan.</dd></div>
+        <div><dt><i className="scenario-road" aria-hidden="true"><i/></i> Money lasts</dt><dd>Your bills are paid at these ages. Each road ends at age {until}.</dd></div>
         {!zero && <div><dt>! Low ending balance</dt><dd>Your bills are covered, but the balance at age {until} is less than five years of the everyday budget in that column, measured at today’s prices.</dd></div>}
-        <div><dt>✕ You may need more to cover expenses</dt><dd>The age in the box is when your income and available funds could first fall short.</dd></div>
+        <div><dt><i className="scenario-road" aria-hidden="true"><i data-kind="short"/></i> You may need more to cover expenses</dt><dd>The age in the box is when your income and available funds could first fall short.</dd></div>
       </dl>
     </div>
     <p className="muted">This comparison assumes steady growth. To try years with gains and losses,{' '}
@@ -162,16 +166,16 @@ export default function ScenarioComparison({ scenarios, inputs, results, real, o
 
   function preview(s,isCustom=false) {
     return <div className="scenario-focus" role="status">
-      <div><b>{s===base?'Your current plan':'Preview'} · {who} · Age {s.retirementAge} · {perYear(s)}</b>
+      <div><b>{s===base?'Your current plan':'Preview'}: {who}, age {s.retirementAge}, {perYear(s)}</b>
         {s!==base && <p>{difference(s)} compared with your current budget.</p>}
         <p>{s===base ? zero && retired ? 'This uses your confirmed budget.' : 'Select a different box to compare a change.' :
           scenarioChange(base,s,{value,money:fmtMoneyFull,until})}</p>
-        {s.valid && <span>Projected portfolio value at age {until} · {s!==base && base.valid && fmtMoneyFull(value(base))+' → '}{fmtMoneyFull(value(s))} in {real?'today’s':'future'} dollars</span>}
+        {s.valid && <span>Projected portfolio value at age {until}: {s!==base && base.valid && fmtMoneyFull(value(base))+' → '}{fmtMoneyFull(value(s))} in {real?'today’s':'future'} dollars</span>}
       </div>
       {s!==base && s.valid && base.valid && s.inputs && onTest && <button type="button" className="text-action"
-        onClick={()=>onTest({inputs:s.inputs,label:'Preview · Age '+s.retirementAge+' · '+perYear(s)})}>Test both in the same markets</button>}
+        onClick={()=>onTest({inputs:s.inputs,label:'Preview: Age '+s.retirementAge+', '+perYear(s)})}>Test both in the same markets</button>}
       {s!==base && s.valid && s.inputs && onSave && <button type="button" className="primary-action"
-        onClick={()=>onSave(s.inputs,'Retire at '+s.retirementAge+' · '+perYear(s))}>Save as a new plan</button>}
+        onClick={()=>onSave(s.inputs,'Retire at '+s.retirementAge+', '+perYear(s))}>Save as a new plan</button>}
       {(selected || isCustom) && <button type="button" className="text-action" onClick={()=>{
         if (isCustom) {setDraft(null);entry.current.focus();}
         else selectedButton.current?.focus();

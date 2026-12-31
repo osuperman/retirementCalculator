@@ -23,9 +23,9 @@
     background:var(--surface);
   }
   .workspace-content :is(
-    .accounts-view,.cp-view,.dc-panel,.forecast-view,.rx-view,.rr-panel,.scenario-library,
+    .accounts-view,.cp-view,.dc-panel,.forecast-view,.rx-view,.rr-panel,.rr-document,.scenario-library,
     .scenario-grid-panel,.tracking-panel,section.planning-study,.stress-lab,.estate-view,div.risk-analysis > .bg-surface
-  ) { padding:var(--panel-pad,clamp(18px,3.1cqw,32px)) }
+  ) { padding:var(--panel-pad,clamp(18px,3.1cqw,32px)) 0 }
   .planner-workspace :is(
     .accounts-view > .accounts-line:first-child,.library-heading,.dc-head,.rx-guide,
     .sg-view > section:first-child .sg-line,.forecast-view > .forecast-heading,.track-checklist
@@ -43,7 +43,7 @@
     font-size:var(--read-size,15px);
     line-height:1.5;
   }
-  .planner-workspace :is(.myp-detail,.rr-inspect,.option-inspect,.rx-guide,.dc-head,.comparison-story,.stress-first) {
+  .planner-workspace :is(.myp-detail,.rr-inspect,.option-inspect,.rx-guide,.stress-first) {
     background:var(--surface-muted); border:0; border-radius:var(--radius-card);
     padding:var(--inset-pad,clamp(16px,2cqw,22px));
   }
@@ -53,10 +53,7 @@
   .planner-workspace :is(.stress-lab form,.stress-lab .stress-empty) { border:0; background:var(--surface-muted); border-radius:var(--radius-panel) }
   .planner-workspace .stress-results { border:0; padding:0 }
   .planner-workspace .stress-choices { border-radius:var(--radius-panel) var(--radius-panel) 0 0; overflow:clip }
-  .planner-workspace :is(.rr-metrics,.rr-settings) div {
-    border:0; padding:12px 14px; background:var(--surface-muted); border-radius:var(--radius-notice);
-  }
-  .planner-workspace :is(.rr-insight,.rr-empty,.rr-notes,.forecast-impact,.scenario-focus) {
+  .planner-workspace :is(.rr-insight,.rr-empty,.forecast-impact,.scenario-focus) {
     border:0; background:var(--brand-tint); border-radius:var(--radius-notice);
   }
   .planner-workspace :is(.track-progress,.sg-numbers > div) { border-radius:var(--radius-notice) }
@@ -97,8 +94,7 @@
   }
   .settings-section > [aria-expanded=false],
   :is(.settings-editor,.cost-sections) details[data-settings-title]:not([open]) > summary { border-radius: var(--radius-card) }
-  .settings-section > [data-section-toggle]:hover,
-  :is(.settings-editor,.cost-sections) details[data-settings-title] > summary:hover { background: var(--nav-selected) }
+  .section-row:hover .section-label > :first-child { text-decoration:underline; text-underline-offset:3px }
   .section-label { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; min-width:0 }
   .section-label .section-description {
     flex-basis:100%;
@@ -128,13 +124,13 @@
     gap:4px 16px;
     align-items:center;
     min-height:56px;
-    padding:12px;
+    padding:12px 0;
     text-align:left;
     overflow-wrap:anywhere;
   }
   .settings-editor [data-settings-title] > .section-row::after {
     content:"" / ""; grid-column:3; grid-row:1; width:8px; height:8px;
-    margin:0 4px 4px; border:solid var(--interactive); border-width:0 2.5px 2.5px 0;
+    margin:0 2px 4px 4px; border:solid var(--interactive); border-width:0 2.5px 2.5px 0;
     transform:rotate(45deg);
   }
   .settings-editor [data-settings-title][open] > .section-row::after,
@@ -183,20 +179,18 @@
     }
     .section-value { grid-column:1 / -1; text-align:left }
   }
-  .settings-editor .settings-section .section-body { padding:var(--section-pad,20px); gap:16px 24px }
+  .settings-editor .settings-section .section-body { gap:16px 24px }
   .settings-editor .section-body > * { min-width:0 }
   :is(.settings-editor,.cost-sections) label { color:var(--ink-secondary); font-weight:600 }
   :is(.settings-editor,.cost-sections) input[type=checkbox] { accent-color:var(--primary) }
   .estate-view > section:first-child { padding-top:0 }
   .estate-view > section:last-child { padding-bottom:0 }
-  :is(.rx-view,.pd-panel,.dc-panel) > section:has(> h3:first-child) { padding:var(--section-pad,20px) }
-  :is(.rx-view,.pd-panel,.dc-panel) > section > h3:first-child {
-    margin:calc(-1 * var(--section-pad,20px)) calc(-1 * var(--section-pad,20px)) 16px;
-  }
-  .rr-document > section > h3:first-child { margin-bottom:16px; border-radius:var(--control-corner) }
+  :is(.rx-view,.pd-panel,.dc-panel) > section:has(> h3:first-child) { padding-bottom:16px }
+  :is(.rx-view,.pd-panel,.dc-panel) > section > h3:first-child { padding-inline:0 }
+  .rr-document > section > h3:first-child { margin-bottom:12px; padding-inline:0 }
   @media (max-width:600px) {
     .settings-section > [data-section-toggle], :is(.settings-editor,.cost-sections) details[data-settings-title] > summary {
-      padding:14px 12px; font-size:1rem;
+      padding:14px 0; font-size:1rem;
     }
     .section-badge { font-size:.875rem }
   }

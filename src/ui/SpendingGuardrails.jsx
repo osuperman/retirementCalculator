@@ -66,7 +66,7 @@ function AnnualCuts({report,onYear}) {
       <table>
         <thead><tr>{['Year and age','Prior change','Cut','Spending after cut','Amount still needed','End without rule','End with rule'].map(title=><th scope="col" key={title}>{title}</th>)}</tr></thead>
         <tbody>{rows.map(r=><tr key={r.year}>
-          <th scope="row"><button className="text-action" onClick={()=>onYear(r.year)}>{yearLabel(r.year,report.rows)} →</button></th>
+          <th scope="row"><button className="text-action" onClick={()=>onYear(r.year)}>{yearLabel(r.year,report.rows)}</button></th>
 
           <td>{r.priorChange==null?'—':(r.priorChange*100).toFixed(1)+'%'}</td>
           <td className={r.cut>0?'sg-cut':''}>{money(r.cut)}</td>
@@ -113,7 +113,7 @@ function GuardrailEditor({inputs,results,real,onApply,onSave,onYear,onSetting,on
       <form ref={ruleForm} onSubmit={event=>{event.preventDefault();setRule(draft);}}>
         <div className="sg-line"><h3>When to reduce spending</h3></div>
         <p>If your portfolio value falls by more than the percentage you choose, you’ll spend less the following year.</p>
-        <p className="sg-status">Current plan · {enabled?'Cut '+original.cut+'% after a drop over '+original.trigger+'%':'Automatic cuts off'}</p>
+        <p className="sg-status">Current plan: {enabled?'Cut '+original.cut+'% after a drop over '+original.trigger+'%':'Automatic cuts off'}</p>
         <div className="sg-grid">
           {field('trigger','Portfolio drops by more than (%)')}
           {field('cut','Lifestyle cut (%)')}
@@ -126,7 +126,7 @@ function GuardrailEditor({inputs,results,real,onApply,onSave,onYear,onSetting,on
         <div className="sg-actions">
           <button className="primary-action">Preview rule</button>
           <button className="text-action" type="button" onClick={()=>{setDraft(original);setRule(original);}}>Reset preview</button>
-          <button className="text-action" type="button" onClick={()=>onGo({tab:'settings',page:'special',section:'Possible spending and Social Security cuts'})}>Edit possible spending and Social Security cuts →</button>
+          <button className="text-action" type="button" onClick={()=>onGo({tab:'settings',page:'special',section:'Possible spending and Social Security cuts'})}>Edit possible spending and Social Security cuts</button>
         </div>
         <p>Previewing a rule leaves your plan unchanged. Apply it to use it in your plan’s market simulations, or save it in a new plan.</p>
         <details>
@@ -145,13 +145,13 @@ function GuardrailEditor({inputs,results,real,onApply,onSave,onYear,onSetting,on
       : preview.error ? <p role="alert" className="notice sg-note" data-level="warning">{preview.error}</p> : <>
       <section className="sg-results">
         <div className="sg-line"><h3 role="status">{finding(preview)}</h3>
-          <span>{real?'Today’s dollars':'Future dollars'} · {yearSpan(current.projectionStartYear ?? rows[0].year,rows.at(-1).year,plan)}</span></div>
+          <span>{real?'Today’s dollars':'Future dollars'}, {yearSpan(current.projectionStartYear ?? rows[0].year,rows.at(-1).year,plan)}</span></div>
         <div className="sg-numbers">
           <div>Retirement years with cuts<strong>{yearsCut} of {rows.length}</strong></div>
           <div>Total spending cut<strong>{money(totalCut)}</strong></div>
           <div>Change in ending portfolio value<strong>{sign(on.ending-off.ending)}</strong></div>
         </div>
-        {largest && <p>Largest cut · <b>{money(largest.cut)}</b> in {yearLabel(largest.year,rows)}, equivalent to {money(largest.cut/12)} per month over that year.</p>}
+        {largest && <p>Largest cut: <b>{money(largest.cut)}</b> in {yearLabel(largest.year,rows)}, equivalent to {money(largest.cut/12)} per month over that year.</p>}
         <OptionChart title="Annual spending" series={[['fixedSpending','Without cuts'],['spending','With the rule']]}
           sales={preview.sales} deposits={preview.deposits}
           rows={rows} real={real} initialYear={initialYear ?? largest?.year ?? rows[0].year}
@@ -159,10 +159,10 @@ function GuardrailEditor({inputs,results,real,onApply,onSave,onYear,onSetting,on
           markers={largest ? [[largest.year,'Largest cut']] : []}
           details={row=><>
             <p>{row.cut>0?<strong>You’d cut {money(row.cut)} in {yearLabel(row.year,rows)}.</strong>:'No cut in '+yearLabel(row.year,rows)+'.'}</p>
-            {row.essentialBudget!=null && <p>Full-year essentials in your budget · <span data-money={moneyRole(row.essentialBudget,'out')}>{money(row.essentialBudget)}</span> at today’s prices, before partial-year and survivor adjustments.</p>}
+            {row.essentialBudget!=null && <p>Full-year essentials in your budget: <span data-money={moneyRole(row.essentialBudget,'out')}>{money(row.essentialBudget)}</span> at today’s prices, before partial-year and survivor adjustments.</p>}
             {row.unpaid>0 && <p>You’d still need <span data-money={moneyRole(row.unpaid,'gap')}>{money(row.unpaid)}</span> to cover expenses with the rule.</p>}
           </>}/>
-        {yearsCut>0 && <p className="notice" data-level="warning">Dots mark years with a spending cut · {rows.filter(r=>r.cut>0).map(r=>yearLabel(r.year,rows)).join(', ')}</p>}
+        {yearsCut>0 && <p>Dots mark years with a spending cut: {rows.filter(r=>r.cut>0).map(r=>yearLabel(r.year,rows)).join('; ')}.</p>}
         <p>We show total expenses under each approach. The rule cuts everyday spending only. Other costs, including healthcare, may also change as withdrawals change.</p>
         <div className="sg-scroll" tabIndex={0} role="region" aria-label="Rule comparison">
           <table><thead><tr><th scope="col">Policy</th><th scope="col">First year with a shortfall</th><th scope="col">Total still needed</th><th scope="col">Ending portfolio value</th></tr></thead>
@@ -178,7 +178,7 @@ function GuardrailEditor({inputs,results,real,onApply,onSave,onYear,onSetting,on
         <p>Save or apply a {Number(rule.cut)}% cut after a drop over {Number(rule.trigger)}%. {rule.market==='loss' && 'The sample loss stays in this preview. '}The steady-return estimate in Summary still uses your original spending amounts.</p>
         <div className="sg-actions">
           <button className="primary-action" disabled={same} onClick={()=>onApply(plan)}>{same?'Rule already active':'Apply to current plan'}</button>
-          <button className="text-action" onClick={()=>onSave(plan,'Spending rule · '+Number(rule.cut)+'% cut after a drop over '+Number(rule.trigger)+'%')}>Save rule as new plan</button>
+          <button className="text-action" onClick={()=>onSave(plan,'Spending rule: '+Number(rule.cut)+'% cut after a drop over '+Number(rule.trigger)+'%')}>Save rule as new plan</button>
           {enabled && <button className="text-action" onClick={()=>onApply(guardrailPlan(inputs,original,false))}>Turn off cuts in current plan</button>}
         </div>
       </section>

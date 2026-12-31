@@ -68,7 +68,7 @@ async function test(protectedPlan) {
     await focus('Age you start Social Security',66);
     await go('Projected taxes','Tax & healthcare projections');
     await shot(page.locator('.cost-review:visible'),'conversion');
-    await action(page,/Edit yearly Roth conversions for Jo .*2029/).click();
+    await action(page,/Edit yearly Roth conversions for Jo, 2029/).click();
     await focus('2029',10000);
     assert.equal(await page.getByLabel('Whose account?').inputValue(),'spouse');
     await page.locator(':focus').fill('12500');
@@ -149,7 +149,7 @@ async function test(protectedPlan) {
     await go('Retirement age & spending','What if?');
     await amount.fill('2500');
     await preview.click();
-    assert.match(await result.innerText(),/\$2,500 more · No percentage from \$0/);
+    assert.match(await result.innerText(),/\$2,500 more, no percentage from \$0/);
     assert.match(await result.innerText(),/\$20,000 → \$17,500/);
     assert.equal((await read()).scenarios[2].inputs.baseExpenses,0);
     assert.deepEqual(errors,[]);

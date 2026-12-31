@@ -71,7 +71,7 @@ async function check() {
         await p.getByRole('checkbox',{name:/Include in calculations.*BCO/}).press('Space');
       }
       await openPlannerPage(p,'Summary');
-      await p.locator('.projection-view .pv-inheritance-marker[data-year="2029"]').first().waitFor();
+      await p.locator('.projection-view .road-plate[data-year="2029"]').waitFor();
       assert.equal(await warning.count(),0);
       await p.keyboard.press('Control+k');
       const search=p.getByRole('combobox',{name:'Search the planner'});
@@ -109,7 +109,7 @@ async function check() {
       await p.locator('.plan-save').getByText('Save changes',{exact:true}).click();
       await p.locator('.plan-save .revert-changes').waitFor({state:'hidden'});
       await p.reload();
-      await p.locator('.projection-view .pv-inheritance-marker[data-year="2029"]').first().waitFor();
+      await p.locator('.projection-view .road-plate[data-year="2029"]').waitFor();
       assert.equal(await warning.count(),0);
       const saved=await p.evaluate(key=>JSON.parse(localStorage.getItem(key)).scenarios[0].inputs,STORE_KEY);
       const plan=household?saved.couple.shared:saved;

@@ -36,8 +36,9 @@ async function check({name,width,height,touch,quick}) {
           const el = [...document.querySelectorAll(selector)].find(node=>node.checkVisibility({visibilityProperty:true}));
           if (!el) return [];
           const {left,right,top,height} = el.getBoundingClientRect();
-          // The main button hangs from the right. A two-line title shares the row's middle.
-          return [[key,[Math.round(key==='action'?right:left),Math.round(key==='title'?top+height/2:top)]]];
+          // The main button hangs from the right. A title of one or two lines shares the
+          // middle of the 48px row, and a third line runs below it.
+          return [[key,[Math.round(key==='action'?right:left),Math.round(key==='title'?top+Math.min(height,48)/2:top)]]];
         }));
       },controls);
       for (const key of ['back','recent','title']) assert.ok(boxes[key],label+' needs '+key);

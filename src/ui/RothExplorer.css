@@ -8,28 +8,19 @@
 .rx-view :where(summary) {padding:12px 0}
 .rx-view > :where(details,.rx-guide),.rx-details section {border-top:1px solid var(--line);padding-block:4px}
 .rx-view > :where(.rx-guide,details,.rx-next) {
-  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-panel);
-  margin-block:0 16px;padding:clamp(16px,3cqi,32px);
+  margin-block:0 16px;padding:clamp(16px,3cqi,32px) 0;
 }
 .rx-view > :where(details,.rx-guide) {padding-block:6px}
-.rx-view > details[open] {padding-bottom:20px}
 .rx-view > .rx-guide {padding-bottom:16px}
-.rx-shortcut {padding:6px 4px 16px;color:var(--ink)}
+.rx-shortcut {padding:6px 0 16px;color:var(--ink)}
 .rx-start,.rx-results {margin-bottom:16px}
 .rx-view .rx-intro {margin-top:0;max-width:78ch}
 .rx-current,.rx-controls,.rx-actions,.rx-shortcut {
   display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px
 }
-.rx-current {border-top:1px solid var(--line);padding-top:12px;color:var(--primary)}
-.rx-current svg {flex:none}
+.rx-current {margin-bottom:14px}
 .rx-current strong {font-size:18px}
 .rx-current button {margin-left:auto}
-.rx-timeline {padding-block:14px 4px}
-.rx-timeline ol {display:flex;justify-content:space-around;margin:0;list-style:none;gap:0;padding:0}
-.rx-timeline li {position:relative;display:grid;justify-items:center;align-content:start;flex:1;text-align:center}
-.rx-timeline li:not(:last-child)::before {content:"";position:absolute;inset:24px -50% auto 50%;height:3px;background:var(--brand-border)}
-.rx-timeline li span {position:relative;background:var(--brand-tint);color:var(--primary);
-  border:1px solid var(--brand-border);border-radius:50%;display:grid;place-items:center;width:50px;height:50px;margin-bottom:8px}
 .rx-paths {margin:14px 0;padding:0;border:none;min-width:0}
 .rx-start form {margin-top:14px;border-top:1px solid var(--line)}
 .rx-paths legend {margin-bottom:12px;font:700 clamp(22px,3cqi,30px)/1.25 var(--display-font)}
@@ -79,10 +70,6 @@
 }
 @container(max-width:520px) {
   .rx-actions :is(.primary-action,.rx-outline),.rx-controls select {width:100%}
-  .rx-timeline ol {display:grid;gap:14px;justify-content:stretch}
-  .rx-timeline li {grid-template-columns:50px 1fr;column-gap:14px;justify-items:start;text-align:left}
-  .rx-timeline li span {grid-row:span 2;margin:0}
-  .rx-timeline li:not(:last-child)::before {inset:25px auto -40px 24px;width:2px;height:auto}
   .rx-choices label {grid-template-columns:auto 1fr}
   .rx-choices strong {grid-column:2}
   .rx-current button {margin-left:0}

@@ -36,13 +36,14 @@ async function check() {
       await input.press('Enter');
     }
     const summary=p.locator('.projection-view').first();
-    const flow=p.locator('.annual-flow-chart');
+    const flow=p.locator('.account-split');
     const accounts=p.locator('.portfolio-chart');
     async function* charts() {
-      yield summary;
+      await summary.getByRole('button',{name:'Expand chart'}).click();
       yield flow;
+      await summary.getByRole('button',{name:'Close chart'}).click();
       await summary.getByRole('button',{name:'Open Portfolio over time'}).click();
-      await accounts.locator('.home-sale-marker').waitFor();
+      await accounts.locator('.road-plate').first().waitFor();
       yield accounts;
       await openPlannerPage(p,'Summary');
     }
@@ -53,24 +54,27 @@ async function check() {
     assert.equal(await expanded.count(),0);
     for (const width of [1440,640,375]) {
       await p.setViewportSize({width,height:900});
+      await p.waitForFunction(()=>{
+        const road=document.querySelector('.age-road'),last=road?.querySelector('.road-bar').lastElementChild;
+        return last && Math.abs(parseFloat(last.style.left)+parseFloat(last.style.width)-road.clientWidth)<1;
+      }); // The road fits its names after each change of width.
+      // The road names both events for the year. The notices under the charts give the amounts.
+      const names=summary.locator('.road-names');
+      if (await names.count() && !await names.evaluate(el=>el.open)) await names.locator('summary').click();
+      const plate=summary.locator('button.road-plate,.road-names button').filter({hasText:'2030'});
+      assert.match(await plate.innerText(),/Inheritance.*Home sale|Home sale.*Inheritance/s);
+      assert.match(await summary.locator('.sale-notice').innerText(),/Home sale, 2030, age 56/);
+      assert.match(await summary.locator('.inheritance-notice').innerText(),/Inheritance, 2030, age 56/);
       for await (const chart of charts()) {
         await chart.scrollIntoViewIfNeeded();
-        const house=chart.locator('.home-sale-marker');
-        const gift=chart.locator('.pv-inheritance-marker[data-year="2030"]');
-        await gift.waitFor();
-        await house.waitFor();
         const sale=chart.locator('.sale-notice');
         const notice=chart.locator('.inheritance-notice');
         assert.ok(await sale.locator('svg').isVisible());
         assert.ok(await notice.locator('svg').isVisible());
-        assert.match(await sale.innerText(),/Home sale · 2030 · Age 56/);
-        assert.match(await notice.innerText(),/Inheritance · 2030 · Age 56/);
-        assert.match(await notice.innerText(),/2030-09-15 · Estate · \$90,000 to cash/);
+        assert.match(await sale.innerText(),/Home sale, 2030, age 56/);
+        assert.match(await notice.innerText(),/Inheritance, 2030, age 56/);
+        assert.match(await notice.innerText(),/2030-09-15, Estate, \$90,000 to cash/);
         assert.equal((await notice.innerText()).match(/\$90,000/g).length,1);
-        // Compare both coordinates in the same frame, even while scrolling.
-        const separation=await chart.evaluate(el=>el.querySelector('.home-sale-marker').getBoundingClientRect().top
-          - el.querySelector('.pv-inheritance-marker').getBoundingClientRect().bottom);
-        assert.ok(separation>=0,'Same-year icons overlap at width '+width+' by '+(-separation)+' pixels');
         assert.ok(await notice.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       }
     }
@@ -80,6 +84,7 @@ async function check() {
       assert.match(await chart.locator('.inheritance-notice').innerText(),/\$85,663/);
       assert.match(await chart.locator('.sale-notice').innerText(),/\$237,954/);
     }
+    await summary.getByRole('button',{name:'Expand chart'}).click();
     await flow.locator('.inheritance-notice').press('Enter');
     await p.getByRole('heading',{name:'Age 56 in 2030'}).waitFor();
     await openPlannerPage(p,'Spending','Edit my plan');
@@ -137,7 +142,8 @@ async function check() {
     assert.equal(saved.inheritances.length,1);
     assert.equal(saved.inheritances[0].included,false);
     await p.reload();
-    await summary.locator('.home-sale-marker').waitFor();
+    await summary.locator('.sale-notice').waitFor();
+    assert.equal(await summary.locator('.age-road').getByText(/Inheritance/).count(),0);
     for await (const chart of charts()) {
       assert.equal(await chart.locator('.pv-inheritance-marker, .inheritance-notice').count(),0);
     }

@@ -1,5 +1,5 @@
 .composition-legend { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 15px; align-items: center; padding: 0 28px 22px; color: var(--ink-muted); font-size: 14px; }
-.composition-legend strong { font-size:14px; letter-spacing: .12em; text-transform: uppercase; }
+.composition-legend strong { font-size:14px; }
 .composition-legend span, .composition-tooltip-account > span { display: inline-flex; align-items: center; gap: 7px; }
 .composition-legend i, .composition-tooltip i { display: inline-block; width: 11px; height: 11px; border-radius: var(--radius-mark); flex-shrink: 0; }
 .year-composition { display: block; width: 100%; padding: 5px 0; border: 0; background: transparent; cursor: pointer; }

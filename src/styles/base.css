@@ -15,8 +15,8 @@ button, a, input, select, summary, textarea { scroll-margin-top:80px }
 @media screen {
   :is(.planner-app,.start-page,dialog,[role=dialog]) :is(h1,h2,h3,h4) {
     font-family:var(--display-font);
-    font-weight:600;
-    letter-spacing:-.02em;
+    font-weight:700;
+    letter-spacing:-.01em;
   }
   :is(.planner-app,.start-page,dialog,[role=dialog]) :is(.text-xs,.text-\[10px\],.text-\[11px\],.text-\[12px\],.text-\[13px\]) { font-size:14px }
   /* Form fields can use these same color and corner utilities. Only flatten cards. */
@@ -27,6 +27,11 @@ button, a, input, select, summary, textarea { scroll-margin-top:80px }
   .planner-app :is(.pv-update,.inheritance-notice,.sale-notice,.cash-deposit) {
     border:0; border-radius:var(--radius-notice); font-size:14px;
   }
+  /* The browser darkens an empty track to suit the green, so an unstarted list looked half done. */
+  .planner-app progress[value] { appearance:none; height:10px; border:0; border-radius:var(--radius-mark); overflow:hidden; background:var(--road-before) }
+  .planner-app progress[value]::-webkit-progress-bar { background:var(--road-before) }
+  .planner-app progress[value]::-webkit-progress-value { background:var(--primary) }
+  .planner-app progress[value]::-moz-progress-bar { background:var(--primary) }
   .planner-app table { font-variant-numeric:tabular-nums }
   .planner-app table th { font-weight:600 }
   .planner-app table thead { background:var(--surface-muted); color:var(--ink-secondary) }

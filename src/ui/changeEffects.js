@@ -32,7 +32,7 @@ export function changeGroups(changes) {
   return [...groups.values()].map(group => {
     const changed = group.changes;
     const title = changed.length === 1 ? changed[0].label :
-      (group.owner ? fieldLabel(group.owner) + ' · ' : '') +
+      (group.owner ? fieldLabel(group.owner) + ': ' : '') +
       (group.fields.includes('lifestyleBudget') ? 'Everyday costs in retirement' : fieldLabel(group.fields[0]));
     return { ...group, title };
   });

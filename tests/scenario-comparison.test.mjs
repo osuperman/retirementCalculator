@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scenarioChange, scenarioAges, scenarioStatus } from '../src/ui/scenarioComparison.js';
+import { scenarioChange, scenarioAges, scenarioStatus, roadShare } from '../src/ui/scenarioComparison.js';
 
 const plan = (over = {}) => ({ valid:true, failed:false, baseExpenses:50000, end:1000000, ...over });
 const say = (base, next) => scenarioChange(base, next, { value:s => s.end, money:v => `$${v}`, until:95 });
@@ -25,4 +25,15 @@ test('retired people are not offered a later retirement age', () => {
   assert.deepEqual(scenarioAges(60, 60, false, 7), [60, 62, 65]);
   assert.deepEqual(scenarioAges(60, 58, false), [59, 60, 62, 65]);
   assert.deepEqual(scenarioAges(60, 45, true), [57, 60, 62, 65]);
+});
+
+test('SR04 small roads place each age by its share of the plan', () => {
+  // Ages 60 to 90 span 30 years, so 63 is 3 of 30 and 84 is 24 of 30.
+  assert.equal(roadShare(60, 60, 90), 0);
+  assert.equal(roadShare(63, 60, 90), 10);
+  assert.equal(roadShare(84, 60, 90), 80);
+  assert.equal(roadShare(90, 60, 90), 100);
+  assert.equal(roadShare(95, 60, 90), 100);
+  assert.equal(roadShare(55, 60, 90), 0);
+  assert.equal(roadShare(90, 90, 90), 0);
 });

@@ -86,7 +86,7 @@ async function checkFindChanges(page, frame, resize) {
     assert.match(figures,/Today’s dollars/);
     for (const basis of ["Today's dollars",'Future dollars']) {
       await page.locator('.dollar-switch:visible').getByText(basis).click();
-      assert.ok((await chart.locator('.option-chart-head').innerText()).includes(basis.replace("'",'’')));
+      assert.ok((await chart.locator('.option-chart-head').innerText()).toLowerCase().includes(basis.toLowerCase().replace("'",'’')));
       assert.equal(await table.innerText(),figures);
     }
     // 894 × 454 approximates a laptop at 200% zoom.

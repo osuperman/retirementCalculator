@@ -46,7 +46,7 @@ export function propertyDebtError(data, owner='individual') {
         return row.name+' needs a rate between 0% and 100% and up to 600 whole months. Enter at least one month for an outstanding loan.';
       if (!property) {
         const error=loanError(row);
-        if(error) return row.name+' · '+error;
+        if(error) return row.name+': '+error;
         continue;
       }
       if (!cost(row.value) || !row.value || !cost(row.annualCosts) || !cost(row.annualRent))

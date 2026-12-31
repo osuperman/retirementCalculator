@@ -54,7 +54,7 @@ function MatchedMarkets({inputs,trial}) {
       {report && <>
         <div className="stress-numbers">{report.map((score,i)=><div key={i}>
           {i===0?'Current plan':trial.name}<strong>{rateLabel(score)}</strong>
-          {score.funded} of 500 funded{score.unresolved>0 && ' · '+score.unresolved+' unresolved'}
+          {score.funded} of 500 funded{score.unresolved>0 && ', '+score.unresolved+' unresolved'}
         </div>)}</div>
         <p>Running the same test again uses the same simulated markets. If you see a range, the high end assumes every unfinished test covered all bills.</p>
       </>}
@@ -77,8 +77,8 @@ export function Impact({open,trial,real,onYear,matched=true,children}) {
         {plan:trial.name,inputs:trial.plan,results:trial.results}],real)}
       initialYear={worst.year} series={[['open','Current plan'],['total',trial.name]]}
       markers={[[worst.year,'Lowest difference'],...(firstShortfallYear ? [[firstShortfallYear,'First shortfall in this test']] : [])]}
-      details={row=><p>{row.open==null?'Beyond your current plan.':'Difference · '+money(row.difference)}
-        <br/>Amount still needed in this test · {money(row.unpaid)}</p>}/>
+      details={row=><p>{row.open==null?'Beyond your current plan.':'Difference: '+money(row.difference)}
+        <br/>Amount still needed in this test: {money(row.unpaid)}</p>}/>
     <div className="stress-numbers">
       <div>Portfolio change in {yearLabel(last.year,trial.results)}<strong>{money(last.difference)}</strong>Last shared year</div>
       <div>Lowest difference<strong>{money(worst.difference)}</strong>At the end of {yearLabel(worst.year,trial.results)}</div>
@@ -94,7 +94,7 @@ export function Impact({open,trial,real,onYear,matched=true,children}) {
         <table>
           <thead><tr>{['Year','Current portfolio value','Test portfolio value','Change','Current shortfall','Test shortfall'].map(k=><th key={k} scope="col">{k}</th>)}</tr></thead>
           <tbody>{rows.map(row=><tr key={row.year}>
-            <th scope="row">{row.open==null ? yearLabel(row.year,trial.results) : <button className="text-action" type="button" onClick={()=>onYear(row.year)}>{yearLabel(row.year,trial.results)} →</button>}{sale?.year===row.year && <SaleAmount sale={sale}/>}</th>
+            <th scope="row">{row.open==null ? yearLabel(row.year,trial.results) : <button className="text-action" type="button" onClick={()=>onYear(row.year)}>{yearLabel(row.year,trial.results)}</button>}{sale?.year===row.year && <SaleAmount sale={sale}/>}</th>
             {['open','total','difference','openUnpaid','unpaid'].map(key=><td key={key}>{money(row[key])}</td>)}
           </tr>)}</tbody>
         </table>
@@ -118,7 +118,7 @@ function SweepForm({choice,inputs,results,real,onYear,onSave,onIncome,values,cha
   const from=values.from ?? choice.low;
   const to=values.to ?? choice.high;
   const caption=value=>variable.percent ? value+'%' : id==='life'?value+' extra years':money(value);
-  const label=value=>choice.name+' · '+caption(value);
+  const label=value=>choice.name+', '+caption(value);
   const price=real?'real':'nominal';
   const funded=task.report?.filter(row=>!row.error && !row[price].firstGap) ?? [];
   const worstFunded=['crash','returns'].includes(id) ? funded[0] : funded.at(-1);
@@ -159,8 +159,8 @@ function SweepForm({choice,inputs,results,real,onYear,onSave,onIncome,values,cha
     </form>
     {task.error && <p role="alert" className="notice" data-level="problem">{task.error}</p>}
     {task.report && <section className="stress-results">
-      <h3 role="status">{notice?.title ?? (worstFunded ? 'Largest setback your plan covered in this test · '+caption(worstFunded.value) : 'None of these tests showed that you could cover every bill')}</h3>
-      {notice ? <p>{notice.detail} {notice.income && <button className="text-action" type="button" onClick={onIncome}>Review income →</button>}</p> : <>
+      <h3 role="status">{notice?.title ?? (worstFunded ? 'Largest setback your plan covered in this test: '+caption(worstFunded.value) : 'None of these tests showed that you could cover every bill')}</h3>
+      {notice ? <p>{notice.detail} {notice.income && <button className="text-action" type="button" onClick={onIncome}>Review income</button>}</p> : <>
         {id==='benefits' && first && last && <p>For cuts starting in {yearInText(firstYear,inputs)}, your projected ending portfolio value is <strong>{money(first.total)}</strong> with a {caption(from)} cut and <strong>{money(last.total)}</strong> with a {caption(to)} cut in {basis}.</p>}
         <p>Your plan covered every bill in {funded.length} of {task.report.length} tests. Amounts between the ones we tried could give different results. Check each row for warnings or incomplete results.</p>
       </>}
@@ -169,7 +169,7 @@ function SweepForm({choice,inputs,results,real,onYear,onSave,onIncome,values,cha
         <table><thead><tr>{['Value','First year with a shortfall','Total still needed','End year','Ending portfolio value','Details'].map(s=><th key={s} scope="col">{s}</th>)}</tr></thead>
           <tbody>{task.report.map(row=><tr key={row.value} aria-selected={pick?.name===label(row.value)}>
             <th scope="row">{caption(row.value)}</th>
-            {row.error ? <td colSpan={5}>Couldn’t finish · {row.error}</td> : <>
+            {row.error ? <td colSpan={5}>Couldn’t finish: {row.error}</td> : <>
               <td className={row[price].firstGap?'stress-gap':''}>{row[price].firstGap ? yearLabel(row[price].firstGap,inputs) : 'None'}</td>
               <td>{money(row[price].unpaid)}</td><td>{yearLabel(row[price].end,inputs)}</td><td>{money(row[price].total)}</td>
               <td><button className="text-action" type="button" aria-label={'See details for '+caption(row.value)} onClick={()=>inspect(row)}>{pick?.name===label(row.value)?'Selected':'See details'}</button></td>
@@ -222,7 +222,7 @@ export function ReturnOrder({inputs,results,real,onYear}) {
       <h3>First retirement years</h3>
       <p>Enter annual returns before fees, starting in {yearLabel(first,results)}. Both tests replace any return you set for the first year. After these years, they use your plan’s {(ordinaryReturn*100).toLocaleString('en-US')}% annual return for remaining years. Cash follows your cash rate.</p>
       <div className="stress-fields">
-        {values.map((v,i)=><label key={i}>{yearLabel(first+i,results)} · Return (%)
+        {values.map((v,i)=><label key={i}>{yearLabel(first+i,results)}, return (%)
           <input type="number" step="any" min={-100} max={100} required value={v} onChange={e=>edit(values.map((n,j)=>i===j?e.target.value:n))}/>
         </label>)}
       </div>

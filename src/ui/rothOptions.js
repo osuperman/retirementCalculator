@@ -10,7 +10,7 @@ export function hasRothConversionFunds(display,results) {
 }
 
 export function scheduleLabel({name,plan,conversion}) {
-  if (name==='Open plan') return conversion>0 ? 'Current plan' : 'Current plan · No projected conversions';
+  if (name==='Open plan') return conversion>0 ? 'Current plan' : 'Current plan, no projected conversions';
   if (name==='Custom schedule') return 'Your proposed amounts';
   if (name==='Manual settings') return 'Amounts by age';
   const [target,window] = name.split(' · ');
@@ -19,10 +19,10 @@ export function scheduleLabel({name,plan,conversion}) {
   if (target==='Primary' || target==='Spouse') {
     // The settings row already names the owner.
     if (!plan) return window === '$25k before SS' ? '$25,000 a year before Social Security' : name;
-    return (plan.couple[target.toLowerCase()].name || target)+' · $25,000 before Social Security';
+    return (plan.couple[target.toLowerCase()].name || target)+': $25,000 before Social Security';
   }
   const period = {'before SS':'Before Social Security','65 onward':'From age 65','all retirement':'Throughout retirement',household:'Household'}[window];
-  return period ? period+' · '+target+' bracket' : name;
+  return period ? period+': '+target+' bracket' : name;
 }
 
 export function reviewConcerns(choice) {
@@ -61,9 +61,9 @@ export function confirmSchedule(current,choice) {
     const name=owner==='individual' ? 'Your schedule' : person.name || (owner==='primary'?'Primary':'Spouse');
     const ages=[...new Set([...Object.keys(old[owner]),...Object.keys(next[owner])])]
       .filter(age=>(old[owner][age]||0)!==(next[owner][age]||0)).map(Number).sort((a,b)=>a-b);
-    if (!ages.length) return name+' · Yearly targets stay the same.';
+    if (!ages.length) return name+': Yearly targets stay the same.';
     const year=age=>start+age-person.currentAge;
-    return name+' · '+ages.length+' '+(ages.length===1?'year':'years')+' affected · '+yearSpan(year(ages[0]),year(ages.at(-1)),current.plan);
+    return name+': '+ages.length+' '+(ages.length===1?'year':'years')+' affected, '+yearSpan(year(ages[0]),year(ages.at(-1)),current.plan);
   });
   const rule=choice.name==='Manual settings'
     ? 'The plan will use the amounts by age again. They stop at Social Security.'

@@ -28,7 +28,7 @@ export function healthcareCoverage(inputs) {
     for (const {amount,key,label,from} of periods) {
       if (amount != null) entered++;
       else {
-        const name = couple ? personName(inputs,owner)+' · ' : '';
+        const name = couple ? personName(inputs,owner)+': ' : '';
         missing.push({owner,fields:[key],label:name+'Costs '+label+' from '+from});
       }
     }

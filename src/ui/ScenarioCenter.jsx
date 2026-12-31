@@ -149,7 +149,7 @@ export function ScenarioCenter({plans,activeId,real,busy,onOpen,onSave,onCopy,on
     }}/>;
   return <ActionTips.Provider value={tips}><section className="scenario-library print:hidden" data-tips={shown==='all' || undefined}>
     <div className="library-heading">
-      <h3>{previewing?'Forecast preview':dirty || !active?'Unsaved draft':'Current plan'}{active && ' · '+active.name}</h3>
+      <h3>{previewing?'Forecast preview':dirty || !active?'Unsaved draft':'Current plan'}{active && ': '+active.name}</h3>
       <PlanAction className="primary-action" icon={Copy} disabled={!canCreate} onClick={onSave}
         tip="Save your numbers, including unsaved edits, and make the copy your current plan.">Save current plan as a copy…</PlanAction>
     </div>
@@ -165,13 +165,13 @@ export function ScenarioCenter({plans,activeId,real,busy,onOpen,onSave,onCopy,on
         <p>Choose 2–4 saved plans to compare. If you include your base plan, you’ll see it first.</p>
         <button className="primary-action" disabled={selected.length<2} onClick={()=>onCompare(selected)}>Compare selected ({selected.length})</button>
       </div>
-      <p>Saved values only · {real ? 'Today’s dollars' : 'Future dollars'}</p>
+      <p>Saved values only, in {real ? 'today’s dollars' : 'future dollars'}</p>
       {chosen.length>0 && <div className="library-selection">
-        <div role="status"><b>Selected for comparison</b> · {chosen.map(item=>item.name).join(' · ')}</div>
+        <div role="status"><b>Selected for comparison</b>: {chosen.map(item=>item.name).join(', ')}</div>
         <button onClick={()=>setPicked([])}>Clear selection</button>
       </div>}
       <ul>{visible.map(row)}</ul>
-      {chosen.length>=2 && <button className="primary-action" onClick={()=>onCompare(selected)}>Compare these plans →</button>}
+      {chosen.length>=2 && <button className="primary-action" onClick={()=>onCompare(selected)}>Compare these plans</button>}
     </> : <p>Save your first plan here, then duplicate it to try a different retirement date or budget.</p>}
     {archived.length > 0 && <details><summary>Archived plans ({archived.length})</summary><ul>{archived.map(row)}</ul></details>}
   </section></ActionTips.Provider>;

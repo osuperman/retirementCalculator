@@ -18,7 +18,7 @@ export function MoneyYearPanel({title,rows,year,pick,fields,real,children,onYear
   if (index<0) return null;
   const content=<>
     <div className="myp-heading">
-      <b>{title} · {real?'Today’s':'Future'} dollars</b>
+      <b>{title} in {real?'today’s':'future'} dollars</b>
       <button type="button" className="secondary-action" onClick={()=>expand(!expanded)}>{expanded?'Close chart':'Expand chart'}</button>
     </div>
     {legend}
@@ -36,7 +36,7 @@ export function MoneyYearPanel({title,rows,year,pick,fields,real,children,onYear
           <span className="sr-only print:not-sr-only">{yearLabel(year,rows)}</span>
           {fields.map(([label,amount,role])=><div className="myp-amount" key={label}><span>{label}</span><b data-money={role}>{amount}</b></div>)}
         </div>
-        {onYear && <button type="button" className="text-action myp-jump" onClick={()=>{expand(false);onYear(year);}}>{link || 'See the details for '+yearLabel(year,rows)} →</button>}
+        {onYear && <button type="button" className="text-action myp-jump" onClick={()=>{expand(false);onYear(year);}}>{link || 'See the details for '+yearLabel(year,rows)}</button>}
       </div>
     </div>
   </>;

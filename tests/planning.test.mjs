@@ -33,7 +33,7 @@ test('comparison preserves the baseline and tests every remaining claim age pair
   const original = structuredClone(inputs)
   const rows = comparePlans(inputs, { kind: 'social', legacy: 0 })
   assert.equal(rows.length, 10)
-  assert.equal(rows[0].end, rows.find(row => row.label === 'Primary 69 · Spouse 69').end)
+  assert.equal(rows[0].end, rows.find(row => row.label === 'Primary 69, Spouse 69').end)
   assert.deepEqual(inputs, original)
   const survivor = comparePlans(inputs, { kind: 'survivor', year: PROJECTION_START_YEAR + 1, survivor: 75, legacy: 0 })
   assert.equal(survivor.length, 3)

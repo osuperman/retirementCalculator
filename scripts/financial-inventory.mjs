@@ -55,18 +55,25 @@ const check=process.argv.includes('--check');
 const output=check?process.argv[3]:process.argv[2];
 if(output)writeFileSync(output,report);
 else console.log(report);
+function lastPush() {
+  try { return git('merge-base','origin/main','HEAD'); }
+  catch { throw Error('No pushed version to compare with. Run git fetch origin main, then rerun the audit.'); }
+}
 if(check) {
   const failures=[];
-  const base=process.env.AUDIT_BASE;
+  // GitHub names the version to compare with. On a computer, use the last push.
+  const base=process.env.AUDIT_BASE || lastPush();
   // A code review must still catch rule changes outside these paths, such as
   // changed tables, omitted values or non-arithmetic UI selection logic.
-  if(base && !/^0+$/.test(base)){
+  if(!/^0+$/.test(base)){
     if(!/^[a-f0-9]{40}$/.test(base))throw Error('Invalid audit comparison revision');
-    const changed=git('diff','--name-only',base,'HEAD').split('\n');
+    // Include edits and new files that are not committed yet.
+    const added=git('ls-files','--others','--exclude-standard').split('\n');
+    const changed=[...git('diff','--name-only',base).split('\n'),...added];
     const candidates=changed.filter(path=>{
       if(!/^src\/.*\.[cm]?jsx?$/.test(path))return false;
       if(path.startsWith('src/finance/'))return true;
-      const patch=git('diff','--unified=0',base,'HEAD','--',path);
+      const patch=added.includes(path) ? read(path).replace(/^/gm,'+') : git('diff','--unified=0',base,'--',path);
       return patch.split('\n').some(line=>/^[+-](?![+-])/.test(line) &&
         /Math\.|\.toFixed\(|\s[+*/-]\s|\d\s*[*+/]|[*+/]\s*\d|\b(?:tax|balance|spending|grossWithdrawal|unmetCashFlow)\b/.test(line));
     });

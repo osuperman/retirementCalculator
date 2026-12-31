@@ -129,7 +129,7 @@ For local development:
 
 The local Vite dev server handles `POST /api/chat` and keeps `OPENAI_API_KEY` server-side.
 
-For production, follow [private chat deployment](CONFIG_SETUP.md#production-chat). The supplied Cloudflare function requires an access code and a D1 quota binding. On GitHub Pages set the repository variable below to your private backend URL. Keep secrets outside all browser bundles.
+For production, follow [private chat deployment](CONFIG_SETUP.md#production-chat). The supplied Cloudflare function requires an access code and a D1 quota binding. On GitHub Pages, Ask AI stays hidden until you set the repository variable below to your private backend URL. Keep secrets outside all browser bundles.
 
 ```text
 VITE_CHAT_API_URL=https://your-backend.example.com/api/chat

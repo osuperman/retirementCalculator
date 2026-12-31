@@ -45,7 +45,7 @@ async function audit(){
         roth401kBasis:10000,roth401kFirstYear:2010},
       {currentAge:66,retirementAge:66,planThroughAge:66},{baseExpenses:15000})});
     await openPlannerPage(owner,'Year by year','Timeline & results');
-    await openPageSection(owner,'All years · Full detail');
+    await openPageSection(owner,'All years: Full detail');
     await owner.getByLabel('Show figures by person').check();
     const row=owner.locator('.projection-owners:visible').first();
     await row.waitFor();

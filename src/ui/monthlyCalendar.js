@@ -16,7 +16,7 @@ const spending=(section,field,label,other)=>({tab:'settings',page:'spending',sec
 const source=(field,group=0)=>({tab:'budget',section:COST_SECTIONS[group],field,
   label:field==='homeFees'?'Edit HOA or condo fees':'Edit '+costNames[field].toLowerCase()});
 const total=items=>items.reduce((sum,item)=>sum+item.amount,0);
-const nameOf=(inputs,owner)=>owner ? personName(inputs,owner)+' · ' : '';
+const nameOf=(inputs,owner)=>owner ? personName(inputs,owner)+': ' : '';
 const propertySource=(plan,name,property=true)=>({
   tab:property?'property':'debts',name,label:'Edit '+name,
   index:plan.propertyDebt[property?'properties':'debts'].findIndex(item=>item.name===name),
@@ -37,8 +37,8 @@ function recurringBills(row,plan,add,notes) {
     const entries=Object.entries(plan[field+'Items'] ?? {});
     const link=spending(section,field,field==='workingExpenses'?'Edit working costs':'Edit survivor costs');
     if (entries.length && amount) {
-      allocate(entries.map(([name,value],index)=>({label:label+' · '+name,amount:value,
-        source:{...link,index,label:(field==='workingExpenses'?'Edit working costs · ':'Edit survivor costs · ')+name}})),amount,monthly);
+      allocate(entries.map(([name,value],index)=>({label:label+': '+name,amount:value,
+        source:{...link,index,label:(field==='workingExpenses'?'Edit working costs: ':'Edit survivor costs: ')+name}})),amount,monthly);
     } else monthly(label,amount,link);
   };
   if (c.working>0) {
@@ -80,7 +80,7 @@ function recurringBills(row,plan,add,notes) {
   monthly('Long-term care',schedule.care,source('careCost',1));
   allocate(HOME_COSTS.map(key=>({label:costNames[key],amount:plan[key] || 0,source:source(key)})),schedule.home,monthly);
   for (const property of c.properties ?? [])
-    monthly(property.name+' · Ownership costs',property.annualCosts,propertySource(plan,property.name));
+    monthly(property.name+': Ownership costs',property.annualCosts,propertySource(plan,property.name));
 }
 
 function incomeNotes(row,rows,months,month,inputs,plan) {
@@ -120,14 +120,14 @@ export function monthDetail(row,rows,inputs,months,month) {
       if (!c) add('Recurring bills',amount);
     } else if (key==='loan') {
       const loan=c?.loans[owner];
-      if (loan) add(loan.name+(loan.property?' · Mortgage':' · Payment'),amount,propertySource(plan,loan.name,loan.property));
+      if (loan) add(loan.name+(loan.property?': Mortgage':': Payment'),amount,propertySource(plan,loan.name,loan.property));
       else add('Loan payment',amount,{tab:'debts',label:'Edit loans'});
     } else if (key==='property') {
       if (!c) add('Property purchases and sale costs',amount,{tab:'property',label:'Edit properties'});
       for (const property of c?.properties ?? []) {
         const link=propertySource(plan,property.name);
-        add(property.name+' · Cash for purchase',property.purchaseCash,link);
-        add(property.name+' · Cash due at sale',property.saleDeficit,link);
+        add(property.name+': Cash for purchase',property.purchaseCash,link);
+        add(property.name+': Cash due at sale',property.saleDeficit,link);
       }
     } else if (key==='healthcarePre65' || key==='healthcarePost65') {
       const before=key==='healthcarePre65';
@@ -145,7 +145,7 @@ export function monthDetail(row,rows,inputs,months,month) {
   for (const {key,owner,amount} of month.sources.income) {
     if (key==='rent' && c?.properties) {
       for (const property of c.properties) if (property.rent)
-        income.push({label:property.name+' · Rent after tax',amount:property.rent/row.schedule.monthsAlive,source:propertySource(plan,property.name)});
+        income.push({label:property.name+': Rent after tax',amount:property.rent/row.schedule.monthsAlive,source:propertySource(plan,property.name)});
     } else if (key==='rent') income.push({label:'Rent after tax',amount,source:{tab:'property',label:'Edit properties'}});
     else if (key==='household') {
       if (Math.abs(amount)>1e-7) income.push({label:row.phase==='accumulation' && row.ownerDetails ? 'Household pay available for bills' : 'Household payroll and rounding adjustment',amount});

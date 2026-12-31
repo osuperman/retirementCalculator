@@ -21,31 +21,36 @@
   .scenario-custom :is(input,select) {width:min(100%,10em)}
 }
 .scenario-custom .scenario-focus {margin-top:10px}
-.scenario-grid { width:100%; table-layout:fixed; border-collapse:separate; border-spacing:8px; margin:0 -8px; }
+.scenario-grid { width:100%; table-layout:fixed; border-collapse:separate; border-spacing:0; }
 .scenario-grid th { text-align:left; vertical-align:bottom; padding:4px 6px; font-weight:700; }
 .scenario-grid tbody th { vertical-align:middle; }
+.planner-app .scenario-grid thead { background:none; }
 .scenario-grid thead th:first-child,.scenario-grid tbody th { width:20%; }
 .scenario-grid small { display:block; font-size:14px; font-weight:400; color:var(--ink-tertiary); }
-.scenario-grid td { padding:0; height:1px; }
-.scenario-cell { display:flex; flex-direction:column; justify-content:flex-end; gap:6px; height:100%; min-height:96px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--control-corner); }
+.scenario-grid td { padding:6px 4px; height:1px; }
+.scenario-grid tbody tr > :is(th,td) { border-top:1px solid var(--line); }
+.scenario-grid :is(th,td):first-child { padding-left:0; }
+.scenario-cell { display:flex; flex-direction:column; justify-content:flex-start; gap:6px; height:100%; padding:10px 12px; border-radius:var(--control-corner); color:var(--ink); }
 .scenario-cell strong { font-size:18px; font-variant-numeric:tabular-nums; }
-.scenario-cell.is-current { outline:3px solid var(--interactive); outline-offset:0; }
-.scenario-current { align-self:flex-start; padding:1px 8px; border-radius:999px; background:var(--interactive); color:var(--surface); font-size:14px; font-weight:700; }
-.scenario-bar { height:8px; border-radius:var(--radius-mark); background:var(--surface); overflow:hidden; }
-.scenario-bar i { display:block; height:100%; border-radius:var(--radius-mark); background:currentColor; }
-.scenario-status { font-size:14px; font-weight:600; }
-.is-lasts { color:var(--positive-ink); background:var(--positive-bg); }
-.is-close { color:var(--warning-ink); background:var(--warning-bg); border-color:var(--warning-border); }
-.is-short { color:var(--negative-ink); background:var(--negative-bg); }
-.is-review { color:var(--ink-secondary); background:var(--surface-muted); }
+.scenario-cell.is-current { box-shadow:inset 0 0 0 2px var(--interactive); }
+.scenario-current { color:var(--interactive); font-size:14px; font-weight:700; }
+.scenario-road { position:relative; display:block; height:10px; border-radius:var(--radius-mark); background:var(--road-before); overflow:hidden; print-color-adjust:exact; }
+.scenario-road > i { position:absolute; inset-block:0; background:var(--primary); }
+.scenario-road > [data-kind=short] { border:1px solid var(--negative); background:repeating-linear-gradient(-45deg,var(--negative) 0 2px,var(--surface) 2px 6px); }
+.scenario-key .scenario-road { display:inline-block; width:34px; margin-right:6px; }
+.scenario-key .scenario-road > i { inset:0; }
+.scenario-status { font-size:14px; color:var(--ink-secondary); }
+.is-close .scenario-status { color:var(--warning-ink); font-weight:600; }
+.is-short strong { color:var(--negative-ink); }
 .scenario-key { display:grid; gap:4px; margin:14px 0; font-size:14px; }
 .scenario-key div { display:flex; flex-wrap:wrap; gap:0 8px; }
 .scenario-key dt { font-weight:700; }
 .scenario-cell {width:100%;text-align:left;align-items:stretch;position:relative}
-.scenario-cell:hover,.scenario-cell[aria-pressed=true] {box-shadow:inset 0 0 0 3px var(--chart-milestone)}
+.scenario-cell:hover {background:var(--surface-muted)}
+.scenario-cell[aria-pressed=true] {background:var(--brand-tint);box-shadow:inset 0 0 0 2px var(--interactive)}
 .scenario-cell:focus-visible {outline:3px solid var(--focus);outline-offset:2px}
 .scenario-chosen {font-weight:700}
-.scenario-focus {display:flex;justify-content:space-between;align-items:center;gap:12px 18px;flex-wrap:wrap;background:var(--paper);padding:16px;border-left:3px solid var(--chart-milestone)}
+.scenario-focus {display:flex;justify-content:space-between;align-items:center;gap:12px 18px;flex-wrap:wrap;background:var(--paper);padding:16px}
 .scenario-focus p {font-size:16px;margin-block:5px}
 .scenario-mobile,.scenario-side > .scenario-focus {display:none}
 @container (max-width:670px) {

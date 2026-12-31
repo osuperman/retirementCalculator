@@ -6,7 +6,7 @@ export function inheritedFundingName(plan) {
   const listed = rows?.length === 1 && Math.round(rows[0].amount * 100) === Math.round(plan.balanceInherited * 100)
     ? rows[0] : null;
   return plan.inheritedContractLabel?.trim()
-    || [listed?.name?.trim(), listed?.institution?.trim()].filter(Boolean).join(' · ');
+    || [listed?.name?.trim(), listed?.institution?.trim()].filter(Boolean).join(', ');
 }
 
 export function fundingAccountLabel(plan, key, label) {
@@ -20,5 +20,5 @@ export function fundingAccountLabel(plan, key, label) {
 
   const name = inheritedFundingName(plan);
   if (!name) return account;
-  return name.toLowerCase().includes(account.toLowerCase()) ? name : account + ' · ' + name;
+  return name.toLowerCase().includes(account.toLowerCase()) ? name : account + ', ' + name;
 }

@@ -49,11 +49,11 @@ function TestResult({preview,data,editor}) {
     {!tested ? <p>{!search ? 'Checking spending levels…' : search.zeroFailed
       ? 'Even with everyday costs at $0, the plan shows a shortfall. Review your other expenses and income.'
       : 'No tested amount is available. Review the spending test in Summary.'}</p> : editor ? <>
-      <p><strong>Preview only · Your plan stays the same</strong></p>
+      <p><strong>Preview only. Your plan stays the same</strong></p>
       <p className="budget-trial"><span>{cost(trial.monthly)} a month</span><span>{cost(trial.annual)} a year</span></p>
-      <p>{yearLabel(year,inputs)} · Full year at today’s prices. Your plan still uses {cost(inPlan(data).monthly)} a month.</p>
+      <p>{yearLabel(year,inputs)}. Full year at today’s prices. Your plan still uses {cost(inPlan(data).monthly)} a month.</p>
       {caution}
-    </> : <p><strong>Tested budget</strong> · {cost(trial.monthly)} a month · {cost(trial.annual)} a year · Preview only</p>}
+    </> : <p><strong>Tested budget</strong> {cost(trial.monthly)} a month, {cost(trial.annual)} a year. Preview only.</p>}
     {preview.budgetPending && editor && <p>This test uses your applied budget. Apply your draft to test the changes.</p>}
     <details data-budget-test={editor ? undefined : ''}>
       <summary>How the test works</summary>
@@ -82,17 +82,17 @@ export function BudgetTest({preview}) {
   </details>;
 }
 
-export function EverydayComparison({preview,summary=false,editor=false}) {
+export function EverydayComparison({preview,editor=false}) {
   const {inputs,results,spendingResult:search}=preview;
   const data=spendingLevels(inputs,results,search);
-  if (!data) return summary || editor ? null : <details className="budget-test notice" data-budget-test="">
+  if (!data) return editor ? null : <details className="budget-test notice" data-budget-test="">
     <summary>How the spending test works</summary>
     <p>Enter everyday costs in Spending. The planner tests different amounts in $500 steps before automatic cuts, leaving your current budget unchanged.</p>
   </details>;
   const {year,levels,only,extras}=data;
   const detailed=extras!=null;
   const current=inPlan(data);
-  const context=<p className="budget-context">{yearLabel(year,inputs)} · <span className="budget-today">Full year at today’s prices</span></p>;
+  const context=<p className="budget-context">{yearLabel(year,inputs)}. <span className="budget-today">Full year at today’s prices</span></p>;
   if (editor) return <div className="everyday-comparison budget-answer">
     <h3>Everyday budget in your plan</h3>
     {context}
@@ -122,7 +122,7 @@ export function EverydayComparison({preview,summary=false,editor=false}) {
     </tr>;
   }
   return <div className="everyday-comparison">
-    {!summary && <h3>Everyday spending in retirement</h3>}
+    <h3>Everyday spending in retirement</h3>
     {context}
     <table aria-label="Everyday costs at the start of retirement">
       <thead><tr><th scope="col">Budget</th><th scope="col">Monthly</th><th scope="col">Annual</th></tr></thead>
@@ -142,7 +142,7 @@ function PreviewResult({trial,draft,inputs,results,real,propertyPending,canApply
   const after=stressFigures(projection,plan,real);
   const gap=value=>value.firstGap?yearLabel(value.firstGap,results):'None';
   const propertyNote=propertyCosts && <>
-    <p><strong>{property.name}</strong> · Purchase price {money(property.value)}. Cash at purchase {cost(propertyCosts.purchaseCash)}.
+    <p><strong>{property.name}</strong>: Purchase price {money(property.value)}. Cash at purchase {cost(propertyCosts.purchaseCash)}.
       {' '}Mortgage {money(property.balance)}. Payments in the purchase year {cost(propertyCosts.payments)}. These are purchase-year dollars.</p>
     <p>At today’s prices, ownership costs {cost(property.annualCosts)} a year and after-tax rent is {money(property.annualRent)} a year.
       {property.saleYear ? <> Both stop with the January sale in {yearInText(property.saleYear,inputs)}.</> : ' No sale planned.'}
@@ -150,10 +150,10 @@ function PreviewResult({trial,draft,inputs,results,real,propertyPending,canApply
   </>;
   return <div className="event-answer" role="status">
     <h3>{after.firstGap?'First projected shortfall in '+yearInText(after.firstGap,plan):'Bills covered through '+yearInText(after.end,plan)}</h3>
-    <p>First affected year · {yearLabel(first,inputs)}</p>
+    <p>First affected year: {yearLabel(first,inputs)}</p>
     {propertyNote || (kind==='travel'
-      ? <p>Extra travel · {cost(amount)} a month or {cost(amount*12)} a full year at today’s prices, before spending phases and partial years.</p>
-      : <p>{kinds[kind]} · {cost(amount)} once in {months[month-1]} {yearInText(year,inputs)}, in that year’s dollars.
+      ? <p>Extra travel: {cost(amount)} a month or {cost(amount*12)} a full year at today’s prices, before spending phases and partial years.</p>
+      : <p>{kinds[kind]}: {cost(amount)} once in {months[month-1]} {yearInText(year,inputs)}, in that year’s dollars.
         {draft.replace && ' This replaces the existing one-time cost.'}</p>)}
     <table aria-label="Effect on the projection">
       <thead><tr><th scope="col">Result</th><th scope="col">Current</th><th scope="col">Preview</th></tr></thead>
@@ -211,7 +211,7 @@ function EventDialog({preview,travel,onClose,onUse}) {
         {trip ? <>
           <p>First ten projected retirement years, or through the end of this plan. The last year counts.</p>
           <p><strong>{yearSpan(period.first,period.last,inputs)}</strong>
-            {period.last<rows.at(-1).year && <> · Extra travel stops in {yearInText(period.last+1,inputs)}.</>}</p>
+            {period.last<rows.at(-1).year && <>. Extra travel stops in {yearInText(period.last+1,inputs)}.</>}</p>
           {current.lifestyleBudget?.enabled
             ? <p>This adds to existing travel. Spending phases still apply. {current.lifestyleBudget.level==='essential' && 'Your plan uses essentials only, so this travel is protected from automatic cuts.'}</p>
             : <p>We’ll keep your previous annual budget as one category and add Travel. Both amounts can be reduced by your spending rule.</p>}
@@ -275,7 +275,7 @@ export function EventPreviewButton({preview,travel=false}) {
   if (!results.summary.calculationValid || !results.yearlyData.length || !hasRetirementSpending(inputs,results)) return null;
   function usePreview(trial,kind,copy) {
     open(null);
-    if (copy) onSave(trial.plan,kinds[kind]+' · '+trial.first,preview.propertyPending?'eventWithoutDraft':'alternative');
+    if (copy) onSave(trial.plan,kinds[kind]+', '+trial.first,preview.propertyPending?'eventWithoutDraft':'alternative');
     else {
       onApply(trial.plan);
       onSelectYear?.(trial.first);

@@ -109,7 +109,7 @@ test('report dates use both projected ages for display and retain year fields in
   const results=simulatePlan(inputs);
   const report=retirementReport({inputs,results},{from:2027,to:2029,sections:['outlook','spending']});
   const [summary,spending]=report.blocks;
-  assert.equal(reportHeading(summary.data.at(-1)[0],results.yearlyData),'Portfolio value at end of 2029 · Ages 63 / 61');
+  assert.equal(reportHeading(summary.data.at(-1)[0],results.yearlyData),'Portfolio value at end of 2029, ages 63 / 61');
   assert.equal(reportHeading('A number',results),'A number');
   assert.match(reportInsight('spending',[{Year:'2027','Account withdrawals':20},{Year:'2028','Account withdrawals':40}],String,results.yearlyData),/2028 \(ages 62 \/ 60\)/);
   assert.equal(reportSeries(spending).data[0].Year,'2027');

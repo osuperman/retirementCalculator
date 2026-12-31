@@ -31,6 +31,15 @@ Sources consulted on the review date include the CFPB’s [amortization explanat
 - H03 · [Backup](../../src/ui/workspaceBackup.js), [draft journals](../../src/ui/trackingStore.js) and [snapshot comparison](../../src/ui/trackingModel.js). Transfer draft history to each saved scenario, preserve snapshots that predate the deposits field, reject stale writes, restore plain and password-protected v1 backups under new identities and reject malformed timelines. A later 2027–29 forecast overlaps 2026–28 in two years. Differences are −$2,000 and +$3,100. A nonoverlapping range produces no rows.
 - H04 · [Report and CSV](../../src/ui/retirementReport.js) and [baseline series](../../src/ui/planComparison.js). Both household modes × two price settings × six possible report periods × five layouts = 120 reports. Divide flows by 1.10 raised to years since 2026 and closing balances by one more year of growth. Starting the report later leaves the price base unchanged. The [browser test](../../tests/audit-followup.browser.cjs) checks a separate tax ledger in print media and generates a Letter PDF in memory. This verifies values in the print layout and successful PDF generation. It does not establish pagination on personal printers.
 
+## H05 · Percentages in pasted settings
+
+Checked December 31, 2026. The [settings parser](../../src/finance/engine.js) (`parseImportPct`) reads the eight percentage fields in labeled settings text. A value with a % sign is divided by 100. So is a plain number above 1 or below -1, and zero stays zero. Any other plain number from -1 to 1 is skipped, because “1” could mean 1% or 100%. The import window lists the skipped line and asks for a % sign.
+
+- Expected: “1%” and “1.01” give 0.01 and 0.0101. “3” gives 0.03, “-5” gives -0.05 and “100%” gives 1. Tolerance is 0.000000000001.
+- Skipped: “1”, “0.5”, “0.03” and “-0.5”. Other lines still load, and the new plan keeps its starting value for the skipped field.
+- Before this correction, “Inflation: 1” loaded as 100% and “Taxable Annual Tax Drag: 0.5” as 50%.
+- No effect: complete plan exports store exact decimals in a separate data line, which this rule never reads. No tax or legal source applies.
+
 ## W01–07 · What if? results and decisions
 
 [Comparison tests](../../tests/audit-what-if.test.mjs) check the calculations below. The default example starts retirement at 60 with $100,000 in Roth assets, spends $10,000 annually and has no other income or growth. For joint cases the shares are $60,000 and $40,000. Results in the table are nominal unless indicated.

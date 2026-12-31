@@ -47,7 +47,7 @@ export function PlanStart({compact,onCreate,onSample,onImport,onBack,onBackup,on
           {couple && <Ages owner="spouse" title="Your spouse’s ages"/>}
           <p>If you’re already retired, enter the age you retired. “{fieldLabel('planThroughAge')}” is the last age you want to include.</p>
           {error && <p role="alert" className="notice" data-level="problem">{error}</p>}
-          <button className="primary-action">Continue to Basics →</button>
+          <button className="primary-action">Continue to Basics</button>
           <p>You’ll start with zero balances, income and expenses. Check the rates in Basics, then enter your own numbers. Choose Save plan to keep your work in this browser.</p>
         </form>
         <aside>
@@ -60,9 +60,9 @@ export function PlanStart({compact,onCreate,onSample,onImport,onBack,onBackup,on
           <p>You can fill in missing details later. In Help, choose Guided for step-by-step instructions or Compact for less text. Both show the same tools and results.</p>
           <hr/>
           <h2>Other ways to start</h2>
-          <button className="text-action" type="button" onClick={onImport}>Import a plan →</button>
-          <button className="text-action" type="button" onClick={onBackup}>Back up or restore everything →</button>
-          <button className="text-action" type="button" onClick={onSample}>Explore the sample plan “{samplePlanName}” →</button>
+          <button className="text-action" type="button" onClick={onImport}>Import a plan</button>
+          <button className="text-action" type="button" onClick={onBackup}>Back up or restore everything</button>
+          <button className="text-action" type="button" onClick={onSample}>Explore the sample plan “{samplePlanName}”</button>
           {onBack && <button className="text-action" type="button" onClick={onBack}>Back to your current plan</button>}
         </aside>
       </div>

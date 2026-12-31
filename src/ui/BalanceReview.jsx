@@ -24,7 +24,7 @@ function Preview({inputs,results,preview,onSave,onApply,cancel}) {
   }
   const inherited=preview.inherited?' For inherited holdings, this adjusts the original amount to keep your share percentage. A zero excludes that holding.':'';
   return <section className="br-preview" aria-label="Updated projection preview">
-    <h4>Preview · Starting balances on January 1, {yearLabel(first,inputs)}</h4>
+    <h4>Preview: Starting balances on January 1, {yearLabel(first,inputs)}</h4>
     <p>This tests the new amounts at the start of your plan. The review date doesn’t move your projection forward. Review tax basis, withdrawal rules and reserves separately.{inherited}</p>
     {preview.basisWarning && <p className="notice" data-level="warning">{preview.basisWarning}</p>}
     <div className="br-comparison">
@@ -36,7 +36,7 @@ function Preview({inputs,results,preview,onSave,onApply,cancel}) {
     {preview.changed ? <>
       <p>Applying changes your current plan. Save it separately to keep those changes. A copy keeps the original plan and its history separate.</p>
       <div className="track-buttons">
-        <button type="button" className="primary-action" onClick={()=>onSave(preview.inputs,'Updated balances · '+preview.date)}>Save a copy</button>
+        <button type="button" className="primary-action" onClick={()=>onSave(preview.inputs,'Updated balances, '+preview.date)}>Save a copy</button>
         <button className="text-action" type="button" onClick={()=>onApply(preview.inputs,inherited+(preview.basisWarning?' '+preview.basisWarning:''))}>Apply to current plan</button>
         <button className="text-action" type="button" onClick={cancel}>Cancel preview</button>
       </div>
@@ -140,7 +140,7 @@ function ReviewForm({inventory,inputs,results,onSave,onApply,update,balances,tem
         <div>
           <small>New balance ($)</small>
           <input id={uid+i} ref={node=>{fields.current[i]=node;}} inputMode="decimal" placeholder="Enter amount"
-            aria-label={'New balance ($) · '+row.label} value={values[i]??''} maxLength={28}
+            aria-label={'New balance ($): '+row.label} value={values[i]??''} maxLength={28}
             aria-invalid={!!issue} aria-describedby={issue?uid+i+'-error':undefined}
             onChange={e=>{
               const copy=values.slice();
@@ -193,6 +193,6 @@ export function BalanceReview(props) {
     {applied && <div role="status" ref={confirmation} tabIndex={-1}>Applied the {applied} balances to the current plan. Saving the plan is a separate step.</div>}
     {inventory?.length ? <ReviewForm key={JSON.stringify(inventory.map(r=>r.id))} {...props} onApply={apply} inventory={inventory}/> :
       <><p>{issue || 'Add an opening balance or a named account to your plan first.'}</p>
-        <button className="text-action" type="button" onClick={()=>props.onGo({tab:'accounts'})}>Open Accounts &amp; contributions →</button></>}
+        <button className="text-action" type="button" onClick={()=>props.onGo({tab:'accounts'})}>Open Accounts &amp; contributions</button></>}
   </details>;
 }

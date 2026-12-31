@@ -29,6 +29,7 @@
 .pd-panel p,.pd-panel dt,.pd-panel small,.pd-dialog p,.pd-panel label,.pd-dialog label {font-size:14px}
 .pd-panel dd {font-family:var(--display-font);color:var(--brand-header)}
 .pd-panel table {width:100%;white-space:nowrap;text-align:right;font-size:14px}
+.pd-panel :is(th,td):first-child {text-align:left}
 .pd-panel th,.pd-panel td {padding:8px 10px;border-bottom:1px solid var(--line)}
 .pd-panel th {font-weight:600;background:var(--surface);position:sticky;left:0}
 .pd-panel thead th {top:0;left:auto;background:var(--surface-muted);z-index:1}

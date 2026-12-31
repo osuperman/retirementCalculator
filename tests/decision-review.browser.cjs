@@ -26,7 +26,7 @@ async function check(){
     await p.reload();
     const originals=()=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)).scenarios,STORE_KEY);
     const button=name=>p.getByRole('button',{name,exact:true});
-    await button('Open Compare plans →').click();
+    await button('Open Compare plans').click();
     const before=await originals();
     const header=p.locator('.cp-result');
     assert.doesNotMatch(await header.innerText(),/%/);
@@ -42,7 +42,7 @@ async function check(){
     const sheet=p.locator('.rr-page .decision-sheet');
     await sheet.waitFor();
     const projection=await sheet.innerText();
-    assert.match(projection,/2031 · Age 65/);
+    assert.match(projection,/2031, age 65/);
     assert.match(projection,/352 of 500/);
     assert.match(projection,/218 of 500/);
     assert.match(projection,/\$962,851 less/);
@@ -59,14 +59,14 @@ async function check(){
     await p.emulateMedia({media:'screen'});
     await p.setViewportSize({width:390,height:844});
     await p.locator('.decision-view .rr-controls select').last().selectOption('2061');
-    assert.match(await sheet.innerText(),/2061 · Age 95/);
+    assert.match(await sheet.innerText(),/2061, age 95/);
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await p.setViewportSize({width:1536,height:780});
     await button("Today's dollars").first().click();
     assert.match(await sheet.innerText(),/Today’s dollars/);
     assert.match(await sheet.innerText(),/352 of 500/);
     await button('Future dollars').first().click();
-    await button('Open Compare plans →').click();
+    await button('Open Compare plans').click();
     await button('Full market test').click();
     await p.locator('.cp-market select').selectOption('1');
     assert.doesNotMatch(await header.innerText(),/%/);
@@ -81,7 +81,7 @@ async function check(){
     await selector.selectOption('Decision summary');
     assert.match(await sheet.innerText(),/cover different years/);
     assert.doesNotMatch(await sheet.innerText(),/70\.4%|43\.6%/);
-    await button('Open Compare plans →').click();
+    await button('Open Compare plans').click();
     await button('+ Add plan').click();
     await button('+ Add plan').click();
     await p.locator('.cp-actions select').selectOption('1');

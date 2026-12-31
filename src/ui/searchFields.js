@@ -138,7 +138,7 @@ function fieldValue(field, format, person, inputs, start) {
   if (format==='date') return value ? yearLabel(Number(value.slice(0,4)),inputs) : 'Date not entered';
   if ((key==='ssCola' || key==='healthInflation') && value==null) return 'Follows inflation';
   if (key==='medicareStartYear') {
-    if (value==null && !Number.isInteger(person.currentAge)) return 'Default · Age 65';
+    if (value==null && !Number.isInteger(person.currentAge)) return 'Default, age 65';
     const {year,month}=medicareDate(person,start);
     if (monthNames[month-1] && Number.isInteger(year) && year>=1900) {
       return monthNames[month-1]+' '+yearLabel(year,inputs)+(value==null?' (default year)':'');
@@ -181,10 +181,10 @@ export function fieldDestinations(labels, inputs, preview) {
       const [action,aliases,format]=fields[key];
       const heading=section===healthcareSection ? healthcareHeading : section;
       const path=pages[page]===section || section.startsWith(name+': ') ? PAGE_TITLES.settings+' › '+pages[page] : pages[page]+' › '+heading;
-      const suffix=entry!=null ? ' · Inheritance '+(Number(entry)+1) : '';
+      const suffix=entry!=null ? ', Inheritance '+(Number(entry)+1) : '';
       const listed=field.control?.closest('[data-balance] fieldset');
       const account=listed && [...listed.parentElement.querySelectorAll('fieldset')].indexOf(listed)+1;
-      const title=listed ? action+' · Account '+account : action;
+      const title=listed ? action+': Account '+account : action;
       const value=listed ? (field.control.value ? fmtMoneyFull(Number(field.control.value)) : undefined)
         : fieldValue(field,format,person,inputs,start);
       const current=preview && previewFields.has(key) && !named

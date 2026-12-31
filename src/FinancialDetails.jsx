@@ -22,7 +22,7 @@ function useDetailFields(values,onChange,owner) {
   const marker = (key, unconfirmed = false) => pending(key).length
     ? <small id={`${fieldId}-${key}-note`} className="field-review-note">{pending(key).map(item =>
         item.targets.find(target=>target.owner===owner)?.links?.find(link=>link.field===key)?.action || item.action
-      ).join(' · ')}</small>
+      ).join(', ')}</small>
     : unconfirmed ? <small id={`${fieldId}-${key}-note`} className="field-unconfirmed-note">Not entered yet</small> : null;
   const startYear=values.projectionStartYear ?? new Date().getFullYear();
   const taxStatus=(key,years)=>years.map(year=><label key={year} className="block text-xs">
@@ -72,7 +72,7 @@ export function HsaPayments({values,onChange,owner}) {
   const {check,number,select}=useDetailFields(values,onChange,owner);
   const on=values.useHsaPayments!==false;
   return <details className="my-3">
-    <EditSummary>Paying bills from a health savings account (HSA) · {on ? 'Optional' : 'Off'}</EditSummary>
+    <EditSummary>Paying bills from a health savings account (HSA): {on ? 'Optional' : 'Off'}</EditSummary>
     <div className="financial-group">
       {check('useHsaPayments',fieldLabel('useHsaPayments'))}
       {on ? <>
@@ -90,7 +90,7 @@ export function MarketplaceAssistance({values,onChange,household}) {
   const owner=household?'shared':'individual';
   const {check,number}=useDetailFields(values,onChange,owner);
   return <details className="my-3" data-review-owner={owner}>
-    <EditSummary>Marketplace premium assistance before Medicare{household?' for your household':''} · Optional</EditSummary>
+    <EditSummary>Marketplace premium assistance before Medicare{household?' for your household':''}: Optional</EditSummary>
     <div className="financial-group">
       <p className="notice">If you want us to estimate help with Marketplace insurance, include the full premium in your yearly costs before Medicare. The prices below help us calculate the discount. They don’t add another bill.</p>
       {check('useAcaSubsidyEstimate',fieldLabel('useAcaSubsidyEstimate'))}

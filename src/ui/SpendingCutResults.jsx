@@ -8,10 +8,10 @@ export function SpendingCutResults({count,fixed,flexible,cuts,selected}) {
   const completed=count-cuts.invalidRunCount;
   const policies=[['Without cuts',fixed],['With cuts allowed',flexible]];
   return <div className="spending-cut-results">
-    <p>All bills paid · Same {count} simulated markets</p>
+    <p>All bills paid, same {count} simulated markets</p>
     <dl>{policies.map(([label,bounds],index)=>
       <div key={label}>
-        <dt>{label}{selected===Boolean(index) && <span className="sr-only"> · Current rule</span>}</dt>
+        <dt>{label}{selected===Boolean(index) && <span className="sr-only">, Current rule</span>}</dt>
         <dd><strong>{rateLabel(bounds)}</strong> {bounds.lower===bounds.upper
           ? <span>{Math.round(bounds.lower*count)} of {count}</span>
           : <span>{Math.round((bounds.upper-bounds.lower)*count)} unfinished</span>}</dd>

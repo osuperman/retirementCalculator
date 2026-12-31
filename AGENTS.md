@@ -1,6 +1,6 @@
 # Retirement Planner
 
-Before changing the interface, read [the project style guide](design/STYLE_GUIDE.md). The user chose Sage with a pale green background, a white header and forest-green accents. Preserve that direction unless they request a change. Use the shared styles and existing components. Keep the guide and its [offline palette preview](design/palette.html) in sync with approved design changes.
+Before changing the interface, read [the project style guide](design/STYLE_GUIDE.md). The user chose Mile Markers, with white pages, light gray insets, road-sign green for actions and covered years, and red for years that fall short. Preserve that direction unless they request a change. Use the shared styles and existing components. Keep the guide and its [offline palette preview](design/palette.html) in sync with approved design changes.
 
 Follow [the writing guide](design/WRITING_GUIDE.md) for labels, explanations, alerts, reports and examples. Keep language consistent across pages, search results and guides.
 
@@ -24,7 +24,7 @@ Preserve standalone operation, existing financial calculations, saved plans and 
 
 Apply the relevant checks before handing off a change.
 
-- Inspect the running page and the built app. At 1536 × 780, check what fits before scrolling with the menu open, Quick edits visible and a wrapped header. Check a phone while typing, larger text, keyboard navigation and print where relevant.
+- Inspect the running page and the built app. At 1536 × 780 and 1430 × 732, check what fits before scrolling with the menu open, Quick edits visible and a wrapped header. Check a phone while typing, larger text, keyboard navigation and print where relevant.
 - Try a likely input mistake, leave the page and attempt to save. Make sure the correction leads to the exact field, explains the expected value and preserves other edits. Correct the entry, save and reopen the plan.
 - Keep projections, previews, applied changes and saved plans distinct. Test canceling, applying and saving a copy separately. Verify the active plan, saved original and copy, including each person's values for a couple. Clear or flag outdated results after an edit.
 - For app changes, run `npm test`, `npm run lint` and `npm run build`. Run the relevant `tests/*.browser.cjs` scripts separately against the build. For layout changes, compare figures, exports and save behavior using the same plan before and after.

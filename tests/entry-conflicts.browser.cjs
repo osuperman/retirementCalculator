@@ -72,7 +72,7 @@ const assert=require('node:assert/strict');
     await essential.fill('400');
     await extras.fill('100');
     await editor.getByText('$500/mo',{exact:true}).waitFor();
-    assert.match(await editor.locator('.rb-feedback').innerText(),/Draft · \$500 a month · \$4,500 less/);
+    assert.match(await editor.locator('.rb-feedback').innerText(),/Draft: \$500 a month\. \$4,500 less/);
     assert.equal(await wouldWarn(),true);
     await heading.press('Enter');
     assert.match(await heading.innerText(),/Changes not applied/);
@@ -151,7 +151,7 @@ const assert=require('node:assert/strict');
     assert.equal(saved.lifestyleBudget.items.length,2);
     assert.equal(saved.lifestyleBudget.items[0].desired,500);
     await openSection(page,'Debts and loans');
-    await page.getByText(/Combined credit card balance ·/).click();
+    await page.getByText(/Combined credit card balance:/).click();
     await page.getByLabel('Credit card debt',{exact:true}).fill('3500');
     await page.keyboard.press('Tab');
     for (const w of [1440,390]) {

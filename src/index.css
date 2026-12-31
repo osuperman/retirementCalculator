@@ -1,6 +1,5 @@
 @import "tailwindcss";
-@import "@fontsource-variable/bricolage-grotesque/standard.css";
-@import "@fontsource-variable/instrument-sans";
+@import "./styles/font.css";
 @import "./styles/tokens.css";
 @import "./styles/base.css";
 @import "./styles/layout.css";

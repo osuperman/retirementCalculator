@@ -13,7 +13,7 @@ function sectionName(route) {
   if (route.anchor) return pageLinks[route.activeTab]?.find(link=>link.anchor===route.anchor)?.label;
   if (route.activeTab==='reports') return reportSections[route.reportSection];
   if (route.activeTab==='years') return route.showAllYears
-    ? 'All years · '+YEAR_TABLES[route.fullYearTable?'full':'compact'] : YEAR_TABS[route.yearTab];
+    ? 'All years: '+YEAR_TABLES[route.fullYearTable?'full':'compact'] : YEAR_TABS[route.yearTab];
   if (route.activeTab==='settings') return SETTINGS_PAGES.find(([id])=>id===route.settingsPage)?.[1];
 }
 

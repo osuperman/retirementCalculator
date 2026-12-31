@@ -16,12 +16,12 @@ export function inheritancesFor(inputs,results,real=false) {
     const factor=real ? (1+plan.inflation)**(row.year-rows[0].year) : 1;
     const amount=row.inheritanceReceived/factor;
     const parts=(row.schedule?.bequests?.details??[]).map(item=>
-      item.date+' · '+(item.label===item.reason?'':item.label+' · ')+
+      item.date+', '+(item.label===item.reason?'':item.label+', ')+
       (item.reason==='Cash'?'':item.reason+' ')+fmtMoneyFull(item.amount/factor)+
       (item.destination==='cash'?' to cash':item.destination==='taxable'?' to your brokerage account':''));
     if (!parts.length) parts.push(fmtMoneyFull(amount)+' added to cash at the start of the year');
     return {year:row.year,date:yearLabel(row.year,row),amount,
-      detail:parts.join(' • ')+' ('+(real?'today’s':'future')+' dollars)'};
+      detail:parts.join('; ')+' ('+(real?'today’s':'future')+' dollars)'};
   });
 }
 
@@ -55,7 +55,7 @@ export function firstFundedRetirement(inputs,owner) {
     if (!metrics || !result.yearlyData.some(r=>r.spending>0)) return 'Check your plan details';
     if (metrics.meets) {
       const years=person.retirementAge-age;
-      return 'Age '+age+' · '+(years?years+(years===1?' year':' years')+' earlier':'as planned');
+      return 'Age '+age+', '+(years?years+(years===1?' year':' years')+' earlier':'as planned');
     }
   }
   return 'No age tested covers all expenses';

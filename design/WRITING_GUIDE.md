@@ -31,7 +31,7 @@ Use **you** and **your** for the person and their plan. Use **we** for a specifi
 | Partial result | “We couldn’t finish 3 of the tests. The range shows how much those missing results could change the answer.” | Gives an honest reason for uncertainty. |
 | Money still in the plan | “You’d need about $2,000 more to cover expenses in 2035 (age 76). You’d still have money in your accounts, but you couldn’t use enough of it that year.” | Explains how a shortfall can occur while account balances remain positive. |
 | Projected expenses | “Amount still needed” in a column, or “You’d need $2,000 more to cover expenses in 2035 (age 76).” | Name the period and amount when available. A projected gap does not mean someone missed a payment. |
-| Dates | “2042 · Age 66” or “2051 · Ages 75 / 73” in a chart. Use “in 2042 (age 66)” in a sentence. | Readers should never need to calculate their ages. Use each plan’s calendar. |
+| Dates | “2042, age 66” or “2051, ages 75 / 73” beside a chart. Use “in 2042 (age 66)” in a sentence. | Readers should never need to calculate their ages. Use each plan’s calendar. |
 | Proposed change | “This is a preview. To keep it, apply your changes or save a copy before you leave.” | Makes clear when an action affects the current plan. |
 | Unavailable comparison | “These plans cover different years. Choose a snapshot that overlaps this one to compare balances.” | Names the obstacle and how to fix it. |
 | Sensitive decision | “Could one of you cover the bills on your own?” | Gives a couple a practical reason to look at survivor planning. |

@@ -21,7 +21,7 @@ export function ChartTooltip({active,payload,label,labelFormatter,formatter,seri
     {sales.filter(s=>s && s.year===Number(payload[0].payload?.year ?? label)).map(s=>
       <div className="chart-tooltip-row" key={s.plan || 'sale'}>
         <SeriesMark color={saleColor} line dash={saleDash}/>
-        <span>{s.plan ? s.plan+' · ' : ''}{saleColumn}</span><strong>{fmtMoneyFull(s.amount)}</strong>
+        <span>{s.plan ? s.plan+': ' : ''}{saleColumn}</span><strong>{fmtMoneyFull(s.amount)}</strong>
       </div>)}
     {payload.map((item,index)=>{
       const definition=series?.find(s=>s.field===item.dataKey);

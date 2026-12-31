@@ -28,7 +28,7 @@
 .trail-heading button {
   display:flex;align-items:center;justify-content:center;min-width:var(--trail-size);
   border-radius:var(--radius-notice);color:var(--interactive);
-  font:600 14px/1.35 var(--body-font);
+  font:400 15px/1.35 var(--body-font);
 }
 .trail-heading button:enabled:is(:hover,:focus-visible) {background:var(--brand-tint)}
 .trail-heading button:focus-visible {outline:2px solid var(--focus);outline-offset:1px}
@@ -60,7 +60,7 @@
   display:inline-block;min-height:24px;padding:0;
 }
 :is(.planner-actions,.planner-header):has(.plan-save[data-dirty=true]) {background:var(--warning-bg);border-color:var(--warning-border)}
-.save-state[data-dirty=true] {display:flex;align-items:center;gap:6px;color:var(--warning-ink);font-size:16px;font-weight:750}
+.save-state[data-dirty=true] {display:flex;align-items:center;gap:6px;color:var(--warning-ink);font-size:16px;font-weight:700}
 .save-state[data-dirty=true]::before {
   content:'!';display:grid;place-items:center;flex:none;width:1.35em;height:1.35em;border-radius:50%;
   background:var(--warning);color:var(--paper);font-weight:800;

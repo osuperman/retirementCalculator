@@ -83,8 +83,8 @@ export function RetirementHealthcare({inputs, update, updateCouple, household, N
     <details className="healthcare-example">
       <summary>How do I estimate a full year?</summary>
       <p>Multiply your monthly premiums by 12. Add what you expect to pay for the year in deductibles, copays and other medical bills. Here’s an example.</p>
-      <p><strong>Before Medicare</strong> · $800 a month for insurance × 12 + $2,400 for care = <strong>$12,000 a year</strong>.</p>
-      <p><strong>With Medicare</strong> · $300 a month in premiums × 12 + $2,400 for care = <strong>$6,000 a year</strong>.</p>
+      <p><strong>Before Medicare</strong>: $800 a month for insurance × 12 + $2,400 for care = <strong>$12,000 a year</strong>.</p>
+      <p><strong>With Medicare</strong>: $300 a month in premiums × 12 + $2,400 for care = <strong>$6,000 a year</strong>.</p>
       <p>If you’re retired all year and Medicare starts in July, we count six months at each rate. That’s $6,000 plus $3,000, or $9,000 for the year before inflation or other adjustments.</p>
     </details>
     <MarketplaceAssistance values={shared} onChange={household} household={couple}/>

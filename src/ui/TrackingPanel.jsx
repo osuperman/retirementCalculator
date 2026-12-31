@@ -37,9 +37,9 @@ function Journal({scope,label,children}) {
   }
   const draft=scope.scenarioId==null;
   return <section className="tracking-panel print:hidden">
-    <p className="notice"><strong>{label} · {scope.mode==='couple'?'Couple':'Individual'}</strong>
-      {draft ? ' · These entries are temporary. Save your plan before you leave or reload this page.'
-        : ' · This browser keeps your history and tasks separately. A regular plan export or copy leaves them out.'}</p>
+    <p className="notice"><strong>{label}, {scope.mode==='couple'?'Couple':'Individual'}</strong>
+      {draft ? '. These entries are temporary. Save your plan before you leave or reload this page.'
+        : '. This browser keeps your history and tasks separately. A regular plan export or copy leaves them out.'}</p>
     {(error || data.error) && <div role="alert" className="notice" data-level="problem">{error || data.error}{' '}
       <button className="text-action" onClick={()=>{setError('');notify('');setData(readTracking(scope));}}>Reload records</button></div>}
     <div role="status">{message}</div>

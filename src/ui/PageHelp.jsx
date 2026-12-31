@@ -13,9 +13,9 @@ export function HelpMenu({beginner,onView,onGuide,onExplain,onGlossary,onGo,onAs
       <button type="button" aria-haspopup="dialog" onClick={onExplain}>Explain my numbers</button>
       <button type="button" aria-haspopup="dialog" onClick={()=>onGlossary('')}>Glossary</button>
       <button type="button" aria-haspopup="dialog" onClick={()=>onGo({tool:'questions'})}>Retirement questions</button>
-      <button type="button" className="help-assistant" aria-expanded={assistantOpen}
+      {onAssistant && <><button type="button" className="help-assistant" aria-expanded={assistantOpen}
         aria-describedby={description+'-sharing'} onClick={onAssistant}>Ask AI about this plan</button>
-      <p id={description+'-sharing'}>Review the financial details you’d share before sending a question.</p>
+      <p id={description+'-sharing'}>Review the financial details you’d share before sending a question.</p></>}
       <div className="help-preferences">
         <button type="button" aria-haspopup="dialog" onClick={()=>onGo({tool:'reading'})}>Reading preferences</button>
         <div className="control-switch help-mode" role="group" aria-label="Planner view" aria-describedby={description}>
@@ -51,7 +51,7 @@ export function PageHelp({tab,page,beginner,expanded,onToggle,onGlossary,onGo,te
         <div><span>Terms</span>{guide.terms.map(term=>
           <button className="text-action" type="button" key={term} aria-haspopup="dialog" onClick={()=>onGlossary(term)}>{term}</button>)}</div>
         {!(guided && ['settings','budget'].includes(tab)) &&
-          <button className="text-action" type="button" onClick={()=>onGo(guide.next.route)}>{guide.next.label} →</button>}
+          <button className="text-action" type="button" onClick={()=>onGo(guide.next.route)}>{guide.next.label}</button>}
       </div>
     </div>}
   </section>;

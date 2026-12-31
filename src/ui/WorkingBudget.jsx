@@ -16,7 +16,7 @@ export function PlanStartYear({inputs, update}) {
   const couple = inputs.mode === 'couple';
   const start = (couple ? inputs.couple.shared : inputs).projectionStartYear ?? PROJECTION_START_YEAR;
   return <details data-settings-title={projectionStartSection} className="my-4 text-sm space-y-2">
-    <SectionRow title={projectionStartSection} value={String(start)}/>
+    <SectionRow title={projectionStartSection} section="start" value={String(start)}/>
     <label className="block font-semibold">{fieldLabel('projectionStartYear')}
       <NumericField className={inputClass} value={start} min={2025} max={2150} step={1}
         aria-describedby={hint} onValue={update('projectionStartYear')} />

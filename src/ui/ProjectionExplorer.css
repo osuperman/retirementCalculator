@@ -1,29 +1,100 @@
 @media screen {
-  .pv-update {padding:10px 14px;font-size:14px;color:var(--brand-emphasis);background:var(--brand-surface);border-left:3px solid var(--primary);margin-block:8px 14px;overflow-wrap:anywhere}
+  .pv-update {padding:10px 14px;font-size:14px;color:var(--brand-emphasis);background:var(--brand-surface);border-radius:var(--radius-notice);margin-block:8px 14px;overflow-wrap:anywhere}
   .pv-update {background:var(--surface);display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}
   .pv-update > div {flex:1 1 280px}
   .pv-update button {margin:0}
   .settings-editor .edit-result {margin:5px 0}
-  .projection-view {container-type:inline-size;background:var(--surface);padding:clamp(18px,3.1cqw,32px);border-radius:var(--radius-panel)}
-  .pv-toolbar,.pv-display,.pv-period,.pv-selector,.pv-marks,.pv-key,.pv-years,.pv-panel dl>div {display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+  .projection-view {container-type:inline-size;font-variant-numeric:tabular-nums}
+  .pv-toolbar,.pv-display,.pv-selector,.pv-years,.pv-panel dl>div {display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
   .pv-toolbar,.pv-panel dl>div {justify-content:space-between}
-  .pv-heading {align-items:start;margin-bottom:20px}
-  .pv-heading > div:first-child {flex:1 1 470px}
-  .pv-intro {margin-top:6px;max-width:66ch;color:var(--ink-muted);font-size:16px}
-  .pv-heading + .pv-toolbar {margin-bottom:20px}
-  .pv-toolbar h3 {font:600 clamp(24px,3cqw,28px)/1.15 var(--display-font);color:var(--ink)}
-  .pv-years {gap:5px}
+  .pv-toolbar {gap:0 18px;margin-bottom:6px}
+  .pv-toolbar h3 {font:700 18px/1.3 var(--display-font);color:var(--ink)}
+  .pv-display {gap:0 18px}
+  .pv-selector {flex-wrap:nowrap;gap:0 var(--switch-gap)}
   .pv-marks button {background:var(--paper);border:1px solid var(--line-strong)}
-  .planner-app .pv-period select {margin-left:6px}
-  .pv-content,.account-plot {display:grid;grid-template-columns:minmax(0,1fr) clamp(284px,26.3cqw,340px);column-gap:32px;align-items:start}
+  .pv-content {display:grid;grid-template-columns:minmax(0,1fr) clamp(284px,26.3cqw,340px);column-gap:32px;align-items:start}
   .pv-content>div {min-width:0}
   .pv-content.pv-large {grid-template-columns:minmax(0,1fr)}
-  .pv-key {color:var(--ink-muted);font-size:14px;margin-bottom:5px}
-  .pv-key span:where(:not(:only-child))::before {content:'';display:inline-block;width:22px;border-top:3px solid var(--chart-savings);margin:0 6px 4px 0}
-  .pv-key span + span::before {border-top:2px dashed var(--chart-comparison)}
-  .pv-graph {height:calc(385px + var(--milestone-space,0px));cursor:pointer}
-  .pv-large .pv-graph {height:calc(clamp(300px,50vh,520px) + var(--milestone-space,0px))}
-  .pv-table {position:relative;overflow:auto;max-height:390px}
+  .pv-graph {height:385px;cursor:pointer}
+  /* Figures on the left, one shared age scale on the right. The black line
+     marks the chosen year on the road and through both charts. */
+  .pv-trip {
+    display:grid;grid-template-columns:246px minmax(0,1fr);column-gap:18px;
+    grid-template-areas:"pick road" "worth curve" "flow bars";
+  }
+  .pv-trip > .pv-years {grid-area:pick;align-self:end;margin-bottom:18px}
+  .pv-trip > .age-road {grid-area:road}
+  .pv-worth,.pv-flow,.pv-curve,.pv-bars {border-top:1px solid var(--line);padding-top:8px}
+  .pv-worth {grid-area:worth;min-height:128px;padding-bottom:10px}
+  .pv-flow {grid-area:flow}
+  .pv-curve {grid-area:curve}
+  .pv-bars {grid-area:bars}
+  .projection-view .year-plot:is(.pv-curve,.pv-bars) {position:relative;min-height:128px;padding-top:0}
+  .pv-large .year-plot:is(.pv-curve,.pv-bars) {min-height:clamp(220px,34vh,360px)}
+  .year-plot:is(.pv-curve,.pv-bars) > .recharts-responsive-container {position:absolute;inset:0}
+  .pv-trip h4 {font:700 16px/1.3 var(--body-font);color:var(--ink)}
+  .pv-value {display:block;margin-top:2px;font:700 28px/1.15 var(--display-font);letter-spacing:-.01em;color:var(--ink)}
+  .pv-worth p {margin-top:4px;font-size:14px;color:var(--ink-secondary)}
+  .pv-start b {margin-left:4px;color:var(--chart-comparison)}
+  .pv-trip dl {margin:0}
+  .pv-trip dl > div {display:flex;justify-content:space-between;gap:8px;padding-top:4px;line-height:1.27}
+  .pv-trip dd {font-weight:700;text-align:right}
+  .pv-flow dt i {display:inline-block;width:11px;height:11px;margin-right:8px;border-radius:var(--radius-mark)}
+  .pv-flow dt i[data-gap] {border-top:2px solid var(--negative);border-radius:0}
+  .pv-year-line {position:absolute;top:-1px;bottom:-1px;width:2px;margin-left:-1px;background:var(--marker);pointer-events:none}
+  .pv-bars .pv-year-line {top:-9px}
+  .pv-curve .recharts-reference-dot {pointer-events:none}
+  .pv-dollars {font-size:14px;fill:var(--ink-secondary);paint-order:stroke;stroke:var(--surface);stroke-width:4px}
+  .pv-nothing {
+    position:absolute;bottom:0;height:7px;pointer-events:none;
+    font-size:14px;line-height:1.2;font-weight:700;text-align:right;color:var(--negative-ink);
+    background:repeating-linear-gradient(-45deg,var(--negative) 0 2px,var(--surface) 2px 6px);
+  }
+  .pv-nothing > span {position:absolute;right:0;bottom:11px;white-space:nowrap}
+  .planner-app .pv-working[data-place=chart] {grid-area:bars;align-self:end;justify-self:start;margin:0 0 -6px 8px;z-index:1;text-align:center;max-width:calc((100% - 16px) * var(--before) - 2px)}
+  /* The link sits in the open space over the working years when it fits on one line there. */
+  .pv-trip:has(> .pv-working) .pv-flow > .pv-working {display:none}
+  @container (min-width:781px) and (max-width:1099px) {
+    .planner-app .pv-working[data-place=chart] {display:none}
+    .pv-trip:has(> .pv-working) .pv-flow > .pv-working {display:inline-flex}
+  }
+  /* Large screens give the extra room to the charts. */
+  @media (min-height:831px) {
+    @container (min-width:1000px) {
+      .projection-view:not(.pv-large) .year-plot.pv-curve {min-height:clamp(128px,45vh - 279px,240px)}
+      .projection-view:not(.pv-large) .year-plot.pv-bars {min-height:clamp(128px,55vh - 341px,280px)}
+    }
+  }
+  /* A short laptop screen still shows the answer, both charts and the four figures. */
+  @media (max-height:830px) {
+    @container (min-width:781px) {
+      .projection-view:not(.pv-large) .year-plot.pv-curve,.pv-worth {min-height:92px}
+    }
+    .pv-worth,.pv-flow {padding-top:4px}
+    .pv-breakdown {margin:0}
+    .outlook-metrics {margin-top:6px}
+    .outlook-metrics .compact-metric {padding-top:4px}
+    .pv-worth {padding-bottom:0}
+    .pv-trip dl > div {padding-top:2px}
+    .pv-trip > .pv-years {margin-bottom:10px}
+  }
+  /* Shorter still: a value with nothing under it moves up beside the age plates. Larger text needs that room itself. */
+  @media (max-height:760px) {
+    @container (min-width:781px) {
+      .projection-view:not(.pv-large) .year-plot.pv-curve {min-height:clamp(84px,100vh - 648px,104px)}
+      .projection-view:not(.pv-large) .year-plot.pv-bars {min-height:116px}
+      .pv-toolbar {margin-bottom:2px}
+      .pv-trip dl > div {padding-top:1px;line-height:1.22}
+      html:not([data-reading],[data-space]) .pv-trip:has(> .pv-curve):has(.pv-breakdown:not([open])):not(:has(> .pv-worth > p)) {
+        & > .pv-worth {grid-area:1/1/3/2;align-self:end;min-height:0;border-top:0}
+        & > .pv-years {margin-bottom:22px}
+      }
+    }
+  }
+  .pv-foot {display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;margin-top:14px;font-size:14px;color:var(--ink-secondary)}
+  .pv-foot > :is(.pv-marks,.money-key,p) {flex:1 0 100%}
+  .account-split {margin-top:24px;padding-top:18px;border-top:1px solid var(--line-strong)}
+  .pv-table {position:relative;overflow:auto;max-height:390px;grid-area:2/2/4/3}
   .pv-large .pv-table {max-height:60vh}
   .pv-table table {width:100%;text-align:right;white-space:nowrap}
   .pv-table th,.pv-table td {padding:4px 8px;border-bottom:1px solid var(--line-soft)}
@@ -42,40 +113,51 @@
   .pv-panel {padding:22px;background:var(--surface-muted);border-radius:var(--radius-card);overflow-wrap:anywhere;font-size:15px;font-variant-numeric:tabular-nums}
   .pv-years {flex-wrap:nowrap;justify-content:center;margin-bottom:10px}
   .pv-years select {flex:1}
-  .pv-panel strong {font:600 clamp(24px,3.1cqw,32px)/1.2 var(--display-font);letter-spacing:-.02em;color:var(--ink)}
+  .pv-panel strong {font:700 clamp(24px,3.1cqw,32px)/1.2 var(--display-font);letter-spacing:-.01em;color:var(--ink)}
   .pv-panel dl {margin:8px 0}
   .pv-panel dl>div {border-top:1px solid var(--line);padding-block:8px}
   .pv-panel dd {font-weight:650}
   .pv-panel p {font-size:14px;color:var(--ink-tertiary)}
-  .pv-value {display:block;margin-top:2px}
   .pv-breakdown {margin:2px 0 6px}
   .pv-breakdown p {margin:0 0 10px}
   .pv-breakdown i {display:inline-block;width:10px;height:10px;border-radius:var(--radius-mark);margin-right:7px}
-  .pv-panel .pv-total,.pv-panel h4 {font-weight:700;color:var(--ink)}
+  .pv-total,.pv-panel h4 {font-weight:700;color:var(--ink)}
   .pv-panel dd {margin-left:auto}
   .pv-gap {color:var(--negative-ink);font-weight:600}
 }
 @container(max-width:780px) {
-  .pv-content,.account-plot {grid-template-columns:minmax(0,1fr);gap:16px}
+  .pv-content {grid-template-columns:minmax(0,1fr);gap:16px}
+}
+@container(max-width:780px) {
+  .pv-trip {display:flex;flex-direction:column}
+  .pv-trip > :is(.pv-worth,.pv-flow,.pv-curve,.pv-bars,.pv-table) {border:0;order:3}
+  .pv-trip > .age-road {order:1}
+  .pv-trip > .pv-curve {order:2}
+  .pv-trip > .pv-years {order:3;align-self:stretch;margin:14px 0 6px}
+  .pv-trip > .pv-worth {min-height:0;padding-bottom:0}
+  .pv-trip > .pv-table {order:2}
+  .account-trip > .year-plot.account-graph.pv-curve {min-height:300px}
+  .projection-view .pv-trip > .year-plot {min-height:150px}
+  .pv-trip > .pv-bars {margin-top:14px}
+  .pv-bars .pv-year-line {top:0}
+  .planner-app .pv-working[data-place=chart] {order:4;margin:6px 0 0;align-self:start;text-align:left;max-width:none}
+  .pv-display {gap:0 20px}
 }
 @container(max-width:530px) {
-  .pv-period,.pv-period label {display:flex;gap:6px}
-  .pv-period label {flex-direction:column}
-  .pv-graph {height:calc(265px + var(--milestone-space,0px))}
+  .pv-graph {height:265px}
   .pv-panel {padding:16px}
-  .pv-toolbar h3 {font-size:22px}
 }
 @container(max-width:325px) {
   .pv-years {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .pv-years select {grid-column:1/-1;grid-row:1;max-width:100%}
-  .pv-period,.pv-period label,.pv-period select {min-width:0;max-width:100%}
 }
 
 @media screen {
   /* Keep the native picker, with its current value presented as the panel heading. */
-  .pv-panel .pv-year-heading {display:grid;grid-template-columns:var(--control-height) minmax(0,1fr) var(--control-height);gap:4px;margin-bottom:16px}
-  .pv-panel .pv-year-caption,.pv-panel .pv-year-heading select {grid-area:1/2;min-width:0;width:100%}
-  .pv-panel .pv-year-caption {
+  .pv-year-heading {display:grid;grid-template-columns:var(--control-height) minmax(0,1fr) var(--control-height);gap:0}
+  .pv-panel .pv-year-heading {margin-bottom:16px}
+  .pv-year-caption,.pv-year-heading select {grid-area:1/2;min-width:0;width:100%}
+  .pv-year-caption {
     position:relative;align-self:stretch;align-content:center;padding-inline:var(--field-pad-x) 24px;
     text-align:center;
   }
@@ -83,12 +165,9 @@
     content:"";position:absolute;right:10px;top:50%;width:8px;height:8px;
     border:solid var(--interactive);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);
   }
-  .pv-panel .pv-year-caption small {display:block;color:var(--ink-muted);font:500 14px/1.5 var(--body-font)}
   .pv-year-caption + select {opacity:0;cursor:pointer;align-self:stretch}
   .pv-year-caption:has(+ select:focus-visible) {outline:3px solid var(--focus);outline-offset:2px}
   .pv-year-caption:has(+ select:hover) {text-decoration:underline;text-underline-offset:3px}
-  .selected-accounts .pv-years {margin:0 -16px 4px;gap:0}
-  .selected-accounts .pv-year-caption {letter-spacing:-.02em}
   @container (max-width:265px) {
     .pv-panel .pv-year-heading {grid-template-columns:repeat(2,minmax(0,1fr))}
     .pv-panel .pv-year-caption,.pv-panel .pv-year-heading select {grid-column:1/-1}
@@ -99,46 +178,27 @@
   }
   html[data-reading] .pv-panel .pv-year-caption {font-size:var(--read-heading)}
   .pv-panel h4 {font-size:16px}
-  .pv-panel .pv-value {font-variant-numeric:tabular-nums}
-  .pv-panel .pv-gap {color:var(--negative-ink)}
   .pv-panel p {margin-block:8px}
-  .pv-period label {min-width:0;max-width:100%}
-  .pv-toolbar {font-size:15px}
   .year-plot {min-width:0;cursor:pointer;scroll-margin-block:calc(var(--workspace-header-height,0px) + 16px) 80px}
   .year-plot:focus-visible {outline-offset:4px;border-radius:var(--radius-notice)}
   .year-plot .recharts-surface:focus {outline:none}
   .year-plot .selected-year-line line {pointer-events:none;filter:drop-shadow(1px 0 var(--surface)) drop-shadow(-1px 0 var(--surface))}
-  :is(.dashboard-charts,.annual-flow-chart) > div.bg-surface {padding:clamp(18px,3.1cqw,32px);container-type:inline-size;border-radius:var(--radius-panel)}
+  :is(.dashboard-charts,.annual-flow-chart,.projection-view) > div.bg-surface {padding:clamp(18px,3.1cqw,32px);container-type:inline-size;border-radius:var(--radius-panel)}
   .chart-heading {max-width:72ch;margin-bottom:12px}
   .chart-heading h2,.annual-flow-chart .funding-heading h3 {font:600 clamp(24px,3cqw,28px)/1.15 var(--display-font);letter-spacing:-.02em;color:var(--ink)}
   .chart-heading p {font-size:16px;color:var(--ink-muted);margin-top:6px}
-  .portfolio-chart .chart-heading {display:flex;align-items:center;flex-wrap:wrap;column-gap:24px;max-width:none}
-  .portfolio-chart .chart-heading p {margin-top:0;max-width:72ch}
-  .account-plot {margin-top:12px;row-gap:0;align-content:start}
-  .account-graph {height:calc(410px + var(--milestone-space,0px));grid-column:1}
-  .account-graph .recharts-area-curve {stroke:var(--surface)}
-  .plot-milestones {
-    display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));
-    gap:0 14px; margin-top:10px; padding-top:8px; border-top:1px solid var(--line);
-  }
-  .plot-milestones button {
-    display:flex; align-items:center; gap:6px;  padding:6px 0;
-    text-align:left; font-size:14px; font-weight:600; line-height:1.4;
-    color:var(--interactive); overflow-wrap:anywhere;
-  }
-  .plot-milestones .milestone-date {display:block;font-weight:500}
-  .plot-milestones button:hover,.plot-milestones .milestone-date {text-decoration:underline;text-underline-offset:3px}
-  .plot-milestones .milestone-icon {flex:none}
-  @container (min-width:781px) {
-    .selected-accounts {grid-column:2;grid-row:1/3;align-self:start;margin-top:28px}
-    .account-plot {grid-template-rows:auto auto}
-  }
-  .selected-accounts h3 {font:600 16px var(--body-font)}
-  .selected-accounts dl {margin:0}
-  .selected-accounts dl > div {gap:4px 10px}
-  .selected-accounts dt {display:flex;align-items:center;gap:8px;flex:1 1 110px}
+  /* One chart by account. The year's amounts read down the left. */
+  :is(.portfolio-chart,.account-split) {container-type:inline-size;font-variant-numeric:tabular-nums}
+  .account-trip.pv-trip {grid-template-areas:"pick road" "worth curve"}
+  .account-trip.pv-trip:not(:has(> .age-road)) {grid-template-areas:"pick curve" "worth curve";grid-template-rows:auto 1fr}
+  .account-trip > .year-plot.account-graph.pv-curve {position:relative;min-height:clamp(260px,100vh - 400px,460px);padding-top:0}
+  /* The ages under a chart without a road stay clear of the year line. */
+  .account-trip:not(:has(> .age-road)) .pv-year-line {bottom:44px}
+  .selected-accounts .pv-value {margin-bottom:4px}
+  .selected-accounts dl + dl {margin-top:6px;border-top:1px solid var(--line)}
+  .selected-accounts dt {display:flex;align-items:center;gap:8px;min-width:0}
+  .selected-accounts dt > :is(span,svg) {flex:none}
   .selected-accounts dt > span,.pv-breakdown i {width:14px;height:14px;flex:none;border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:var(--radius-mark)}
-  .selected-accounts dd {font-weight:600;text-align:right}
   .dashboard-charts .explore-details {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;border:0;padding:8px 0}
   .explore-details h2 {grid-column:1/-1;font-size:22px;margin:0 8px 4px}
   .dashboard-charts .explore-details button {padding:20px 22px;background:var(--brand-tint);border:0;border-radius:var(--radius-card);gap:12px}
@@ -169,10 +229,8 @@
     .portfolio-questions,.estimate-columns {grid-template-columns:minmax(0,1fr)}
     .portfolio-roth {padding:16px}
   }
-  @container (max-width:780px) { .account-plot {grid-template-columns:minmax(0,1fr)} .account-graph {height:calc(310px + var(--milestone-space,0px))} }
 }
 @media print {
-  .plot-milestones button {display:block;text-align:left}
   .portfolio-explanation,.estimate-notes {font-size:11px}
   :is(.portfolio-explanation,.estimate-notes) h2 {font-size:16px;font-weight:700}
   .portfolio-explanation h3 {font-weight:700;margin-top:8px}
@@ -180,7 +238,7 @@
   .portfolio-roth,.estimate-notes > p {margin-top:8px}
   .estimate-notes li {margin-top:6px;break-inside:avoid}
 }
-strong > .milestone-icon,.outlook-chart-panel p .milestone-icon,.plot-milestones .milestone-icon {
+strong > .milestone-icon,.outlook-chart-panel p .milestone-icon {
   display:inline-block; vertical-align:middle; width:22px; height:22px;
 }
 strong > .milestone-icon {margin-right:6px}

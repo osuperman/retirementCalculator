@@ -23,7 +23,7 @@ test('timeline types distinguish every event even for custom labels and shared y
   assert.deepEqual(Object.fromEntries(list.map(e=>[e.type,e.label])),{
     start:'Plan begins', retirement:'Already retired', decline:'Market decline', mortgage:'Last mortgage payment',
     shortfall:'First year with a shortfall', pension:'Pension starts', workEnd:'Part-time income ends',
-    sale:'Home sale', inheritance:'Inheritance', spending:'Later · spending at 80%', medicare:'Medicare enrollment',
+    sale:'Home sale', inheritance:'Inheritance', spending:'Later: spending at 80%', medicare:'Medicare enrollment',
     rentStart:'Rent starts', move:'Move to another state', rentEnd:'Last rental year', social:'Social Security claim',
     expense:'One-time expense', benefitCut:'Social Security cut', care:'Long-term care starts', end:'Plan ends',
   });
@@ -31,8 +31,8 @@ test('timeline types distinguish every event even for custom labels and shared y
   const joint = plan({mode:'couple'});
   Object.assign(joint.couple.primary,{name:'Lee',deathYear:2048});
   const milestones = events(joint);
-  assert.equal(milestones.find(e=>e.label==='Lee · Modeled death').type,'death');
-  assert.equal(milestones.find(e=>e.label==='Lee · Retirement').type,'retirement');
+  assert.equal(milestones.find(e=>e.label==='Lee: Modeled death').type,'death');
+  assert.equal(milestones.find(e=>e.label==='Lee: Retirement').type,'retirement');
 });
 
 test('timeline uses actual plan years, sale overrides later payoff, and skipped events stay off the timeline', () => {
@@ -62,7 +62,7 @@ test('couple events move the intended person or shared field, leaving the origin
   shared.expenseYear = 2030;
   shared.expenseAmount = 5000;
   const list = events(inputs);
-  const claim = list.find(e=>e.label==='Casey · Social Security claim');
+  const claim = list.find(e=>e.label==='Casey: Social Security claim');
   const moved = moveEvent(inputs,claim.edit,2026+69-spouse.currentAge);
   assert.equal(moved.couple.spouse.ssAge,69);
   assert.equal(moved.couple.primary,primary);

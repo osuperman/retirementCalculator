@@ -39,7 +39,7 @@ export function buildOutlook(rows, shortfall, calculationValid = true, missingBu
   return {
     first, last, shortfallRow, depleted, tone, cautions,
     label: provisional ? 'Needs checking' : danger ? 'Possible shortfall' : shortfall.status === 'warning'
-      ? cautions.map(item=>item.label).join(' · ') || 'Little room for surprises' : 'On track',
+      ? cautions.map(item=>item.label).join('. ') || 'Little room for surprises' : 'On track',
     headline: shortfallRow
       ? depleted ? 'Your portfolio could run out at age' : 'You could have a shortfall at age'
       : provisional ? 'We need a few more details' : danger ? 'You may have trouble covering all your bills' : 'Your plan could cover expenses through age',

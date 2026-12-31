@@ -45,7 +45,7 @@ export function SectionRow({
     <span className="section-label">
       <span id={id}>{title}</span>
       {shared && <span id={id+'-shared'} className="section-badge">Shared</span>}
-      {labels.length > 0 && <span id={id+'-check'} className="section-check" data-must-fix={mustFix}>{labels.join(' · ')}</span>}
+      {labels.length > 0 && <span id={id+'-check'} className="section-check" data-must-fix={mustFix}>{labels.join(', ')}</span>}
       {description && <span id={id+'-description'} className="section-description">{description}</span>}
     </span>
     {value && <span id={id+'-value'} className="section-value" data-muted={muted}>

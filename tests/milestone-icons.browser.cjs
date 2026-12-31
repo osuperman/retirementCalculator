@@ -3,65 +3,36 @@ const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
 const {openPlannerPage} = require('./menu-helpers.cjs');
 
-async function checkChart(chart, events, selected) {
-  const plot = chart.locator('.year-plot');
-  await plot.scrollIntoViewIfNeeded();
-  await plot.locator('.chart-milestone').nth(events.length-1).waitFor();
-  await plot.locator('.selected-year-line line').waitFor({state:'attached'});
-  const data = await chart.evaluate(root => {
-    const plot = root.querySelector('.year-plot');
-    const labels = root.querySelector('.pv-marks') || root.querySelector('.plot-milestones');
-    const selection = plot.querySelector('.selected-year-line line').getBoundingClientRect();
-    function icon(node, bounds) {
-      const box = node.getBoundingClientRect();
-      const frame = bounds.getBoundingClientRect();
-      return {
-        type:node.dataset.milestone,
-        glyph:[...node.querySelectorAll('path,circle')].map(shape=>[
-          shape.getAttribute('d'),getComputedStyle(shape).fill,getComputedStyle(shape).stroke,
-        ]),
-        visible:node instanceof SVGElement && box.width>0 && box.height>0 &&
-          node.checkVisibility({opacityProperty:true,visibilityProperty:true}) &&
-          box.left>=frame.left-1 && box.right<=frame.right+1 &&
-          box.top>=frame.top-1 && box.bottom<=frame.bottom+1,
-        box:box.toJSON(),
-      };
-    }
+// Every milestone sits on the road of ages. One line crosses the road and the charts under it.
+async function checkRoad(summary, events, selected, charts) {
+  await summary.locator('.age-road').scrollIntoViewIfNeeded();
+  const data = await summary.evaluate(root => {
+    const box = node => node.getBoundingClientRect().toJSON();
     return {
-      name:plot.ariaLabel,year:Number(plot.ariaValueNow),line:selection.toJSON(),
-      markers:[...plot.querySelectorAll('.chart-milestone')].map(marker=>({
-        year:Number(marker.dataset.year),
-        ...icon(marker.querySelector('.milestone-icon'),plot),
-      })),
-      labels:[...labels.querySelectorAll('button .milestone-icon')].map(node=>({
-        text:node.closest('button').textContent,
-        ...icon(node,node.closest('button')),
-      })),
+      road:box(root.querySelector('.age-road')),
+      plates:[...root.querySelectorAll('.road-plate')].map(node=>({year:Number(node.dataset.year),text:node.textContent,
+        box:box(node),named:node.matches('button')})),
+      list:[...root.querySelectorAll('.road-names li')].map(node=>node.textContent),
+      lines:[...root.querySelectorAll('.road-year,.pv-year-line')].map(box),
+      years:[...root.querySelectorAll('.year-plot')].map(node=>Number(node.ariaValueNow)),
     };
   });
-  const {name,markers,labels,line} = data;
-  assert.equal(data.year,selected,name);
-  assert.ok(line.height>20,name+' needs a visible year cursor');
-  const dates = items => items.map(item=>item.type+'@'+item.year).sort();
-  assert.deepEqual(dates(markers),dates(events),name);
-  for (const [index,marker] of markers.entries()) {
-    const {year,type,box} = marker;
-    const description = name+' · '+type+' · '+year;
-    const label = labels.find(item=>item.type===type && item.text.includes(String(year)));
-    assert.ok(marker.visible && marker.glyph.length,description+' plot icon is missing or clipped');
-    assert.ok(label?.visible,description+' label icon is missing or clipped');
-    assert.deepEqual(marker.glyph,label.glyph,description+' has mismatched symbols');
-    if (year===selected) assert.ok(Math.abs(box.x+box.width/2-line.x)<2,description+' is off the selected year');
-    for (const other of markers.slice(0,index)) {
-      const b = other.box;
-      assert.ok(box.right<=b.left+0.5 || b.right<=box.left+0.5 ||
-        box.bottom<=b.top+0.5 || b.bottom<=box.top+0.5,description+' overlaps '+other.type);
-    }
+  assert.deepEqual(data.years,Array(charts).fill(selected));
+  assert.equal(data.lines.length,charts+1);
+  for (const line of data.lines) assert.ok(line.height>20 && Math.abs(line.x+line.width/2-data.lines[0].x-data.lines[0].width/2)<1,
+    'One line marks the chosen year on the road and every chart');
+  for (const {year,label} of events) {
+    const plate = data.plates.find(item=>item.year===year);
+    assert.ok(plate,'The road needs a plate for '+year);
+    const names = plate.named ? plate.text : data.list.find(text=>text.includes(String(year))) || '';
+    assert.ok(names.includes(label),names+' should name '+label);
   }
-  for (const [type,word] of Object.entries({retirement:/Retirement/,social:/Social Security/,
-    shortfall:/shortfall/i,inheritance:/Inheritance/,sale:/Home sale/})) {
-    if (!events.some(event=>event.type===type)) continue;
-    assert.match(labels.find(label=>label.type===type)?.text || '',word,name);
+  for (const [index,{year,box}] of data.plates.entries()) {
+    assert.ok(box.left>=data.road.left-1 && box.right<=data.road.right+5,year+' plate runs off the road');
+    for (const {box:b,year:other} of data.plates.slice(0,index)) {
+      assert.ok(box.right<=b.left+.5 || b.right<=box.left+.5 || box.bottom<=b.top+.5 || b.bottom<=box.top+.5,
+        year+' plate overlaps '+other);
+    }
   }
 }
 
@@ -99,23 +70,36 @@ async function check() {
       await page.goto('http://localhost/');
       const savings = page.locator('.projection-view').first();
       const accounts = page.locator('.portfolio-chart');
-      const flow = page.locator('.annual-flow-chart');
+      const flow = page.locator('.account-split');
       for (const width of [1440,375]) {
         await page.setViewportSize({width,height:900});
-        await savings.locator('.pv-marks').getByRole('button',{name:/Retirement/}).click();
-        await checkChart(savings,events,2029);
+        await page.waitForFunction(()=>{
+          const road=document.querySelector('.age-road'),last=road?.querySelector('.road-bar').lastElementChild;
+          return last && Math.abs(parseFloat(last.style.left)+parseFloat(last.style.width)-road.clientWidth)<1;
+        }); // The road fits its names after each change of width.
+        const names = savings.locator('.road-names');
+        if (await names.count()) {
+          if (!await names.evaluate(el=>el.open)) await names.locator('summary').click();
+          await names.locator('button').first().waitFor();
+        }
+        await savings.locator('button.road-plate,.road-names button').filter({hasText:/Retirement(?! plan)/}).first().click();
+        await checkRoad(savings,events,2029,2);
         await savings.getByRole('button',{name:'Open Portfolio over time'}).click();
-        await checkChart(accounts,events,2029);
+        await accounts.locator('.road-plate').first().waitFor();
+        const more = accounts.locator('.road-names summary');
+        if (await more.count()) await more.click();
+        await checkRoad(accounts,events,2029,1);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
         await openPlannerPage(page,'Summary');
-        await checkChart(flow,events.filter(event=>event.year>=2029),2029);
+        await savings.getByRole('button',{name:'Expand chart'}).click();
+        await flow.locator('.year-plot').waitFor();
+        await checkRoad(savings,events,2029,3); // The third chart lines up with the road above it.
         await flow.locator('.year-plot').press('ArrowRight');
         assert.deepEqual(await page.locator('.year-plot:visible').evaluateAll(plots=>plots.map(p=>p.ariaValueNow)),
-          ['2030','2030']);
+          ['2030','2030','2030']);
+        await savings.getByRole('button',{name:'Close chart'}).click();
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       }
-      await savings.getByLabel('Portfolio through year').selectOption('2030');
-      await checkChart(savings,events.filter(event=>event.year<=2030),2030);
       assert.deepEqual(errors,[]);
       await page.close();
     }

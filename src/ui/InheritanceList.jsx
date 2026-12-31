@@ -37,7 +37,7 @@ export function InheritanceWarning({plan,onReview}) {
     <span>{missing.length===1
       ? <><strong>Missing inheritance amount.</strong> Your projection leaves out “{entry.name.trim() || inheritanceTypes[entry.kind]}” until you enter an amount above $0.</>
       : <><strong>Missing inheritance amounts.</strong> Your projection leaves out {missing.length} selected inheritances with no amount.</>}</span>
-    <button type="button" className="text-action" onClick={onReview}>{missing.length===1?'Review inheritance':'Review first missing amount'} →</button>
+    <button type="button" className="text-action" onClick={onReview}>{missing.length===1?'Review inheritance':'Review first missing amount'}</button>
   </div>;
 }
 
@@ -78,7 +78,7 @@ function Comparison({inputs,plan}) {
       }))})}>Test earlier retirement ages</button>
       {earlier && <div role="status">
         <p className="notice">First age from your current age through your planned retirement age that covers projected expenses. This uses expected returns. For couples, we change one retirement age at a time.</p>
-        {earlier.map(({label,ages})=><p key={label}><strong>{label}</strong> · {ages.map((a,i)=>owners.length===1?a:
+        {earlier.map(({label,ages})=><p key={label}><strong>{label}</strong>: {ages.map((a,i)=>owners.length===1?a:
           (inputs.couple[owners[i]].name||['Primary','Spouse'][i])+' '+a).join(' / ')}</p>)}
       </div>}
     </>}
@@ -213,13 +213,13 @@ export function InheritanceList({plan,calendar,change,start,end,controls,Section
               <label>
                 <input type="checkbox" checked={e.included} aria-describedby={statusId+index}
                   onChange={event=>save({...e,included:event.target.checked})}/>
-                <span>Include in calculations<span className="sr-only"> · {label} {index+1}</span></span>
+                <span>Include in calculations<span className="sr-only">, {label} {index+1}</span></span>
               </label>
               <span id={statusId+index} role="status" className={e.included && issue ? 'inherit-pending' : ''}>
                 {!e.included ? 'Excluded from this plan. Your details stay here.'
                   : issue ? 'Not counted yet. '+issue : 'Included in your plan'}
               </span>
-              {e.included && issue && <button type="button" className="text-action" aria-label={(action || 'Review details')+' · '+label+' '+(index+1)}
+              {e.included && issue && <button type="button" className="text-action" aria-label={(action || 'Review details')+', '+label+' '+(index+1)}
                 onClick={event=>{
                   const entry=event.currentTarget.closest('.inherit-item').querySelector('.inherit-entry');
                   const target=correction && entry.querySelector('[data-inheritance-date="'+correction+'"],[data-review-field="'+correction+'"]');

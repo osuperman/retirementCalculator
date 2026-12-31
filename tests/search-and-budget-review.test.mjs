@@ -48,7 +48,7 @@ for (const household of ['individual','couple']) {
     const changes=baselineChanges(original,added);
     assert.equal(changes.length,1);
     assert.equal(changes[0].before,'Not entered');
-    assert.equal(changes[0].after,'Groceries · $850 a month from age 60 · $10,200 a year');
+    assert.equal(changes[0].after,'Groceries: $850 a month from age 60; $10,200 a year');
     assert.doesNotMatch(changes[0].label,/items|lifestyle|entry unit|enabled/i);
     const edited=structuredClone(added);
     shared(edited).balanceCash=125000;
@@ -70,13 +70,13 @@ test('budget changes reflect age ranges, phases, spending levels and scaling, ig
   const plan=startPlan(ages);
   const original=setBudget(plan,budget);
   const adjusted={...original,baseExpenses:5100};
-  assert.match(baselineChanges(original,adjusted)[0].after,/\$425 a month from age 60 · \$5,100 a year/);
+  assert.match(baselineChanges(original,adjusted)[0].after,/\$425 a month from age 60; \$5,100 a year/);
   const same=setBudget(plan,{...budget,entryUnit:12,simpleAnnual:8500,items:[{...groceries,to:undefined}]});
   assert.deepEqual(baselineChanges(original,same),[]);
   const edited=setBudget(plan,{...budget,level:'essential',
     items:[{...groceries,to:84,desired:900}],phases:[{label:'Later years',age:80,percent:85}]});
   const changes=baselineChanges(original,edited);
   assert.equal(changes.length,1);
-  assert.match(changes[0].after,/through age 84.*\$900 with extras.*Later years · 85% from age 80.*Essentials only/);
+  assert.match(changes[0].after,/through age 84.*\$900 with extras.*Later years: 85% from age 80.*Essentials only/);
   assert.deepEqual(baselineChanges({optional:null},{}),[]);
 });

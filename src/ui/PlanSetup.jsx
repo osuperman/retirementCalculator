@@ -78,7 +78,7 @@ export function PlanSetup({ active, page, onPage, onNavigate, onCost, onSetting,
   }
 
   // Compact Summary keeps the next action in its toolbar and the checklist below the chart.
-  const nextAction = next && <button className="primary-action" type="button" onClick={() => visit(next)}>{checked.length ? 'Continue' : 'Start'} with {next.label} →</button>;
+  const nextAction = next && <button className="primary-action" type="button" onClick={() => visit(next)}>{checked.length ? 'Continue' : 'Start'} with {next.label}</button>;
   return <section aria-label="Plan setup" className={'plan-setup print:hidden'+(guided && next?' guided-setup':'')}>
     <div className="setup-bar">
       <button type="button" aria-expanded={open} aria-controls={id} className="setup-toggle" onClick={() => setOpen(!open)}>
@@ -95,14 +95,14 @@ export function PlanSetup({ active, page, onPage, onNavigate, onCost, onSetting,
             if (following) visit(following);
             else onNavigate('plan');
           }
-        }}>{guided ? 'Mark '+current.label+' reviewed and '+(following?'continue →':'see results →') : 'Mark as reviewed'}</button>
+        }}>{guided ? 'Mark '+current.label+' reviewed and '+(following?'continue':'see results') : 'Mark as reviewed'}</button>
         : next
           ? (shortcut ? createPortal(nextAction, shortcut) : nextAction)
-          : current && <button className="primary-action" type="button" onClick={() => onNavigate('plan')}>See results →</button>}
+          : current && <button className="primary-action" type="button" onClick={() => onNavigate('plan')}>See results</button>}
     </div>
     {guided && current && footer && createPortal(
       <button className="secondary-action" type="button" onClick={()=>nextPage ? visit(nextPage) : onNavigate('plan')}>
-        {unreviewed ? 'Skip review for now' : nextPage ? nextPage.label : 'See your results'} →
+        {unreviewed ? 'Skip review for now' : nextPage ? nextPage.label : 'See your results'}
       </button>,footer)}
     {guided && next && !open && <div className="setup-path">
       {steps.map((step,i)=><button key={step.id} onClick={()=>visit(step)} aria-current={step===current?'step':undefined}>
@@ -115,7 +115,7 @@ export function PlanSetup({ active, page, onPage, onNavigate, onCost, onSetting,
       <ol>{steps.map(step => <li key={step.id}>
         <input type="checkbox" aria-label={step.label + ' reviewed'} checked={checked.includes(step.id)} onChange={() => toggle(step)} />
         <button type="button" aria-current={current === step ? 'step' : undefined} onClick={() => visit(step)}>
-          <strong>{step.label} →</strong> {step.detail}
+          <strong>{step.label}</strong> {step.detail}
         </button>
       </li>)}</ol>
     </div>
@@ -123,11 +123,11 @@ export function PlanSetup({ active, page, onPage, onNavigate, onCost, onSetting,
       <summary>How complete is my plan? <span>{warnings.length ? warnings.length+' '+(warnings.length===1?'detail':'details')+' to confirm':'Review your estimates'}</span></summary>
       <p>Check the amounts you’ve entered and tell us which ones are estimates. Your answers here don’t change the numbers. {key?'These notes stay with this plan in your browser.':'Save this plan to keep your answers.'}</p>
       <ul>{checks.map(item=><li key={item.id}>
-        <div><button className="text-action" onClick={()=>visit(item)}>{item.name} →</button>
+        <div><button className="text-action" onClick={()=>visit(item)}>{item.name}</button>
           <strong className={item.attention?'needs-check':''}>{item.status}</strong>
           {item.targets?.length && item.attention ? <div>Enter each missing yearly estimate, or 0 if you expect no costs.
             {item.targets.map(target=><div key={target.owner+target.fields[0]}>
-              <button className="text-action" type="button" onClick={()=>visit(item,target)}>{target.label} →</button>
+              <button className="text-action" type="button" onClick={()=>visit(item,target)}>{target.label}</button>
             </div>)}
           </div> : <div>{item.detail}</div>}</div>
         <select aria-label={'Review '+item.name} value={!item.optional && review.notes[item.id]==='na'?'':review.notes[item.id] || ''} onChange={e=>mark(item.id,e.target.value)}>

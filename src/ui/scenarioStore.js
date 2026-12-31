@@ -12,14 +12,26 @@ function checkInputs(inputs) {
   if (storedInputError(inputs) || Object.keys(inputs).length===0) throw Error('This saved plan has details that can’t be read.');
 }
 
-export function readStore(raw) {
+// Pass a list to open the readable plans and collect the names of the others.
+export function readStore(raw,skipped) {
   const store=JSON.parse(raw);
   if (store?.version !== 1 || !Array.isArray(store.scenarios)) throw Error('The saved plans file can’t be read.');
   const ids=new Set();
-  for (const item of store.scenarios) {
-    if (!item || typeof item.name!=='string' || typeof item.id!=='string' || ids.has(item.id)) throw Error('A saved plan can’t be read.');
-    ids.add(item.id);
-    checkInputs(item.inputs);
+  const scenarios=store.scenarios.filter(item=>{
+    try {
+      if (!item || typeof item.name!=='string' || typeof item.id!=='string' || ids.has(item.id)) throw Error('A saved plan can’t be read.');
+      checkInputs(item.inputs);
+      ids.add(item.id);
+      return true;
+    } catch (error) {
+      if (!skipped) throw error;
+      skipped.push(typeof item?.name==='string' && item.name || 'Unnamed plan');
+      return false;
+    }
+  });
+  if (skipped?.length) {
+    if (!scenarios.length) throw Error('No saved plan can be read.');
+    return {...store,scenarios,activeScenarioId:ids.has(store.activeScenarioId) ? store.activeScenarioId : null};
   }
   if (store.activeScenarioId!=null && !ids.has(store.activeScenarioId)) throw Error('The plan you had open can’t be found.');
   return store;
@@ -47,8 +59,9 @@ export async function openStore(storage) {
   }
   let store={version:1,scenarios:[],activeScenarioId:null};
   let damaged=false;
+  const skipped=[];
   try {
-    if (raw!=null) store=readStore(raw);
+    if (raw!=null) store=readStore(raw,skipped);
     else {
       const old=await storage.getItem(LEGACY_KEY);
       if (old!=null) {
@@ -59,7 +72,7 @@ export async function openStore(storage) {
       }
     }
   } catch { damaged=true; }
-  return {raw,store,backup,recoverable,damaged};
+  return {raw,store,backup,recoverable,damaged,skipped};
 }
 
 export async function writeStore(storage, session, next, restore=false) {
@@ -71,14 +84,17 @@ export async function writeStore(storage, session, next, restore=false) {
     }
     const target=restore ? session.backup : JSON.stringify(next);
     readStore(target);
+    // Keep the original file whenever part of it couldn't be read.
+    const unread=session.damaged || session.skipped?.length>0;
     if (raw!=null) {
-      await storage.setItem(session.damaged ? STORE_KEY+'-damaged-'+Date.now() : BACKUP_KEY,raw);
+      if (unread) await storage.setItem(STORE_KEY+'-damaged-'+Date.now(),raw);
+      if (!session.damaged) await storage.setItem(BACKUP_KEY,unread ? JSON.stringify(session.store) : raw);
     } else if (!session.recoverable) {
       await storage.setItem(BACKUP_KEY,target);
     }
     await storage.setItem(STORE_KEY,target);
     return {raw:target,store:readStore(target),damaged:false,
-      backup:session.damaged ? session.backup : raw ?? session.backup ?? target,
+      backup:session.damaged ? session.backup : (unread ? JSON.stringify(session.store) : raw) ?? session.backup ?? target,
       recoverable:true};
   };
   return globalThis.navigator?.locks?.request ? navigator.locks.request(STORE_KEY,write) : write();

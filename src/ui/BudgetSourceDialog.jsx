@@ -122,14 +122,14 @@ export function BudgetSourceDialog({request,inputs,onApply,onCancel,NumberInput,
   };
   return <ToolDialog form title={source.label} onClose={onCancel}>
     <div className="budget-source" ref={group}>
-      {returnTo && <p className="source-origin">{returnTo} · Changes affect all dates covered by this entry.</p>}
+      {returnTo && <p className="source-origin">{returnTo}. Changes affect all dates covered by this entry.</p>}
       {annual ? <>
         <label>Everyday retirement costs per year ($)
           <input type="number" inputMode="decimal" step="any" min="0" required value={raw} onChange={updateAnnual}
             aria-invalid={!!error} aria-describedby="annual-entry-note" onKeyDown={e=>{if(e.key==='Enter') submit();}}/>
         </label>
         <p id="annual-entry-note">Use today’s prices. Leave out healthcare, taxes and costs entered separately.</p>
-        {raw!=='' && Number(raw)>=0 && <p><strong>{dollars.format(Number(raw)/12)} a month</strong> · Full-year average</p>}
+        {raw!=='' && Number(raw)>=0 && <p><strong>{dollars.format(Number(raw)/12)} a month</strong>, full-year average</p>}
         {raw!=='' && Number(raw)===0 && <label><input type="checkbox" checked={confirmed} onChange={e=>{setConfirmed(e.target.checked);setError('');}}/> I expect $0 in everyday retirement costs.</label>}
       </> : categories ? <CalendarCategories {...{inputs,plan,returnTo,onCancel,source}} onApply={apply}/> :
         tab==='budget' ? <CostFields fields={costGroup(field)} inputs={draft} update={household}/> :

@@ -31,7 +31,7 @@
 .compact-metric.caution > strong { color:var(--ink); }
 .compact-metric summary { margin-top:4px; }
 .compact-metric details[open] p { position:static; max-width:100%; margin-top:8px; padding:8px 0; overflow-wrap:anywhere; font-size:14px; line-height:1.6; }
-.quick-sidebar { position:sticky; top:24px; max-height:calc(100dvh - var(--workspace-header-height,0px) - var(--cue-height,0px) - 44px); overflow-y:auto; overflow-x:hidden; padding:3px; scrollbar-gutter:stable; }
+.quick-sidebar { position:sticky; top:24px; max-height:calc(100dvh - var(--workspace-header-height,0px) - var(--cue-height,0px) - 44px); overflow-y:auto; overflow-x:hidden; }
 .quick-controls { display:grid; gap:4px; margin-top:12px; }
 .quick-control {
   display:grid; grid-template-columns:minmax(0,1fr) 5.25rem; column-gap:8px;
@@ -68,7 +68,7 @@
   .compact-metric:nth-child(2) { border:0; }
   .compact-metric >strong { font-size:24px; }
   .compact-metric details[open] p { position:static; width:auto; box-shadow:none; padding:8px 0; border:0; }
-  .quick-sidebar { position:static; max-height:none; overflow:visible; padding:0; scrollbar-gutter:auto; }
+  .quick-sidebar { position:static; max-height:none; overflow:visible; }
   .quick-controls { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:16px; }
   .quick-control { grid-template-columns:minmax(0,1fr); grid-template-rows:1fr auto auto; }
   .quick-control label { margin-bottom:4px; align-self:end; }

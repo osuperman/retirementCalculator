@@ -31,7 +31,7 @@ export function monthFeedback(origin,inputs,rows) {
   const updated=monthlyBudget(row,plan,inputs)[context.month-1];
   const describe=amount=>dollars.format(Math.abs(amount))+(amount<0?' left over':' needed');
   const before=describe(context.need),after=describe(updated.need);
-  return 'Applied to your current plan. '+context.label+' · '+(before===after
+  return 'Applied to your current plan. '+context.label+': '+(before===after
     ? after+' (unchanged). Check the dates this entry covers.'
     : 'Previously '+before+'. Now '+after+'.');
 }

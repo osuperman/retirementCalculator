@@ -64,11 +64,11 @@ export function AccountManager({inputs,results,onSetting,onYear,onPage,onGo}) {
   return <section className="accounts-view print:hidden" aria-label="Account balances">
     <div className="accounts-line">
       <h3>{accountSections.balances.title}</h3>
-      <button className="text-action" type="button" onClick={()=>onGo({tab:'snapshots',anchor:'.balance-review'})}>Plan history → Update balances manually</button>
-      <button className="text-action" type="button" onClick={()=>onGo({tab:'settings',page:'savings',section:accountSections.reserve.title})}>{accountSections.reserve.action} →</button>
+      <button className="text-action" type="button" onClick={()=>onGo({tab:'snapshots',anchor:'.balance-review'})}>Update balances in Plan history</button>
+      <button className="text-action" type="button" onClick={()=>onGo({tab:'settings',page:'savings',section:accountSections.reserve.title})}>{accountSections.reserve.action}</button>
     </div>
     <div className="accounts-summary">
-      <p>Opening balances · {results.yearlyData.length ? yearLabel(results.yearlyData[0].year,results) : 'Start of the plan'}</p>
+      <p>Opening balances{results.yearlyData.length ? ', '+yearLabel(results.yearlyData[0].year,results) : ' at the start of the plan'}</p>
       <div className="accounts-change">
         <div>Account balances<strong>{money(total)}</strong></div>
         <div>Less credit card debt<strong>{money(debt)}</strong></div>
@@ -86,8 +86,8 @@ export function AccountManager({inputs,results,onSetting,onYear,onPage,onGo}) {
         const difference=listed-g.amount;
         return <div className="notice accounts-alert" data-level="warning" key={id(g)} role="status">
           <div className="accounts-line">
-            <b>{g.title} · {g.label} balances differ</b>
-            <button className="text-action" type="button" onClick={()=>edit(g)}>Review difference →</button>
+            <b>{g.title}: {g.label} balances differ</b>
+            <button className="text-action" type="button" onClick={()=>edit(g)}>Review difference</button>
           </div>
           The accounts you listed total {money(listed)}. That’s {money(Math.abs(difference))} {difference>0?'more':'less'} than the {money(g.amount)} used in your plan. Choose which total to keep.
         </div>;
@@ -101,36 +101,36 @@ export function AccountManager({inputs,results,onSetting,onYear,onPage,onGo}) {
             <button type="button" className="accounts-toggle" aria-expanded={open} aria-controls={id(g)}
                   onClick={()=>setExpanded(previous=>open?previous.filter(key=>key!==id(g)):[...previous,id(g)])}>
               <i aria-hidden="true" style={{background:accountColor(g.series)}}/>
-              {g.label}{g.stale && ' · Balances differ'}
+              {g.label}{g.stale && ' (balances differ)'}
             </button>
             <strong>{money(g.amount)}</strong>
             <button className="text-action" type="button" onClick={()=>edit(g)}>
               {editLabel(g)}
-              <span className="sr-only"> · {title} · {g.label}</span>
+              <span className="sr-only">, {title}, {g.label}</span>
             </button>
             <div id={id(g)} hidden={!open} className="accounts-listed">
               {total>0 && <p>{(g.amount/total*100).toLocaleString('en-US',{maximumFractionDigits:1})}% of {title.toLowerCase()} before debt</p>}
               {g.rows.length>0 ? <ul>{g.rows.map((row,i)=><li key={i}>
-                <span>{row.name}{row.institution && ' · '+row.institution}</span><b>{money(row.amount)}</b>
+                <span>{row.name}{row.institution && ', '+row.institution}</span><b>{money(row.amount)}</b>
                 {!g.stale && g.rows.length>1 && <button className="text-action" type="button" onClick={()=>edit(g,i)}>
-                  Edit<span className="sr-only"> {row.name}{row.institution && ' at '+row.institution} · {money(row.amount)} · {title}</span>
+                  Edit<span className="sr-only"> {row.name}{row.institution && ' at '+row.institution}, {money(row.amount)}, {title}</span>
                 </button>}
               </li>)}</ul> :
                 <p>{g.field==='balanceInherited'?'Choose '+editLabel(g)+' to enter the account details and payment dates.':g.amount?'You entered a combined balance. Choose Edit balance to list individual accounts.':'There are no accounts in this group yet.'}</p>}
-              {g.stale && <p><b>Listed total {money(accountSum(g.rows))}</b> · Review both amounts before updating your plan.</p>}
+              {g.stale && <p><b>Listed total {money(accountSum(g.rows))}</b>. Review both amounts before updating your plan.</p>}
               {g.hint && <p>{g.hint}{field && <> <button type="button" className="text-action"
-                onClick={()=>onSetting({owner,fields:[field]})}>{action}<span className="sr-only"> · {title}</span></button></>}</p>}
+                onClick={()=>onSetting({owner,fields:[field]})}>{action}<span className="sr-only">, {title}</span></button></>}</p>}
             </div>
           </div>;
         })}
       </section>)}
-      <p>Home equity, mortgages and other loans are separate. <button className="text-action" type="button" onClick={()=>onGo({tab:'property'})}>Edit additional properties in Spending →</button></p>
+      <p>Home equity, mortgages and other loans are separate. <button className="text-action" type="button" onClick={()=>onGo({tab:'property'})}>Edit additional properties in Spending</button></p>
       {inputs.mode==='couple' && <p>Cash and brokerage balances are shared. Each person has separate retirement accounts and HSAs. Choose who inherits each account in Inheritances &amp; other changes.</p>}
       <p>Accounts listed under one combined balance share the same growth, withdrawal and tax assumptions. Inheritances have their own dates and terms.</p>
       <div className="accounts-actions">
-        <button className="text-action" type="button" onClick={()=>onGo({tab:'settings',page:'special',section:'Inheritances'})}>Manage inheritances →</button>
-        <button className="text-action" type="button" onClick={()=>onPage('taxes')}>{taxSettingsTitle} →</button>
-        {first && <button className="text-action" type="button" onClick={()=>onYear(first.year,'accounts')}>See projected accounts in {yearLabel(first.year,results)} →</button>}
+        <button className="text-action" type="button" onClick={()=>onGo({tab:'settings',page:'special',section:'Inheritances'})}>Manage inheritances</button>
+        <button className="text-action" type="button" onClick={()=>onPage('taxes')}>{taxSettingsTitle}</button>
+        {first && <button className="text-action" type="button" onClick={()=>onYear(first.year,'accounts')}>See projected accounts in {yearLabel(first.year,results)}</button>}
       </div>
     </div>
   </section>;

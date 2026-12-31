@@ -97,7 +97,7 @@
 }
 @media print {.everyday-comparison :is(.budget-link,.budget-actions) {display:none}}
 .event-launch {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-top:8px}
-.event-launch button,.tl-view .event-launch button {
+.event-launch button {
   padding:8px 0;
 }
 .event-launch [role=status] {color:var(--positive-ink);font-size:15px}

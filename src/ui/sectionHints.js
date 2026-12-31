@@ -16,8 +16,8 @@ const hints = {
     'Year summary':'How much comes in and goes out this year?',
     'Account activity':'Which accounts will I draw from?',
     'Income and taxes':'What income will I receive and what tax might I owe?',
-    'All years · Compact view':'When do my expenses or withdrawals jump?',
-    'All years · Full detail':'How does each account change year to year?',
+    'All years: Compact view':'When do my expenses or withdrawals jump?',
+    'All years: Full detail':'How does each account change year to year?',
   },
   plan: {
     'Your outlook':'How long could my money last?',
@@ -44,10 +44,9 @@ const hints = {
     'Balances for the selected year':'How much could I have in each account at the end of the year?',
   },
   timeline: {
-    'Milestone years':'Which big changes happen together?',
+    'Milestone years':'What happens from start to finish?',
     'Your roadmap':'What’s coming up in the next few years?',
     'Add or edit milestones':'Where can I change a major event?',
-    'All events':'What happens from start to finish?',
   },
   lifestyle: {
     'Edit categories':'How much do I spend on essentials and extras each month or year?',
@@ -66,11 +65,11 @@ const hints = {
     'Traditional IRA':'What’s in my traditional IRAs?',
     'Roth IRA':'How much do I have in Roth IRAs?',
     [fieldLabel('balanceHsa')]:'What’s set aside for medical costs?',
-    ['Spouse · '+fieldLabel('balance401k')]:'How much is in my spouse’s pre-tax workplace plans?',
-    ['Spouse · '+fieldLabel('balanceRoth401k')]:'How much is in my spouse’s Roth plan at work?',
-    'Spouse · Traditional IRA':'What’s in my spouse’s traditional IRAs?',
-    'Spouse · Roth IRA':'How much does my spouse have in Roth IRAs?',
-    ['Spouse · '+fieldLabel('balanceHsa')]:'What has my spouse set aside for care?',
+    ['Spouse: '+fieldLabel('balance401k')]:'How much is in my spouse’s pre-tax workplace plans?',
+    ['Spouse: '+fieldLabel('balanceRoth401k')]:'How much is in my spouse’s Roth plan at work?',
+    'Spouse: Traditional IRA':'What’s in my spouse’s traditional IRAs?',
+    'Spouse: Roth IRA':'How much does my spouse have in Roth IRAs?',
+    ['Spouse: '+fieldLabel('balanceHsa')]:'What has my spouse set aside for care?',
     'Inherited account':'How much did I inherit in this account?',
     'Inheritances and tax settings':'Where can I edit inheritances or check the tax details?',
   },
@@ -234,7 +233,7 @@ const hints = {
 export function sectionHint(page,title) {
   if (page==='settings' && title===healthcareHeading) title=healthcareSection;
   if (page==='settings' && Object.hasOwn(hints.budget,title)) return hints.budget[title];
-  if (page==='accounts') title=title.replace(/^Primary · /,'');
+  if (page==='accounts') title=title.replace(/^Primary: /,'');
   // A person's name can itself contain punctuation, including a colon.
   if (page==='settings' && !Object.hasOwn(hints.settings,title)) title=title.split(': ').at(-1);
   return hints[page]?.[title];

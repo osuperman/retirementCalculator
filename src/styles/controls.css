@@ -14,8 +14,8 @@
     --button-pad-x:14px;
     --choice-size:18px;
     --year-arrow-size:22px;
-    --switch-gap:2px;
-    --switch-inset:3px;
+    --switch-gap:22px;
+    --switch-line:3px;
     --inline-target:24px;
   }
   :root[data-space] {
@@ -29,7 +29,6 @@
   @media (min-width:761px) and (any-pointer:fine) {
     :root:not([data-reading],[data-space]) {
       --control-height:36px;
-      --control-corner:8px;
       --field-font-size:15px;
       --field-pad-y:5px;
       --field-pad-x:8px;
@@ -44,11 +43,11 @@
   /* Use minimums so multi-line text and descriptions can grow. */
   :root :is(.planner-app,.start-page,dialog,[role=dialog],.planner-error,.preview) {
     & :is(button,summary,select,textarea,input:not([type=range],[type=radio],[type=checkbox],[type=hidden]),
-      .rb-caption,.pv-year-caption,.edit-action,[role=option]):where(:not(.ra-currency *,.sr-only,.section-row)) {
+      .rb-caption,.pv-year-caption,.edit-action,[role=option]):where(:not(.ra-currency *,.sr-only,.section-row,.road-plate)) {
       min-height:var(--control-height);
     }
     & :is(button,summary,.edit-action):where(:not(.section-row,.sidebar-collapse,.scenario-cell,
-      .ra-steps button,.plot-milestones button,.tl-dates button,.explore-details button,.fg-body li button)) {
+      .ra-steps button,.explore-details button,.fg-body li button)) {
       font-family:var(--body-font);
       border-radius:var(--control-corner);
     }
@@ -97,7 +96,7 @@
       border:var(--control-line) var(--line-strong);
       background:var(--surface);
       color:var(--interactive);
-      &:enabled:hover {background:var(--brand-tint)}
+      &:enabled:hover {background:var(--brand-tint);border-color:var(--interactive)}
     }
     & button.primary-action {
       background:var(--primary);color:var(--ink-inverse);border-color:var(--primary-border);
@@ -109,44 +108,48 @@
     }
     /* An unavailable button turns gray and stays readable. Never fade one. */
     & button:disabled {color:var(--ink-tertiary);text-decoration:none}
-    & :is(button.primary-action,button.secondary-action,.year-stepper > button,.next-actions > button):disabled {
+    & :is(button.primary-action,button.secondary-action,.year-stepper > button):disabled {
       background:var(--surface-muted);color:var(--ink-tertiary);border-color:var(--line);
     }
     & button.secondary-action:is([aria-pressed=true],[aria-expanded=true]),
     & .edit-summary:is(:hover,:focus-visible) > .edit-action {background:var(--brand-tint)}
     & button.text-action {
-      font:600 var(--read-size,14px)/1.35 var(--body-font);color:var(--link-ink,var(--interactive));
+      font:400 var(--read-size,15px)/1.35 var(--body-font);color:var(--link-ink,var(--interactive));
       background:none;border:0;text-align:left;text-decoration:underline;text-underline-offset:3px;
       &:enabled:hover {text-decoration-thickness:2px}
       &:disabled {color:var(--ink-tertiary);text-decoration:none}
       &.destructive-action {--link-ink:var(--negative-ink)}
     }
 
-    /* One treatment for tabs, view choices and unit selectors. Group layout
-       can reflow from a row to a grid without changing selection or focus. */
+    /* One treatment for tabs, view choices and unit selectors: underlined words,
+       so a choice never looks like a button. The heavier selected word is drawn
+       with a stroke because bold letters would move the choices after it. */
     & .control-switch {
-      gap:var(--switch-gap);padding:var(--switch-inset);
-      background:var(--brand-tint);border:0;
-      border-radius:calc(var(--control-corner) + var(--switch-inset));
+      gap:0 var(--switch-gap);
       & > button {
-        padding:var(--button-pad-y) var(--switch-pad-x,var(--button-pad-x));
-        background:transparent;border:0;border-radius:var(--control-corner);
-        box-shadow:none;color:var(--ink-secondary);text-align:center;
-        font:500 14px/1.25 var(--body-font);
+        padding:var(--button-pad-y) 0;
+        background:none;border:0;border-radius:0;
+        border-block:var(--switch-line) solid transparent;
+        color:var(--ink-secondary);text-align:center;
+        font:400 var(--read-size,15px)/1.25 var(--body-font);
         text-decoration:none;
+        &:where(:enabled):hover {border-bottom-color:var(--line-strong);color:var(--ink)}
         &:is([aria-selected=true],[aria-pressed=true],[aria-current=page]) {
-          background:var(--surface);color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1px var(--interactive);
+          border-bottom-color:var(--ink);color:var(--ink);-webkit-text-stroke:.5px currentColor;
         }
-        &:enabled:hover {text-decoration:underline;text-underline-offset:3px}
-        &:focus-visible {position:relative;z-index:1;outline-color:var(--focus)}
+        &:focus-visible {position:relative;z-index:1;outline-color:var(--focus);border-radius:var(--radius-mark)}
       }
     }
 
-    & .year-stepper > select {text-align:center;min-width:0}
+    /* Two arrows and the year between them read as one control. */
+    & .year-stepper {gap:0}
+    & .year-stepper > :is(select,.pv-year-caption) {text-align:center;min-width:0;border-radius:0}
     & .year-stepper > button {
-      min-width:var(--control-height);padding:0;
+      flex:none;min-width:var(--control-height);padding:0;
       font:600 var(--year-arrow-size)/1 var(--body-font);text-align:center;
-      background:var(--surface);color:var(--interactive);border:0;
+      background:var(--surface);color:var(--interactive);border:var(--control-line) var(--line-strong);
+      &:first-child {margin-right:-1px;border-radius:var(--control-corner) 0 0 var(--control-corner)}
+      &:last-child {margin-left:-1px;border-radius:0 var(--control-corner) var(--control-corner) 0}
       &:enabled:hover {background:var(--brand-tint);text-decoration:none}
     }
   }
@@ -159,11 +162,15 @@
   :root .planner-header :is(#planner-help-trigger,#plan-actions-trigger,select) {
     font:600 14px/1.35 var(--body-font);border-radius:var(--control-corner);
   }
-  :root .planner-header .search-launch {font:500 14px/1.35 var(--body-font)}
+  :root .planner-header .search-launch {font:400 15px/1.35 var(--body-font)}
   [role=dialog] button[aria-label=Close] {min-width:var(--control-height)}
   :root[data-contrast] :is(input,select,textarea,button):not(:disabled) {border-color:currentColor}
+  :root[data-contrast] .control-switch > button:not(:disabled) {
+    border-color:transparent;
+    &:hover {border-bottom-color:currentColor}
+  }
   :root[data-contrast] .control-switch > button:is([aria-selected=true],[aria-pressed=true],[aria-current=page]) {
-    border:2px solid var(--ink);text-decoration:underline;
+    border-bottom-color:var(--ink);text-decoration:underline;
   }
 }
 
@@ -173,7 +180,7 @@
     & :is(.planner-app,.start-page,dialog,[role=dialog],.planner-error) :is(button,summary,.edit-action):where(:not(
       .section-row,.edit-summary,.ra-steps button,.scenario-cell,.rx-choices button,
       .scroll-cue button,.sidebar-collapse,.budget-guidance button,.rb-remove,
-      .plot-milestones button,.tl-dates button,.explore-details button,.fg-body li button
+      .explore-details button,.fg-body li button,.age-road button
     )) {
       padding-block:var(--button-pad-y);
     }
@@ -182,8 +189,7 @@
     & .planner-header #plan-actions-trigger {padding-block:var(--button-pad-y)}
 
     /* The native select sits over this visible age and year. */
-    & .pv-panel .pv-year-caption {font-weight:600}
-    & .pv-panel .pv-year-caption small {display:inline;margin-left:.5em}
+    & .pv-year-caption {font-weight:600}
 
     /* In a wide Roth editor put the two step buttons side by side. The border
        belongs to the wrapper, so the three inner controls share its inside height. */
@@ -217,7 +223,7 @@
   }
 }
 
-/* Every "show more" label is green and semibold with the browser's triangle.
+/* Every "show more" label is green with the browser's triangle.
    Full-width rows, rows with an Edit button, menus and the "i" on a figure
    keep their own layout. */
 :root :is(.planner-app,.start-page,dialog,[role=dialog]) summary:where(:not(
@@ -228,7 +234,7 @@
   align-content:center;
   color:var(--interactive);
   font-size:var(--read-size,15px);
-  font-weight:600;
+  font-weight:400;
   text-align:left;
   &:hover {text-decoration:underline;text-underline-offset:3px}
   & > span {margin-left:8px;color:var(--ink-secondary);font-weight:400}

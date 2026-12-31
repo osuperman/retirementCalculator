@@ -60,8 +60,8 @@ export function FinancialGlossary({initialTerm='',onClose,onGo}) {
   return createPortal(<Dialog dismissible className="financial-glossary" title="Financial glossary" onClose={onClose}>
     <div className="fg-shell">
       {entry ? <div className="fg-tools">
-        {trail.length>1 && <button className="text-action" type="button" onClick={()=>setTrail(trail.slice(0,-1))}>← {trail.at(-2).term}</button>}
-        <button className="text-action" type="button" onClick={browse}>{trail.length===1?'← ':''}{query || category?'Search results':'Browse all terms'}</button>
+        {trail.length>1 && <button className="text-action" type="button" onClick={()=>setTrail(trail.slice(0,-1))}>Back to {trail.at(-2).term}</button>}
+        <button className="text-action" type="button" onClick={browse}>{query || category?'Search results':'Browse all terms'}</button>
       </div> : <>
         <div className="fg-filters">
           <input type="search" ref={search} maxLength={90} autoComplete="off"
@@ -88,7 +88,7 @@ export function FinancialGlossary({initialTerm='',onClose,onGo}) {
           <p>{entry.definition}</p>
           <div className="fg-example"><strong>Example</strong><p>{entry.example}</p></div>
           <button type="button" className="primary-action" onClick={()=>{onClose();onGo(entry.route);}}>
-            Open {targetName(entry.route)} →
+            Open {targetName(entry.route)}
           </button>
           <h4>Related terms</h4>
           <div className="fg-related">{entry.related.map(term=>
@@ -98,7 +98,6 @@ export function FinancialGlossary({initialTerm='',onClose,onGo}) {
           {results.map((item,i)=><li key={item.term}>
             <button type="button" onClick={()=>open(item,i)}>
               <span><strong>{item.term}</strong><small>{item.aliases[0]}</small></span>
-              <span aria-hidden="true">→</span>
             </button>
           </li>)}
         </ul> : <p className="fg-empty">We couldn’t find that term. Try a shorter phrase or clear the topic filter.</p>}

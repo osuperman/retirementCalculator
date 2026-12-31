@@ -128,7 +128,7 @@ async function check() {
     assert.ok(await history.getByLabel('Balance date',{exact:true}).evaluate(el=>el===document.activeElement));
     assert.equal(await balance.inputValue(),'26000');
     await openPlannerPage(p,'Compare plans','Saved plans');
-    await button(p,/Edit everyday costs in Plan B · Empty budget/).click();
+    await button(p,/Edit everyday costs in Plan B, Empty budget/).click();
     await p.locator('[data-budget-current]:focus').waitFor();
     assert.equal(JSON.parse(await state()).activeScenarioId,'b');
     await openPlannerPage(p,'Compare plans','Saved plans');

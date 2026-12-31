@@ -48,7 +48,7 @@ async function check() {
     await seed(plan,'one');
     await openPlannerPage(page,'Accounts & contributions','Edit my plan');
     assert.match(await page.locator('.accounts-summary').first().innerText(),/1,075,000/);
-    await page.locator('.accounts-view').getByText('Update balances manually').click();
+    await page.locator('.accounts-view').getByText('Update balances in Plan history').click();
     await date.fill('2025-06-30');
     await record.click();
     assert.ok(await entry.first().evaluate(e=>e===document.activeElement));
@@ -84,7 +84,7 @@ async function check() {
     await preview.click();
     assert.ok(await entry.first().evaluate(e=>e===document.activeElement));
     await openPlannerPage(page,'This year’s checklist','Timeline & results');
-    await page.locator('.track-list').getByText('Update balances manually').click();
+    await page.locator('.track-list').getByText('Update balances in Plan history').click();
     assert.equal(await entry.first().inputValue(),'-1');
     assert.equal(await entry.nth(2).inputValue(),'650000');
     await entry.first().fill('50000');

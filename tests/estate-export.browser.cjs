@@ -70,7 +70,7 @@ const assert=require('node:assert/strict');
       await openEstate(restored);
       const result=restored.locator('.estate-view');
       const year=await result.getByLabel('Year to review').locator('option').first().innerText();
-      assert.match(year,couple?/Ages 51 \/ 49$/:/Age 51$/);
+      assert.match(year,couple?/, ages 51 \/ 49$/:/, age 51$/);
       for (const [label,value] of fields) assert.equal(await result.getByLabel(label,{exact:true}).inputValue(),value);
       await restored.close();
     }

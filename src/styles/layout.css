@@ -3,16 +3,21 @@
   .planner-app { background:var(--canvas); }
   .planner-app :is(.overview-heading, .workspace-heading) h2 {
     font-family:var(--display-font);
-    font-size:clamp(24px,2.2vw,36px);
+    font-size:22px;
     color:var(--brand-header);
   }
   .planner-app .summary-name { font-size:.72em; color:var(--ink-muted); font-weight:400; }
   .planner-app .workspace-content { background:transparent; }
   @media (min-width:761px) {
-    .planner-app .workspace-content { padding:24px 0 0; }
-    .planner-app .planner-workspace { padding-top:0; }
-    .planner-app .quick-sidebar { margin-top:24px; }
-    .sidebar-resize-controls { margin-top:27px; }
+    .planner-app .workspace-content { padding:14px 0 0; }
+    .planner-app .planner-workspace { position:relative; padding-top:0; min-height:calc(100dvh - var(--workspace-header-height,0px)); }
+    .planner-app .quick-sidebar { margin:14px 0 0 -20px; }
+    .sidebar-resize-controls { margin-top:14px; }
+    /* The menu sits on a gray shoulder that reaches the window's left edge and the bottom of the page. */
+    .planner-workspace:not(.sidebar-collapsed)::before {
+      content:''; position:absolute; inset-block:0; background:var(--shoulder);
+      left:calc(-1 * max(0px,(100vw - var(--workspace-max-width)) / 2)); right:calc(100% - 20px - var(--sidebar-width,196px));
+    }
   }
 }
 .skip-planner {
@@ -46,7 +51,7 @@
   color:var(--ink); background:var(--surface); border-bottom:1px solid var(--line-soft);
 }
 .planner-app .planner-header h1 {
-  font:600 20px/1.2 var(--display-font); letter-spacing:-.02em; color:var(--brand-header);
+  font:700 20px/1.2 var(--display-font); letter-spacing:-.01em; color:var(--brand-header);
 }
 .planner-header .scenario-menu summary {display:flex; align-items:center; gap:6px; color:var(--primary); font-weight:600}
 .planner-header .scenario-menu summary:hover {background:var(--surface-muted)}
@@ -78,32 +83,44 @@
   .planner-header .forecast-toolbar {margin-left:0;grid-row:2}
   .planner-header .scenario-toolbar {grid-column:2/-1;grid-row:2;justify-self:end}
 }
+/* A phone keeps the menu, search and Help in one bar that stays on screen.
+   The plan, forecast and dollar choices share the gray band under it. */
 @media (max-width:760px) {
-  .planner-app .planner-header {padding:10px 16px;grid-template-columns:minmax(0,1fr) auto auto}
-  .planner-header .plan-save {margin:0;align-items:start}
-  .planner-header .plan-selectors {
-    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) fit-content(30%);
-    grid-column:1/-1; grid-row:2; gap:3px 8px; align-items:end;
+  .planner-app .planner-header {
+    position:sticky; top:0; z-index:35; display:flex; flex-wrap:nowrap; gap:0; min-height:52px; padding:4px 12px 4px 60px;
   }
-  .planner-header .forecast-toolbar,.planner-header .scenario-toolbar {display:contents}
-  .planner-app .planner-header .search-launch {justify-self:end;grid-column:2;grid-row:1}
-  .planner-header .planner-help-menu {grid-column:3;grid-row:1;justify-self:end}
-  .planner-header .forecast-toolbar button {display:none}
-  .planner-header .plan-selectors label {display:block;grid-row:1;font-size:14px;color:var(--ink-secondary);overflow-wrap:anywhere}
-  .planner-header .active-plan-label {grid-column:2}
-  .planner-app .planner-header select { padding-inline:3px; min-width:0;grid-row:2;width:100%;max-width:none}
-  .planner-app .scenario-toolbar select {grid-column:2}
-  .planner-app .scenario-menu {grid-column:3;grid-row:1/3;align-self:end;justify-self:end}
-  .planner-app .scenario-menu summary {padding-inline:4px;line-height:1.2}
-  .planner-app .scenario-menu > div {width:min(280px,90vw)}
-}
-@media (max-width:380px) {
-  .planner-app .planner-header h1 { font-size:18px; }
+  .planner-app .planner-header h1 {flex:1; min-width:0; font-size:18px}
+  .planner-app .planner-header .search-launch {justify-content:center; width:44px; padding-inline:0; background:none; color:var(--interactive)}
+  .planner-app .planner-header .search-launch > span,.plan-band #plan-actions-trigger > b {
+    position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap;
+  }
+  .planner-app .plan-band {
+    display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:6px 8px; align-items:center;
+    padding:6px 16px 0; background:var(--shoulder); border-bottom:1px solid var(--line);
+  }
+  .plan-band .scenario-toolbar {display:contents}
+  .plan-band :is(.active-plan-label,.forecast-toolbar button) {display:none}
+  .plan-band #scenario-picker {grid-area:1/1; width:100%; min-width:0; max-width:none; font-weight:600}
+  .plan-band .plan-save {grid-area:1/2}
+  .plan-band .plan-save:has(button) .save-state {position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden}
+  .plan-band .save-state {max-width:7em; line-height:1.2; text-align:left}
+  .plan-band .plan-save svg {display:none}
+  .plan-band .scenario-menu {grid-area:1/3}
+  .plan-band .scenario-menu > div {width:min(280px,90vw)}
+  .planner-app .plan-band #plan-actions-trigger {
+    display:grid; place-items:center; width:44px; padding:0; background:var(--surface);
+    border:1px solid var(--line-strong); border-radius:var(--control-corner); color:var(--interactive);
+  }
+  .plan-band #plan-actions-trigger::before {content:"•••" / ""; letter-spacing:2px; margin-right:-2px}
+  .plan-band #plan-actions-trigger > span {display:none}
+  .plan-band .forecast-toolbar {grid-area:2/1; gap:6px; margin:0; min-width:0}
+  .plan-band .forecast-toolbar label {display:block; font-size:14px; color:var(--ink-secondary)}
+  .planner-app .plan-band .forecast-toolbar select {min-width:0}
+  .plan-band .dollar-switch {grid-area:2/2/3/4; display:flex; justify-content:end; --switch-gap:18px}
+  .plan-band .dollar-switch[data-unused] {visibility:hidden}
 }
 @media (max-width:360px) {
-  .planner-app .planner-header {padding-inline:10px}
-  .planner-app .planner-header .search-launch {padding:6px;gap:4px}
-  .planner-app .planner-header .plan-selectors {grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) 68px;gap:3px 6px}
+  .plan-band .forecast-toolbar label {position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden}
 }
 .scenario-toolbar option { color:var(--ink); background:var(--surface); }
 .scenario-menu { position:relative; }
@@ -114,12 +131,12 @@
 .scenario-menu button:hover { background:var(--surface-muted); }
 .planner-workspace { max-width:var(--workspace-max-width); margin:auto; display:grid; grid-template-columns:var(--sidebar-width,196px) 16px minmax(0,1fr); gap:8px; padding:24px 72px 40px 20px; align-items:start; }
 .sidebar-resize-controls { align-self:stretch; position:relative; min-height:180px; }
-.sidebar-resize-controls::before {content:'';position:absolute;inset:0 auto 0 -8px;border-left:1px solid var(--line)}
+.sidebar-collapsed > .sidebar-resize-controls::before {content:'';position:absolute;inset:0 auto 0 -8px;border-left:1px solid var(--line)}
 .sidebar-collapse {
   position:sticky; top:calc(var(--workspace-header-height,0px) + 31vh); z-index:3;
   display:grid; place-items:center; width:26px; margin-left:-8px;
-  background:var(--surface); color:var(--interactive); border:1px solid var(--brand-border);
-  border-left:2px solid var(--interactive); border-radius:0 var(--control-corner) var(--control-corner) 0;
+  background:var(--surface); color:var(--interactive); border:1px solid var(--line-strong);
+  border-left:0; border-radius:0 var(--control-corner) var(--control-corner) 0;
 }
 .sidebar-collapse:hover {background:var(--brand-tint)}
 .sidebar-divider { position:absolute; top:44px; bottom:0; width:24px; margin-left:-4px; cursor:col-resize; touch-action:none; }
@@ -156,17 +173,10 @@
   .changes-panel { position:fixed; right:16px; z-index:33; width:300px; box-shadow:0 8px 24px var(--shadow-menu); }
 }
 @media (max-width:760px) {
-  .planner-header { padding:16px; flex-wrap:wrap; gap:12px; }
-  .planner-header h1 { font-size:20px; }
-  .scenario-toolbar { width:100%; gap:8px; }
-  .scenario-toolbar select { min-width:0; flex:1; width:100%; }
-  .scenario-toolbar button { font-size:14px; padding:9px; }
-  .scenario-menu summary { font-size:14px; }
   .planner-workspace.has-changes { padding-bottom:62vh; }
   .changes-panel { inset:auto 0 0; width:100%; max-height:55vh; border-radius:var(--radius-notice) var(--radius-notice) 0 0; }
-  .planner-workspace { display:flex; flex-direction:column; padding:18px 16px 24px; gap:18px; }
+  .planner-workspace { display:flex; flex-direction:column; padding:6px 16px 24px; gap:18px; }
   .workspace-content { width:100%; }
-  .planner-workspace > .quick-sidebar { order:0; }
   .planner-workspace.sidebar-collapsed > .quick-sidebar { display:block; }
   .sidebar-resize-controls { display:none; }
   .report-notes { overflow-wrap:anywhere; }

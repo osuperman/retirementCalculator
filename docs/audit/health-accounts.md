@@ -68,7 +68,7 @@ Each row names the scope tested. A passing example covers only the stated condit
 
 ## Built-in checks and the calendar
 
-The 172 built-in checks (`engine.js` → `runSelfTests`) compare worked answers under 2026 rules. Some used the current year, so the couple HSA and early-payment (SEPP) checks would have failed from January 1, 2027. They now start in 2026. For HA09, the older spouse's limit is $8,750 + $1,000 = $9,750 in 2026 and $9,000 + $1,000 = $10,000 in 2027. Projections are unchanged. `tests/finance.test.mjs` runs all the checks with the clock in 2026 and 2036, with no failures allowed.
+The 172 built-in checks (`selfTests.js` → `runSelfTests`) compare worked answers under 2026 rules. Some used the current year, so the couple HSA and early-payment (SEPP) checks would have failed from January 1, 2027. They now start in 2026. For HA09, the older spouse's limit is $8,750 + $1,000 = $9,750 in 2026 and $9,000 + $1,000 = $10,000 in 2027. Projections are unchanged. `tests/finance.test.mjs` runs all the checks with the clock in 2026 and 2036, with no failures allowed.
 
 ## Remaining uncertainty
 

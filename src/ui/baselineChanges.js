@@ -53,7 +53,7 @@ function labelFor(path) {
   return path.filter(key => key !== 'couple').map((key, index, parts) => {
     if (/^\d+$/.test(key)) return parts[index - 1] === 'rothConversions' ? `Entry ${Number(key) + 1}` : key;
     return fieldLabel(key);
-  }).join(' · ');
+  }).join(': ');
 }
 
 // The monthly rows, selected spending level and derived annual amount are
@@ -69,12 +69,12 @@ function budgetDescription(plan) {
     const dates=(item.from!=null ? ' from age '+item.from : '')+(item.to!=null ? ' through age '+item.to : '');
     const breakdown=item.essential===item.desired ? '' : budget.level==='essential'
       ? ' ('+amount(item.desired)+' with extras)' : ' ('+amount(item.essential)+' essential)';
-    return item.label+' · '+amount(item[budget.level])+' a month'+dates+breakdown;
+    return item.label+': '+amount(item[budget.level])+' a month'+dates+breakdown;
   });
   for (const phase of budget.phases)
-    lines.push(phase.label+' · '+number.format(phase.percent)+'% from age '+phase.age);
-  const total=(budget.level==='essential'?'Essentials only · ':'')+
-    (budget.items.length>1 ? budget.items.length+' categories · ' : '')+
+    lines.push(phase.label+': '+number.format(phase.percent)+'% from age '+phase.age);
+  const total=(budget.level==='essential'?'Essentials only, ':'')+
+    (budget.items.length>1 ? budget.items.length+' categories, ' : '')+
     annual+(budget.phases.length?' before spending phases':'');
   return {total,lines};
 }
@@ -84,17 +84,17 @@ function budgetChange(before,after,path) {
   const b=budgetDescription(after);
   const describe=(budget,other)=>{
     const changed=budget.lines.filter(line=>!other.lines.includes(line));
-    return [...changed,budget.total].join(' · ');
+    return [...changed,budget.total].join('; ');
   };
   const previous=describe(a,b);
   const next=describe(b,a);
   if (previous===next) return null;
-  const label=(path.length ? 'Household · ' : '')+'Everyday costs in retirement';
+  const label=(path.length ? 'Household: ' : '')+'Everyday costs in retirement';
   const change={path:[...path,'lifestyleBudget'].join('.'),label,before:previous,after:next};
   // Keep the Summary strip short when several categories changed. The review,
   // plan comparison and history still show the individual amounts and ages.
   if (previous.length+next.length>175) change.summary=a.total===b.total
-    ? 'Budget details changed · '+b.total : a.total+' → '+b.total;
+    ? 'Budget details changed: '+b.total : a.total+' → '+b.total;
   return change;
 }
 

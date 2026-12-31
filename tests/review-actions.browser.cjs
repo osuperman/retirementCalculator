@@ -81,7 +81,7 @@ async function run() {
     assert.equal(await amount.count(),0);
     assert.equal(await health(off).locator('[data-needs-review]').count(),0);
     assert.ok(await choice.evaluate(el=>el===document.activeElement));
-    assert.match(await hsaRow.innerText(),/· Off/);
+    assert.match(await hsaRow.innerText(),/: Off/);
     assert.match(await health(off).getByRole('status').filter({hasText:'HSA payments are off'}).innerText(),/taxe?s?.*income/);
     await choice.press('Space');
     await actions(off).waitFor();

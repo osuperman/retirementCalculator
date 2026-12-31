@@ -73,8 +73,8 @@ test('Social Security uses the actual benefits paid for each spouse, including p
   const row=props.results.yearlyData[0];
   const report=explainNumbers(props,'social',row.year);
   assert.equal(report.value,amount(row.ss));
-  assert.equal(value(report,'Primary · Paid in '+row.year+' (ages 67 / 67)'),amount(row.ownerDetails.primary.ss));
-  assert.equal(value(report,'Spouse · Paid in '+row.year+' (ages 67 / 67)'),amount(row.ownerDetails.spouse.ss));
+  assert.equal(value(report,'Primary: Paid in '+row.year+' (ages 67 / 67)'),amount(row.ownerDetails.primary.ss));
+  assert.equal(value(report,'Spouse: Paid in '+row.year+' (ages 67 / 67)'),amount(row.ownerDetails.spouse.ss));
   assert.equal(report.action.route.page,'income');
 });
 

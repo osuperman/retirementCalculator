@@ -40,7 +40,7 @@ function Row({title, values, target, moneyField, format=money, comparable=true, 
 
 function Head({title, names, target}) {
   return <thead><tr><th scope="col">{title}</th>
-    {names.map((name,i) => <th scope="col" key={i} className={classFor(i)}>{letters[i]} · {name}</th>)}
+    {names.map((name,i) => <th scope="col" key={i} className={classFor(i)}>{letters[i]}: {name}</th>)}
     {target && <th scope="col">{letters[target]} − A</th>}
   </tr></thead>;
 }
@@ -76,7 +76,7 @@ function MarketTest({plans, names, target, samePeriod, test:current}) {
               {scores.map((s,i) => <td key={i}>{s.sampling?.map(percent).join('–') ?? '—'}</td>)}<td>—</td></tr>
           </tbody>
         </table></div>
-        <p>500 matched runs · Seed {scores[0].seed}. Sampling intervals show simulation noise. Differences are in percentage points (pp).</p>
+        <p>500 matched runs, seed {scores[0].seed}. Sampling intervals show simulation noise. Differences are in percentage points (pp).</p>
         {scores.some(s=>s.unresolved) && <p className="notice" data-level="warning">Unresolved runs widen the success range. {scores.map((s,i)=>'Plan '+letters[i]+' had '+s.unresolved).join(', ')}.</p>}
       </>}
     </div>
@@ -97,13 +97,13 @@ function AnnualComparison({report, plans, names, real, target, selectedYear, onS
   const yearCaption=year=>{
     const ages=active(year).map(i=>[letters[i],ageLabel(year,plans[i].results)]);
     return new Set(ages.map(([,age])=>age)).size>1
-      ? year+' · '+ages.map(([name,age])=>name+' '+age).join(' · ')
+      ? year+', '+ages.map(([name,age])=>name+' '+age).join(', ')
       : yearLabel(year,plans[active(year)[0]]?.results);
   };
   const differentAges=rows.some(({year})=>new Set(active(year).map(i=>ageLabel(year,plans[i].results))).size>1);
   function tick(year) {
     const i=active(year)[0];
-    return (differentAges && i!=null ? letters[i]+' · ' : '')+yearTick(year,plans[i]?.results);
+    return (differentAges && i!=null ? letters[i]+': ' : '')+yearTick(year,plans[i]?.results);
   }
   return <section className="cp-annual">
     <div className="cp-flex">
@@ -117,12 +117,12 @@ function AnnualComparison({report, plans, names, real, target, selectedYear, onS
       selectedYear={selectedYear} onSelectYear={onSelectYear}
       sales={metric==='total' || metric==='homeSale' ? sales : []}
       deposits={metric==='total' || metric==='inheritance' ? comparisonInheritances(plans.map((p,i)=>({...p,plan:'Plan '+letters[i]})),real) : []}
-      series={names.map((name,i)=>[letters[i],letters[i]+' · '+name])}
-      details={row=> <p>{letters[target]} compared with A · {real && !report.sameStart?'Different starting years':difference(row.A,row[letters[target]])}</p>}/>
-    <p>{real ? 'Today’s dollars' : 'Future dollars'} · Projected using each plan’s own assumptions.</p>
+      series={names.map((name,i)=>[letters[i],letters[i]+': '+name])}
+      details={row=> <p>{letters[target]} compared with A: {real && !report.sameStart?'Different starting years':difference(row.A,row[letters[target]])}</p>}/>
+    <p>{real ? 'Today’s dollars' : 'Future dollars'}. Projected using each plan’s own assumptions.</p>
     {metric === 'income' && <p>Includes pay allocated to this plan after payroll deductions, part-time pay, Social Security and pensions, before income taxes. Inheritance and withdrawals are shown separately.</p>}
     {metric === 'spending' && <p>Includes healthcare and scheduled costs. Unassigned wages spent outside the plan are excluded.</p>}
-    <details><summary>Annual figures · {measures[metric]}</summary>
+    <details><summary>Annual figures: {measures[metric]}</summary>
       <div className="cp-scroll" tabIndex={0} role="region" aria-label="Annual comparison">
         <table><Head title="Year" names={names} target={target}/>
           <tbody>{rows.map(row => <Row key={row.year} title={<>{yearCaption(row.year)}{metric==='total' && sales.filter(s=>s.year===row.year).map(s=><SaleAmount key={s.plan} sale={s}/>)}</>} values={names.map((_,i)=>row[letters[i]])} target={target}
@@ -171,10 +171,10 @@ function MarketSummary({test, plans, target, samePeriod, onReport}) {
   return <div className="cp-result">
     <div role="status">
       {match ? <>
-        <strong>All bills paid · Plan A {match.rates[0]} · Plan {letters[target]} {match.rates[1]}</strong>
+        <strong>All bills paid: Plan A {match.rates[0]}, Plan {letters[target]} {match.rates[1]}</strong>
         <p>{match.message}</p><small>{match.caption}</small>
       </> : <small>{test.running ? 'Testing '+(test.done || 0)+' of ' : test.error || ''}
-        {!test.error && <>500 matched markets · Plan {letters[test.source]} returns · No spending cuts</>}</small>}
+        {!test.error && <>500 matched markets, Plan {letters[test.source]} returns, no spending cuts</>}</small>}
       {plans.some(p=>p.display.retirementShockRate!=null) && <p>Matched markets replace the one-time retirement shock with simulated returns.</p>}
     </div>
     <div className="cp-actions print:hidden">
@@ -200,23 +200,23 @@ function Results({plans,items,names,real,target,test,onReport,onOpenSetting,onPr
     buildReviewItems(plan.results?.summary.modelNotices,plan.inputs).map(review=>({i,review})));
   function editLink(i,destination,label) {
     const item=items[i];
-    if (item.key==='preview') return <button type="button" className="text-action print:hidden" onClick={onPreview}>Open Retirement age &amp; spending →</button>;
+    if (item.key==='preview') return <button type="button" className="text-action print:hidden" onClick={onPreview}>Open Retirement age &amp; spending</button>;
     if (item.key==='draft' && forecastPreview) return 'Choose Expected under Forecast before editing your plan.';
     return <button type="button" className="text-action print:hidden"
-      aria-label={label+' in Plan '+letters[i]+' · '+names[i]}
-      onClick={()=>onOpenSetting(item,destination)}>{label} in Plan {letters[i]} →</button>;
+      aria-label={label+' in Plan '+letters[i]+', '+names[i]}
+      onClick={()=>onOpenSetting(item,destination)}>{label} in Plan {letters[i]}</button>;
   }
   function reviewLinks(i,review) {
     const item=items[i];
     if (!review.targets.length || item.key==='preview' || (item.key==='draft' && forecastPreview))
       return editLink(i,{review:true},'Review details');
-    const targets=review.targets.map(target=>({...target,name:[target.name,'Plan '+letters[i]].filter(Boolean).join(' · ')}));
+    const targets=review.targets.map(target=>({...target,name:[target.name,'Plan '+letters[i]].filter(Boolean).join(', ')}));
     return <ReviewActions item={{...review,targets}} onSetting={target=>onOpenSetting(item,target)}/>;
   }
   const couples = plans.some(p=>p.spouseAge != null);
   return <>
     {plans.map((plan,i) => plan.issue && <p className="notice" data-level="warning" role="alert" key={i}>
-      <strong>{letters[i]} · {names[i]}</strong> — {plan.issue}{' '}
+      <strong>{letters[i]}. {names[i]}</strong>. {plan.issue}{' '}
       {reviewLinks(i,buildReviewItems([plan.issue],plan.inputs)[0])}
     </p>)}
     {valid && <>
@@ -237,7 +237,7 @@ function Results({plans,items,names,real,target,test,onReport,onOpenSetting,onPr
       </section>
       {missing.some(Boolean) && <div className="notice" data-level="warning">
         <strong>Enter everyday costs before comparing market tests.</strong>
-        {missing.map((flag,i)=>flag && <p key={i}>Plan {letters[i]} · {names[i]} — {plans[i].display.baseExpenses
+        {missing.map((flag,i)=>flag && <p key={i}>Plan {letters[i]}. {names[i]}. {plans[i].display.baseExpenses
           ? 'Check that the spending categories cover your retirement years.'
           : 'Enter an annual budget or confirm $0 if you expect no everyday costs.'}{' '}
           {editLink(i,{budget:true},'Edit everyday costs')}</p>)}
@@ -262,13 +262,13 @@ function Results({plans,items,names,real,target,test,onReport,onOpenSetting,onPr
       {couples && <p>For couples, we show the primary person’s age first, then the spouse’s.</p>}
       {notices.length > 0 && <details><summary>Assumptions to review ({notices.length})</summary>
         <ul>{notices.map(({i,review}) => <li key={i+'-'+review.id}>
-          Plan {letters[i]} · {review.message} {reviewLinks(i,review)}
+          Plan {letters[i]}: {review.message} {reviewLinks(i,review)}
         </li>)}</ul></details>}
     </>}
-    <details className="cp-diff"><summary>Different settings ({changes.length}) · {letters[target]} vs A</summary>
+    <details className="cp-diff"><summary>Different settings ({changes.length}), {letters[target]} vs A</summary>
       {changes.length ? <div className="cp-scroll" tabIndex={0} role="region" aria-label="Changed settings">
         <table><thead><tr><th scope="col">Setting</th>
-          {[0,target].map(i=><th scope="col" key={i} className={classFor(i)}>{letters[i]} · {names[i]}</th>)}
+          {[0,target].map(i=><th scope="col" key={i} className={classFor(i)}>{letters[i]}: {names[i]}</th>)}
         </tr></thead>
           <tbody>{changes.map(c => <tr key={c.path}><th scope="row">{c.label}</th>
             {[0,target].map(i=>{
@@ -304,7 +304,7 @@ export default function ComparePlans({saved,review,real,onEdit,onSave,onReport,o
   const next = choices.find(option=>!keys.includes(option.key));
   const swap = () => setSelected(keys.map((key,i)=>i === target ? keys[0] : i ? key : keys[target]));
   return <div className={`cp-view cp-count-${plans.length}`}>
-    <h2 className="cp-print-title">Compare plans · {real ? 'Today’s dollars' : 'Future dollars'}</h2>
+    <h2 className="cp-print-title">Compare plans in {real ? 'today’s dollars' : 'future dollars'}</h2>
     <div className="cp-choices print:hidden">
       {items.map((item,i) => <label key={i} className={classFor(i)}>Plan {letters[i]}
         <select value={item.key} onChange={event => setSelected(keys.map((key,j) => i === j ? event.target.value : key))}>
@@ -317,7 +317,7 @@ export default function ComparePlans({saved,review,real,onEdit,onSave,onReport,o
         ? 'Choose a replacement for Plan '+letters[keys.indexOf('preview')]+' above or start a new preview.'
         : 'Start a new preview in Retirement age & spending.'}</p>
       <div className="cp-actions print:hidden">
-        <button className="secondary-action" onClick={onPreview}>Open Retirement age &amp; spending →</button>
+        <button className="secondary-action" onClick={onPreview}>Open Retirement age &amp; spending</button>
         {items.length>2 && <button className="secondary-action" onClick={()=>{setSelected(keys.filter(key=>key!=='preview'));setFocus(1);}}>Remove expired preview</button>}
       </div>
     </> : <>
@@ -327,7 +327,7 @@ export default function ComparePlans({saved,review,real,onEdit,onSave,onReport,o
       <button className="secondary-action" onClick={swap}>{items.length === 2 ? 'Swap plans' : 'Swap A and '+letters[target]}</button>
       {items.length > 2 && <label>Show difference from A
         <select value={target} onChange={e=>setFocus(Number(e.target.value))}>
-          {items.slice(1).map((item,i)=><option key={item.key} value={i+1}>{letters[i+1]} · {item.label}</option>)}
+          {items.slice(1).map((item,i)=><option key={item.key} value={i+1}>{letters[i+1]}: {item.label}</option>)}
         </select>
       </label>}
     </div>

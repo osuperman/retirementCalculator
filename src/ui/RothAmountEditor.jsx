@@ -247,7 +247,7 @@ export function RothAmountEditor({inputs, results, initial = inputs, year, owner
               : <> in {inText(start)}{!totals.length && ' only'}.</>}</p>}
           {!annual && value != null && replacing && <small>This preview replaces the existing targets in the selected {repeat ? 'years' : 'year'}.</small>}
           {(!annual || draft.amounts) && totals.map(({key,total})=><p key={key}>
-            {couple && ownerName(inputs,key)+' · '}{annual || key !== owner ? 'Total requested' : 'Other years in this preview'}{' '}
+            {couple && ownerName(inputs,key)+': '}{annual || key !== owner ? 'Total requested' : 'Other years in this preview'}{' '}
             <Transfer amount={total}/> in today’s dollars.
           </p>)}
         </div>

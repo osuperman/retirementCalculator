@@ -8,13 +8,12 @@
 .workspace-heading .overview-heading h2 {flex:0 1 auto;min-width:0;line-height:1.2;overflow-wrap:anywhere;letter-spacing:-.02em}
 .open-section {
   flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ink-secondary);font-size:15px;
-  &::before {content:'·';margin-right:6px}
 }
 .page-navigation {display:flex;flex:none;align-items:center;gap:2px;margin-left:auto}
 .page-navigation > button,.page-sections > button {
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
   min-width:var(--control-height);padding:8px;
-  font:600 14px/1.35 var(--body-font);color:var(--interactive);
+  font:400 var(--read-size,15px)/1.35 var(--body-font);color:var(--interactive);
   border-radius:var(--radius-notice);white-space:nowrap;
 }
 /* Wide enough for either label. */
@@ -22,7 +21,7 @@
 .page-navigation :is(button,.page-sections li button):where(:not(.dollar-switch button)):hover {background:var(--brand-tint);text-decoration:underline;text-underline-offset:3px}
 .page-navigation button:focus-visible {outline:3px solid var(--focus);outline-offset:1px}
 .page-navigation svg {flex:none}
-.page-navigation .dollar-switch {margin-left:6px;white-space:nowrap}
+.page-navigation .dollar-switch {margin-left:12px;--switch-gap:18px;white-space:nowrap}
 .page-navigation [data-unused],.page-sections[data-tools-only] {visibility:hidden}
 .page-sections > button[aria-expanded=true] svg {transform:rotate(180deg)}
 .page-sections ul:not([hidden]) {
@@ -34,20 +33,33 @@
 }
 .page-sections li button {
   display:flex;flex-direction:column;align-items:start;gap:6px;width:100%;height:100%;min-height:var(--control-height);
-  padding:10px 12px;text-align:left;font:600 14px/1.35 var(--body-font);color:var(--interactive);
+  padding:10px 12px;text-align:left;font:700 15px/1.35 var(--body-font);color:var(--interactive);
   border-radius:var(--radius-notice);overflow-wrap:anywhere;
 }
 .page-sections li button[aria-current] {box-shadow:inset 3px 0 var(--interactive);background:var(--brand-tint);font-weight:700}
 .page-sections small {font:400 14px/1.35 var(--body-font);color:var(--ink-secondary)}
 .page-tool-choice {display:none}
 
-.page-views {display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px}
-.page-views > :is(button,.setup-shortcut) {margin-left:auto}
+/* The views stand on the rule that closes the page header. */
+.page-views {display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:4px;border-bottom:1px solid var(--line)}
+/* The button fits the height of the views, so they stay put with or without it. */
+.page-views > :is(button,.setup-shortcut) {margin:-2px 0 2px auto}
+.planner-app .plan-views button {margin-bottom:-1px}
 .setup-shortcut:empty {display:none}
 .plan-views {display:flex;max-width:100%}
 
 .workspace-heading > :is(.page-help,.preview-note,.copy-notice) {max-width:none;margin:10px 0 0}
 .print-heading {display:none}
+
+/* A button with no views beside it shares the status line instead of opening a row of its own. */
+@container workspace (min-width:701px) {
+  .workspace-heading:has(> .page-views > :only-child:not(nav)) {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;
+    & > * {grid-column:1/-1}
+    & > .workspace-status {grid-area:2/1}
+    & > .page-views {grid-area:2/2;align-self:start;margin:8px 0 0;border:0}
+  }
+}
 
 /* Not enough room for every tool. Print and Explain move into the list,
    so the list and the dollar choice each keep one side of the row. */
@@ -58,10 +70,29 @@
   .page-navigation > :is(.explain-tool,.save-pdf) {display:none}
   .page-sections[data-tools-only] {visibility:visible}
   .page-tool-choice {display:block}
-  .page-navigation .dollar-switch {flex-shrink:1;min-width:0;margin-left:auto;white-space:normal;--switch-pad-x:8px}
+  .page-navigation .dollar-switch {flex-shrink:1;min-width:0;margin-left:auto;white-space:normal}
   .plan-views {width:100%}
-  .plan-views button {flex:1 1 0;min-width:0;--switch-pad-x:6px}
+  .plan-views button {flex:1 1 0;min-width:0}
   .page-views > button {width:100%}
+}
+/* On a phone the list keeps the right end of the title row. */
+@media (max-width:760px) {
+  /* Two title lines fill the row. A third runs below it, so the arrows and the list never move. */
+  .workspace-heading .overview-heading {flex-wrap:nowrap;align-items:flex-start;column-gap:4px}
+  .planner-app .workspace-heading .overview-heading h2 {font-size:18px}
+  @media (max-width:380px) {.planner-app .workspace-heading .overview-heading h2 {font-size:16px}}
+  .page-views {margin-top:8px}
+  .trail-heading > :is(.return-path,.return-recent),.page-navigation {align-self:flex-start;margin-top:2px}
+  @media (max-width:360px) {
+    /* Too narrow for a long page name beside the list. */
+    .workspace-heading .overview-heading {flex-wrap:wrap}
+  }
+  .planner-app .page-navigation {flex:none}
+  .page-navigation > .page-sections > button {width:4.6em;padding:0;white-space:normal;text-align:left;font-size:14px;line-height:1.2}
+  .page-sections > button svg {position:absolute;right:0;top:calc(50% - .6em)}
+  .page-sections > button {position:relative}
+  html[data-reading] .workspace-heading .overview-heading {flex-wrap:wrap}
+  html[data-reading] .page-navigation > .page-sections > button {width:auto;padding-right:1.6em}
 }
 @container workspace (max-width:1040px) {
   html[data-reading] {

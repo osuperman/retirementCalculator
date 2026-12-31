@@ -11,7 +11,7 @@
   font-size:15px;
   overflow-wrap:anywhere;
 }
-.dashboard-overview.is-secondary .plan-setup {margin-bottom:20px}
+.dashboard-overview.is-secondary .plan-setup {margin-bottom:20px;padding-inline:0}
 .plan-setup:has(> .preview-note) {
   grid-template-columns:minmax(220px,1.1fr) minmax(184px,.8fr) minmax(230px,1.2fr) auto;
   padding-block:12px;

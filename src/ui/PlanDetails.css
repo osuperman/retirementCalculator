@@ -3,8 +3,8 @@
 .cost-dates strong {display:block;font:700 22px var(--display-font);color:var(--brand-header)}
 .cost-dates small {display:block;font-size:14px;font-weight:400;color:var(--ink-secondary)}
 .cost-sections .cost-dates button:hover {border-color:var(--interactive)}
-.year-figures {display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
-.year-figures > div {flex:1 1 100px;border-left:2px solid var(--line-strong);padding:4px 9px;overflow-wrap:anywhere}
+.year-figures {display:flex;flex-wrap:wrap;gap:0 24px;margin:14px 0 20px}
+.year-figures > div {flex:1 1 100px;border-top:1px solid var(--line-strong);padding:6px 0;overflow-wrap:anywhere}
 .year-figures dt {font-size:14px;color:var(--ink-secondary)}
 .year-figures dd {font-weight:650;font-variant-numeric:tabular-nums}
-.year-figures .is-shortfall {color:var(--negative);border-color:var(--negative)}
+.year-figures .is-shortfall {color:var(--negative-ink);border-top:2px solid var(--negative)}

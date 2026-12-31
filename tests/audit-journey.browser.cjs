@@ -15,7 +15,7 @@ const button = (scope,name)=>scope.getByRole('button',{name,exact:true});
 
 async function checkResults(page) {
   await openPlannerPage(page,'Summary');
-  const panel = page.locator('.pv-panel:visible');
+  const panel = page.locator('.projection-view');
   await panel.getByText(/Annual figures in future dollars/).waitFor();
   for (const [year,age,spending,balance] of expected) {
     await panel.getByLabel('Portfolio detail year',{exact:true}).selectOption(year);
@@ -29,13 +29,13 @@ async function checkResults(page) {
     }
   }
   await openPlannerPage(page,'Year by year','Timeline & results');
-  await openPageSection(page,'All years · Full detail');
+  await openPageSection(page,'All years: Full detail');
   const rows = page.locator('.projection [data-year-row]');
   await rows.first().waitFor();
   assert.equal(await rows.count(),expected.length);
   for (const [index,[year,age,spending,balance]] of expected.entries()) {
     const row = rows.nth(index);
-    await button(row,'Inspect year '+year+' · Age '+age).waitFor();
+    await button(row,'Inspect year '+year+', age '+age).waitFor();
     const amount = column=>row.locator(column+' .projection-money').getAttribute('title');
     assert.equal(await amount('.projection-value'),balance,year+' table');
     assert.equal(await amount('[data-label="Spending"]'),spending,year+' spending');

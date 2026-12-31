@@ -4,7 +4,7 @@ import { homeSummary, careSummary, movingSummary, feesSummary } from './sectionS
 export const sections = [
   // Text between the fields is a heading. A note explains the fields below it.
   [COST_SECTIONS[0], homeSummary, 'Fill in the parts that apply to you. If you plan to sell your home and then rent, enter both.', [
-    'If you own a home · Yearly bills at today’s prices',
+    'If you own a home: Yearly bills at today’s prices',
     ['homeInsurance', 'Home insurance ($)'], ['homeSchoolTax', 'School taxes ($)'],
     ['homePropertyTax', 'City, town and county taxes ($)'], ['homeFees', 'HOA or condo fees ($)'],
     ['homeRepairs', 'Repairs and upkeep ($)'],

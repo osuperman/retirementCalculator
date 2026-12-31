@@ -103,7 +103,7 @@ test('a matching dated inheritance replaces old January cash and stays removed o
     const [event]=inheritancesFor(plan,results,true);
     assert.equal(event.amount,90000/1.025);
     assert.equal(results.yearlyData[1].total,90000);
-    assert.match(event.detail,/2027-09-15 · Estate/);
+    assert.match(event.detail,/2027-09-15, Estate/);
     assert.equal(results.yearlyData[1].schedule.bequests.cash,0);
     const shared=plan.mode==='couple'?plan.couple.shared:plan;
     assert.deepEqual(shared.inheritances,[entry]);

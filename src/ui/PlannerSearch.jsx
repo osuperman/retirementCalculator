@@ -5,6 +5,7 @@ import { findPageAnchor } from './pageLinks.js';
 import { fieldLabels } from './searchFields.js';
 import { ScrollCue } from './ScrollCue.jsx';
 import { groupResults, predict, searchAction, searchIndex } from './predictiveSearch.js';
+import { chatApiUrl } from './chatAddress.js';
 import { questionCatalog, questionResults } from './retirementQuestions.js';
 import './PlannerSearch.css';
 
@@ -20,14 +21,13 @@ function SearchOption({item,active,id,choose,featured}) {
   return <div role="option" id={id} aria-selected={active}
     onMouseDown={e=>e.preventDefault()} onClick={()=>choose(item)}>
     <div>
-      <strong>{item.who && <span className="search-person">{item.who} · </span>}{item.title}</strong>
+      <strong>{item.who && <span className="search-person">{item.who}: </span>}{item.title}</strong>
       {item.value && <p className="search-value">{item.preview
-        ? <>{item.preview.name} preview {item.value} · Current plan {item.preview.current}</>
-        : <>{featured && 'Current plan · '}{item.value}</>}</p>}
+        ? <>{item.preview.name} preview {item.value}. Current plan {item.preview.current}</>
+        : <>{featured && 'Current plan: '}{item.value}</>}</p>}
       {item.note ? <p>{item.note}</p> : (!item.key || !item.value) && <p>{item.field?.label || item.description}</p>}
-      <span className="search-path">{item.area==='Help' ? 'Help' : searchAction(item)+' · '+item.area}</span>
+      <span className="search-path">{item.area==='Help' ? 'Help' : searchAction(item)+' in '+item.area}</span>
     </div>
-    <span aria-hidden="true">→</span>
   </div>;
 }
 
@@ -138,7 +138,7 @@ function SearchDialog({index,rows,query,changeQuery,close,onPick,couple,blocked}
         </div>
       </div>
       <footer>{count>0 ? <>
-        <span>↑ ↓ Move · Enter Open · Tab Groups · Esc Close</span>
+        <span>↑ ↓ to move, Enter to open, Tab to change groups, Esc to close</span>
         <ScrollCue panel={list}/>
       </> : 'Your search stays on this device.'}</footer>
     </div>
@@ -162,7 +162,7 @@ export function PlannerSearch({sections,inputs,currentPlan,previewName,rows,onPi
   },[]);
   const index = useMemo(()=>open ? searchIndex([
     ...searchCatalog({sections,couple:inputs.mode==='couple',inputs,hasAnchor:findPageAnchor}),
-    ...questionCatalog(inputs.mode==='couple'),
+    ...questionCatalog(inputs.mode==='couple').filter(item=>chatApiUrl || item.tool!=='ai'),
   ],fieldLabels(),inputs,previewName ? {name:previewName,plan:currentPlan} : null) : [],[open,sections,inputs,currentPlan,previewName]);
   return <>
     <button type="button" className="search-launch" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /"

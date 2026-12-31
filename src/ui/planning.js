@@ -179,7 +179,7 @@ export function comparePlans(inputs, options) {
       : { retirement: 'Retire at ', social: 'Start at ', roth: '' }[kind] + a.label + (kind === 'roth' ? ' a year' : '')
     for (const a of first) {
       for (const b of second) {
-        add(choice(a) + (couple ? ' · ' + spouse.name + ' ' + b.label : ''), a.changes, b.changes)
+        add(choice(a) + (couple ? ', ' + spouse.name + ' ' + b.label : ''), a.changes, b.changes)
       }
     }
   }

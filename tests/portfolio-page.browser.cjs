@@ -24,30 +24,41 @@ async function check() {
     const detail = summary.getByLabel('Portfolio detail year',{exact:true});
     const exported = page.locator('#settings-export-textarea');
     await link.waitFor();
-    const touchPickers=page.locator('#header-forecast,#scenario-picker,.pv-period select');
-    assert.equal(await touchPickers.count(),4);
+    const touchPickers=page.locator('#header-forecast,#scenario-picker,.pv-trip:visible .pv-years select');
+    assert.equal(await touchPickers.count(),3);
     assert.ok(await touchPickers.evaluateAll(fields=>fields.every(field=>field.offsetHeight>=44)),
       'Desktop-size touch screens retain large forecast, plan and year pickers');
     const original = await exported.inputValue();
     const year = Number(await detail.inputValue());
     assert.equal(await chart.count(),0);
-    await summary.locator('.year-plot').press('ArrowRight');
+    await summary.locator('.year-plot').first().press('ArrowRight');
     await link.press('Enter');
     await page.locator('.workspace-heading h2:focus').waitFor();
     assert.equal(await page.locator('.workspace-heading h2').innerText(),'Portfolio over time');
     assert.equal(await summary.count(),0);
     assert.equal(await page.locator('.year-plot:visible').count(),1);
     const verify = async value=>{
-      await plot.locator('.selected-year-line line').waitFor({state:'attached'});
+      await plot.locator('.pv-year-line').waitFor();
       assert.equal(await plot.getAttribute('aria-valuenow'),String(value));
       assert.equal(await picker.inputValue(),String(value));
       assert.match(await chart.locator('.pv-year-caption').innerText(),new RegExp(value));
+      const lines=await chart.locator('.road-year,.pv-year-line').evaluateAll(nodes=>nodes.map(node=>{const box=node.getBoundingClientRect();return box.x+box.width/2;}));
+      assert.equal(lines.length,2);
+      assert.ok(Math.abs(lines[0]-lines[1])<1,'One line marks the chosen year on the road and the chart');
     };
     await verify(year+1);
     await plot.press('ArrowRight');
     await verify(year+2);
     const balances = chart.locator('.selected-accounts dl').first();
     const future = await balances.innerText();
+    // The amounts beside the chart add up to its headline.
+    const dollars=text=>[...text.matchAll(/\$([\d,]+)/g)].reduce((sum,[,value])=>sum+Number(value.replaceAll(',','')),0);
+    assert.ok(Math.abs(dollars(future)-dollars(await chart.locator('.pv-value').innerText()))<=5,'The accounts must add up to the portfolio value');
+    // The answer, the road and the whole chart fit a laptop screen.
+    await page.setViewportSize({width:1430,height:732});
+    await page.evaluate(()=>scrollTo(0,0));
+    assert.ok(await plot.evaluate(node=>node.getBoundingClientRect().bottom<=innerHeight),'The whole chart must fit a 1430 by 732 screen');
+    await page.setViewportSize({width:1536,height:780});
     await page.locator('.workspace-heading .dollar-switch').getByText("Today's dollars").click();
     assert.notEqual(await balances.innerText(),future);
     await verify(year+2);

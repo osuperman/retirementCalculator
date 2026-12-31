@@ -32,10 +32,10 @@ export function navigationYears(rows, inputs) {
     if (i && paid(rows[i-1]) && !paid(row)) add('Work stops', 'Your plan no longer counts on pay from work.');
     people.forEach((p, index) => {
       const who = couple ? (index ? 'Spouse' : 'Primary') : '';
-      const mark = (tag, text) => add(who ? who+' · '+tag : tag, who ? who+' — '+text : text);
-      if (year === p.half) mark('Turn 59½ · Early penalty ends', 'The usual 10% early withdrawal penalty ends at 59½.');
-      if (year === p.social) mark('Turn 62 · Social Security option', 'At 62, you may qualify for reduced Social Security retirement benefits.');
-      if (year === p.birthday) mark('Turn 65 · Medicare', 'Most people qualify for Medicare at 65.');
+      const mark = (tag, text) => add(who ? who+': '+tag : tag, who ? who+': '+text : text);
+      if (year === p.half) mark('Turn 59½, early penalty ends', 'The usual 10% early withdrawal penalty ends at 59½.');
+      if (year === p.social) mark('Turn 62, Social Security option', 'At 62, you may qualify for reduced Social Security retirement benefits.');
+      if (year === p.birthday) mark('Turn 65, Medicare', 'Most people qualify for Medicare at 65.');
       if (year === p.medicare && year !== p.birthday) mark('Medicare starts', 'Your plan starts Medicare coverage this year.');
       if (year === p.rmd) mark('First RMD year', 'Your plan starts checking for required minimum withdrawals from eligible accounts.');
     });

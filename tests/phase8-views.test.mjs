@@ -1,18 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getDisplayInputs, simulatePlan } from '../src/finance/engine.js';
-import { chartDollars, periodView, portfolioItems, yearFigures, groupActions, largestChange, costDates } from '../src/ui/projectionView.js';
+import { chartDollars, portfolioItems, yearFigures, groupActions, largestChange, costDates } from '../src/ui/projectionView.js';
 import { indexDestinations, searchDestinations } from '../src/ui/plannerSearch.js';
 import { PAGE_TITLES } from '../src/ui/navigation.js';
 import { pageLinks } from '../src/ui/pageLinks.js';
 import { reportSections, retirementReport } from '../src/ui/retirementReport.js';
 import { searchCatalog } from '../src/ui/searchCatalog.js';
 import { zero, couple } from './fixtures.mjs';
-import { ageLabel, yearLabel, yearInText, yearTick, yearSpan, yearWithAge } from '../src/ui/yearLabels.js';
+import { ageLabel, yearLabel, yearInText, yearTick, yearSpan } from '../src/ui/yearLabels.js';
 
 test('Summary labels keep both ages and exact fractional ticks for a shared axis',()=>{
-  assert.equal(yearWithAge(2027,{year:2027,age:52,spouseAge:51}),'2027, ages 52 / 51');
-  assert.equal(yearWithAge(2027,{year:2027,age:52}),'2027, age 52');
+  assert.equal(yearLabel(2027,{year:2027,age:52,spouseAge:51}),'2027, ages 52 / 51');
+  assert.equal(yearLabel(2027,{year:2027,age:52}),'2027, age 52');
   const money=chartDollars([{total:500000,Baseline:1e6}],['total','Baseline']);
   assert.equal(money(250000),'$0.25M');
   assert.equal(money(750000),'$0.75M');
@@ -64,16 +64,16 @@ test('Portfolio breakdown is reachable by its current name and legacy search ter
 
 test('Plan years and chart ticks follow the selected calendar and both household ages',()=>{
   const single={...zero,currentAge:51,projectionStartYear:2027};
-  assert.equal(yearLabel(2042,single),'2042 · Age 66');
-  assert.equal(yearLabel(2051,single),'2051 · Age 75');
+  assert.equal(yearLabel(2042,single),'2042, age 66');
+  assert.equal(yearLabel(2051,single),'2051, age 75');
   assert.equal(yearInText(2071,single),'2071 (age 95)');
   const inputs={mode:'couple',couple:couple({currentAge:51,planThroughAge:95},{currentAge:49,planThroughAge:93},{projectionStartYear:2027})};
   const results=simulatePlan(inputs);
   for(const source of [inputs,getDisplayInputs(inputs),results,results.yearlyData,results.yearlyData[0]]) {
-    assert.equal(yearLabel(2042,source),'2042 · Ages 66 / 64');
-    assert.equal(yearTick(2051,source),'2051 · Ages 75/73');
-    assert.equal(yearSpan(2027,2071,source),'2027–2071 · Ages 51–95 / 49–93');
-    assert.equal(yearSpan(2027,2027,source),'2027 · Ages 51 / 49');
+    assert.equal(yearLabel(2042,source),'2042, ages 66 / 64');
+    assert.equal(yearTick(2051,source),'2051, ages 75/73');
+    assert.equal(yearSpan(2027,2071,source),'2027–2071, ages 51–95 / 49–93');
+    assert.equal(yearSpan(2027,2027,source),'2027, ages 51 / 49');
   }
   assert.equal(ageLabel(null,single),'');
   assert.equal(yearLabel(2051,[]),'2051');
@@ -91,15 +91,6 @@ test('All planner pages expose destinations and every sub-report is reachable fr
   assert.deepEqual(pageLinks.reports.map(l=>l.reportSection),Object.keys(reportSections));
   for(const {label,reportSection} of pageLinks.reports)
     assert.ok(entries.some(e=>e.tab==='reports' && e.reportSection===reportSection && e.title===label));
-});
-
-test('Year selection stays inside the projection when a period changes or an old range is unavailable',()=>{
-  const rows=[2027,2028,2029].map(year=>({year}));
-  assert.deepEqual(periodView([],null,2027),{rows:[],index:-1});
-  assert.equal(periodView(rows,null,2029).index,2);
-  assert.equal(periodView(rows,{from:2028,to:2028},2029).selected,rows[1]);
-  for(const range of [{from:2026,to:2028},{from:2029,to:2027},{from:2027,to:2030}])
-    assert.deepEqual(periodView(rows,range,2055).rows,rows);
 });
 
 test('Summary and year details agree with Annual cash flow in both dollar modes for a working household, a couple and a shortfall',()=>{

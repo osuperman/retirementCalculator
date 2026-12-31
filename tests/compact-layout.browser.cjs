@@ -28,8 +28,7 @@ async function checkBasics(page, compact) {
   assert.deepEqual(back.slice(0,2),[36,36]);
   const titleSize = await page.locator('.workspace-heading .overview-heading h2')
     .evaluate(el => parseFloat(getComputedStyle(el).fontSize));
-  if (compact) assert.equal(titleSize, 22);
-  else assert.ok(titleSize >= 26);
+  assert.equal(titleSize, 22);
 
   const menu = page.locator('#planner-sidebar');
   for (const [name, regularSize] of [['Edit my plan', 16], ['Summary', 16], ['Basics', 15]]) {
@@ -54,6 +53,55 @@ async function checkBasics(page, compact) {
   assert.deepEqual(sizes, compact
     ? { minHeight:'48px', title:'16px', weight:'600', value:'15px', detail:'14px' }
     : { minHeight:'56px', title:'18px', weight:'700', value:'16px', detail:'14px' });
+}
+
+// Laptop browsers often leave less than 780px. Both charts, the four figures and their links must still fit.
+async function checkCharts() {
+  const {zero} = await import('./fixtures.mjs');
+  const {STORE_KEY} = await import('../src/ui/scenarioStore.js');
+  const {readingKey} = await import('../src/ui/readingPreferences.js');
+  const inputs = {...zero,currentAge:50,retirementAge:62,planThroughAge:92,baseExpenses:42_000,
+    balanceTaxable:600_000,balance401k:900_000,preReturn:.05,postReturn:.045,inflation:.025,salaryIncome:110_000,ssIncome:30_000};
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  try {
+    const page = await browser.newPage({viewport:{width:1472,height:750}});
+    await page.route('http://localhost/**',route=>{
+      const path = new URL(route.request().url()).pathname;
+      return route.fulfill({path:'dist'+(path==='/'?'/index.html':path)});
+    });
+    await page.addInitScript(([key,plan])=>localStorage.setItem(key,JSON.stringify({version:1,
+      activeScenarioId:'test',scenarios:[{id:'test',name:'Test',inputs:plan}]})),[STORE_KEY,inputs]);
+    await page.goto('http://localhost/');
+    await page.getByRole('heading',{name:'Your plan could cover expenses through age 92'}).waitFor();
+    for (const [width,height] of [[1472,750],[1536,703],[1920,945]]) {
+      await page.setViewportSize({width,height});
+      await page.waitForTimeout(200);
+      const [curve,bars,left] = await page.evaluate(()=>['.pv-curve','.pv-bars','.pv-flow'].map(name=>document.querySelector(name).getBoundingClientRect().toJSON()));
+      const size = `${width} by ${height}`;
+      assert.ok(Math.max(bars.bottom,left.bottom)<=height,`Both charts fit at ${size}, bars end at ${bars.bottom}`);
+      assert.ok(curve.height>=84 && bars.height>=116,`Charts stay readable at ${size}`);
+    }
+    await page.setViewportSize({width:1430,height:732});
+    for (const menu of ['open','closed']) {
+      if (menu==='closed') await page.getByRole('button',{name:'Collapse sidebar'}).click();
+      await page.waitForTimeout(200);
+      const ends = await page.locator('.outlook-metrics .compact-metric > .text-action').evaluateAll(links=>links.map(link=>{
+        const words = document.createRange();
+        words.selectNodeContents(link);
+        return words.getBoundingClientRect().bottom;
+      }));
+      assert.equal(ends.length,4);
+      assert.ok(Math.max(...ends)<=732,`The four figures and their links fit with the menu ${menu}, ending at ${Math.max(...ends)}`);
+    }
+    // Larger text or wider spacing must not push the year picker onto the portfolio value.
+    for (const reading of [{size:'large'},{size:'extra'},{space:true}]) {
+      await page.evaluate(([key,value])=>localStorage.setItem(key,JSON.stringify(value)),[readingKey,reading]);
+      await page.reload();
+      await page.locator('.pv-bars svg').first().waitFor();
+      const [picker,value] = await page.evaluate(()=>['.pv-years','.pv-worth h4'].map(name=>document.querySelector(name).getBoundingClientRect().toJSON()));
+      assert.ok(picker.bottom<=value.top+1,`The year picker clears the portfolio value with ${JSON.stringify(reading)}: ${picker.bottom} and ${value.top}`);
+    }
+  } finally { await browser.close(); }
 }
 
 async function check(primaryPointer) {
@@ -87,11 +135,12 @@ async function check(primaryPointer) {
     await shortcut.waitFor();
     await p.evaluate(()=>document.fonts.ready);
     assert.match(await shortcut.innerText(),/Start with Basics/);
-    assert.equal(await p.locator('.outlook-story h3').evaluate(el=>getComputedStyle(el).fontSize),'28px');
+    // The answer, both charts and the four figures share the first screen.
+    const figures = await p.locator('.outlook-metrics .compact-metric > strong').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().bottom));
+    assert.equal(figures.length,4);
+    assert.ok(Math.max(...figures)<=780,'Four figures end at '+Math.max(...figures));
     assert.equal(await p.locator('.plan-setup').count(),1);
     assert.ok(await p.locator('.projection-view').evaluate(el=>el.nextElementSibling.querySelector('.plan-setup')!==null));
-    assert.deepEqual(await p.locator('.pv-period select').evaluateAll(fields=>fields.map(el=>el.offsetHeight)),
-      [36,36], 'Portfolio From and Through match the desktop header pickers');
     await shortcut.press('Enter');
     const panel = p.locator('.workspace-settings .dashboard-overview.is-secondary');
     await panel.waitFor();
@@ -199,4 +248,4 @@ async function check(primaryPointer) {
   }
 }
 
-check().then(()=>check(4)).then(()=>check(2)).catch(error=>{console.error(error);process.exitCode=1;});
+checkCharts().then(()=>check()).then(()=>check(4)).then(()=>check(2)).catch(error=>{console.error(error);process.exitCode=1;});

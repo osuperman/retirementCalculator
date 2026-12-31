@@ -13,6 +13,7 @@ import { ReviewContext, ReviewLinkContext } from './ReviewContext.js';
 import { navigationYears } from './yearNavigation.js';
 import { YearList } from './YearList.jsx';
 import { PageTabs } from './PageTabs.jsx';
+import { AgeRoad } from './AgeRoad.jsx';
 import { YearControls } from './ProjectionExplorer.jsx';
 import { roundingNote, yearAnswer } from './yearAnswer.js';
 import { withdrawalLabel } from './accountPalette.js';
@@ -107,7 +108,7 @@ function NavPage({item, current, onOpen, reviewCount, mustFix, reviewHint, chang
 export function PlanMenu({children}) {
   const {open,rootProps,triggerProps,panelProps} = useHeaderMenu();
   return <details className="scenario-menu" open={open} {...rootProps}>
-    <summary id="plan-actions-trigger" {...triggerProps}>Plan actions <span aria-hidden="true"/></summary>
+    <summary id="plan-actions-trigger" {...triggerProps} title="Plan actions"><b>Plan actions</b> <span aria-hidden="true"/></summary>
     <div {...panelProps}>{children}</div>
   </details>;
 }
@@ -213,8 +214,7 @@ export function WorkspaceNav({beginner, active, onNavigate, location, reviews = 
     <button ref={toggle} type="button" className="planner-menu-toggle" aria-haspopup="dialog"
       aria-expanded={expanded} aria-controls={menu} aria-label="Menu" aria-describedby={menu+'-page'}
       onClick={() => setExpanded(true)}>
-      <span className="planner-menu-label"><Menu size={20} aria-hidden="true"/>Menu</span><span id={menu+'-page'}>{pageName}</span>
-      <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 8l5 5 5-5"/></svg>
+      <Menu size={24} aria-hidden="true"/><span>Menu</span><span id={menu+'-page'}>{pageName}</span>
     </button>
     <Panel id={menu} ref={panel} className="planner-menu-pages" aria-label={mobile ? 'Planner menu' : undefined}
       onCancel={mobile ? event => { event.preventDefault(); close(); } : undefined}>
@@ -304,8 +304,8 @@ export function ReviewPrompt({reviews,triggerRef,onOpen,hidden}) {
   const single=reviews.length===1;
   return <button type="button" className="panel-review-link" data-must-fix={Boolean(reviews[0].blocking)} ref={triggerRef} hidden={hidden} onClick={onOpen} aria-controls="plan-review">
     <strong>{single ? '1 item to review' : reviews.length+' items to review'}</strong>
-    <span>{reviews[0].blocking && 'Must fix · '}{reviewTopics(reviews)}</span>
-    <span className="review-cta">{single ? 'Review item' : 'Review items'} →</span>
+    <span>{reviews[0].blocking && 'Must fix: '}{reviewTopics(reviews)}</span>
+    <span className="review-cta">{single ? 'Review item' : 'Review items'}</span>
   </button>;
 }
 
@@ -370,10 +370,10 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
       </section>
       <ReviewLinkContext.Provider value={reviewSetting}>{children}</ReviewLinkContext.Provider>
       <nav className="settings-steps" aria-label="Move between pages">
-        {previous ? <button type="button" className="secondary-action" onClick={()=>onPage(previous[0])}>← {previous[1]}</button> : <span />}
+        {previous ? <button type="button" className="secondary-action" onClick={()=>onPage(previous[0])}>Back: {previous[1]}</button> : <span />}
         {guided ? <div ref={setSetupFooter}/> : next
-          ? <button type="button" className="secondary-action" onClick={()=>onPage(next[0])}>{next[1]} →</button>
-          : <button type="button" className="secondary-action" onClick={()=>onPage(null)}>See your results →</button>}
+          ? <button type="button" className="secondary-action" onClick={()=>onPage(next[0])}>Next: {next[1]}</button>
+          : <button type="button" className="secondary-action" onClick={()=>onPage(null)}>See your results</button>}
       </nav>
     </div>
   </section></SettingsPageContext.Provider></ReviewContext.Provider>;
@@ -428,12 +428,12 @@ function BrokerageSale({ row, inputs, money, factor, onSetting }) {
       {' '}You may owe tax on any profit from the sale.</p>
     {accounts?.length > 1 && <p>We project sales for all your brokerage accounts together. You decide which investments to sell.</p>}
     <button type="button" className="text-action print:hidden" onClick={() => onSetting({owner:shared ? 'shared' : 'individual',fields:['balanceTaxable']})}>
-      Review starting brokerage balance →
+      Review starting brokerage balance
     </button>
   </div>;
 }
 
-export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, onSelect, onShowAll, onReport, onSetting, missingBudget, onSpending, real, inflation, firstYear, couple, composition, children, fundingExplanation }) {
+export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, onSelect, onShowAll, onReport, onSetting, missingBudget, onSpending, real, inflation, firstYear, couple, composition, children, fundingExplanation, road }) {
   const [showZeros, setShowZeros] = useState(false);
   const id = useId();
   if (!row) return null;
@@ -497,26 +497,29 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
       {key !== 'summary' && <button type="button" className="secondary-action year-show-all year-return" onClick={() => setTab('summary')}>
         Back to {YEAR_TABS.summary}
       </button>}
-      <button type="button" className="text-action" onClick={()=>onReport(row.year)}>See {yearLabel(row.year,row)} in Reports →</button>
+      <button type="button" className="text-action" onClick={()=>onReport(row.year)}>See {yearLabel(row.year,row)} in Reports</button>
     </div>
   </div>;
   return <section className={`year-inspector${hidden ? ' is-closed' : ''}`} aria-label="Selected year breakdown">
-    <YearList years={choices} selected={row.year} onSelect={onSelect} onShowAll={onShowAll} valueLabel="Year-end portfolio value" />
+    <div className="pv-trip year-trip print:hidden">
+      <YearControls rows={rows} index={index} onSelect={onSelect} heading=""/>
+      <AgeRoad rows={rows} year={row.year} onSelect={onSelect} missingBudget={missingBudget} {...road}/>
+    </div>
+    <YearList years={choices} selected={row.year} onSelect={onSelect} onShowAll={onShowAll} />
     <div className="year-detail">
       <div className="year-view-header">
         <div className="year-inspector-heading">
-          <div aria-live="polite"><strong>{choice.phase}</strong><h2 tabIndex={-1}>{choice.age} in {row.year}</h2>
-            <p>{real ? "Today's dollars" : 'Future dollars'}</p></div>
-          <YearControls rows={rows} index={index} onSelect={onSelect}/>
+          <div aria-live="polite"><h2 tabIndex={-1}>{choice.age} in {row.year}</h2>
+            <p><strong>{choice.phase}</strong>. {real ? "Today's dollars" : 'Future dollars'}.</p></div>
+          <dl className="year-balance">
+            <div><dt>Year-end portfolio value</dt><dd>{fmtMoneyFull(balance)}</dd></div>
+            <div><dt>Change from last year</dt><dd>{change == null ? 'First year' : (Math.round(change) > 0 ? '+' : Math.round(change) < 0 ? '−' : '') + fmtMoneyFull(Math.abs(Math.round(change)))}</dd></div>
+          </dl>
         </div>
         <PageTabs id={id} label="Year details" className="year-tabs" tabs={yearTabs} value={tab} onChange={setTab} panel={key=>`${id}-${key}-panel`}/>
       </div>
       {choice.events.length > 0 && <div className="notice">{choice.events.map(({tag,text}) =>
         <p key={tag}>{text}</p>)}</div>}
-      <dl className="year-balance">
-        <div><dt>Year-end portfolio value</dt><dd>{fmtMoneyFull(balance)}</dd></div>
-        <div><dt>Change from last year</dt><dd>{change == null ? 'First year' : (Math.round(change) > 0 ? '+' : Math.round(change) < 0 ? '−' : '') + fmtMoneyFull(Math.abs(Math.round(change)))}</dd></div>
-      </dl>
       {answer.highlights.length>0 && <ul className="year-highlights" aria-label="Important changes this year" aria-live="polite">
         {answer.highlights.map(({label,tone,value,role,amount,before,after})=><li key={label} data-event={tone}>
           <strong>{label}</strong>
@@ -528,7 +531,7 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
         <div className="year-answer" aria-live="polite"><p>{answer.parts.map((part,i)=>typeof part==='string' ? part :
           <span key={i} data-money={moneyRole(part.value/factor,part.role)}>{part.amount}</span>)}</p>
           {reviewCosts && <button type="button" className="text-action print:hidden" onClick={onSpending}>
-            {missingBudget ? 'Review everyday costs in retirement' : 'Edit spending by age'} →
+            {missingBudget ? 'Review everyday costs in retirement' : 'Edit spending by age'}
           </button>}
         </div>
         <dl className="year-figures">{yearFigures(row,firstYear,inflation,real).map(([label,value,role],i)=>{
@@ -538,7 +541,6 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
             <dd data-money={moneyRole(value,role)}>{expenses && value===0 ? 'Not entered' : Number.isFinite(value)?fmtMoneyFull(value):'—'}</dd>
           </div>;
         })}</dl>
-        <MoneyKey/>
         {row.phase === 'accumulation' ? brokerageNote : <>
           <FlowBar title="Where the money comes from" amount={received} items={sources} {...flowProps}>
             {brokerageNote}
@@ -548,6 +550,7 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
           {rounding && <p className="notice">{rounding}</p>}
         </>}
         <div className="year-flow"><h3>Year-end portfolio value <strong>{fmtMoneyFull(row.total/closingFactor)}</strong></h3>{composition}</div>
+        <MoneyKey/>
       </>)}
       {panel('accounts', <>
         {zeroToggle}
@@ -571,7 +574,7 @@ export function CompactMetric({ label, value, detail, tone, basis, onOpen, actio
     <details className="metric-detail"><summary title="How to read this"><span aria-hidden="true">i</span><span className="sr-only">How to read this for {label}</span></summary>
       <p>{detail}</p>
       {onExplain && <button type="button" className="text-action print:hidden" aria-haspopup="dialog" onClick={onExplain}>
-        Show the numbers<span className="sr-only"> for {label}</span> →
+        Show the numbers<span className="sr-only"> for {label}</span>
       </button>}
     </details>
     {onOpen && action && <button type="button" className="text-action print:hidden" onClick={onOpen}>{action}</button>}

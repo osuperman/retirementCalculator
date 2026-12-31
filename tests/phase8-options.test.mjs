@@ -13,8 +13,8 @@ test('forecast outcomes pair the first shortfall or last year with the ages in t
     const results=simulatePlan(plan);
     const gap=computeShortfallInfo(results).firstShortfallYear;
     const row=results.yearlyData.find(r=>r.year===gap) ?? results.yearlyData.at(-1);
-    const ages=plan.mode==='couple'?'Ages '+row.primaryAge+' / '+row.spouseAge:'Age '+row.age;
-    assert.equal(forecastOutcome(plan).through,row.year+' · '+ages);
+    const ages=plan.mode==='couple'?'ages '+row.primaryAge+' / '+row.spouseAge:'age '+row.age;
+    assert.equal(forecastOutcome(plan).through,row.year+', '+ages);
   }
 });
 

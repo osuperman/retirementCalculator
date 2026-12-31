@@ -12,13 +12,14 @@
   width:100%;
   margin:0;
   border:0;
-  border-radius:var(--radius-notice);
-  font:600 16px/1.35 var(--body-font);
+  border-radius:0;
+  padding-inline:20px 12px;
+  font:400 16px/1.35 var(--body-font);
   text-align:left;
   overflow-wrap:anywhere;
   transition:background .15s,color .15s;
 }
-.workspace-nav.planner-navigation button:enabled:hover {background:var(--brand-tint)}
+.workspace-nav.planner-navigation button:enabled:hover {background:var(--brand-tint-hover)}
 .planner-navigation button:focus-visible {outline-offset:-3px}
 .planner-navigation svg {flex:none}
 .workspace-nav.planner-navigation .planner-menu-toggle {display:none}
@@ -26,7 +27,7 @@
   position:sticky;
   top:0;
   z-index:1;
-  background:var(--canvas);
+  background:var(--shoulder);
   display:flex;
   align-items:center;
   justify-content:space-between;
@@ -40,34 +41,22 @@
 .planner-navigation .menu-groups-toggle:hover {text-decoration:underline;text-underline-offset:3px}
 .planner-navigation .workspace-nav-group {
   display:block;
-  margin:2px 0;
+  margin:0;
   padding:0;
   border:0;
 }
 .planner-navigation .planner-menu-label {display:flex;align-items:center;gap:10px}
-.planner-menu-label svg {color:var(--primary)}
-.planner-destination[aria-current=page] .planner-menu-label svg {color:inherit}
+.planner-menu-label svg {color:var(--ink-secondary)}
+:is(.planner-destination[aria-current=page],[data-current] > .workspace-nav-title) .planner-menu-label svg {color:var(--primary)}
 .planner-navigation .workspace-nav-title > svg {transition:transform .15s}
 .planner-navigation .workspace-nav-title[aria-expanded=false] > svg {transform:rotate(-90deg)}
-.planner-navigation .workspace-nav-group[data-current] .workspace-nav-title {
-  color:var(--interactive);
-  font-weight:700;
-}
-.planner-navigation .workspace-nav-group[data-current] .workspace-nav-title[aria-expanded=false] {
-  background:var(--nav-selected);
-  box-shadow:inset 3px 0 var(--interactive);
-}
-.planner-navigation .workspace-nav-pages {
-  margin:2px 0 10px 12px;
-  padding-left:6px;
-  border-left:2px solid var(--line);
-}
-.planner-navigation .workspace-nav-row {display:block;margin:2px 0}
+.planner-navigation .workspace-nav-group[data-current] .workspace-nav-title {font-weight:700}
+.planner-navigation .workspace-nav-pages {margin:0 0 8px}
+.planner-navigation .workspace-nav-row {display:block;margin:0}
 .planner-navigation .workspace-nav-row .planner-destination {display:block}
 .planner-navigation .workspace-nav-pages .planner-destination {
-  padding:9px 10px;
+  padding:7px 12px 7px 50px;
   font-size:15px;
-  font-weight:500;
 }
 .planner-navigation .planner-destination > span {display:flex;align-items:center;justify-content:space-between;gap:6px}
 .planner-navigation .workspace-nav-badge {
@@ -77,23 +66,18 @@
   flex:none;
   min-width:24px;
   min-height:24px;
-  border-radius:var(--radius-notice);
-  padding:0 5px;
   font-size:14px;
   font-weight:700;
-  background:var(--brand-tint);
-  border:1px solid var(--brand-border);
-  color:var(--brand-emphasis);
 }
 .planner-navigation .planner-destination:disabled {color:var(--ink-muted)}
-.planner-navigation .planner-destination:disabled .workspace-nav-badge {color:inherit;background:var(--surface);border-color:var(--line)}
-.planner-navigation .planner-destination[aria-expanded=true] {background:var(--brand-tint)}
-.planner-navigation .planner-menu-pages > .workspace-nav-row .planner-destination[aria-current=page] {font-weight:700}
-.planner-navigation .planner-menu-pages .planner-destination[aria-current=page],
-.planner-navigation .planner-menu-pages .planner-destination[aria-current=page]:hover {
-  color:var(--ink-inverse);
-  background:var(--primary);
-  outline-color:var(--focus-inverse);
+/* The page you are on is the white lane between two lines. Its heavier name is
+   drawn with a stroke because bold letters could wrap and move the rows below. */
+.planner-navigation .planner-menu-pages :is(.planner-destination[aria-current=page],
+  .workspace-nav-group[data-current] > .workspace-nav-title[aria-expanded=false]) {
+  color:var(--ink);
+  background:var(--surface);
+  box-shadow:inset 0 1px var(--line),inset 0 -1px var(--line);
+  -webkit-text-stroke:.5px currentColor;
 }
 .planner-navigation small {display:block;font:400 14px/1.35 var(--body-font);margin-top:3px}
 .planner-navigation:not([data-show-questions]) small {
@@ -112,18 +96,16 @@
 .plan-review {container:review / inline-size; background:var(--surface); border-radius:var(--radius-card); font-size:var(--read-size)}
 .plan-review[hidden] {display:none}
 .review-heading,.review-topic,.review-close {display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px}
-.review-heading {justify-content:space-between; padding:6px 16px; color:var(--brand-emphasis); background:var(--brand-tint); border-radius:var(--radius-card) var(--radius-card) 0 0}
-.review-heading:only-child {background:var(--surface-muted); color:var(--ink); border-radius:var(--radius-card)}
+.review-heading {justify-content:space-between; padding-block:6px; color:var(--ink)}
 .review-heading h2 {font-size:1.1em; font-weight:700}
 .review-close {gap:5px; font-weight:600; text-decoration:underline; text-underline-offset:3px}
 .review-list {list-style:none; padding:0; margin:0}
 .review-item {
-  display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 10px; padding:12px 16px;
+  display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 10px; padding:12px 0;
   border-top:1px solid var(--line); overflow-wrap:anywhere;
 }
 .review-number {
-  align-self:start; display:grid; place-items:center; min-width:1.9em; height:1.9em; padding-inline:.4em;
-  border-radius:999px; color:var(--brand-emphasis); background:var(--brand-tint); font-weight:700;
+  align-self:start; min-width:1.4em; color:var(--ink-muted); font-weight:600;
   font-variant-numeric:tabular-nums;
 }
 .review-topic h3 {font-size:1em; color:var(--ink); font-weight:700}
@@ -132,7 +114,6 @@
 .plan-review .review-item p {grid-column:1/-1; line-height:1.45; color:var(--ink-secondary)}
 .plan-review .review-actions {grid-column:1/-1; margin:0; align-self:center; gap:4px 12px}
 .plan-review .review-actions button {margin:0; text-align:left}
-.plan-review .review-actions button::after { content:' →'; }
 .settings-editor:has(> .plan-review:not([hidden])) .section-issues {display:none}
 @container review (min-width:42em) {
   .review-item:has(.review-actions) {grid-template-columns:auto minmax(0,1fr) 14em}
@@ -146,57 +127,53 @@
 }
 
 @media (max-width:760px) {
-  /* The phone layout uses block flow. Leave space for the sticky menu when jumping to the list. */
+  /* The phone layout uses block flow. */
   .settings-editor > :is(.panel-review-link,.plan-review) {margin-top:24px}
+  /* The menu button sits in the header bar, which stays on screen. */
   .planner-app .planner-workspace > .quick-sidebar {
-    position:sticky;
-    top:var(--workspace-actions-bottom,0px);
-    z-index:32;
-    width:100%;
-    min-width:0;
-    background:var(--canvas);
+    position:fixed;
+    top:0;
+    left:0;
+    z-index:36;
+    display:grid;
+    align-items:center;
+    width:auto;
+    height:var(--workspace-toolbar-height,52px);
+    padding:0 8px;
+    background:none;
   }
   .workspace-nav.planner-navigation .planner-menu-toggle {
-    display:flex;
-    width:100%;
-    scroll-margin-top:0;
-    padding:8px 12px;
-    border:1px solid var(--brand-border);
-    color:var(--brand-header);
-    background:var(--nav-selected);
+    display:grid;
+    place-items:center;
+    width:44px;
+    color:var(--interactive);
   }
-  .planner-menu-toggle span:first-child {flex:none}
-  .planner-navigation .planner-menu-toggle span + span {
-    margin-left:auto;
-    text-align:right;
-    font-weight:500;
-    font-size:.94em;
-  }
-  /* The title below shows the full name. A second line here would move the page header. */
-  html:not([data-reading]) .planner-navigation .planner-menu-toggle span + span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .planner-menu-toggle > span {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
   html:has(.planner-menu-pages[open]) {overflow:hidden}
   .planner-navigation dialog.planner-menu-pages[open] {
     position:fixed;
     inset:0;
     margin:0;
-    padding:0 16px max(16px,env(safe-area-inset-bottom));
+    padding:0 0 max(16px,env(safe-area-inset-bottom));
     width:100%;
     max-width:none;
     height:100%;
     height:100dvh;
     max-height:none;
     border-radius:0;
-    background:var(--canvas);
+    background:var(--shoulder);
     overflow-y:auto;
     overscroll-behavior:contain;
   }
   .planner-navigation .planner-menu-controls {
-    padding-top:max(8px,env(safe-area-inset-top));
+    padding:max(8px,env(safe-area-inset-top)) 16px 6px 0;
     border-bottom:1px solid var(--line);
     margin-bottom:8px;
   }
   .planner-navigation .planner-menu-controls .planner-menu-close {
-    border:1px solid var(--brand-border);
+    border:1px solid var(--line-strong);
+    border-radius:var(--control-corner);
+    padding-inline:14px;
     background:var(--surface);
   }
   .planner-navigation .workspace-nav-pages .planner-destination {font-size:16px}

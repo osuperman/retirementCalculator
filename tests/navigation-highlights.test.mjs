@@ -30,7 +30,7 @@ test('Every page has a purpose and Estate & beneficiaries opens directly alongsi
 test('Portfolio over time has its own page while Summary keeps the first chart and annual cash flow',()=>{
   assert.equal(PAGE_TITLES.portfolio,'Portfolio over time');
   assert.ok(!pageLinks.plan.some(link=>link.label===PAGE_TITLES.portfolio));
-  for (const anchor of ['.projection-view','.annual-flow-chart']) {
+  for (const anchor of ['.projection-view','.pv-flow,.account-split']) {
     assert.ok(pageLinks.plan.some(link=>link.anchor===anchor));
   }
   const mounted=searchCatalog({hasAnchor:selector=>selector.startsWith('.portfolio-chart')});

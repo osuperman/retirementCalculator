@@ -36,14 +36,14 @@ export function ExplainNumbers(props) {
           {selectable && <label>Projection year
             <select value={year} onChange={e=>chooseYear(Number(e.target.value))}>
               {yearlyData.map(row=><option key={row.year} value={row.year}>
-                {row.year} · {row.spouseAge==null?'Age '+row.age:'Ages '+row.age+' / '+row.spouseAge}
+                {yearLabel(row.year,row)}
               </option>)}
             </select>
           </label>}
         </div>}
         {selectable && jumps.length>0 && <div className="control-switch explain-dates" role="group" aria-label="Jump to a year">
           {jumps.map(([name,date])=><button type="button" key={name}
-            aria-pressed={date===year} onClick={()=>chooseYear(date)}>{name} · {yearLabel(date,yearlyData)}</button>)}
+            aria-pressed={date===year} onClick={()=>chooseYear(date)}>{name}: {yearLabel(date,yearlyData)}</button>)}
         </div>}
         <div className="explain-result" aria-live="polite" aria-atomic="true">
           {label}<strong>{value}</strong>
@@ -51,18 +51,18 @@ export function ExplainNumbers(props) {
         {steps.length>0 && <dl>
           {steps.map(([key,amount])=><div key={key}><dt>{key}</dt><dd>{amount}</dd></div>)}
         </dl>}
-        {sale && sale.year===year && <p>Home sale · {saleDetail(sale)}. Your plan already includes this deposit in cash before withdrawals and growth.</p>}
+        {sale && sale.year===year && <p>Home sale: {saleDetail(sale)}. Your plan already includes this deposit in cash before withdrawals and growth.</p>}
         <p>{note}</p>
         {detail && <p>{detail}</p>}
         {available && <p className="explain-basis">
-          Current plan · {topic==='market'?'Full projection':yearLabel(year,yearlyData)+' · '+(real?'Today’s':'Future')+' dollars, rounded. Parts may differ slightly from totals.'}
+          Current plan: {topic==='market'?'Full projection':yearLabel(year,yearlyData)+', '+(real?'today’s':'future')+' dollars, rounded. Parts may differ slightly from totals.'}
           {summary.modelNotices?.length>0?' Some of these figures depend on estimates.':''}
         </p>}
         {noSpending && <p className="notice" data-level="warning">How much do you expect to spend in retirement? Add that amount to see how long your portfolio could last.</p>}
         <div className="explain-links">
-          {yearTab && <button className="secondary-action" type="button" onClick={()=>{onClose();onYear(year,yearTab);}}>See {yearLabel(year,yearlyData)} →</button>}
+          {yearTab && <button className="secondary-action" type="button" onClick={()=>{onClose();onYear(year,yearTab);}}>See {yearLabel(year,yearlyData)}</button>}
           {(action.route.tab!==activeTab || action.route.page) &&
-            <button className="secondary-action" type="button" onClick={()=>{onClose();onGo(action.route);}}>{action.label} →</button>}
+            <button className="secondary-action" type="button" onClick={()=>{onClose();onGo(action.route);}}>{action.label}</button>}
         </div>
       </div>
     </Dialog>,document.body,

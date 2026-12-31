@@ -37,14 +37,14 @@ export function DebtSummary({projection,display:d,plan,changed,onCost,onGo,valid
   const {interest,retirement:r,end}=valid?figures(projection,d):{};
   const income=r?sum(['grossSalary','partTimeGross','ss','pension'],k=>r[k])+(r.schedule.additional?.rent||0):0;
   return <div data-jump="summary" className="pd-intro">
-    <h3>Debt summary {changed?'· Preview':''}</h3>
+    <h3>Debt summary{changed?' (preview)':''}</h3>
     <dl>
       <div><dt>Current balances</dt><dd>{money(current)}</dd></div>
       <div><dt>Interest through the plan</dt><dd>{flow(interest,'out')}</dd></div>
       <div><dt>Last year with debt</dt><dd>{end||'—'}</dd></div>
     </dl>
     {r && <>
-      <h4>{d.mode==='couple'?'First retirement':'Retirement'} · {yearLabel(r.year,projection)}</h4>
+      <h4>{d.mode==='couple'?'First retirement':'Retirement'}, {yearLabel(r.year,projection)}</h4>
       <dl>
         <div><dt>Year-end debt</dt><dd>{money(balance(r))}</dd></div>
         <div><dt>Average monthly payments</dt><dd>{flow(payments(r)/12,'out')}</dd></div>
@@ -85,9 +85,9 @@ function MarketTest({options}){
   if(!running) return <button className="secondary-action pd-add" onClick={()=>start(true)}>Test options in 500 matching markets</button>;
   if(state.error) return <p role="alert" className="notice" data-level="problem">We couldn’t finish the market tests. Your loan entries are unchanged.{' '}
     <button type="button" className="text-action" onClick={()=>{set({});retry(attempt+1);}}>Retry market tests</button></p>;
-  if(!state.scores) return <p role="status">Testing markets · {state.done||0} of 500</p>;
+  if(!state.scores) return <p role="status">Testing markets: {state.done||0} of 500</p>;
   return <div role="status"><h4>Tests that covered expenses without spending cuts</h4>
-    {state.scores.map(({funded,count,unresolved},i)=><p key={i}>{options[i].label} · {funded} of {count-unresolved} completed · {unresolved} unfinished</p>)}</div>;
+    {state.scores.map(({funded,count,unresolved},i)=><p key={i}>{options[i].label}: {funded} of {count-unresolved} completed, {unresolved} unfinished</p>)}</div>;
 }
 
 export function PayoffOptions({draft,update,plan,display,onSave}){
@@ -106,13 +106,13 @@ export function PayoffOptions({draft,update,plan,display,onSave}){
     }
     return [option('As entered',draft),option('Scheduled payments',base),
       ...strategies.filter(()=>amount>0).map(order=>option(order,{...base,budget:Number(amount),order})),
-      option(untilRetirement>0?'Before retirement':'Pay now · current order',{...base,settleMonth:months}),
-      option('Pay now · Use cash first',{...base,settleMonth:1},'cashFirst'),
-      option('Pay now · Use cash last',{...base,settleMonth:1},'cashLast')];
+      option(untilRetirement>0?'Before retirement':'Pay now, current order',{...base,settleMonth:months}),
+      option('Pay now, use cash first',{...base,settleMonth:1},'cashFirst'),
+      option('Pay now, use cash last',{...base,settleMonth:1},'cashLast')];
   },[draft,plan,amount,months,display,untilRetirement]);
   return <section data-jump="payoff">
     <h3>Compare payoff options</h3>
-    {draft.budget>0 && <p>Shared extra payments · {flow(draft.budget,'out')} a month · {draft.order}</p>}
+    {draft.budget>0 && <p>Shared extra payments: {flow(draft.budget,'out')} a month, {draft.order}</p>}
     {draft.settleMonth>0 && <p>Pay off active loans in month {draft.settleMonth} of the plan.</p>}
     <p>Try one extra monthly amount across the loans above. Scheduled payments keep each loan’s own extra payments. Shared extra payments skip paused loans, leases and support. Mortgages in property settings and combined cards keep their schedules.</p>
     <label>Extra each month ($)<input type="number" min="0" max="1000000000" value={amount} onChange={e=>set(e.target.value===''?'':Math.min(1e9,Math.max(0,Number(e.target.value))))}/></label>
@@ -123,7 +123,7 @@ export function PayoffOptions({draft,update,plan,display,onSave}){
         {stats?<><td>{flow(stats.interest,'out')}</td><td>{flow(sum(rows,r=>r.fullYearTax??r.tax),'out')}</td>
           <td>{flow(payments(rows[0]),'out')}</td><td>{flow(rows[0].fromCash,'transfer')}</td><td>{flow(sum(['from401k','fromIra','fromRoth','fromInherited'],key=>rows[0][key]),'transfer')}</td>
           <td>{stats.end}</td><td>{stats.gap}</td><td>{money(rows.at(-1).total)}</td>
-          <td>{i>0 && (i<options.length-2?<button className="text-action" onClick={()=>update(data)} aria-label={'Preview '+label}>Preview</button>:<button className="text-action" onClick={()=>onSave(input,label)} aria-label={'Save a copy · '+label}>Save a copy</button>)}</td></>:<td colSpan={9}>
+          <td>{i>0 && (i<options.length-2?<button className="text-action" onClick={()=>update(data)} aria-label={'Preview '+label}>Preview</button>:<button className="text-action" onClick={()=>onSave(input,label)} aria-label={'Save a copy: '+label}>Save a copy</button>)}</td></>:<td colSpan={9}>
             We couldn’t compare this option. {issue || 'Review the balances and payment dates in Your loans.'}
           </td>}</tr>)}</tbody>
     </table></div>

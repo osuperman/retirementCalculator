@@ -19,10 +19,10 @@
 .track-row {justify-content:space-between}
 .tracking-panel .pv-years {max-width:100%;margin:0}
 .track-group,.track-complete {margin-top:20px}
-.track-group h4 {padding:8px 12px;color:var(--brand-emphasis);background:var(--brand-tint);border-radius:var(--control-corner) var(--control-corner) 0 0}
+.track-group h4 {padding-bottom:8px}
 .track-group h4 span {color:var(--negative-ink);border-left:1px solid var(--line-strong);padding-left:12px;margin-left:12px;font-size:14px}
-.track-progress {background:var(--surface-muted);padding:8px 12px;border-radius:var(--control-corner);margin:14px 0}
-.track-progress progress {accent-color:var(--primary);height:10px;flex:1;min-width:80px}
+.track-progress {margin:14px 0}
+.track-progress progress {flex:1;min-width:80px}
 .track-list li {display:flex;align-items:center;justify-content:space-between;gap:10px 22px;padding:15px 0;border-top:1px solid var(--line)}
 .track-list label {flex-direction:row;gap:12px;cursor:pointer}
 .track-list strong {font-weight:650;font-size:15px}
@@ -35,7 +35,7 @@
 .track-buttons {margin:10px 0;gap:10px 22px}
 .track-compare {border-top:1px solid var(--line);padding-top:16px}
 .track-figures {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
-.track-figures div {border:1px solid var(--line);background:var(--brand-surface);padding:12px;border-radius:var(--control-corner);font-size:14px;color:var(--ink-tertiary)}
+.track-figures div {border-top:1px solid var(--line-strong);padding-top:8px;font-size:14px;color:var(--ink-tertiary)}
 .track-figures strong {display:block;font-size:clamp(18px,2.5cqw,24px);color:var(--ink)}
 .track-figures small {display:block}
 .track-key {font-size:14px;color:var(--ink-tertiary);margin-top:14px}

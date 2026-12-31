@@ -16,5 +16,5 @@ export function propertyMilestones(items,first,last) {
     if (item.balance>0 && !soldBeforePayoff) mark(payoff,item.name+' final payment');
     if (home) mark(item.saleYear,item.name+(soldBeforePayoff?' sale and payoff':' sale'));
   }
-  return [...dates].sort(([a],[b])=>a-b).map(([year,names])=>[year,names.join(' · ')]);
+  return [...dates].sort(([a],[b])=>a-b).map(([year,names])=>[year,names.join(', ')]);
 }

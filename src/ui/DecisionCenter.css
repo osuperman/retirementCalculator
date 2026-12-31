@@ -7,13 +7,13 @@
 .dc-panel p,.dc-panel label span,.dc-panel .dc-path span {font-size:14px;line-height:1.6;color:var(--ink-tertiary)}
 .dc-panel p {margin-top:5px}
 .dc-head,.dc-line {display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px}
-.dc-head {justify-content:space-between;background:var(--brand-tint);border-radius:var(--radius-notice);padding:18px 20px}
+.dc-head {justify-content:space-between;padding:16px 0 18px;border-bottom:1px solid var(--line-strong)}
 .dc-head span {display:block;font-size:14px;color:var(--brand-emphasis);font-weight:650;margin-bottom:6px}
 .dc-head h3 {font-size:clamp(20px,2.6cqw,24px)}
 .dc-head + section {margin-top:20px}
 .dc-panel ol {margin-top:14px}
-.dc-panel li {display:grid;grid-template-columns:30px minmax(0,1fr) minmax(135px,25%);gap:14px;padding:18px 0;border-top:1px solid var(--line);align-items:center}
-.dc-panel li>span {align-self:start;background:var(--surface-muted);color:var(--ink-secondary);font-weight:650;text-align:center;line-height:30px;border-radius:50%}
+.dc-panel li {display:grid;grid-template-columns:18px minmax(0,1fr) minmax(135px,25%);gap:14px;padding:18px 0;border-top:1px solid var(--line);align-items:center}
+.dc-panel li>span {align-self:start;color:var(--ink-secondary);font-weight:650;line-height:24px}
 .dc-panel li b {font-size:15px}
 .dc-panel li button {justify-self:end}
 .dc-empty {display:none}
@@ -43,17 +43,16 @@
 }
 .dc-path .dc-line {justify-content:space-between;margin:10px 0 0}
 .dc-panel .dc-head h3 {font-family:var(--display-font)}
-.dc-panel .dc-priority {margin:14px 0 22px;padding:16px;background:var(--paper);border-left:3px solid var(--chart-milestone)}
+.dc-panel .dc-priority {margin:14px 0 22px;padding:16px;background:var(--shoulder);border-radius:var(--radius-notice)}
 .dc-panel .dc-priority strong {font-size:18px}
 .dc-panel .dc-priority p {font-size:15px;max-width:78ch}
 .dc-priority .primary-action {margin-top:12px}
-.dc-panel .dc-head {background:var(--surface-muted)}
 .dc-panel table tr td:first-of-type {white-space:normal;min-width:132px}
 @container(max-width:680px) {
   .dc-fields {grid-template-columns:minmax(0,1fr);gap:0}
-  .dc-panel li {grid-template-columns:30px minmax(0,1fr);gap:5px 12px}
+  .dc-panel li {grid-template-columns:18px minmax(0,1fr);gap:5px 12px}
   .dc-panel li button {grid-column:2;justify-self:start}
-  .dc-head,.dc-highlight {padding:14px}
+  .dc-highlight {padding:14px}
   .dc-panel th,.dc-panel td {padding:9px}
   .dc-panel th:first-child {min-width:120px}
 }

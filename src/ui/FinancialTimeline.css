@@ -1,94 +1,100 @@
-.tl-view { color:var(--ink-secondary); line-height:1.5; }
-.tl-view button { color:var(--interactive); font-weight:600; text-align:left; padding:7px 0; }
-.tl-view button:hover { text-decoration:underline; text-underline-offset:3px; }
-.tl-view h3 {font:700 24px/1.25 var(--display-font);color:var(--brand-header);margin-bottom:6px}
-.tl-strip {background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-notice);padding:18px;margin-bottom:18px;overflow-wrap:anywhere}
-.tl-dates {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11.75rem),1fr));margin:14px 0;gap:14px 0}
-.tl-dates button {position:relative;border-top:2px solid var(--line-strong);padding:12px 10px;font-size:14px;line-height:1.4;align-content:start}
-.tl-dates button::before {content:'';position:absolute;top:-7px;left:12px;width:12px;height:12px;border:2px solid var(--surface);border-radius:50%;background:var(--chart-milestone)}
-.tl-dates strong {display:block;font:700 20px var(--display-font);margin-bottom:4px}
-.tl-dates [aria-pressed=true] {background:var(--brand-header);color:var(--ink-inverse);border-color:var(--brand-header);border-radius:0 0 var(--control-corner) var(--control-corner)}
-.tl-milestones {display:grid;gap:8px;margin-top:8px;width:100%}
-.tl-milestone {display:flex;align-items:flex-start;gap:8px}
-.tl-milestone .milestone-icon {flex:none}
-.tl-selected,.tl-shortcuts {display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px}
-.tl-selected {background:var(--surface-muted);padding:6px 12px;border-left:3px solid var(--chart-milestone)}
-.tl-selected button {margin-left:auto}
-.tl-shortcuts {font-size:15px;margin-top:5px}
-.retirement-roadmap {padding:16px 18px;margin-bottom:24px;background:var(--surface);border-block:1px solid var(--chart-milestone);font-size:15px}
-.roadmap-heading,.roadmap-heading > div {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:6px}
-.roadmap-heading {justify-content:space-between}
-.roadmap-year {display:grid;grid-template-columns:minmax(115px,20%) minmax(0,1fr);gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);overflow-wrap:anywhere}
-.roadmap-year strong {display:block;font:700 22px var(--display-font);color:var(--brand-header)}
-.roadmap-year p + p {margin-top:8px}
-@media(max-width:680px){.roadmap-year {grid-template-columns:1fr}}
-.tl-view .tl-add,.tl-view .tl-editor,.tl-event > div { display:flex; align-items:center; gap:4px 18px; flex-wrap:wrap; }
-.tl-add { margin:10px 0 18px; padding:8px 16px; border-radius:var(--control-corner); background:var(--brand-tint); }
-.tl-caption { color:var(--ink-tertiary); font-size:14px; }
-.tl-view ol { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-notice); padding:0 22px; margin-top:10px; list-style:none; }
-.tl-year { display:grid; grid-template-columns:clamp(128px,18%,205px) minmax(0,1fr); align-items:start; }
-.tl-year + .tl-year { border-top:1px solid var(--line-soft); }
-.tl-view .tl-year-link strong { text-decoration:underline; text-underline-offset:3px }
-.tl-year-link { display:grid; font-variant-numeric:tabular-nums; padding:14px 8px 14px 0; overflow-wrap:anywhere; }
-.tl-year-link strong { font-size:18px; }
-.tl-year-link > span { font-weight:500; color:var(--ink-secondary); font-size:14px; }
-.tl-year > div { position:relative; display:grid; align-content:center; border-left:2px solid var(--brand-border); align-self:stretch; padding:8px 0 8px 24px; }
-.tl-year > div::before { content:""; background:var(--primary); border:3px solid var(--surface); width:16px; height:16px; border-radius:50%; position:absolute; top:calc(50% - 8px); left:-9px; }
-.tl-event button { overflow-wrap:anywhere; }
-.tl-event > div > button:first-child { color:var(--ink); font-size:15px; }
-.tl-event button span[aria-hidden] { color:var(--interactive); }
-.tl-event .tl-change { margin-left:auto; }
-.tl-event + .tl-event { border-top:1px solid var(--line-soft); }
-.tl-view .tl-event button.tl-alert { color:var(--negative); }
-.tl-view .tl-editor { padding-block:10px; }
-.tl-editor input { width:max(92px,calc(5ch + 44px)); padding:7px; }
-@media (max-width:620px) {
-  .tl-view ol { padding:0 10px; }
-  .tl-year { grid-template-columns:110px minmax(0,1fr); }
-  .tl-year > div { padding-left:14px; }
-  .tl-event .tl-change { margin-left:0; }
+/* The road and picker come from Summary. One list holds every event, and prints. */
+.tl-view {color:var(--ink);font-size:var(--read-size,15px);line-height:1.4;overflow-wrap:anywhere}
+.tl-view h3 {font:700 18px/1.3 var(--display-font);color:var(--ink)}
+.tl-list {
+  display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;
+  border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;
+}
+.tl-row {
+  display:grid;grid-column:1/-1;grid-template-columns:subgrid;gap:0 14px;align-items:start;
+  padding:1px 8px;border-top:1px solid var(--line);break-inside:avoid;
+}
+.tl-head {
+  align-items:end;padding-block:5px;border-top-color:var(--line-strong);
+  color:var(--ink-secondary);font-size:var(--read-size,14px);line-height:1.25;
+}
+.tl-head > :nth-child(4),.tl-money {text-align:right}
+.tl-head > :nth-child(4) > span {display:block}
+.planner-app .tl-plate {min-width:36px;padding:0;text-align:left}
+.tl-plate b {
+  display:block;min-width:30px;padding-inline:6px;border-radius:var(--radius-mark);
+  background:var(--primary);color:var(--ink-inverse);font-size:var(--read-size,15px);line-height:1.47;text-align:center;
+}
+.tl-plate[data-tone=end] b {background:var(--ink-secondary)}
+.tl-plate[data-tone=short] b {background:var(--negative)}
+.tl-event {display:flex;flex-wrap:wrap;align-items:center;gap:0 14px}
+.planner-app .tl-name {font-size:var(--read-size,15px)}
+.planner-app .tl-event .tl-name[data-tone=short],.tl-now [data-tone=short] {color:var(--negative-ink)}
+.tl-detail {color:var(--ink-secondary)}
+.planner-app .tl-event .cash-deposit {order:3;flex-basis:auto;margin:4px 0;padding:2px 8px;font-size:var(--read-size,14px);font-weight:600}
+@media print {
+  .planner-app .tl-list button {min-height:0;padding:0}
+  .tl-row {padding-block:3px}
 }
 @media screen {
-  .tl-view { container-type:inline-size; display:grid; gap:24px; overflow-wrap:anywhere }
-  .tl-strip,.retirement-roadmap,.tl-events {
-    min-width:0; margin:0; padding:clamp(18px,3.1cqw,32px);
-    background:var(--surface); border:0; border-radius:var(--radius-panel);
+  .tl-quiet {color:var(--ink-secondary);font-size:var(--read-size,14px)}
+  .tl-strip {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 18px;margin:2px 0 10px}
+  .tl-trip.pv-trip {grid-template-areas:"pick road" "worth now"}
+  /* An unfinished projection has no road or value to show. */
+  .tl-trip.pv-trip:not(:has(> .age-road)) {grid-template-areas:"pick now"}
+  /* Larger text needs room for both ages in the picker. */
+  html[data-reading] .tl-trip.pv-trip {grid-template-columns:minmax(246px,max-content) minmax(0,1fr)}
+  .tl-worth {grid-area:worth}
+  .tl-worth .pv-value {margin:0;font-size:24px}
+  .tl-now {
+    grid-area:now;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;
+    gap:0 18px;margin-top:4px;padding-left:8px;
   }
-  .tl-view h3 { font:600 clamp(24px,3cqw,28px)/1.15 var(--display-font); color:var(--ink); letter-spacing:-.02em }
-  .tl-view section > p:not([role=alert]) { color:var(--ink-muted); line-height:1.55; max-width:76ch }
-  .tl-dates { margin:24px 0 20px; row-gap:20px }
-  .tl-view .tl-dates button {
-    display:flex; flex-direction:column; align-items:flex-start;
-    border-radius:0 0 var(--radius-notice) var(--radius-notice);
+  .tl-now p {display:flex;flex-wrap:wrap;gap:0 20px;min-width:0}
+  /* The list below names every event, so the road doesn't repeat them. */
+  .tl-trip .road-names {display:none}
+  .tl-body {display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0 40px;align-items:start;margin-top:12px}
+  .tl-row[data-selected] {background:var(--surface-muted)}
+  .tl-plate[aria-pressed=true] b {box-shadow:0 0 0 2.5px var(--ink)}
+  .tl-money {line-height:var(--control-height)}
+  .tl-event .tl-change {margin-left:auto}
+  .tl-editor {order:4;flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 0 12px}
+  .tl-editor input {width:max(92px,calc(5ch + 44px));padding:7px}
+  .retirement-roadmap .control-switch {display:flex;gap:0 18px;margin:0 0 8px}
+  .roadmap-year {border-top:1px solid var(--line);padding:8px 0 4px}
+  .roadmap-year h4 {font:700 16px/1.3 var(--body-font)}
+  .roadmap-year h4 span {margin-left:6px;font-size:var(--read-size,14px);font-weight:400;color:var(--ink-secondary)}
+  .roadmap-year p {margin-top:4px;color:var(--ink-secondary)}
+  .roadmap-year p b {color:var(--ink)}
+  .roadmap-year p:last-child {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;margin:0}
+  .retirement-roadmap > .tl-quiet {border-top:1px solid var(--line);padding-top:8px}
+  .tl-add {display:flex;flex-wrap:wrap;gap:0 18px}
+  .retirement-roadmap + .tl-add {margin-top:20px;padding-top:10px;border-top:1px solid var(--line-strong)}
+  .tl-add > :is(h3,.event-launch) {flex:1 0 100%}
+  @container (min-width:1300px) {
+    .tl-event .tl-change {order:4}
+    .tl-editor {order:5}
   }
-  .tl-dates [aria-pressed=true]::before { background:var(--primary) }
-  .tl-selected { border:0; border-radius:var(--radius-card); padding:10px 18px }
-  .tl-selected > strong:first-child { font:600 18px/1.35 var(--display-font); color:var(--ink) }
-  .tl-add { margin:0; padding:14px 22px; border-radius:var(--radius-card) }
-  .tl-add h3 { font-size:18px; margin:0 }
-  .roadmap-heading > div { margin:0 }
-  .tl-view .roadmap-heading button { flex:auto }
-  .roadmap-year { margin-top:16px; padding-top:16px }
-  .tl-caption,.tl-year-link > span,.tl-event .tl-change { font-size:14px }
-  .tl-view ol { border:0; margin-top:20px; padding:0 }
-  .tl-year { border-top:1px solid var(--line-soft) }
-  .tl-year-link strong { font:600 20px/1.35 var(--display-font) }
-  .tl-year-link > span:last-child:not(:first-of-type) { color:var(--ink); font-size:16px; font-weight:600 }
-  .tl-event > div > button:first-child { font-size:16px }
-  .tl-view .tl-editor { padding:12px 16px; margin-bottom:12px; background:var(--surface-muted); border-radius:var(--radius-notice) }
-  @container (max-width:540px) {
-    .roadmap-year { grid-template-columns:1fr }
-    .roadmap-heading > div { width:100% }
-    .tl-view .roadmap-heading button { --switch-pad-x:6px }
-    .tl-year { grid-template-columns:1fr }
-    .tl-view .tl-year-link { display:flex; flex-wrap:wrap; align-items:center; gap:2px 12px; padding-bottom:8px }
-    .tl-year > div { padding-left:14px; margin:0 0 12px 8px }
-    .tl-selected button { margin-left:0 }
-    .tl-event .tl-change { margin-left:0 }
+  @container (max-width:980px) {
+    .tl-body {grid-template-columns:minmax(0,1fr)}
+    .tl-body aside {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:0 40px;align-items:start;margin-top:28px}
+    .retirement-roadmap + .tl-add {margin-top:0;padding-top:0;border:0}
   }
-  @container (max-width:420px) {
-    .tl-dates { grid-template-columns:1fr; row-gap:12px }
-    .tl-view .tl-dates button { display:grid; grid-template-columns:30% minmax(0,1fr); gap:8px }
-    .tl-milestones { margin-top:2px }
+  @container (max-width:780px) {
+    .tl-trip > .age-road {order:1}
+    .tl-trip.pv-trip > .pv-years {order:2;margin:10px 0 8px}
+    .tl-worth {order:3;margin:0}
+    .tl-now {order:4;padding:0;margin:4px 0 0}
+    .tl-body aside {display:block}
+    .retirement-roadmap + .tl-add {margin-top:24px}
+  }
+  @container (max-width:560px) {
+    .tl-list {display:block}
+    .tl-row {grid-template-columns:auto minmax(0,1fr) auto;gap:0 12px;padding:6px}
+    /* The other headings stay for screen readers. The amounts still need their label. */
+    .tl-head {display:block;text-align:right}
+    .tl-head > :nth-child(-n+3) {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    .tl-head > :nth-child(4) > span {display:inline}
+    .tl-detail {order:3}
+    .tl-row:not(.tl-head) > :first-child {grid-row:1/3}
+    .tl-row > .tl-events {grid-column:2/4;grid-row:1}
+    .tl-row > .tl-year {grid-column:2;grid-row:2}
+    .tl-row > .tl-money {grid-column:3;grid-row:2}
   }
 }
+@media (forced-colors:active) {.tl-plate b {border:1px solid CanvasText}}

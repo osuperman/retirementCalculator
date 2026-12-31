@@ -69,10 +69,10 @@ test('the roadmap keeps dated milestones inside the window and identifies the mo
   const inputs={...funded,retirementMonth:3,expenseAmount:4500,expenseYear:2027,expenseMonth:7};
   const results=simulatePlan(inputs);
   const labels=month=>roadmap({inputs,results,now:new Date(2026,month,10)}).items.flatMap(item=>item.dates.map(d=>d.label));
-  assert.ok(labels(2).includes('March · Retirement'));
+  assert.ok(labels(2).includes('March, Retirement'));
   assert.ok(!labels(3).some(label=>label.includes('Retirement')));
   assert.ok(!labels(6).some(label=>label.includes('One-time expense')));
-  assert.ok(labels(7).includes('July · One-time expense'));
+  assert.ok(labels(7).includes('July, One-time expense'));
 });
 
 test('each page has next steps, with searchable questions and real destinations for either household',()=>{

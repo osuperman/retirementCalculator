@@ -39,9 +39,9 @@ function Notes({notes,actions}) {
 
 function ReportBody({report,actions}) {
   return <article className="rr-document">
-    <p className="rr-kicker">Retirement Planner · {period(report)} · {dollars(report)}</p>
+    <p className="rr-kicker">Retirement Planner. {period(report)}, in {dollars(report).toLowerCase()}.</p>
     <h2>{report.title}</h2>
-    <p>Prepared {new Date().toLocaleDateString('en-US',{dateStyle:'long'})} · Projected figures, rounded to the nearest dollar.</p>
+    <p>Prepared {new Date().toLocaleDateString('en-US',{dateStyle:'long'})}. Projected figures, rounded to the nearest dollar.</p>
     {report.blocks.map(block=><section key={block.key}>
       <h3>{block.heading}</h3>
       <SaleNotice sale={block.sale}/>
@@ -84,7 +84,7 @@ function ReportSection({block,report,props,year,pick}) {
         </div>
       </div>}
     </div>
-    <p className="rr-basis">{report.title} · {period(report)} · {dollars(report)} · Projected amounts</p>
+    <p className="rr-basis">{report.title}. {period(report)}, projected amounts in {dollars(report).toLowerCase()}.</p>
     <SaleNotice sale={block.sale} onSelect={key==='estate' || data.length===1 ? onYear : pick}/>
     <InheritanceNotice deposit={block.deposits} onSelect={data.length===1 ? onYear : pick}/>
     {(block.sale || block.inheritance) && key==='spending' && <p>Deposits go to cash or your brokerage account. We show them separately from regular income and withdrawals. Spending and investment returns also affect your year-end balance.</p>}
@@ -92,8 +92,8 @@ function ReportSection({block,report,props,year,pick}) {
     {!data.length ? <div className="notice">
       <p>{key==='property'?'There are no additional properties or loans to show for these years.':
         key==='estate'?'We need your estate settings to show this estimate.':'There are no entries for these years.'}</p>
-      {key==='estate' && <button className="text-action" onClick={()=>onGo({tab:'estate'})}>Open Estate &amp; beneficiaries →</button>}
-      {key==='property' && <button className="text-action" onClick={()=>onGo({tab:'property'})}>Edit additional properties in Spending →</button>}
+      {key==='estate' && <button className="text-action" onClick={()=>onGo({tab:'estate'})}>Open Estate &amp; beneficiaries</button>}
+      {key==='property' && <button className="text-action" onClick={()=>onGo({tab:'property'})}>Edit additional properties in Spending</button>}
     </div>:table ? <>
       <ReportTable yearRows={report.yearRows} {...{block,onYear,year}}/>
       {block.trend && <><h4>Year-end portfolio value</h4>
@@ -262,7 +262,7 @@ export function RetirementReports(props) {
       </div>
       <div className="rr-line rr-tools">
         <div className="notice rr-line rr-feedback" role="status">
-          <span>{message || (report?sectionCount(count)+' · '+period(report)+' · '+dollars(report):'Choose at least one report section.')}</span>
+          <span>{message || (report?sectionCount(count)+', '+period(report)+', in '+dollars(report).toLowerCase():'Choose at least one report section.')}</span>
           {previous && <button className="text-action" onClick={undo}>Undo</button>}
         </div>
         <div className="rr-buttons">
@@ -282,7 +282,7 @@ export function RetirementReports(props) {
             pick={value=>setSelection({...selection,year:value})}/>
           {count>1 && <div className="rr-line rr-next">
             {[index-1,index+1].map(i=>report.blocks[i]?<button className="text-action" key={i} onClick={()=>{go(report.blocks[i].key);focusPreview();}}>
-              {i<index?'← ':''}{report.blocks[i].heading}{i>index?' →':''}
+              {i<index?'Back: ':'Next: '}{report.blocks[i].heading}
             </button>:<span key={i}/>)}
           </div>}
         </div>

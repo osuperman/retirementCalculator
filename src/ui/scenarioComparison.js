@@ -7,7 +7,7 @@ export function budgetDifference(current,amount) {
   const delta=Number((amount-current).toFixed(2));
   if (!delta) return 'Same annual budget';
   const price=dollars.format(Math.abs(delta))+' '+(delta>0?'more':'less');
-  if (!current) return price+' · No percentage from $0';
+  if (!current) return price+', no percentage from $0';
   const rate=Math.abs(delta)*100/current;
   return price+' ('+(rate<.01?'<0.01':percent.format(rate))+'%)';
 }
@@ -51,3 +51,6 @@ export function scenarioAges(retirementAge, currentAge, couple, retirementMonth 
   const steps = couple ? [-3, 0, 2, 5] : [-3, -1, 0, 2, 5];
   return steps.map(step => retirementAge + step).filter(age => age === retirementAge || age > currentAge);
 }
+
+// How far along a road from first to last an age sits, in percent.
+export const roadShare = (age, first, last) => (Math.min(last, Math.max(first, age)) - first) / Math.max(1, last - first) * 100;

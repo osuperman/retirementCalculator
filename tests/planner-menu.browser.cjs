@@ -83,7 +83,7 @@ async function check(viewport) {
       await p.locator('.skip-planner').press('Enter');
     } else await p.locator('.overview-heading h2').first().click();
     await more.locator('div').waitFor({state:'hidden'});
-    await scroll('.annual-flow-chart');
+    await scroll('.pv-flow');
     await expectLocation('Summary · Annual cash flow');
     assert.equal(await p.locator('.return-current span').innerText(),'Annual cash flow');
     await p.evaluate(()=>window.scrollTo(0, document.body.scrollHeight));
@@ -101,7 +101,7 @@ async function check(viewport) {
     assert.ok(await local.locator('[aria-current=location]').getAttribute('aria-describedby'));
     await local.locator('[aria-current=location]').press('Escape');
     assert.ok(await parts.evaluate(el=>el===document.activeElement));
-    await scroll('.annual-flow-chart');
+    await scroll('.pv-flow');
     await p.locator('.return-current span').filter({hasText:'Annual cash flow'}).waitFor();
     assert.equal(await parts.getAttribute('aria-expanded'),'false');
     // Pressing anywhere else closes the list, on every size.
@@ -141,8 +141,8 @@ async function check(viewport) {
     await expectLocation('Tax, Roth & HSA settings · Roth conversion settings');
     assert.equal((await p.locator('.planner-header .search-launch').boundingBox()).x,searchX);
     await button('Spending').click();
-    await scroll('[data-settings-title="Home, mortgage and rent"]');
-    await expectLocation('Spending · Home, mortgage and rent');
+    await scroll('[data-settings-title="Everyday costs in retirement"]');
+    await expectLocation('Spending · Everyday costs in retirement');
     await p.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
     await expectLocation('Spending · Your budget month by month');
     await openPageSection(p,'Your budget month by month');
@@ -164,7 +164,7 @@ async function check(viewport) {
     for (const [width,height] of [[375,812],[320,680],[683,384]]) {
       await p.setViewportSize({width,height});
       await toggle.waitFor();
-      await scroll('.annual-flow-chart');
+      await scroll('.pv-flow');
       await expectLocation('Summary · Annual cash flow');
       assert.equal(await toggle.locator('span').last().innerText(),'Summary');
       const before = await position();

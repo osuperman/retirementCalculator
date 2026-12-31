@@ -25,7 +25,7 @@ async function check() {
         version:1,activeScenarioId:'demo',scenarios:[{id:'demo',name:'Example',inputs}],
       })),[STORE_KEY,inputs]);
       await page.goto('http://localhost/');
-      await page.locator('.outlook-main').waitFor();
+      await page.locator('.outlook-main,.phone-answer').waitFor();
       const plan=page.locator('#settings-export-textarea');
       const initial=await plan.inputValue();
       assert.equal(await page.locator('.outlook-metrics [data-money="transfer"]').count(),1);

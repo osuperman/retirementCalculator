@@ -67,7 +67,7 @@ export const SETTING_HINTS = {
   special:'How do I include an inheritance or a benefit cut?',
 };
 export const TIMELINE_SECTIONS = {
-  years:'Milestone years', roadmap:'Your roadmap', edit:'Add or edit milestones', events:'All events',
+  years:'Milestone years', roadmap:'Your roadmap', edit:'Add or edit milestones',
 };
 export const YEAR_TABS = {summary:'Year summary',accounts:'Account activity',taxes:'Income and taxes'};
 export const YEAR_TABLES = {compact:'Compact view',full:'Full detail'};
@@ -84,7 +84,7 @@ export const SETTINGS_PAGES = [
 // Page guides and next steps name destinations the same way as the menu.
 export function pageAction(tab) {
   const title = PAGE_TITLES[tab];
-  if (spendingSections[tab]) return 'Open Spending → '+title;
+  if (spendingSections[tab]) return 'Open Spending: '+title;
   return 'Open '+title;
 }
 

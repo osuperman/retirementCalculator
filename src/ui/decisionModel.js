@@ -88,7 +88,7 @@ export function scenarioIdeas(inputs,results) {
   const shared=person(inputs,household);
   for (const owner of decisionOwners(inputs)) {
     const p=person(inputs,owner);
-    const who=owner==='individual'?'':ownerName(inputs,owner)+' · ';
+    const who=owner==='individual'?'':ownerName(inputs,owner)+': ';
     const limits=decisionLimits(inputs,owner);
     const earlier=baseline.meets && p.retirementAge>p.currentAge+1;
     if (earlier || limits.delay>0) {

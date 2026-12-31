@@ -70,6 +70,27 @@ The [control checks](../../tests/control-density.browser.cjs) open the sample pl
 | --- | --- | --- |
 | Alert for pay that overlaps with Social Security | [TX17](tax-followup.md#tx17--when-pay-and-benefits-overlap) | [Start and end months, full retirement age and cases with no effect](../../tests/review-routing.test.mjs) |
 
+## Age road and Summary’s joined charts, December 31, 2026
+
+| Area | Calculation IDs | Executable evidence |
+| --- | --- | --- |
+| Which years the road marks as covered, where each year sits and the dollar lines | [SR01–SR03](summary-road.md) | [Coverage, positions and round amounts](../../tests/age-road.test.mjs) |
+| Where each age sits on the small roads in the spending grid | [SR04](summary-road.md) | [Ages by their share of the plan](../../tests/scenario-comparison.test.mjs) |
+
+The redesign moves and redraws figures the planner already had. Income, account withdrawals, living expenses, taxes and the amount still needed come from the same `yearFigures` helper as before. No projection, rate, unit or timing rule changed. The edits to App, AuditSummary, ProjectionExplorer, RetirementOutlook, SpendingPreviews and sectionSummaries change layout, punctuation and which component shows a figure.
+
+## Pasted percentages, December 31, 2026
+
+| Area | Calculation ID | Executable evidence |
+| --- | --- | --- |
+| Percentages in pasted settings text | [H05](workflows-followup.md#h05--percentages-in-pasted-settings) | [Values with a % sign, plain numbers and skipped lines](../../tests/unified-safety.test.mjs) |
+
+## One person and couple projections, December 31, 2026
+
+| Area | Calculation ID | Executable evidence |
+| --- | --- | --- |
+| The two projections agree on matching households | [HH11](household.md#hh11--matching-households-in-both-projections) | [Seven matching plans](../../tests/single-couple.test.mjs) |
+
 ## Review schedule
 
 Check IRS brackets, inflation adjustments and contribution limits, SSA wage and earnings limits, CMS premiums, HHS poverty guidelines, IRS premium credit percentages, New York instructions, the market dataset and December CPI when new publications appear. Distinguish the year of publication from the applicable income or coverage year. Keep checked editions and identify any extrapolated values explicitly. Review the sources at least quarterly and immediately after a rule change. Document the date, new and unchanged rules and resulting tests before moving the review date forward.

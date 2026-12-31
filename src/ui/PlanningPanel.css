@@ -9,14 +9,14 @@
 .planning-scroll { overflow: auto; max-height: 26rem; }
 .planning-scroll table { width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .planning-scroll :is(th, td) { text-align: right; padding: .6rem; border-bottom: 1px solid var(--line); }
-.planning-scroll th:first-child { text-align: left; }
+.planning-scroll :is(th, td):first-child { text-align: left; }
 .planning-scroll thead { position: sticky; top: 0; background: var(--surface-muted); color: var(--ink); }
 .planning-scroll tbody tr:first-child { background: var(--surface-muted); font-weight: 600; }
 .planning-scroll .planning-selected { background:var(--brand-tint); font-weight:600 }
 .planning-selected th { box-shadow:inset 4px 0 var(--primary) }
-.planning-preview {margin:16px 0; padding:16px; border:1px solid var(--line); border-radius:var(--radius-notice); background:var(--surface-muted); overflow-wrap:anywhere}
+.planning-preview {margin:16px 0; padding:16px; border-radius:var(--radius-notice); background:var(--surface-muted); overflow-wrap:anywhere}
 .planning-preview label {width:fit-content; font-weight:600}
 .planning-deltas {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:12px; font-variant-numeric:tabular-nums}
-.planning-deltas>div {padding:12px; background:var(--surface); border-top:3px solid var(--chart-comparison); border-radius:var(--control-corner)}
+.planning-deltas>div {padding-top:8px; border-top:1px solid var(--line-strong)}
 .planning-deltas strong {font-size:1.3rem}
 .planning-deltas small {font-size:14px;color:var(--ink-secondary)}

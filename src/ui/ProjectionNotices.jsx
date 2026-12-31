@@ -9,7 +9,7 @@ export function ProjectionNotice({item,previewOnly,onSetting,onGo,onYear}) {
   const id=useId();
   const yearLink=onYear || (year=>onGo({yearTab:'summary',projectedYear:year}));
   return <div className="projection-notice">
-    <p id={id}>{previewOnly ? <><strong>Preview only · </strong>{item.message}</> : item.hint || item.message}</p>
+    <p id={id}>{previewOnly ? <><strong>Preview only. </strong>{item.message}</> : item.hint || item.message}</p>
     {!previewOnly && (item.targets.length>0 || item.year) && <div className="review-actions print:hidden">
       <ReviewActions item={item} descriptionId={id} onSetting={onSetting} onYear={yearLink}/>
     </div>}
@@ -24,7 +24,7 @@ export function ProjectionNotices({inputs,notices,results,currentNotices=results
   if (!items.length) return null;
   const first=items[0];
   return <details className={'notice projection-notices '+className} data-level={items.some(item=>item.blocking) ? 'warning' : undefined}>
-    <summary>{currentNotices.includes(first.message) ? first.blocking && 'Must fix · ' : 'Preview only · '}{reviewTopics(items)}</summary>
+    <summary>{currentNotices.includes(first.message) ? first.blocking && 'Must fix: ' : 'Preview only: '}{reviewTopics(items)}</summary>
     {items.map(item=><ProjectionNotice key={item.message} item={item}
       previewOnly={!currentNotices.includes(item.message)} {...actions}/>)}
   </details>;

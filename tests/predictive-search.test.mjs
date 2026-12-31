@@ -55,7 +55,7 @@ test('the new menu names and previous labels lead to the matching destinations',
     Accounts:'accounts','Retirement decision center':'decisions','Annual action plan':'annual',
     'Roth explorer':'roth','Tax dashboard':'taxReport',Healthcare:'healthReport',
     'Portfolio over time':'portfolio','View portfolio by account':'portfolio','Portfolio by account':'portfolio',
-    'Account balances over time':'portfolio','Summary · Portfolio over time':'portfolio',
+    'Account balances over time':'portfolio','Summary: Portfolio over time':'portfolio',
     'Review item':'history','Review items':'history','Review 3 items':'history',
     '1 item to review':'history','3 items to review':'history','Must fix':'history',
     'Scenario center':'center','Economic forecasts':'forecast','Stress tests':'stress',
@@ -85,8 +85,8 @@ test('the new menu names and previous labels lead to the matching destinations',
     assert.equal(find('balances').results[0].tab,'accounts');
     assert.equal(find('mortgage balance').results[0].key,'mortgageBalance');
     assert.equal(find('Will my money last?').results[0].tab,'plan');
-    assert.equal(find('All years · Full detail').results[0].table,'full');
-    assert.equal(find('All years · Compact view').results[0].table,'compact');
+    assert.equal(find('All years: Full detail').results[0].table,'full');
+    assert.equal(find('All years: Compact view').results[0].table,'compact');
   }
 });
 

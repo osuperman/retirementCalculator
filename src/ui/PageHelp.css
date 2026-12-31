@@ -9,10 +9,10 @@
   padding:6px 8px;
   color:var(--primary);
 }
-.planner-header :is(#planner-help-trigger,#plan-actions-trigger):is(:hover,[aria-expanded=true]) {
+:is(#planner-help-trigger,#plan-actions-trigger):is(:hover,[aria-expanded=true]) {
   background:var(--brand-tint);
 }
-.planner-header :is(#planner-help-trigger,#plan-actions-trigger) > span {
+:is(#planner-help-trigger,#plan-actions-trigger) > span {
   width:8px;
   height:8px;
   flex:none;
@@ -20,10 +20,10 @@
   border-width:0 2px 2px 0;
   transform:translateY(-2px) rotate(45deg);
 }
-.planner-header :is(#planner-help-trigger,#plan-actions-trigger)[aria-expanded=true] > span {transform:translateY(2px) rotate(225deg)}
+:is(#planner-help-trigger,#plan-actions-trigger)[aria-expanded=true] > span {transform:translateY(2px) rotate(225deg)}
 .planner-header #plan-actions-trigger::-webkit-details-marker {display:none}
 .planner-header .help-options,
-.planner-header .scenario-menu > div {
+.scenario-menu > div {
   position:absolute;
   z-index:60;
   right:0;
@@ -42,10 +42,10 @@
   text-align:left;
   box-shadow:0 8px 24px var(--shadow-menu);
 }
-.planner-header .scenario-menu > div {width:260px}
+.scenario-menu > div {width:260px}
 .planner-header .help-options > button,
 .planner-header .help-preferences > button,
-.planner-header .scenario-menu button {
+.scenario-menu button {
   display:block;
   width:100%;
   padding:8px 12px;
@@ -56,9 +56,9 @@
   line-height:1.4;
   overflow-wrap:anywhere;
 }
-.planner-header :is(.help-options,.scenario-menu) button:enabled:hover {background:var(--surface-muted)}
-.planner-header :is(.help-options,.scenario-menu) button:focus-visible {outline-offset:-2px}
-.planner-header .scenario-menu button.delete-plan {
+:is(.help-options,.scenario-menu) button:enabled:hover {background:var(--surface-muted)}
+:is(.help-options,.scenario-menu) button:focus-visible {outline-offset:-2px}
+.scenario-menu button.delete-plan {
   color:var(--negative-ink);
   border-top:1px solid var(--line);
   margin-top:8px;
@@ -105,7 +105,7 @@
 @media print {.page-help {display:none!important}}
 @media(max-width:760px) {
   .page-help {margin-bottom:12px}
-  .planner-help-menu > button,.planner-header #plan-actions-trigger {padding-inline:4px}
+  .planner-help-menu > button {padding-inline:4px}
   .planner-app .workspace-heading .workspace-status {font-size:14px;gap:2px 14px;line-height:1.35}
   .workspace-heading .workspace-status button {padding-block:5px}
   .planner-app .workspace-heading {padding-bottom:8px}

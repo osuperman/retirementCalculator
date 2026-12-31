@@ -22,15 +22,14 @@ export function ageLabel(year,source) {
 }
 export function yearLabel(year,source) {
   const age=ageLabel(year,source);
-  return age ? year+' · '+age : String(year ?? '—');
+  return age ? year+', '+age.toLowerCase() : String(year ?? '—');
 }
 export function yearTick(year,source) {
   return yearLabel(year,source).replace(' / ','/');
 }
-export function yearWithAge(year,source) {
-  const age=ageLabel(year,source);
-  return age ? year+', '+age.toLowerCase() : String(year ?? '—');
-}
+// Writes the date in a detail such as "2040-07-25, Estate, $80,000 to cash" in words.
+export const plainDetail=text=>text.replace(/\b(\d{4})-(\d\d)-(\d\d)\b/g,
+  (_,year,month,day)=>new Date(+year,month-1,+day).toLocaleDateString('en-US',{dateStyle:'long'}));
 export function yearInText(year,source) {
   const age=ageLabel(year,source);
   return age ? year+' ('+age.toLowerCase()+')' : String(year ?? '—');
@@ -39,5 +38,5 @@ export function yearSpan(from,to,source) {
   if(from===to) return yearLabel(from,source);
   const start=agesAt(from,source), end=agesAt(to,source);
   if(!start.length || start.length!==end.length || start.some(a=>a<0)) return from+'–'+to;
-  return from+'–'+to+' · Ages '+start.map((age,i)=>age+'–'+end[i]).join(' / ');
+  return from+'–'+to+', ages '+start.map((age,i)=>age+'–'+end[i]).join(' / ');
 }

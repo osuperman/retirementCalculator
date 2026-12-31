@@ -20,8 +20,8 @@ export function spendingLevels(inputs, results, search) {
   }
   if (budget) {
     const only=plan.lifestyleBudget.level==='essential';
-    add('Essentials'+(only?' · current':''),budget.essential);
-    add('Desired'+(only?'':' · current'),budget.desired);
+    add('Essentials'+(only?' (current)':''),budget.essential);
+    add('Desired'+(only?'':' (current)'),budget.desired);
   } else add(confirmedZeroSpending(plan)?'Confirmed budget':'Current budget',current);
   const tested=results.summary.calculationValid && Number.isFinite(search?.amount);
   if (tested) {

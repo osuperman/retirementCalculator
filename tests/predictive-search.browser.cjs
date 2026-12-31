@@ -41,7 +41,8 @@ async function run() {
         await p.evaluate(()=>document.fonts.ready);
         const compact=await cue.boundingBox();
         const sidebar=await p.locator('#planner-sidebar').boundingBox();
-        assert.ok(Math.abs(compact.x-sidebar.x)<1 && Math.abs(compact.width-sidebar.width)<1);
+        assert.ok(compact.x>=sidebar.x && compact.x+compact.width<=sidebar.x+sidebar.width,
+          'The compact page controls should stay in the menu column');
         assert.ok(compact.y>=sidebar.y+sidebar.height && compact.y+compact.height<=850,
           'The compact page controls should fit below the menu');
         await p.setViewportSize({width:1440,height:1100});

@@ -35,9 +35,9 @@ test('the short list groups identical zero transfers while keeping distinct owne
   assert.equal(sam.conversion,150000);
   assert.deepEqual(sam.series.map(r=>r.conversion),lee.series.map(r=>r.conversion));
   assert.deepEqual(visibleOptions(all,sam,lee),[current,sam,lee]);
-  assert.match(scheduleLabel(current),/Current plan.*No projected conversions/);
-  assert.match(scheduleLabel(sam),/^Sam .*\$25,000 before Social Security/);
-  assert.match(scheduleLabel(lee),/^Lee .*\$25,000 before Social Security/);
+  assert.match(scheduleLabel(current),/Current plan.*no projected conversions/);
+  assert.match(scheduleLabel(sam),/^Sam: \$25,000 before Social Security/);
+  assert.match(scheduleLabel(lee),/^Lee: \$25,000 before Social Security/);
   assert.match(scheduleLabel(all.find(c=>c.name==='12% · household')),/Household.*12% bracket/);
 });
 
@@ -58,8 +58,8 @@ test('confirmation compares added and removed targets on each owner’s calendar
     plan:withSchedules(family,{primary:{60:7000},spouse:{66:12000,67:10000}}),
   };
   const message = confirmSchedule(current,{...choice,label:scheduleLabel(choice)});
-  assert.match(message,/Sam · Yearly targets stay the same/);
-  assert.match(message,/Lee · 3 years affected · 2027–2029 · Ages 61–63 \/ 65–67/);
+  assert.match(message,/Sam: Yearly targets stay the same/);
+  assert.match(message,/Lee: 3 years affected, 2027–2029, ages 61–63 \/ 65–67/);
   assert.match(message,/Years without targets use \$0/);
   assert.match(message,/protected cash/);
   assert.match(message,/Nothing is saved or transferred/);
@@ -70,7 +70,7 @@ test('restoring manual targets explains the single affected year and stopping ru
   const current = {plan:withSchedules(original,{individual:{65:4000,66:4000,67:4000}})};
   const manual = {name:'Manual settings',plan:original,issues:[]};
   const message = confirmSchedule(current,{...manual,label:scheduleLabel(manual)});
-  assert.match(message,/Your schedule · 1 year affected · 2033 · Age 67/);
+  assert.match(message,/Your schedule: 1 year affected, 2033, age 67/);
   assert.match(message,/stop at Social Security/);
   assert.doesNotMatch(message,/Years without targets/);
 });

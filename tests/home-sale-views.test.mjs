@@ -26,7 +26,7 @@ for (const joint of [false,true]) {
   test((joint?'Joint':'Individual')+' sale marks one January deposit without adding it to income or withdrawals',()=>{
     const {results,blocks,csv}=report(inputs);
     const sale=homeSaleFor(inputs,results);
-    assert.equal(sale.date,joint?'2028 · Ages 62 / 60':'2028 · Age 62');
+    assert.equal(sale.date,joint?'2028, ages 62 / 60':'2028, age 62');
     assert.equal(sale.amount,250000);
     const spending=reportSeries(blocks.spending);
     assert.deepEqual(spending.data.map(r=>r[saleColumn]),[null,null,250000,null,null]);
@@ -37,7 +37,7 @@ for (const joint of [false,true]) {
     assert.deepEqual(blocks.property.data,[['2028',250000]]);
     for(const key of ['spending','assets','outlook','property','estate']) assert.deepEqual(blocks[key].sale,sale);
     assert.equal(blocks.taxes.sale,undefined);
-    assert.match(csv,/Home sale · \$250,000 added to your portfolio in January/);
+    assert.match(csv,/Home sale: \$250,000 added to your portfolio in January/);
     assert.match(csv,/"2028",0,0,0,0,0,334000,250000/);
     assert.match(annualTasks(inputs,results,2028).find(t=>t.id==='dates').detail,/250,000/);
   });

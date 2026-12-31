@@ -63,7 +63,7 @@ async function check() {
     assert.ok(await planBack.isVisible());
     assert.ok(await p.locator('.workspace-status').getByRole('button',{name:/Open Summary/}).isVisible());
     assert.ok(await tabs.evaluate(tabs=>tabs.getBoundingClientRect().bottom<=
-      document.querySelector('.year-balance').getBoundingClientRect().top));
+      document.querySelector('.year-tab-panel:not(.is-closed)').getBoundingClientRect().top));
     await p.getByRole('checkbox',{name:'Show zero values'}).check();
     await back.click();
     await checkTab('Year summary');
@@ -103,6 +103,15 @@ async function check() {
     assert.match(await current.innerText(),/Plan ends/);
     await previous.click();
     assert.equal(await current.count(),1);
+    // Summary, Portfolio over time and this page keep the picker and road in the same place.
+    const places=[];
+    for (const [name,group] of [['Portfolio over time','Timeline & results'],['Summary'],['Year by year','Timeline & results']]) {
+      await openPlannerPage(p,name,group);
+      await p.locator('.age-road:visible').first().waitFor();
+      places.push(await p.locator('.pv-trip:visible').first().evaluate(el=>['.pv-years','.road-bar'].map(part=>Math.round(el.querySelector(part).getBoundingClientRect().left))));
+    }
+    assert.deepEqual(places[1],places[0]);
+    assert.deepEqual(places[2],places[0]);
     for (const width of [390,320]) {
       await p.setViewportSize({width,height:800});
       await accounts.click();
@@ -117,7 +126,7 @@ async function check() {
       const year = await rows.first().getAttribute('data-year');
       await rows.first().click();
       assert.ok(await panel.isHidden());
-      assert.ok((await picker.innerText()).includes(year));
+      assert.ok((await heading.innerText()).includes(year));
       assert.ok(await picker.evaluate(el=>el===document.activeElement));
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     }

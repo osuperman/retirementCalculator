@@ -6,7 +6,7 @@ import './DecisionSummary.css';
 
 function Sheet({sheet}) {
   return <article className="rr-document decision-sheet" aria-label="Decision summary preview">
-    <p className="rr-kicker">Prepared {sheet.date} · {sheet.basis} · Full projections</p>
+    <p className="rr-kicker">Prepared {sheet.date}. {sheet.basis}, full projections.</p>
     <h2>{decisionPreset}</h2>
     <p className="decision-answer">{sheet.summary}</p>
     <table>
@@ -34,7 +34,7 @@ export function DecisionSummary({review,real,initialYear,onGo,picker}) {
     for (const {year:y} of plan.results.yearlyData) {
       const label=yearLabel(y,plan.results);
       if (!dates.has(y)) dates.set(y,label);
-      else if (dates.get(y)!==label) dates.set(y,'A '+dates.get(y)+' · '+letter(target)+' '+label);
+      else if (dates.get(y)!==label) dates.set(y,'A '+dates.get(y)+', '+letter(target)+' '+label);
     }
   }
   const download=()=>{
@@ -50,7 +50,7 @@ export function DecisionSummary({review,real,initialYear,onGo,picker}) {
       <div className="rr-controls">
         {picker}
         {items.length>=2 && [0,target].map(i=><label key={i}>
-          Plan {letter(i)} · {i?'Alternative':'Baseline'}
+          Plan {letter(i)}: {i?'Alternative':'Baseline'}
           <select value={keys[i]} onChange={event=>{
             const next=keys.slice();
             const swap=keys.indexOf(event.target.value);
@@ -68,7 +68,7 @@ export function DecisionSummary({review,real,initialYear,onGo,picker}) {
         </select></label>}
       </div>
       <div className="rr-line rr-tools">
-        <button className="text-action" onClick={()=>onGo({tab:'savedCompare'})}>Open Compare plans →</button>
+        <button className="text-action" onClick={()=>onGo({tab:'savedCompare'})}>Open Compare plans</button>
         {sheet && <div className="rr-buttons">
           {!test.scores && !sheet.blocked && <button className="text-action" onClick={test.toggle}>
             {test.running?'Cancel market test':plans.length===2?'Test both in the same markets':'Test all in the same markets'}</button>}
@@ -89,11 +89,11 @@ export function DecisionSummary({review,real,initialYear,onGo,picker}) {
     </section>
     {sheet ? <Sheet sheet={sheet}/> : expired ? <p className="notice" role="alert">
       The preview expired when the plan changed. Replace Plan {letter(keys.indexOf('preview'))} in Compare plans or start a new preview before exporting.{' '}
-      <button className="text-action" onClick={()=>onGo({tab:'compare'})}>Open Retirement age &amp; spending →</button>
+      <button className="text-action" onClick={()=>onGo({tab:'compare'})}>Open Retirement age &amp; spending</button>
     </p> : <p className="notice">
       {items.length>=2?'Check the selected plans and their retirement budgets in Compare plans before printing.':
         'You need two plans for this report. Choose an alternative in Retirement age & spending to compare without saving a copy.'}
-      {items.length<2 && <button className="text-action" onClick={()=>onGo({tab:'compare'})}>Open Retirement age &amp; spending →</button>}
+      {items.length<2 && <button className="text-action" onClick={()=>onGo({tab:'compare'})}>Open Retirement age &amp; spending</button>}
     </p>}
     {createPortal(<div className="rr-print">{sheet?<Sheet sheet={sheet}/>:<p>Select two complete plans for a decision summary.</p>}</div>,document.body)}
   </div>;

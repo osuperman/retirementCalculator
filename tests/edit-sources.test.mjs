@@ -9,7 +9,7 @@ test('ES01 • Annual previews show the actual amount and change relative to the
   assert.equal(budgetDifference(60000,75000),'$15,000 more (25%)');
   assert.equal(budgetDifference(60000,57250),'$2,750 less (4.58%)');
   assert.equal(budgetDifference(60000,60000),'Same annual budget');
-  assert.equal(budgetDifference(0,1200),'$1,200 more · No percentage from $0');
+  assert.equal(budgetDifference(0,1200),'$1,200 more, no percentage from $0');
   assert.equal(budgetDifference(25000,25001),'$1 more (<0.01%)');
 });
 

@@ -44,10 +44,10 @@ export function CoupleOwnerDetailGrid({ ownerDetails, iraConversion, activeOnly 
       ))}
       {(primary.conversion || spouse.conversion) > 0 && (
         <div className="col-span-3 mt-1 text-ink-tertiary">
-          {primary.conversion > 0 && <>{primaryName} · {conversionSource(primary.conversion, iraConversion?.primary, primaryPlan)} → Roth IRA{' '}
+          {primary.conversion > 0 && <>{primaryName}: {conversionSource(primary.conversion, iraConversion?.primary, primaryPlan)} → Roth IRA{' '}
             <span data-money={fieldMoneyRole('conversion',primary.conversion)}>{fmtMoney(primary.conversion)}</span></>}
           {primary.conversion > 0 && spouse.conversion > 0 ? " | " : ""}
-          {spouse.conversion > 0 && <>{spouseName} · {conversionSource(spouse.conversion, iraConversion?.spouse, spousePlan)} → Roth IRA{' '}
+          {spouse.conversion > 0 && <>{spouseName}: {conversionSource(spouse.conversion, iraConversion?.spouse, spousePlan)} → Roth IRA{' '}
             <span data-money={fieldMoneyRole('conversion',spouse.conversion)}>{fmtMoney(spouse.conversion)}</span></>}
         </div>
       )}

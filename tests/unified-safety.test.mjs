@@ -6,6 +6,7 @@ import { chatProfile } from '../src/finance/chatFields.js';
 import { previewMode } from '../src/ui/householdSetup.js';
 import { BACKUP_KEY, STORE_KEY, openStore, writeStore } from '../src/ui/scenarioStore.js';
 import { chatBody, readLimited, reserveChat } from '../server/chatPolicy.mjs';
+import { generateOpenAiRetirementResponse } from '../server/llmProviders/openai.mjs';
 import { onRequestPost } from '../functions/api/chat.js';
 
 const example=()=>normalizeInputs(DEFAULT_INPUTS);
@@ -29,6 +30,37 @@ test('versioned store retains a restorable copy and rejects conflicting edits be
   await writeStore(storage,broken,null,true);
   assert.ok([...storage.data.values()].includes('partial write'));
   assert.equal((await openStore(storage)).store.scenarios[0].name,'First');
+});
+
+test('one unreadable plan leaves the others open and stays in this browser',async()=>{
+  const storage=localCopy(), plan=(id,inputs=example())=>({id,name:'Plan '+id,inputs});
+  const raw=JSON.stringify({version:1,scenarios:[plan('a'),plan('b',{...example(),currentAge:'oops'}),plan('c')],activeScenarioId:'b'});
+  storage.setItem(STORE_KEY,raw);
+  const opened=await openStore(storage);
+  assert.equal(opened.damaged,false);
+  assert.deepEqual(opened.store.scenarios.map(p=>p.id),['a','c']);
+  assert.deepEqual(opened.skipped,['Plan b']);
+  assert.equal(opened.store.activeScenarioId,null);
+  const next=await writeStore(storage,opened,opened.store);
+  assert.ok([...storage.data].some(([key,value])=>key.startsWith(STORE_KEY+'-damaged-') && value===raw));
+  assert.deepEqual(JSON.parse(storage.getItem(BACKUP_KEY)).scenarios.map(p=>p.id),['a','c']);
+  await writeStore(storage,next,opened.store);
+  assert.ok([...storage.data.values()].includes(raw));
+  assert.deepEqual((await openStore(storage)).skipped,[]);
+  // With no readable plan left, saving still waits for a recovery.
+  storage.setItem(STORE_KEY,JSON.stringify({version:1,scenarios:[plan('b',{})],activeScenarioId:'b'}));
+  assert.equal((await openStore(storage)).damaged,true);
+});
+
+test('a chat answer that was cut off asks for another try instead of showing code',async t=>{
+  const ask=()=>generateOpenAiRetirementResponse({apiKey:'test',model:'test',question:'Why?',messages:[],profile:{}});
+  const reply=(status,text)=>t.mock.method(globalThis,'fetch',async()=>Response.json({status,output_text:text}));
+  reply('incomplete','{"answerMarkdown":"Your plan spends');
+  assert.deepEqual(await ask(),{answerMarkdown:'The answer was cut off. Ask again, or ask about one part of your plan.',caveats:[],suggestions:[]});
+  reply('completed','{"answerMarkdown":"Your plan spends');
+  assert.match((await ask()).answerMarkdown,/^The answer was cut off/);
+  reply('completed',JSON.stringify({answerMarkdown:'Your plan lasts.',caveats:['One'],suggestions:[]}));
+  assert.deepEqual(await ask(),{answerMarkdown:'Your plan lasts.',caveats:['One'],suggestions:[]});
 });
 
 test('legacy values survive migration and storage failures leave the original intact',async()=>{
@@ -105,6 +137,26 @@ test('chat scopes couple suggestions, validates whole batches and preserves the 
   for (const wrong of [{field:'retirementAge',value:67},{field:'shared.inflation',value:5.5},
     {field:'primary.currentAge',value:9999},{field:'spouse.name',value:'Change'}]) {
     assert.equal(buildAppliedInputChanges(inputs,[{field:'baseExpenses',value:100},wrong]).applied.length,0);
+  }
+});
+
+test('a pasted percentage of 1 or less needs a % sign, because it could also be a fraction',()=>{
+  const read = line=>parseSettingsText('Cash / HYSA: $90,000\n'+line);
+  for (const [line,field,expected] of [
+    ['Inflation: 1%','inflation',.01],['Inflation: 0.5%','inflation',.005],['Inflation: 3','inflation',.03],
+    ['Inflation: 1.01','inflation',.0101],['Inflation: 0','inflation',0],['Post-Retirement Return: -5','postReturn',-.05],
+    ['Taxable Cost Basis %: 100%','taxableBasisPct',1],
+  ]) {
+    const {updates,skipped} = read(line);
+    assert.ok(Math.abs(updates[field]-expected)<1e-12,line+' gave '+updates[field]);
+    assert.deepEqual(skipped,[],line);
+  }
+  for (const [label,value] of [['Inflation','1'],['Inflation','0.03'],['Taxable Annual Tax Drag','0.5'],
+    ['Post-Retirement Return','1'],['Post-Retirement Return','-0.5'],['Inflation','three']]) {
+    const {updates,skipped} = read(label+': '+value);
+    assert.deepEqual(skipped,[{label,reason:'needs a percentage'}],label+': '+value);
+    assert.equal(updates.balanceCash,90000);
+    assert.ok(!['inflation','taxableAnnualTaxDrag','postReturn'].some(field=>field in updates));
   }
 });
 

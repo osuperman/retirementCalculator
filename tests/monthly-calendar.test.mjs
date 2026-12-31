@@ -103,12 +103,12 @@ test('MC04 · Mortgage end, rent, home, care, one-time payment, named loans, pur
   assert.deepEqual([jan.expenses,feb.expenses,mar.expenses],[6850,3650,1700]);
   assert.equal(jan.income[0].amount,200);
   assert.equal(jan.income[0].source.name,'Cabin');
-  assert.equal(bill(jan,'Cabin · Cash for purchase').amount,4000);
-  assert.equal(bill(jan,'Cabin · Mortgage').source.tab,'property');
-  assert.equal(bill(jan,'Car · Payment').source.tab,'debts');
+  assert.equal(bill(jan,'Cabin: Cash for purchase').amount,4000);
+  assert.equal(bill(jan,'Cabin: Mortgage').source.tab,'property');
+  assert.equal(bill(jan,'Car: Payment').source.tab,'debts');
   assert.equal(bill(feb,'One-time cost').amount,800);
   assert.equal(bill(mar,'Mortgage'),undefined);
-  assert.equal(bill(mar,'Car · Payment'),undefined);
+  assert.equal(bill(mar,'Car: Payment'),undefined);
   assert.equal(bill(mar,'HOA or condo fees').amount,100);
   assert.equal(bill(mar,'School taxes').amount,200);
   assert.equal(bill(mar,'Long-term care').amount,300);
@@ -124,7 +124,7 @@ test('MC05 · Part-year retirement averages both everyday budgets, with exact he
     salaryIncome:0,salaryConfirmed:true,pensionIncome:12000,pensionStartAge:60};
   const months=year(input);
   assert.deepEqual(months.map(m=>m.expenses),[1500,1500,1500,1500,1500,1500,2500,2500,2500,2000,2000,2000]);
-  assert.equal(bill(months[0],'Before retirement · Groceries').amount,500);
+  assert.equal(bill(months[0],'Before retirement: Groceries').amount,500);
   assert.equal(bill(months[0],'Everyday costs in retirement').amount,1000);
   assert.equal(bill(months[6],'Healthcare before Medicare').source.field,'healthcarePre65');
   assert.equal(bill(months[9],'Healthcare with Medicare').source.field,'healthcarePost65');
@@ -143,15 +143,15 @@ test('MC06 · Spouses retain distinct income and healthcare sources and the surv
     {baseExpenses:24000,survivorBaseExpenses:12000,survivorBaseExpensesItems:{Groceries:12000},balanceCash:100000})};
   const months=year(input);
   assert.equal(bill(months[0],'Everyday costs in retirement').amount,1000);
-  assert.equal(bill(months[0],'Surviving spouse · Groceries').amount,500);
-  assert.equal(bill(months[5],'Alex · Healthcare before Medicare').source.owner,'primary');
-  assert.equal(bill(months[6],'Alex · Healthcare before Medicare'),undefined);
-  assert.equal(bill(months[6],'Sam · Healthcare before Medicare').source.owner,'spouse');
+  assert.equal(bill(months[0],'Surviving spouse: Groceries').amount,500);
+  assert.equal(bill(months[5],'Alex: Healthcare before Medicare').source.owner,'primary');
+  assert.equal(bill(months[6],'Alex: Healthcare before Medicare'),undefined);
+  assert.equal(bill(months[6],'Sam: Healthcare before Medicare').source.owner,'spouse');
   assert.deepEqual(months[0].income.map(i=>[i.source.owner,i.amount]),[['primary',100],['spouse',200]]);
   const duplicate=structuredClone(input);
   duplicate.couple.spouse.name='Alex';
   const [first]=year(duplicate);
-  assert.equal(bill(first,'Alex (Spouse) · Healthcare before Medicare').source.owner,'spouse');
+  assert.equal(bill(first,'Alex (Spouse): Healthcare before Medicare').source.owner,'spouse');
   assert.match(first.income[0].source.label,/Alex \(Primary\)/);
 });
 

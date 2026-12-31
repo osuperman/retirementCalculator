@@ -37,6 +37,9 @@ async function checkSuggestedSchedule(page) {
   const saved = await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).scenarios[0].inputs,STORE_KEY);
   assert.equal(saved.rothSchedule.name,name);
   await openPlannerPage(page,'Roth conversions','Tax & healthcare projections');
+  // The road here is a picture. Nothing on it can be chosen.
+  await view.locator('.age-road .road-plate').first().waitFor();
+  assert.equal(await view.locator('.age-road :is(button,[aria-pressed])').count(),0);
   await view.getByRole('button',{name:'See my yearly conversions'}).click();
   await view.locator('.rys-list [data-money="transfer"]').first().waitFor();
   assert.deepEqual(await view.locator('.rys-list [data-money="transfer"]').allInnerTexts(),amounts);
@@ -63,11 +66,11 @@ async function checkReserve(page) {
   await outlook.getByRole('heading',{name:/reaches your reserve in 2029/}).waitFor();
   assert.match(await outlook.innerText(),/3% a year/);
   assert.match(await outlook.innerText(),/brokerage investments/);
-  await outlook.getByRole('button',{name:/2029 · Age 54/}).press('Enter');
+  await outlook.getByRole('button',{name:/2029, age 57/}).press('Enter');
   assert.equal(await view.locator('.rf-picker select').inputValue(),'2029');
   assert.match(await view.locator('.rf-reserve').innerText(),/\$53,045/);
   await view.locator('.rf-picker select').selectOption('2032');
-  const account='Inherited 403(b) · Example School';
+  const account='Inherited 403(b), Example School';
   assert.ok((await view.locator('.rf-review [aria-live]').innerText()).includes(account));
   await view.getByText('Review funding for all years').click();
   assert.ok((await view.locator('.rf-years').innerText()).includes(account));

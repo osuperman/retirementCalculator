@@ -114,18 +114,18 @@ export function PlanCopyDetails({request}) {
   const recorded=copyFrom==='saved' || copyFrom==='history';
   const showRates=!!forecastName || budgetPending || copyFrom!=='current';
   const figures=<dl>
-    <div><dt>Everyday costs{plan.lifestyleBudget?.enabled?' at the start of retirement':''} · today’s dollars</dt>
+    <div><dt>Everyday costs{plan.lifestyleBudget?.enabled?' at the start of retirement':''}, today’s dollars</dt>
       <dd>{budget.value}</dd></div>
     {rates.slice(0,6).map(([field,title])=><div key={field}>
       <dt>{title}</dt><dd>{profile[field] == null ? 'Uses inflation' : pct(profile[field])+'%'}</dd>
     </div>)}
-    {plan.saleYear>0 && <div><dt>Home sale deposit · future dollars</dt><dd>{money(plan.netProceeds)}</dd></div>}
+    {plan.saleYear>0 && <div><dt>Home sale deposit, future dollars</dt><dd>{money(plan.netProceeds)}</dd></div>}
   </dl>;
   return <div className="forecast-copy">
     {recorded ? <p>This copy uses the {copyFrom==='history'?'snapshot’s recorded':'saved plan’s'} figures. Current edits and previews are excluded.</p> : <>
         {copyFrom==='eventWithoutDraft' && <p>This copy includes the event preview. Your property draft stays in Spending and is excluded from the copy.</p>}
         {copyFrom==='budget' && <p>{budgetPending ? 'This copy includes your unapplied budget entries from Spending.' : 'This copy includes the budget shown in Spending.'}</p>}
-      {forecastName && <p><strong>{forecastName} forecast</strong> · {edited ? 'This copy includes your edited rates.'
+      {forecastName && <p><strong>{forecastName} forecast</strong>. {edited ? 'This copy includes your edited rates.'
         : ratesPending ? 'Your unapplied rates are excluded. To include them, cancel and choose Apply rates in Compare forecasts first.'
         : 'This copy uses the rates in the preview.'}</p>}
       {budgetPending && copyFrom!=='budget' && <p>Saving now leaves out your budget draft. To include it, cancel, choose Apply budget in Spending, then save again.</p>}
@@ -182,13 +182,13 @@ function RateEditor({inputs, row, custom, onCustom, onSave,expected,real,draft,s
         Finish entering a valid rate or home value before saving a copy.
         {errors.map(([field,title,min=-100])=><div key={field}>
           <button type="button" className="text-action" aria-describedby={errorId+field}
-            onClick={event=>event.currentTarget.form.elements.namedItem(field).focus()}>{title}</button>{' · '}
+            onClick={event=>event.currentTarget.form.elements.namedItem(field).focus()}>{title}</button>{' '}
           <span id={errorId+field}>{field==='homeValue' ? 'Enter $0 to $1 trillion, or leave it blank.' :
             <>Enter {String(min).replace('-','−')}% to 100%{field==='ssCola' || field==='healthInflation' ? ', or leave it blank to use inflation.' : '.'}</>}</span>
         </div>)}
       </div>}
     <p>{sale.eligible ? <>
-      Home sale · {yearLabel(sale.year,inputs)}. Enter a home value only if your net proceeds exclude future appreciation.
+      Home sale, {yearLabel(sale.year,inputs)}. Enter a home value only if your net proceeds exclude future appreciation.
       We add the change in home value to the proceeds you entered, keeping sale costs fixed.
       {' '}Current estimate <strong>{money(sale.proceeds)}</strong> from {money(sale.original)} before appreciation.
       {sale.original + sale.change < 0 && ' If the sale would leave you with less than $0, the plan uses $0 in proceeds.'}
@@ -197,7 +197,7 @@ function RateEditor({inputs, row, custom, onCustom, onSave,expected,real,draft,s
       <button className="primary-action" disabled={!dirty || !valid}>Apply rates</button>
       <button className="text-action" type="button" disabled={!dirty && !Object.keys(overrides).length} onClick={reset}>Reset {forecastNames[key].toLowerCase()} rates</button>
       <button type="button" className="text-action" disabled={!valid || !!preview.result.issue}
-        onClick={onSave}>Save forecast as a new plan →</button>
+        onClick={onSave}>Save forecast as a new plan</button>
       {dirty && valid && <span role="status">Saving here includes your edited rates and keeps your current plan open. Choose Apply rates to use them in other previews.</span>}
     </div>
   </form>;

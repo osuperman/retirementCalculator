@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sage color studio · Retirement Planner</title>
+<title>Mile Markers color studio, Retirement Planner</title>
+<link rel="stylesheet" href="../src/styles/font.css">
 <link rel="stylesheet" href="../src/styles/tokens.css">
 <link rel="stylesheet" href="../src/styles/base.css">
 <link rel="stylesheet" href="../src/styles/controls.css">
@@ -11,6 +12,7 @@
 <link rel="stylesheet" href="../src/styles/money.css">
 <link rel="stylesheet" href="../src/ui/FundingExplanation.css">
 <link rel="stylesheet" href="../src/ui/ProjectionExplorer.css">
+<link rel="stylesheet" href="../src/ui/AgeRoad.css">
 <link rel="stylesheet" href="../src/ui/EditSummary.css">
 <link rel="stylesheet" href="../src/ui/InheritanceList.css">
 <style>
@@ -58,14 +60,13 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 .header-sample .primary-action {margin-left:auto}
 .action-sample {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin:0;padding:10px;background:var(--warning-bg);color:var(--warning-ink);font-weight:600;font-size:14px;border-radius:0 0 var(--radius-card) var(--radius-card)}
 .action-sample.saved {background:var(--surface);color:var(--ink-secondary);font-weight:400;border-top:1px solid var(--line-soft)}
-.menu-sample div:first-child {color:var(--ink-inverse);background:var(--primary);border-color:var(--primary)}
+.menu-sample div:first-child {color:var(--ink);background:var(--surface);border-block:1px solid var(--line);font-weight:600}
 .action-sample[hidden] {display:none}
 .draft-sample {display:block;text-align:center;line-height:1.5}
 .draft-sample u {color:var(--interactive);text-underline-offset:3px}
 .review-sample {display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;background:var(--brand-tint);color:var(--brand-emphasis);padding:10px 12px;border-radius:var(--control-corner);font-size:14px;line-height:1.45}
 .review-sample span {flex:1 1 22em}
 .review-sample u {font-weight:600;color:var(--interactive);text-underline-offset:3px}
-.review-sample .number {display:inline-grid;place-items:center;min-width:1.9em;height:1.9em;background:var(--brand-tint);color:var(--brand-emphasis);border-radius:50%;margin-right:8px}
 .review-sample.item {background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line)}
 .history-sample {display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px}
 .history-sample {font-size:19px;color:var(--primary);background:var(--canvas)}
@@ -79,15 +80,20 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 .source-sample summary {color:var(--interactive);font-weight:600;cursor:pointer;border-top:1px solid var(--line);padding:10px 0}
 .source-sample b {color:var(--money-out);font-size:24px}
 .source-sample p {margin:4px 0 10px}
-.source-sample .units {display:inline-block;padding:7px 9px;background:var(--brand-tint);border-radius:9px}
-.source-sample .units strong {background:var(--surface);border-radius:6px;padding:4px 6px}
+.source-sample .units {display:inline-block;color:var(--ink-secondary)}
+.source-sample .units strong {margin-left:14px;padding:4px 0;color:var(--ink);border-bottom:3px solid var(--ink)}
 .scroll-sample { display:flex;align-items:center;justify-content:center;gap:10px;color:var(--interactive);font-size:14px;font-weight:600;border-radius:999px;width:min(100%,320px);margin-inline:auto;padding:10px;background:var(--surface) }
 .scroll-sample i { width:25%;height:7px;border-radius:5px;background:linear-gradient(to right,var(--primary) 25%,var(--line) 25%) }
-.result { background:var(--brand-header); padding:clamp(18px,5cqw,32px); color:var(--hero-ink); border-radius:var(--radius-panel) }
-.result strong { color:var(--accent) }
-.result h3 { margin:10px 0 18px; font-size:clamp(26px,6cqw,40px); line-height:1.1; text-wrap:balance; max-width:23ch }
-.result span { display:inline-block; padding:var(--button-pad-y) var(--button-pad-x); font-weight:600; border-radius:var(--control-corner) }
-.result span { background:var(--accent); color:var(--accent-ink) }
+.result { padding:clamp(14px,4cqw,24px); background:var(--surface) }
+.result h3 { margin:0 0 4px; font-size:clamp(28px,6cqw,40px); line-height:1.1; text-wrap:balance }
+.result strong { color:var(--negative-ink) }
+.road-sample { position:relative; margin-top:14px; font-size:14px }
+.road-sample > div { display:grid; grid-template-columns:36% 40% 1fr }
+.road-sample .road-bar { height:22px }
+.road-sample .road-bar > span { position:static }
+.road-sample b.plate { justify-self:start; min-width:30px; margin-bottom:4px; padding:0 6px; border-radius:var(--radius-mark); background:var(--primary); color:var(--ink-inverse); font-size:16px; line-height:22px; text-align:center }
+.road-sample b.plate:first-child { background:var(--ink-secondary) }
+.road-sample b.plate:last-child { background:var(--negative) }
 .bar { font-weight:600 }
 .bar small { margin-top:2px; font-weight:400 }
 .funding-explanation > h3 { font-size:24px; margin:0 0 4px }
@@ -97,7 +103,7 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 .preview .portfolio-factors { margin:18px 0; gap:16px }
 .preview .portfolio-roth { padding:16px }
 @container (min-width:720px) { .preview .portfolio-factors {grid-template-columns:repeat(3,minmax(0,1fr))} }
-.menu-sample { font-size:15px }
+.menu-sample { font-size:15px; padding:10px 0; background:var(--shoulder) }
 .menu-heading { display:flex; gap:10px; align-items:center; color:var(--interactive) }
 .menu-heading svg { width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round }
 .menu-sample div { padding:10px 14px; border-radius:var(--radius-notice) }
@@ -159,13 +165,13 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
 <body>
 <header><div><b>Retirement Planner</b><a href="STYLE_GUIDE.md">Read the style guide</a></div></header>
 <main>
-<h1>Sage colors</h1>
+<h1>Mile Markers colors</h1>
 <p>Choose a swatch to try a change. Only this example changes. Download a copy to keep your edits before leaving.</p>
 <div class="tools">
 <div class="actions">
 <button id="save">Download colors</button>
 <button id="load">Open colors</button><input type="file" id="file" accept=".json" hidden>
-<button id="reset">Reset to Sage</button>
+<button id="reset">Reset to Mile Markers</button>
 </div>
 <label><input type="checkbox" id="edited"> Preview unsaved changes</label>
 <label><input type="checkbox" id="draft"> Preview a budget draft</label>
@@ -185,7 +191,7 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
 <div class="masthead">Retirement Planner</div>
 <div id="saved-plan" class="action-sample saved">All changes saved</div>
 <div id="edited-plan" class="action-sample" hidden>Unsaved changes<button class="secondary-action" type="button">Revert changes</button><button class="primary-action" type="button">Save changes</button></div>
-<div id="budget-draft" class="action-sample draft-sample" hidden>Plan saved · <u>Review budget draft</u><br>Choose Apply budget, then Save changes.</div>
+<div id="budget-draft" class="action-sample draft-sample" hidden>Plan saved. <u>Review budget draft</u><br>Choose Apply budget, then Save changes.</div>
 <div class="history-sample">←　→　<strong>Summary</strong>
   <span>Annual cash flow ⌄</span>
   <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Recent pages">
@@ -194,16 +200,16 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
 </div>
 <div class="source-sample">
   <strong>Everyday budget in your plan</strong>
-  <p>2027 · Age 52 · Full year at today’s prices</p>
+  <p>2027, age 55. Full year at today’s prices</p>
   <p><b>$668.75</b> a month &nbsp; $8,025 a year</p>
   <p>All spending goes to essentials. Extras are $0.</p>
   <details open><summary>Edit categories</summary>
     <div class="units">Per month &nbsp; <strong>Per year</strong></div>
-    <p>Groceries · $1,000 a year<br><small>$83.33 a month</small></p>
+    <p>Groceries, $1,000 a year<br><small>$83.33 a month</small></p>
   </details>
   <details><summary>Choose what to include</summary><p>Essentials and extras</p></details>
   <details><summary>Change spending by age</summary><p>Spending phases</p></details>
-  <details><summary>Test a different budget</summary><p>Preview only · Your plan stays the same</p></details>
+  <details><summary>Test a different budget</summary><p>Preview only. Your plan stays the same</p></details>
 </div>
 <div class="header-sample">
   <div><h3>← → Accounts &amp; contributions</h3><u>On this page</u><u>Print summary</u>
@@ -211,10 +217,10 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
   <div><button class="primary-action" type="button">Edit balances &amp; contributions</button></div>
 </div>
 <div class="review-sample"><span><strong>1 item to review</strong></span><u>Close</u></div>
-<div class="review-sample item"><span><b class="number">1</b><strong>HSA payments</strong> · Optional<br>Your plan assumes no tax-free HSA payments. Enter the yearly bills or eligible premiums your HSA can pay, or clear “Pay some healthcare costs from an HSA” if you won’t use it.</span><u>Review HSA payments →</u></div>
-<p class="notice">Information · These previews leave your current plan unchanged.</p>
-<p class="notice" data-level="warning">Check this · This result is from an earlier version of your plan.</p>
-<p class="notice" data-level="problem">Fix this · Enter an age between 50 and 75.</p>
+<div class="review-sample item"><span><strong>1 HSA payments</strong>, optional<br>Your plan assumes no tax-free HSA payments. Enter the yearly bills or eligible premiums your HSA can pay, or clear “Pay some healthcare costs from an HSA” if you won’t use it.</span><u>Review HSA payments</u></div>
+<p class="notice">Information. These previews leave your current plan unchanged.</p>
+<p class="notice" data-level="warning">Check this. This result is from an earlier version of your plan.</p>
+<p class="notice" data-level="problem">Fix this. Enter an age between 50 and 75.</p>
 <div class="example-row" role="group" aria-label="Example buttons">
   <button class="primary-action" type="button">Main step</button>
   <button class="secondary-action" type="button">Alternative</button>
@@ -232,9 +238,12 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
   <div><button class="secondary-action" type="button">Cancel</button><button class="primary-action" type="button">Save copy</button></div>
 </div>
 <div class="result">
-  <strong>Steady returns · On track</strong>
-  <h3>Your plan could cover expenses through age 90</h3>
-  <span>Year-by-year detail</span>
+  <h3>Your portfolio could run out at age 84</h3>
+  <p>You’ve planned through age 90, so that leaves 6 more years of expenses to cover. <strong>You’d need about $18,400 more to cover expenses in 2056, age 84</strong> (future dollars). Steady returns. Possible shortfall.</p>
+  <div class="road-sample" role="img" aria-label="Before retirement from 55 to 64, covered from 65 to 83, not covered from 84 to 90.">
+    <div><b class="plate">55</b><b class="plate">65</b><b class="plate">84</b></div>
+    <div class="road-bar"><span data-kind="before"><b>Before retirement</b></span><span data-kind="covered"><b>Covered</b></span><span data-kind="short"><b>Not covered</b></span></div>
+  </div>
 </div>
 <div class="bar"><span>Plan setup<small>0 of 6 pages reviewed</small></span><button id="example-start" class="primary-action" type="button">Start with Basics</button></div>
 <div class="bar example-basics">
@@ -246,7 +255,7 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
 </div>
 <section class="funding-explanation">
   <h3>How expenses are covered</h3>
-  <p class="funding-method">2027 · Age 52 · Future dollars</p>
+  <p class="funding-method">2027, age 55. Future dollars</p>
   <div class="funding-ledger">
     <section><h4>Costs to fund</h4><dl>
       <div><dt>Lifestyle and other spending</dt><dd data-money="out">$50,000</dd></div>
@@ -298,7 +307,7 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
 </div>
 <div><strong>Estate &amp; beneficiaries</strong><small>What could I leave behind?</small></div>
 <div class="year-sample">
-  <strong>2042 · Age 67</strong> · Future dollars
+  <strong>2042, age 67.</strong> Future dollars
   <div class="control-switch" role="group" aria-label="Example year view">
     <button type="button" aria-pressed="false">Year summary</button>
     <button type="button" aria-pressed="false">Account activity</button>
@@ -306,16 +315,16 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
   </div>
 </div>
 <div class="years-preview">
-  <strong>All years · Full detail</strong>
-  <p>2042 · Age 67 · Future dollars</p>
+  <strong>All years, full detail</strong>
+  <p>2042, age 67. Future dollars</p>
   <div><b>Income</b><span>Social Security</span><strong data-money="in">$38K</strong></div>
   <div><b>Account withdrawals</b><span>Cash</span><strong data-money="transfer">$42K</strong></div>
   <div><b>Roth conversion</b><span>Moved to Roth</span><strong data-money="transfer">$15K</strong></div>
   <div><b>Healthcare</b><span>With Medicare</span><strong data-money="out">$6K</strong></div>
   <div><span>Year-end portfolio value</span><strong>$1.25M</strong></div>
-  <div><strong>Inheritance · $25,000 added to cash</strong></div>
+  <div><strong>Inheritance, $25,000 added to cash</strong></div>
 </div>
-<div class="search-sample"><b>Change when Social Security starts →</b><span>Current plan · 2042 · Age 67</span>Edit my plan › Income</div>
+<div class="search-sample"><b>Change when Social Security starts</b><span>Current plan, 2042, age 67</span>Edit my plan › Income</div>
 <details open>
   <summary><b>Inherited retirement account / BCO</b> <span>Optional</span></summary>
   <details class="inherit-entry inherit-held">
@@ -337,9 +346,9 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
   <svg aria-hidden="true" viewBox="-11 -11 22 22" width="22" height="22">
     <circle r="10" fill="currentColor"/>
     <path d="M-4 6V-6M-4-5Q-2-7 1-5T6-5V1Q4 3 1 1T-4 1" fill="none" stroke="var(--surface)" stroke-width="1.6" stroke-linecap="round"/>
-  </svg>Retirement · 2027 · Age 52
+  </svg>Retirement, 2027, age 55
 </div><b class="amount">$1.65M</b> Projected portfolio value in future dollars</div>
-<div class="short">Alternate example · Shortfall at age 84</div>
+<div class="short">Alternate example: shortfall at age 84</div>
 <div class="scroll-sample">↑ Top <i></i> Scroll down ↓</div>
 </section>
 </div></main>
@@ -368,25 +377,24 @@ get('example-done').onclick = event => {
   entry.querySelector('summary').focus()
 }
 const roles = {
-  'canvas':'Sage background', 'paper':'Workspace', 'brand-header':'Brand and outlook', 'ink':'Headline and totals',
-  'brand-tint':'Highlights and sections', 'primary':'Main button', 'interactive':'Links and key figures',
+  'canvas':'Page background', 'paper':'Workspace', 'ink':'Headline and totals', 'line':'Fine rules',
+  'shoulder':'Menu and insets', 'road-before':'Road before retirement', 'primary':'Main button and covered years', 'interactive':'Links and key figures',
   'chart-savings':'Portfolio line', 'chart-milestone':'Retirement', 'positive':'Deposits',
   'money-in':'Income and deposits', 'money-out':'Spending and taxes', 'money-transfer':'Withdrawals and transfers',
-  'money-gap':'Uncovered costs', 'money-transfer-inverse':'Transfer on dark green',
+  'money-gap':'Uncovered costs',
   'positive-bg':'Deposit highlight', 'warning-ink':'Warning text', 'warning-bg':'Warning background',
-  'negative':'Shortfall', 'negative-bg':'Shortfall panel'
+  'negative':'Shortfall and uncovered years', 'negative-bg':'Amount still needed'
 }
 const pairs = [
-  ['Planner name','brand-header','paper'],['Outlook headline','hero-ink','brand-header'],
-  ['On track','accent','brand-header'],['Year-by-year detail','accent-ink','accent'],
+  ['Planner name','brand-header','paper'],['Before retirement on the road','ink','road-before'],
+  ['Covered on the road','ink-inverse','primary'],['Age plate for a shortfall','ink-inverse','negative'],
   ['Main button and first withdrawal','ink-inverse','primary'],['Menu links','interactive','brand-tint'],
   ['Selected year view and totals','ink','paper'],['Other year views','ink-tertiary','brand-tint'],
   ['Setup links','interactive','paper'],['Portfolio figures','interactive','canvas'],
-  ['Headline on sage','ink','canvas'],['Account labels','ink','brand-tint'],
+  ['Headline','ink','canvas'],['Account labels','ink','brand-tint'],
   ['Annual deposits','positive','positive-bg'],
   ['Income and deposits','money-in','brand-tint'],['Spending and taxes','money-out','brand-tint'],
   ['Withdrawals and transfers','money-transfer','brand-tint'],['Uncovered costs','money-gap','negative-bg'],
-  ['Conversion on outlook','money-transfer-inverse','brand-header'],
   ['Headline on deposit highlight','ink','positive-bg'],['Shortfall','negative','negative-bg'],
   ['Warning','warning-ink','warning-bg'],['Problem','negative-ink','negative-bg'],['Unavailable button','ink-tertiary','surface-muted'],
   ['Search result','ink','brand-tint'],['Current setting','brand-header','brand-tint'],['Scroll down','interactive','paper'],
@@ -462,7 +470,7 @@ get('save').onclick = () => {
   const url = URL.createObjectURL(new Blob([JSON.stringify(values(),null,2)],{type:'application/json'}))
   const link = document.createElement('a')
   link.href = url
-  link.download = 'sage-colors.json'
+  link.download = 'mile-markers-colors.json'
   link.click()
   setTimeout(()=>URL.revokeObjectURL(url),1000)
 }

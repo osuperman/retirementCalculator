@@ -52,7 +52,7 @@ function FundingSources({row}) {
   const destination = next.surplusDestination === 'cash' ? 'cash' : 'the brokerage account';
   return <ul className="rf-sources">
     {movements.map(({key, label, delta}) => <li key={key}>
-      <strong>{label}</strong> · {key === 'taxable' ? 'Sales' : 'Withdrawals'} {delta > 0 ? 'rise by ' : 'fall by '}{money(Math.abs(delta))}
+      <strong>{label}</strong>: {key === 'taxable' ? 'Sales' : 'Withdrawals'} {delta > 0 ? 'rise by ' : 'fall by '}{money(Math.abs(delta))}
     </li>)}
     {!movements.length && <li>No difference in account withdrawals.</li>}
     {changed(surplus) && <li>The amount left to deposit into {destination} after paying expenses {direction(surplus)}.</li>}
@@ -251,7 +251,7 @@ export function RothFundingReview({current,choice,real,year,onYear,onBack,onEdit
   return <div className="rf-review">
     <div className="rf-line"><h3>How you’d pay the tax on Roth conversions</h3>{back}</div>
     <div className="rf-line rf-picker">
-      <div><strong>{choice.label || choice.name}</strong> · {count ? <>{balance(choice.conversion,'transfer')} over {count} {count===1 ? 'year' : 'years'}</> : 'No projected transfers'} · {real ? 'Today’s dollars' : 'Future dollars'}</div>
+      <div><strong>{choice.label || choice.name}</strong>: {count ? <>{balance(choice.conversion,'transfer')} over {count} {count===1 ? 'year' : 'years'}</> : 'No projected transfers'}, {real ? 'today’s dollars' : 'future dollars'}</div>
       <label>Review year <select ref={picker} value={row.year} onChange={event=>onYear(Number(event.target.value))}>
         {rows.map(r=><option value={r.year} key={r.year}>{yearLabel(r.year,r.next)}</option>)}
       </select></label>
@@ -264,7 +264,7 @@ export function RothFundingReview({current,choice,real,year,onYear,onBack,onEdit
     <FundingDetails row={row} baseline={baseline}/>
     <div className="rf-transfer">
       {next.transfers.length ? <>
-        {next.transfers.map(({owner,source,amount},i)=><div key={i}>{owner && <strong>{owner} · </strong>}{source} to Roth IRA <strong>{balance(amount,'transfer')}</strong></div>)}
+        {next.transfers.map(({owner,source,amount},i)=><div key={i}>{owner && <strong>{owner}: </strong>}{source} to Roth IRA <strong>{balance(amount,'transfer')}</strong></div>)}
         <span>The full conversion goes into the Roth IRA. Your plan accounts for tax separately.</span>
       </> : <>No conversion is projected in {yearInText(row.year,next)}.</>}
     </div>

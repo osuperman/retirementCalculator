@@ -161,7 +161,6 @@ html:has(.rb-editor :is(section,details):focus-within) {
 }
 @container (width < 411px) {
   .rb-editor .rb-heading {column-gap:6px}
-  .rb-editor .rb-heading .rb-units button:enabled {--switch-pad-x:8px}
   .rb-pair,.rb-phase {grid-template-columns:minmax(0,1fr)}
   .rb-category {grid-template-columns:minmax(0,1fr) var(--touch-target)}
   .rb-category > .rb-choice {grid-column:1}

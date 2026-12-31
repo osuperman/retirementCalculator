@@ -98,3 +98,18 @@ test('windows share one frame and backdrop',()=>{
   clean(code.filter(file=>/<dialog\b/.test(read(file)) && !own.includes(file)),'Use the Dialog component in ui/Dialog.jsx.');
   clean(all.filter(item=>item.rules.at(-1).includes('::backdrop') && item.file!=='styles/base.css').map(item=>item.at),'styles/base.css sets the backdrop.');
 });
+
+// ESLint's no-undef doesn't read component names, and a missing one only fails when its page opens.
+test('every component used in a page is imported or defined there',()=>{
+  for (const file of code.filter(name=>name.endsWith('.jsx'))) {
+    const text=read(file);
+    const rest=text.replace(/<\/?[A-Z]\w*/g,' ').replace(/\/\/.*|\/\*[\s\S]*?\*\//g,'');
+    const missing=[...new Set([...text.matchAll(/<([A-Z]\w*)/g)].map(match=>match[1]))].filter(name=>!new RegExp('\\b'+name+'\\b').test(rest));
+    assert.deepEqual(missing,[],file);
+  }
+});
+
+test('every chart that takes keyboard focus has a name',()=>{
+  clean(code.filter(file=>(read(file).match(/accessibilityLayer\b(?! aria-label=)/g) ?? []).length),
+    'Put aria-label right after accessibilityLayer on the chart.');
+});

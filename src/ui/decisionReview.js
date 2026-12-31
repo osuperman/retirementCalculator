@@ -24,7 +24,7 @@ export function matchedResult(test, target, samePeriod) {
       (difference>0?'higher':'lower')+' than Plan A’s.';
   return {
     difference, message,
-    caption:date+' · '+a.count+' matched markets · Plan '+letter(source)+' returns · No spending cuts · Seed '+a.seed,
+    caption:date+', '+a.count+' matched markets, Plan '+letter(source)+' returns, No spending cuts, seed '+a.seed,
     rates:[a,b].map(score=>rateLabel(score)+(score.unresolved ? ' ('+score.unresolved+' unresolved)' :
       ' ('+score.funded+' of '+score.count+')')),
   };
@@ -81,10 +81,10 @@ export function decisionSheet({plans,target,test,expired}, real, year) {
     match?'Which trade-off between covering bills and leaving money behind fits your priorities?':
       'Would seeing how often both plans cover bills in the same markets change your choice?',
   ];
-  const market=match?match.caption+' · '+match.message:test.running?'Matched market test in progress.':
+  const market=match?match.caption+'. '+match.message:test.running?'Matched market test in progress.':
     blocked?'The market test includes all selected plans. Review '+blocked+' in Compare plans before testing.':
     'No matched result for this selection. Test the selected plans without spending cuts to compare them.';
-  return {basis,summary,rows,notes,questions,market,blocked,headers:['Projection','Plan A · Baseline',alternative+' · Alternative'],
+  return {basis,summary,rows,notes,questions,market,blocked,headers:['Projection','Plan A: Baseline',alternative+': Alternative'],
     date:new Date().toLocaleDateString('en-US',{dateStyle:'long'}),year:selected.year};
 }
 

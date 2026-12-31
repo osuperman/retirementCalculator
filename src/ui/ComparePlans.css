@@ -16,7 +16,7 @@
 }
 .cp-choices select { display:block; margin-top:5px; width:100%; }
 .cp-view section { border-top:1px solid var(--line); margin-top:20px; padding-top:20px; }
-.cp-view .comparison-story { background:var(--paper); border-top:1px solid var(--chart-milestone); padding:16px; break-inside:avoid; }
+.cp-view .comparison-story { break-inside:avoid; }
 .comparison-story h3 { font:700 20px/1.25 var(--display-font); color:var(--brand-header); }
 .comparison-story p { color:var(--ink-secondary); font-size:16px; line-height:1.55; max-width:82ch; }
 .comparison-story small { font-size:14px; color:var(--ink-muted); }
@@ -25,7 +25,7 @@
 .cp-result p {margin:3px 0;font-size:15px}
 .cp-result .cp-actions {margin-top:6px;gap:4px 16px}
 .cp-summary {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,184px),1fr));gap:14px;margin:16px 0}
-.cp-summary > div {border-left:2px solid var(--line);padding-left:12px;color:var(--ink-tertiary);overflow-wrap:anywhere}
+.cp-summary > div {border-top:2px solid var(--line);padding-top:8px;color:var(--ink-tertiary);overflow-wrap:anywhere}
 .cp-summary strong {display:block;font-size:18px;color:var(--ink)}
 .cp-summary > div:first-child {border-color:var(--chart-comparison)}
 .cp-summary > div:nth-child(2) {border-color:var(--chart-savings)}

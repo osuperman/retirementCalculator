@@ -1,5 +1,5 @@
 .year-detail-table {
-  --gutter:clamp(14px,2vw,24px);
+  --gutter:12px;
   border-radius:var(--radius-card);
   overflow:clip;
   container:all-years / inline-size;
@@ -7,7 +7,6 @@
 }
 .all-years-heading,.all-years-links,.projection-options {
   display:flex; align-items:center; flex-wrap:wrap; gap:4px 24px;
-  padding-inline:var(--gutter);
 }
 .all-years-heading { padding-top:20px; justify-content:space-between; gap:12px }
 .all-years-heading h2 { font:700 24px/1.2 var(--display-font); color:var(--brand-header) }
@@ -19,7 +18,6 @@
 .all-years-links details[open] { flex:1 0 100%; min-width:0 }
 .all-years-links details > div { max-width:78ch; font-size:15px; line-height:1.55 }
 .all-years-links p { margin-bottom:10px }
-.all-years-notices { padding-inline:var(--gutter) }
 .projection-options {
   border-top:1px solid var(--line-soft); font-size:15px; color:var(--ink-secondary);
   padding-block:2px;
@@ -27,7 +25,7 @@
 .projection-options label { display:flex; gap:10px; align-items:center; cursor:pointer; min-height:var(--control-height) }
 .projection-options input { flex:none; accent-color:var(--primary) }
 .full-year-view .composition-legend {
-  justify-content:flex-start; padding:4px var(--gutter) 16px; font-size:14px; gap:8px 18px;
+  justify-content:flex-start; padding:4px 0 16px; font-size:14px; gap:8px 18px;
 }
 .full-year-view .composition-legend strong { text-transform:none; font-size:14px; letter-spacing:0; color:var(--ink-secondary) }
 .full-year-view .composition-legend:not(:has(span)) { display:none }
@@ -116,10 +114,10 @@
 .separate-sources .projection-draws + .projection-draws,.separate-sources .projection-income + .projection-income { border-left:0 }
 @media screen {
   .print-only-owners { display:none }
-  .planner-app .year-workspace .year-detail-table { border-radius:var(--radius-panel); --gutter:clamp(16px,3cqw,32px) }
-  .all-years-heading { padding-top:var(--gutter) }
+  .planner-app .year-workspace .year-detail-table { border-radius:var(--radius-panel) }
+  .all-years-heading { padding-top:20px }
   .all-years-heading h2 { font:600 clamp(24px,3cqw,28px)/1.15 var(--display-font); color:var(--ink); letter-spacing:-.02em }
-  .compact-year-view > p { padding-inline:var(--gutter); font-size:15px }
+  .compact-year-view > p { font-size:15px }
   .projection [data-phase] { padding-inline:10px; border-radius:999px }
   /* Keep the selected year and shortfalls visible when hovering over any part of the row. */
   .planner-app .projection tbody tr:hover { background:var(--stripe) }
@@ -184,7 +182,6 @@
   }
   @container all-years (max-width:600px) {
     .year-view-switch { width:100% }
-    .year-view-switch button { --switch-pad-x:6px }
     .all-years-links { gap:0 18px }
     .projection-options { padding-block:8px }
     .full-year-view .composition-legend { gap:6px 14px }

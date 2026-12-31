@@ -57,3 +57,11 @@ In [engine.js](../../src/finance/engine.js), `singleLifeDivisor` extrapolates fr
 | M03 | [Fixed amortization payments](../../src/finance/engine.js) and [isolation of scheduled payments](../../src/finance/policy.js) | [IRS payment guidance, fixed amortization example](https://www.irs.gov/retirement-plans/substantially-equal-periodic-payments) uses $400,000, age 50, 36.2 years and 4%, giving $21,102 rounded. With $362,000 at 0%, $10,000 a year, $9,000 expenses and no tax, assets end at $353,000 then $344,000. No certification of contract terms or date-specific modification rules. |
 | M04 | [Withdrawal gross-up](../../src/finance/numerics.js) solves for tax on withdrawals covering spending and tax | At an artificial flat rate r, $13,000 of spending requires tax of $13,000 × r ÷ (1 − r). Five rates from 0% to 80% agree within $0.0001. A nonfinite tax trial fails. This tests the solver separately from statutory rates. |
 | M05 | [Coverage pricing](../../src/finance/coverageSolve.js) reconciles recomputed assistance and surcharges | With a fixed $1,000 surcharge, test a single $1,200 credit, two consistent credits ($0 and $4,000, select the larger), and an alternating rule with no solution. The last correctly stays unresolved. These artificial examples do not prove convergence on every household. |
+
+## HH11 · Matching households in both projections
+
+Checked December 31, 2026. The [engine](../../src/finance/engine.js) projects one person with `simulate` and a couple with `simulateCouple`. A couple whose second person has no income or accounts should match one person who files jointly with a household of two. Seven fictional plans cover workplace accounts, Roth conversions, a pension, required withdrawals, part-time work, working years and HSA payments.
+
+- Expected: every year has the same balances, spending, Social Security, pension, income tax, income for Medicare, conversions, required withdrawals and medical costs. Tolerance is $2.
+- Left out: inherited accounts. A couple records the owner of each account, so an unassigned account in a single plan has no equal.
+- This check finds a rule changed in only one projection. It can't show that a shared rule is right, so it adds to the independent examples above. No calculation changed.

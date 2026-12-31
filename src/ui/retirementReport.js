@@ -5,7 +5,7 @@ import { accountLabel, PORTFOLIO_KEYS } from './accountPalette.js';
 import { costRows } from './costModel.js';
 import { timelineEvents } from './timelineModel.js';
 import { reportTasks } from './trackingModel.js';
-import { ageLabel,yearSpan,yearLabel } from './yearLabels.js';
+import { ageLabel, yearSpan, yearLabel } from './yearLabels.js';
 import { homeSaleFor, saleColumn, saleDetail } from './homeSale.js';
 import { inheritancesFor } from './inheritance.js';
 import { hasRetirementSpending } from './planStories.js';
@@ -66,7 +66,7 @@ export function retirementReport(props,options,storage) {
   if (sections.includes('assumptions')) {
     const people=inputs.mode==='couple'?[inputs.couple.primary,inputs.couple.spouse]:[inputs];
     add('assumptions',['Setting','Value'],[
-      ...people.map((p,i)=>[people.length===1?'Age now / retirement / final age':(i?'Spouse':'Primary')+' · now / retirement / final age',
+      ...people.map((p,i)=>[people.length===1?'Age now / retirement / final age':(i?'Spouse':'Primary')+': now / retirement / final age',
         [p.currentAge,p.retirementAge,p.planThroughAge].join(' / ')]),
       ['Annual retirement budget at today’s prices',missingBudget && !plan.baseExpenses ? 'Not entered' : round(plan.baseExpenses)],
       [fieldLabel('preReturn'),pct(plan.preReturn)],[fieldLabel('postReturn'),pct(plan.postReturn)],
@@ -80,7 +80,7 @@ export function retirementReport(props,options,storage) {
       'The checklist covers the first year you selected. It includes personal tasks and leaves out private notes.');
   }
   if (sections.includes('timeline')) add('timeline',['Year','Milestone'],timelineEvents(inputs,results,real)
-    .filter(e=>e.year>=from && e.year<=to).map(e=>[String(e.year),(e.label==='Inheritance' || e.edit?.field==='saleYear') && e.detail?e.label+' · '+e.detail:e.label]));
+    .filter(e=>e.year>=from && e.year<=to).map(e=>[String(e.year),(e.label==='Inheritance' || e.edit?.field==='saleYear') && e.detail?e.label+': '+e.detail:e.label]));
   const withRent=rows.some(r=>r.schedule?.rentPaid);
   if (sections.includes('spending')) add('spending',['Year','Income','Account withdrawals','Spending','Taxes','Amount still needed','Year-end portfolio value',...saleFields,...(withRent?['Rent included in spending']:[])],
     rows.map(r=>[label(r),flow(r,r.wagesAvailable+r.partTime+r.pension+r.ss),flow(r,r.grossWithdrawal),
@@ -159,8 +159,8 @@ export function reportCsv(report) {
     const data=annual?block.data.map(row=>[...row,ageLabel(row[0],yearRows)]):
       block.key==='outlook'?block.data.map(row=>row.map(dated)):block.data;
     lines.push([], [block.heading],headings,...data,
-      ...(block.deposits??[]).map(d=>['Inheritance · '+d.date,d.detail]),
-      ...(block.sale && !block.columns.includes(saleColumn)?[['Home sale · '+block.sale.date,saleDetail(block.sale)]]:[]),
+      ...(block.deposits??[]).map(d=>['Inheritance, '+d.date,d.detail]),
+      ...(block.sale && !block.columns.includes(saleColumn)?[['Home sale, '+block.sale.date,saleDetail(block.sale)]]:[]),
       ...(block.note?[[block.note]]:[]));
   }
   if (report.notes.length) lines.push([],['Financial notes'],...report.notes.map(note=>[note]));

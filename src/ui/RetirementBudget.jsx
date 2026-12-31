@@ -50,7 +50,7 @@ function Coverage({inputs,budget}) {
     <div role="status">{running ? 'Testing '+(result?.done || 0)+' of 500 markets…' : result?.error}
       {result?.scores && <div className="rb-pair">{result.scores.map((score,i)=><div key={i}>
         {i===0?'Essentials only':'Essentials and extras'}<strong>{rateLabel(score)}</strong>
-        {score.funded} of 500 funded{score.unresolved>0 && ' · '+score.unresolved+' unresolved, shown as a range'}
+        {score.funded} of 500 funded{score.unresolved>0 && ', '+score.unresolved+' unresolved, shown as a range'}
       </div>)}</div>}
     </div>
   </section>;
@@ -72,9 +72,9 @@ function Schedule({plan,budget,inputs}) {
     <p>Full years in today’s dollars. The plan adjusts for inflation and partial retirement years.
       {plan.survivorBaseExpenses != null && plan.mode==='couple' && ' Your separate survivor budget replaces these amounts after a death and is protected from automatic cuts.'}</p>
     {bands.map(b=><div className="rb-band" key={b.from}>
-      <div><b>{yearSpan(year(b.from),year(b.to),inputs)}</b> · {b.phase?.label || 'Base'} ({b.phase?.percent ?? 100}%)</div>
+      <div><b>{yearSpan(year(b.from),year(b.to),inputs)}</b>: {b.phase?.label || 'Base'} ({b.phase?.percent ?? 100}%)</div>
       <div className="rb-track" aria-hidden="true"><i style={{width:b.essential/peak*100+'%'}}/><i style={{width:(b.desired-b.essential)/peak*100+'%'}}/></div>
-      <div>{annualCost(b.essential)} essential · <b>{annualCost(b.desired)} total</b></div>
+      <div>{annualCost(b.essential)} essential, <b>{annualCost(b.desired)} total</b></div>
     </div>)}
   </section>;
 }
@@ -85,16 +85,16 @@ function BudgetPreview({budget,preview,inputs}) {
   const {year,first,essential,desired,total,change,hasCurrent}=preview;
   const monthlyCost=value=><span data-money={moneyRole(value*100,'out')}>{monthly(value)}</span>;
   return <div className="rb-preview" role="status">
-      <p>{yearSpan(year,year,inputs)} · Full-year amounts at today’s prices</p>
+      <p>{yearSpan(year,year,inputs)}. Full-year amounts at today’s prices</p>
       <div className="rb-overview">
         <div>Current plan{hasCurrent ? <><strong>{monthlyCost(first/12)}/mo</strong>{annualCost(first)} a year</> : <strong>Not entered</strong>}</div>
-        <div>Draft · {levelName(budget.level)}<strong>{monthlyCost(total/12)}/mo</strong>{annualCost(total)} a year</div>
+        <div>Draft: {levelName(budget.level)}<strong>{monthlyCost(total/12)}/mo</strong>{annualCost(total)} a year</div>
         {hasCurrent && <div>Monthly difference<strong>{difference(change)}</strong>Everyday costs only</div>}
       </div>
       <div className="rb-track" aria-hidden="true"><i style={{width:(desired?essential/desired*100:0)+'%'}}/><i style={{width:(desired?(desired-essential)/desired*100:0)+'%'}}/></div>
       <div className="rb-line">
         <div className="rb-legend"><i/>{monthly(essential)} essential<i/>{monthly(desired-essential)} extras</div>
-        {budget.level==='essential' && desired>essential && <span>With extras · {monthlyCost(desired)} a month</span>}
+        {budget.level==='essential' && desired>essential && <span>With extras: {monthlyCost(desired)} a month</span>}
       </div>
   </div>;
 }
@@ -169,8 +169,8 @@ function BudgetActions({preview,level,issue,correction,message,inUse,empty,onSav
         revealSection(input?.closest('label'),true);
       }}>{correction}</button></>}</span>}
       {!message && !empty && !issue && (inUse ? <strong>Your plan uses this budget</strong> : <>
-        <strong>Draft · {level==='essential' && 'Essentials only · '}{monthly(preview.total/12)} a month</strong>
-        {preview.hasCurrent && <> · {difference(preview.change)}
+        <strong>Draft: {level==='essential' && 'Essentials only, '}{monthly(preview.total/12)} a month</strong>
+        {preview.hasCurrent && <>. {difference(preview.change)}
           {preview.change!==0 && <span className="rb-baseline"> than your current plan</span>}
         </>}
       </>)}
@@ -411,14 +411,14 @@ function Editor({plan,inputs,onApply,onSave,message,isSample:sample,draft,edit,c
       {!returnTo && !active && !annualOnly && !zero && <p>Enter healthcare, housing, loans and one-time costs separately. The plan calculates taxes automatically.</p>}
       {!active && !annualOnly && !changed && <div className="notice">
         <div className="rb-line">
-          <strong>{confirmedZeroSpending(plan) ? 'Everyday retirement costs · $0 confirmed' : 'No everyday expenses in retirement?'}</strong>
+          <strong>{confirmedZeroSpending(plan) ? 'Everyday retirement costs: $0 confirmed' : 'No everyday expenses in retirement?'}</strong>
           <button className="text-action" type="button" onClick={toggleZero}>{confirmedZeroSpending(plan) ? 'Undo $0 confirmation' : 'Confirm $0 a year'}</button>
         </div>
         <p>Only confirm $0 if you expect no everyday costs. Healthcare, housing and other bills entered separately still count.</p>
       </div>}
     </BudgetGroup>}
     {!singleRow && <BudgetGroup part="level" label="Choose what to include"
-      detail={changed && budget.level!==plan.lifestyleBudget?.level ? 'Draft · '+level : level} dialog={returnTo}>
+      detail={changed && budget.level!==plan.lifestyleBudget?.level ? 'Draft: '+level : level} dialog={returnTo}>
       <div className="rb-line">
         <label>Spending level <select aria-label="Spending level" value={budget.level} onChange={e=>edit({level:e.target.value})}>
           <option value="desired">Essentials and extras</option><option value="essential">Essentials only</option>
@@ -508,7 +508,7 @@ export function RetirementBudget({title,summary,plan,draftKey,onApply,onPending,
     setState({...refreshBudgetDraft(null,initialBudget(updated),scope,budgetKey(updated,draftKey)),message});
     onApply(next);
   };
-  const check=[summary.check,changed && 'Changes not applied'].filter(Boolean).join(' · ');
+  const check=[summary.check,changed && 'Changes not applied'].filter(Boolean).join(', ');
   return <>
     <SectionRow title={title} {...summary} check={check}/>
     <EverydayComparison preview={props.eventPreview} editor/>

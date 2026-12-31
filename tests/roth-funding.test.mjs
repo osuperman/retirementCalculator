@@ -103,8 +103,8 @@ test('the first protected year has cash left and extra brokerage sales can repla
     assert.equal(first.fromAccounts,true);
     near(sale.delta+cash.delta,first.tax);
     const inherited=rows.find(r=>r.movements.some(a=>a.key==='inherited' && a.delta>0));
-    assert.ok(inherited.next.order.includes('Inherited 403(b) · Example School'));
-    assert.equal(inherited.movements.find(a=>a.key==='inherited').label,'Inherited 403(b) · Example School');
+    assert.ok(inherited.next.order.includes('Inherited 403(b), Example School'));
+    assert.equal(inherited.movements.find(a=>a.key==='inherited').label,'Inherited 403(b), Example School');
   }
 });
 
@@ -128,7 +128,7 @@ test('couple review shows both ages, owners and transfers split between employer
   proposal.couple.primary.rothSchedule={amounts:{60:50000}};
   proposal.couple.spouse.rothSchedule={amounts:{62:40000}};
   const [{next}] = reviewFunding(current, proposal, true);
-  assert.equal(yearLabel(next.year,next),'2026 · Ages 60 / 62');
+  assert.equal(yearLabel(next.year,next),'2026, ages 60 / 62');
   assert.deepEqual(next.transfers.map(x=>[x.owner,x.amount]),[['Pat',5000],['Pat',45000],['Alex',40000]]);
   assert.equal(next.transfers[1].source,'Traditional IRA');
   assert.equal(next.conversion,90000);

@@ -34,12 +34,12 @@ function Projection({rows,onPick,row,setYear,real,sale,deposits}) {
       onYear={onPick} link={'See the estimate for '+yearLabel(row.year,row)}>
     <div className="estate-chart">
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        <LineChart data={rows} margin={{top:8+gifts.space,right:22,left:0,bottom:0}} accessibilityLayer
+        <LineChart data={rows} margin={{top:8+gifts.space,right:22,left:0,bottom:0}} accessibilityLayer aria-label="Estimated legacy by year"
           onClick={point=>{if (point?.activeLabel!=null) setYear(Number(point.activeLabel));}}>
           <CartesianGrid vertical={false} stroke="var(--line-soft)"/>
           <XAxis dataKey="year" minTickGap={22} interval="preserveStartEnd" tickFormatter={year=>yearTick(year,rows)} tick={{fontSize:12,fill:'var(--ink-muted)'}}/>
           <YAxis width={68} tickFormatter={value=>compact.format(value)} tick={{fontSize:12,fill:'var(--ink-muted)'}}/>
-          <Tooltip content={<ChartTooltip lines deposits={deposits} sales={[sale]}/>} formatter={money} labelFormatter={year=>yearLabel(year,rows)+' · '+(real?'Today’s dollars':'Future dollars')} isAnimationActive={false}/>
+          <Tooltip content={<ChartTooltip lines deposits={deposits} sales={[sale]}/>} formatter={money} labelFormatter={year=>yearLabel(year,rows)+', '+(real?'today’s dollars':'future dollars')} isAnimationActive={false}/>
           <Line dataKey="available" name="For beneficiaries" stroke="var(--chart-comparison)" dot={rows.length===1} strokeWidth={2.5} isAnimationActive={false}/>
           <Line dataKey="downside" name="After a decline" stroke="var(--chart-range)" dot={rows.length===1} strokeDasharray="5 3" strokeWidth={2} isAnimationActive={false}/>
           <Line dataKey="target" name="Goal" stroke="var(--interactive)" dot={rows.length===1} strokeDasharray="3 4" strokeWidth={2} isAnimationActive={false}/>
@@ -55,7 +55,7 @@ function Projection({rows,onPick,row,setYear,real,sale,deposits}) {
       <div role="region" aria-label="Annual estate estimates" tabIndex={0} className="estate-scroll">
         <table><thead><tr><th>Year</th><th>Net estate</th><th>Charity</th><th>For beneficiaries</th><th>After a decline</th><th>Goal</th></tr></thead>
           <tbody>{rows.map(row=><tr key={row.year}>
-            <th scope="row"><button className="text-action" type="button" onClick={()=>onPick(row.year)}>{yearLabel(row.year,row)} →</button>{sale?.year===row.year && <SaleAmount sale={sale}/>}</th>
+            <th scope="row"><button className="text-action" type="button" onClick={()=>onPick(row.year)}>{yearLabel(row.year,row)}</button>{sale?.year===row.year && <SaleAmount sale={sale}/>}</th>
             {['net','charity','available','downside','target'].map(key=><td key={key}>{money(row[key])}</td>)}
           </tr>)}</tbody>
         </table>
@@ -129,7 +129,7 @@ function Estimate({sale,row,balances,shared,settings,real,onYear,onGo,onHomeValu
   const steps=estateSteps(row);
   return <>
     <div className="estate-highlight">
-      <p>End of {yearLabel(row.year,row)} · {real?'Today’s dollars':'Future dollars'}</p>
+      <p>End of {yearLabel(row.year,row)}, in {real?'today’s dollars':'future dollars'}</p>
       <dl className="estate-metrics">
         <div><dt>For beneficiaries</dt><dd>{money(row.available)}</dd></div>
         <div><dt>Legacy goal</dt><dd>{hasGoal?money(row.target):<>
@@ -147,7 +147,7 @@ function Estimate({sale,row,balances,shared,settings,real,onYear,onGo,onHomeValu
         <button type="button" className="text-action print:hidden" onClick={onHomeValue}>Enter home value</button></p>}
     </div>
     <details>
-        <summary>How the estimate was calculated · {yearLabel(row.year,row)}</summary>
+        <summary>How the estimate was calculated for {yearLabel(row.year,row)}</summary>
       <p>Read from the top down. Each step adds to or subtracts from what you could leave. Amounts are rounded to the nearest dollar.</p>
       <dl className="estate-steps">{steps.map(({label,value,total,left,width,zero})=>
         <div key={label} className={total?'estate-total':''}>
@@ -161,11 +161,11 @@ function Estimate({sale,row,balances,shared,settings,real,onYear,onGo,onHomeValu
           </dd>
         </div>)}
       </dl>
-      {shared.saleYear>0 && row.year>=shared.saleYear && <p>{sale && <>Home sale · {sale.date} · {saleDetail(sale)}. </>}The main home and mortgage are no longer counted here.</p>}
+      {shared.saleYear>0 && row.year>=shared.saleYear && <p>{sale && <>Home sale, {sale.date}: {saleDetail(sale)}. </>}The main home and mortgage are no longer counted here.</p>}
       <div className="estate-actions">
-        <button className="text-action" type="button" onClick={()=>onYear(row.year,'accounts')}>See accounts in {yearLabel(row.year,row)} →</button>
-        <button className="text-action" type="button" onClick={()=>onGo({tab:'budget',section:COST_SECTIONS[0]})}>Edit mortgage and home sale in Spending →</button>
-        <button className="text-action" type="button" onClick={()=>onGo({tab:'property'})}>Edit additional properties in Spending →</button>
+        <button className="text-action" type="button" onClick={()=>onYear(row.year,'accounts')}>See accounts in {yearLabel(row.year,row)}</button>
+        <button className="text-action" type="button" onClick={()=>onGo({tab:'budget',section:COST_SECTIONS[0]})}>Edit mortgage and home sale in Spending</button>
+        <button className="text-action" type="button" onClick={()=>onGo({tab:'property'})}>Edit additional properties in Spending</button>
       </div>
     </details>
   </>;
@@ -275,7 +275,7 @@ export function EstatePlanner(props) {
   if (!results.summary.calculationValid || !results.yearlyData.length) return <div className="estate-view">
     <section><h3>Check the plan before estimating a legacy</h3>
       <p>{results.summary.blockers?.[0]?.message || results.summary.modelNotices?.[0] || 'Check your plan details so we can finish this estimate.'}</p>
-      <button className="text-action" type="button" onClick={()=>onGo({tab:'history'})}>Open Things to check →</button>
+      <button className="text-action" type="button" onClick={()=>onGo({tab:'history'})}>Open Things to check</button>
     </section>
   </div>;
   const year=results.yearlyData.some(r=>r.year===selected)?selected:results.yearlyData.at(-1).year;

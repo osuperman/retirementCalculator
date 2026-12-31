@@ -2,7 +2,7 @@ import {useEffect, useId, useMemo, useRef} from 'react';
 import {fmtMoneyFull as money} from '../finance/engine.js';
 import {moneyRole} from './moneyRoles.js';
 import {incomeWithoutTransfer, rothYearReasons} from './rothYearReasons.js';
-import {yearLabel, yearInText} from './yearLabels.js';
+import {yearLabel,yearInText} from './yearLabels.js';
 import './RothYearSchedule.css';
 
 function Amount({value}) {
@@ -40,7 +40,7 @@ function YearExplanation({item, choice, strategy, onAssumptions}) {
         {item.capped && <div><dt>Requested transfer</dt><dd><Amount value={item.target}/></dd></div>}
         <div className="rys-total"><dt>{singleSource || 'Projected transfer'} to Roth IRA</dt><dd><Amount value={item.conversion}/></dd></div>
         {item.transfers.filter(t=>t.name && (t.amount || t.target)).map(t=><div key={t.key}>
-          <dt>{t.name} · {t.amount ? t.source : 'No transfer'}{t.capped && ' (target ' + money(t.target) + ')'}</dt>
+          <dt>{t.name}: {t.amount ? t.source : 'No transfer'}{t.capped && ' (target ' + money(t.target) + ')'}</dt>
           <dd><Amount value={t.amount}/></dd>
         </div>)}
       </dl>

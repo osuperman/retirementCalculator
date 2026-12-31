@@ -25,7 +25,7 @@ async function checkAllYears() {
     });
     await page.goto('http://localhost/');
     await openPlannerPage(page,'Year by year','Timeline & results');
-    await openPageSection(page,'All years · Full detail');
+    await openPageSection(page,'All years: Full detail');
     await page.locator('.year-table-scroll').waitFor();
     return page;
   }
@@ -56,7 +56,7 @@ async function checkAllYears() {
     await year.press('Tab');
     await page.locator('.year-composition:focus').waitFor();
     await page.locator('.composition-tooltip').waitFor();
-    assert.match(await page.locator('.composition-tooltip').innerText(),/2028.*Age 54/);
+    assert.match(await page.locator('.composition-tooltip').innerText(),/2028, age 54/);
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('.composition-tooltip').count(),0);
     await year.press('Enter');

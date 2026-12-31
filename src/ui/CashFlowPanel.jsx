@@ -52,14 +52,14 @@ function BudgetActivity({ row }) {
     ['January purchase cash', extra?.purchaseCash], ['January sale shortfall', extra?.saleDeficit],
   ].filter(([, amount]) => amount > 0);
   const list = (items,role) => items.map(([name, amount],i) =>
-    <Fragment key={name}>{i>0 && ' · '}{name} {amountText(amount,role)}</Fragment>);
+    <Fragment key={name}>{i>0 && ', '}{name} {amountText(amount,role)}</Fragment>);
   return <>
     {deposits.length > 0 && <p><strong>January deposits to cash.</strong> {list(deposits,'in')}. You can use these deposits to pay bills. We leave them out of monthly income to avoid counting them twice.</p>}
     {gifts?.taxable > 0 && <p><strong>January inheritance.</strong> We add {amountText(gifts.taxable,'in')} to your brokerage account before withdrawals.</p>}
     {later.length > 0 && <p><strong>Year-end inheritance deposits.</strong> {list(later,'in')}. This money can pay bills starting in January {row.year+1}.</p>}
     {extra?.rent > 0 && <p><strong>Rental income.</strong> The monthly view spreads {amountText(extra.rent,'in')} in after-tax rent across the year. The yearly view adds it to cash at the start of the year.</p>}
     {costs.length > 0 && <p><strong>Other property and debt included in bills.</strong> {list(costs,'out')}.</p>}
-    {(extra?.mortgageBalance > 0 || extra?.debtBalance > 0) && <p>Other mortgages still owed {fmtMoneyFull(extra.mortgageBalance)} · Installment debt left {fmtMoneyFull(extra.debtBalance)}</p>}
+    {(extra?.mortgageBalance > 0 || extra?.debtBalance > 0) && <p>Other mortgages still owed {fmtMoneyFull(extra.mortgageBalance)}. Installment debt left {fmtMoneyFull(extra.debtBalance)}</p>}
   </>;
 }
 
@@ -117,10 +117,10 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
     {!!dates.length && <div className="cost-dates">
       {dates.map(({label,year,field,amount,basis})=><button className="text-action" key={field} onClick={()=>edit(field)}>
         <strong>{yearLabel(year,inputs)}</strong>{label}{amount!=null && <small>{amountText(amount,dateRoles[field])} {basis}</small>}
-        <span className="block underline underline-offset-4">{field==='mortgageMonths'?'Edit months left':'Edit year'} →</span>
+        <span className="block underline underline-offset-4">{field==='mortgageMonths'?'Edit months left':'Edit year'}</span>
       </button>)}
     </div>}
-    <p className="cost-links"><button className="text-action" onClick={()=>onGo({tab:'timeline'})}>Open Financial timeline →</button></p>
+    <p className="cost-links"><button className="text-action" onClick={()=>onGo({tab:'timeline'})}>Open Financial timeline</button></p>
     {first && <>
       <h3>Check the numbers</h3>
       <p>These show what we calculated. There’s nothing to enter.</p>
@@ -171,13 +171,13 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
       {row.excludedEstate>0 && <p>{fmtMoneyFull(row.excludedEstate)} in retirement accounts is left out after a death, until you choose who gets it.</p>}
       {couple && ['primary','spouse'].map(key=>{
         const detail=row.ownerDetails?.[key], b=detail?.benefits;
-        return b && (b.spousal>0 || b.survivor>0) ? <p key={key}>{detail.name || key} · Own Social Security {amountText(b.own,'in')} · Added spousal benefit {amountText(b.spousal,'in')} · Added survivor benefit {amountText(b.survivor,'in')} · Held back because of work {fmtMoneyFull(b.withheld)}</p> : null;
+        return b && (b.spousal>0 || b.survivor>0) ? <p key={key}>{detail.name || key}: Own Social Security {amountText(b.own,'in')}, added spousal benefit {amountText(b.spousal,'in')}, added survivor benefit {amountText(b.survivor,'in')}, held back because of work {fmtMoneyFull(b.withheld)}</p> : null;
       })}
       <BudgetActivity row={row} />
       {row.surplusToCash > 0 && <p>Your plan adds {amountText(row.surplusToCash,'transfer')} of leftover income to cash.</p>}
       {row.surplusToTaxable > 0 && <p>Your plan adds {amountText(row.surplusToTaxable,'transfer')} of leftover money to your brokerage account.</p>}
-      {row.schedule.rentPaid>0 && <p>Rent paid this year · {amountText(row.schedule.rentPaid,'out')}</p>}
-      <p>Home bills {amountText(row.schedule.home,'out')} · Mortgage payments {amountText(row.schedule.payment,'out')} · Mortgage still owed {fmtMoneyFull(row.schedule.mortgageBalance)} · Gifts from IRAs {amountText(row.qcd || 0,'out')} · Card interest {amountText(row.debtInterest,'out')} · Card debt left {fmtMoneyFull(row.debtBalance)}</p>
+      {row.schedule.rentPaid>0 && <p>Rent paid this year: {amountText(row.schedule.rentPaid,'out')}</p>}
+      <p>Home bills {amountText(row.schedule.home,'out')}, mortgage payments {amountText(row.schedule.payment,'out')}, mortgage still owed {fmtMoneyFull(row.schedule.mortgageBalance)}, gifts from IRAs {amountText(row.qcd || 0,'out')}, card interest {amountText(row.debtInterest,'out')}, card debt left {fmtMoneyFull(row.debtBalance)}</p>
     </details>}
   </div>;
 }

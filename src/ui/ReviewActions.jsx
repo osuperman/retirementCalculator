@@ -8,7 +8,7 @@ export function ReviewActions({item, onSetting, onYear, descriptionId, owner}) {
     return links.map(({field,action})=><button type="button" className="text-action"
       key={target.owner+'-'+(field || target.fields[0])} aria-describedby={descriptionId}
       onClick={event=>onSetting(field ? {...target,fields:[field]} : target, event.currentTarget)}>
-      {action}{target.name && ' · '+target.name}
+      {action}{target.name && ': '+target.name}
     </button>);
   });
 }

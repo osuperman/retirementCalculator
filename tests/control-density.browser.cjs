@@ -21,6 +21,12 @@ function measure(expected) {
       if (height !== side || el.offsetWidth !== side) problem('size ' + el.offsetWidth + '×' + height);
       continue;
     }
+    if (el.matches('.road-plate')) {
+      // Plates share the road with other years. The year picker beside them is full size.
+      const lane = height - 2 * parseFloat(getComputedStyle(el,'::before').top);
+      if (lane < 24 || el.offsetWidth < 24) problem('small plate target');
+      continue;
+    }
     if (el.matches('.term-info,.ra-steps button,.scroll-cue button,.sidebar-collapse')) {
       if (height < 24 || el.offsetWidth < 24) problem('small icon target');
       continue;
@@ -35,7 +41,7 @@ function measure(expected) {
       continue;
     }
     // Section rows and data cards have their own minimum and may grow with content.
-    if (el.matches('.section-row,.scenario-cell,.tl-year-link,.tl-dates button,.explore-details button')) {
+    if (el.matches('.section-row,.scenario-cell,.explore-details button')) {
       if (height < expected) problem('short row ' + height);
       continue;
     }
@@ -51,7 +57,12 @@ function measure(expected) {
       '.revert-changes,#save-current-plan,.outlook-actions button:first-child');
     if (field || action) {
       if (style.fontFamily !== tokens.fontFamily) problem('unexpected font '+style.fontFamily);
-      if (style.borderRadius !== tokens.getPropertyValue('--control-corner').trim()) problem('corners '+style.borderRadius);
+      // Choices are underlined words. The parts of a year picker join into one control.
+      const corner = tokens.getPropertyValue('--control-corner').trim();
+      const wanted = el.matches('.control-switch > button') ? ['0px']
+        : arrow ? [`${corner} 0px 0px ${corner}`,`0px ${corner} ${corner} 0px`]
+          : el.matches('.year-stepper > *') ? ['0px'] : [corner];
+      if (!wanted.includes(style.borderRadius)) problem('corners '+style.borderRadius);
       if (field && !el.matches(':focus,:disabled,[aria-invalid=true],[data-needs-review=true]')) {
         // Tinted panels can strengthen their local line color for contrast.
         color.color = style.getPropertyValue('--line-strong');
@@ -65,15 +76,13 @@ function measure(expected) {
         problem('outline thickness '+style.borderWidth);
       }
       if (el.matches('.control-switch > button:is([aria-current=page],[aria-selected=true],[aria-pressed=true])')) {
-        color.color = tokens.getPropertyValue('--surface');
-        const surface = color.color;
-        color.color = tokens.getPropertyValue('--interactive');
-        if (style.backgroundColor !== surface || style.boxShadow !== color.color+' 0px 0px 0px 1px inset') problem('selected segment');
+        color.color = tokens.getPropertyValue('--ink');
+        if (style.borderBottomColor !== color.color || style.backgroundColor !== 'rgba(0, 0, 0, 0)' || style.boxShadow !== 'none') problem('selected choice');
       }
       const pad = tokens.getPropertyValue(field ? '--field-pad-y' : '--button-pad-y').trim();
-      if (el.matches('.control-switch > button') && parseFloat(style.paddingInlineStart) < 6) {
-        problem('insufficient space beside switch label');
-      }
+      const after = el.matches('.control-switch > button') && el.nextElementSibling;
+      const space = after && after.getBoundingClientRect().left - el.getBoundingClientRect().right;
+      if (after && after.offsetTop === el.offsetTop && space < 12) problem('choices only '+Math.round(space)+'px apart');
       if (!arrow && !el.matches('.rb-caption') && style.paddingBlock !== pad) {
         problem('vertical padding '+style.paddingBlock);
       }
@@ -101,7 +110,7 @@ function measure(expected) {
       for (const {el,problem,field,action} of ordinary) {
         const style = getComputedStyle(el);
         if (style.minHeight !== '40px') problem('ignores --control-height');
-        if ((field || action) && style.borderRadius !== '7px') problem('ignores --control-corner');
+        if ((field || action) && !el.matches('.control-switch > button,.year-stepper > :not(button)') && !style.borderRadius.includes('7px')) problem('ignores --control-corner');
       }
     } finally {
       root.setProperty('--control-height',previous);
@@ -131,12 +140,12 @@ async function checkQuickEdits(page, inspect) {
     const button = selector => {
       const style = getComputedStyle(document.querySelector(selector));
       return {corners:style.borderRadius,background:style.backgroundColor,color:style.color,
-        border:style.border,shadow:style.boxShadow,font:style.font};
+        border:style.border,line:style.borderBottomColor,shadow:style.boxShadow,font:style.font};
     };
     return {
       save:button('#save-current-plan'),revert:button('.revert-changes'),close:button('.changes-heading button'),
       views:button('.plan-views [aria-current=page]'),dollars:button('.dollar-switch [aria-pressed=true]'),
-      primary:rgb('--primary'),inverse:rgb('--ink-inverse'),surface:rgb('--surface'),link:rgb('--interactive'),
+      primary:rgb('--primary'),inverse:rgb('--ink-inverse'),surface:rgb('--surface'),ink:rgb('--ink'),link:rgb('--interactive'),
     };
   });
   assert.equal(appearance.save.background,appearance.primary);
@@ -144,12 +153,13 @@ async function checkQuickEdits(page, inspect) {
   assert.deepEqual(appearance.revert,appearance.close,'Revert and Close share the secondary action style');
   assert.equal(appearance.revert.background,appearance.surface);
   assert.equal(appearance.revert.color,appearance.link);
-  assert.deepEqual(appearance.views,appearance.dollars,'The two selected segments share the same appearance');
-  assert.equal(appearance.views.background,appearance.surface);
+  assert.deepEqual(appearance.views,appearance.dollars,'The two selected choices share the same appearance');
+  assert.equal(appearance.views.line,appearance.ink,'A line under the word marks the selected choice');
+  assert.equal(appearance.views.background,'rgba(0, 0, 0, 0)','A choice never looks like a button');
 
   const link = panel.getByRole('button',{name:/Edit retirement costs/});
   const orphan = await link.evaluate(button => {
-    // Use text geometry so a separate line for the arrow fails even when
+    // Use text geometry so a mark left alone on a line fails even when
     // the button has no horizontal overflow.
     const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
     const words = [];
@@ -299,7 +309,7 @@ async function check() {
         }
         if (item.tab === 'history') await page.keyboard.press('Escape');
         if (item.tab === 'years') {
-          await openPageSection(page,'All years · Full detail');
+          await openPageSection(page,'All years: Full detail');
           await page.locator('.year-table-scroll').waitFor();
           await inspect('Full detail');
         }

@@ -76,12 +76,12 @@ async function test() {
     assert.match(await status.innerText(),/Unsaved changes/);
     await openPlannerPage(blank,'Summary');
     const changes=blank.locator('.pv-update');
-    assert.match(await changes.innerText(),/Groceries · \$850 a month · \$10,200 a year/);
+    assert.match(await changes.innerText(),/Groceries: \$850 a month; \$10,200 a year/);
     assert.doesNotMatch(await changes.innerText(),/and \d+ more/);
     await button(changes,'Review or undo edits').click();
     const review=blank.locator('.changes-panel .baseline-controls');
-    assert.match(await review.innerText(),/Groceries · \$850 a month/);
-    assert.doesNotMatch(await review.innerText(),/Items · 0|Entry unit|Not entered → Not entered/);
+    assert.match(await review.innerText(),/Groceries: \$850 a month/);
+    assert.doesNotMatch(await review.innerText(),/Items: 0|Entry unit|Not entered → Not entered/);
     await button(blank.locator('.changes-panel'),'Close').click();
     await openPlannerPage(blank,'Spending','Edit my plan');
     if (await essential.isHidden()) await toggle.press('Enter');
@@ -174,7 +174,7 @@ async function test() {
         await page.keyboard.press('Control+k');
         const search=page.locator('.planner-search').getByRole('combobox');
         await search.fill('inflation');
-        await page.locator('.search-best').getByText('Custom preview 4% · Current plan 3%',{exact:true}).waitFor();
+        await page.locator('.search-best').getByText('Custom preview 4%. Current plan 3%',{exact:true}).waitFor();
         await search.press('Escape');
         await openPlannerPage(page,'Compare forecasts','What if?');
         assert.equal(await rate.inputValue(),'4');
@@ -232,7 +232,7 @@ async function test() {
 
     for (const [view,reading] of [['beginner',null],['advanced',null],['beginner',{size:'extra',space:true,contrast:true}]]) {
       const page=await open({...startPlan(ages),baseExpenses:30000,balanceCash:2000000},phone,reading,view);
-      const answer=page.locator('.phone-answer strong');
+      const answer=page.locator('.phone-answer h3');
       await answer.waitFor();
       await page.evaluate(()=>document.fonts.ready);
       const box=await answer.boundingBox();

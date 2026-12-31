@@ -10,7 +10,6 @@
   [data-money="out"] { color:var(--money-out) !important; }
   [data-money="transfer"] { color:var(--money-transfer) !important; }
   [data-money="gap"] { color:var(--money-gap) !important; }
-  .outlook-hero { --money-transfer:var(--money-transfer-inverse); }
   .money-key { font:500 14px/1.5 var(--body-font); color:var(--ink-secondary); }
   .money-key ul { display:flex; flex-wrap:wrap; gap:4px 18px; margin:0; padding:0; list-style:none; font-weight:700; }
   .money-key > p { margin:6px 0 12px; max-width:70ch; }

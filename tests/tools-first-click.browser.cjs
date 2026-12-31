@@ -47,7 +47,7 @@ async function check() {
     }
 
     await openPlannerPage(page,'Year by year','Timeline & results');
-    await openPageSection(page,'All years · Full detail');
+    await openPageSection(page,'All years: Full detail');
     await press(page.locator('.all-years-links summary').filter({hasText:'How to read this table'}));
     const term = page.locator('.all-years-links .cursor-help').first();
     await press(term);

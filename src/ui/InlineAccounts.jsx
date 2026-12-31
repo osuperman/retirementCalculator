@@ -164,7 +164,7 @@ export function InlineAccounts({inputs,owner,field,onApply,children,number:_Mone
               apply(rows.filter((_,i)=>i!==index));
           }}>Remove</button>
         </fieldset>)}
-        {rows.length>1 && !stale && !duplicate && <p><strong>Calculated total for {rows.length} accounts · <output>{money.format(listed)}</output></strong></p>}
+        {rows.length>1 && !stale && !duplicate && <p><strong>Calculated total for {rows.length} accounts: <output>{money.format(listed)}</output></strong></p>}
         {adding ? <>
           <p className="notice" id={owner+'-'+field+'-help'}>
             {!rows.length && amount>0 ? 'Give this '+money.format(amount)+' account a nickname. The balance stays the same.' :
@@ -187,7 +187,7 @@ export function InlineAccounts({inputs,owner,field,onApply,children,number:_Mone
       </>}
       {unnamed && !stale && <p role="status">Give each account a nickname or institution before adding another balance. {accountLink(unnamedIndex)}</p>}
       {!duplicate && <div className="flex flex-wrap items-center gap-4">
-        {!stale && <button className="text-action" type="button" disabled={unnamed || adding} onClick={()=>!rows.length && amount>0?setMode('choose'):add()} aria-label={(rows.length || adding?'Add account':'List accounts by name')+' · '+type.label}>{rows.length || adding?'+ Add account':'List accounts by name'}</button>}
+        {!stale && <button className="text-action" type="button" disabled={unnamed || adding} onClick={()=>!rows.length && amount>0?setMode('choose'):add()} aria-label={(rows.length || adding?'Add account':'List accounts by name')+': '+type.label}>{rows.length || adding?'+ Add account':'List accounts by name'}</button>}
         {adding && <button className="text-action" type="button" data-cancel-name="" onClick={cancel}>Cancel</button>}
         {!!rows.length && !adding && !stale && <button className="text-action" type="button" onClick={clear}>Keep total only</button>}
       </div>}

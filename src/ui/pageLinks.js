@@ -14,7 +14,7 @@ export const rothSteps = {
   current:'Yearly Roth conversions', review:'How you’d pay the tax',
 };
 const accountLinks=['individual','shared','primary','spouse'].flatMap(owner=>typesFor(owner).map(type=>({
-  label:({primary:'Primary · ',spouse:'Spouse · '}[owner] || '')+type.label,
+  label:({primary:'Primary: ',spouse:'Spouse: '}[owner] || '')+type.label,
   formerNames:type.field==='balanceCash' ? ['Cash and bank accounts'] : undefined,
   anchor:'[data-account-group="'+owner+'-'+type.field+'"]', couple:owner!=='individual',
 })));
@@ -23,18 +23,18 @@ const costs = (views,title) => [
   ...anchors([['Annual breakdown','.cost-ledger'],[title,'.cost-review']]),
 ];
 export const pageLinks = {
-  plan:[...anchors([['Your outlook','.outlook-main'],['Key figures','.outlook-metrics'],['Explore your portfolio','.projection-view'],
-    ['Portfolio breakdown','.pv-breakdown'],
+  plan:[...anchors([['Your outlook','.outlook-main,.phone-answer'],['Explore your portfolio','.projection-view'],
+    ['Portfolio breakdown','.pv-breakdown'],['Annual cash flow','.pv-flow,.account-split'],['Key figures','.outlook-metrics'],
     ['Your retirement at a glance','.retirement-brief',true],['Spending and market tests','.dashboard-tests'],
     ['Economic forecasts','.forecast-strip',true],
-    ['Explore the details','.dashboard-charts .explore-details'],['Annual cash flow','.annual-flow-chart'],
+    ['Explore the details','.dashboard-charts .explore-details'],
     ['How expenses are covered','.dashboard-charts .funding-explanation',true],['Withdrawal order by phase','.plan-explanation',false,['Withdrawal strategy']],['Plan notes','.report-notes']]),planExport],
   decisions:choices('mode',{review:'Your priorities',optimize:'Find the smallest changes',ideas:'Scenario ideas'}),
-  timeline:anchors([[TIMELINE_SECTIONS.years,'.tl-strip'],[TIMELINE_SECTIONS.roadmap,'.retirement-roadmap'],
-    [TIMELINE_SECTIONS.edit,'.tl-add'],[TIMELINE_SECTIONS.events,'.tl-events']]),
+  timeline:anchors([[TIMELINE_SECTIONS.years,'.tl-strip',false,['All events']],[TIMELINE_SECTIONS.roadmap,'.retirement-roadmap'],
+    [TIMELINE_SECTIONS.edit,'.tl-add']]),
   portfolio:anchors([['Where does the money go?','.portfolio-chart .chart-explainer',true],
     ['Balances for the selected year','.portfolio-chart .selected-accounts',true]]),
-  years:[...choices('yearTab',YEAR_TABS),...choices('table',YEAR_TABLES).map(link=>({...link,label:'All years · '+link.label}))],
+  years:[...choices('yearTab',YEAR_TABS),...choices('table',YEAR_TABLES).map(link=>({...link,label:'All years: '+link.label}))],
   lifestyle:[
     {label:'Edit categories',anchor:'[data-jump=categories]',budgetPart:'categories',
       formerNames:['Everyday categories','Essentials and extras','Desired','Desired current','Desired budget','Full desired budget','Extras']},

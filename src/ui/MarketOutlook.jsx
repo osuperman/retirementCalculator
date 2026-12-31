@@ -29,7 +29,7 @@ export function MarketOutlook(props) {
         {review ? 'Open Things to check' : 'Open Simulate different markets'}
       </button>
       {!review && props.onCompare && <button className="text-action" onClick={props.onCompare}>
-        {props.compareLabel} →
+        {props.compareLabel}
       </button>}
     </div>
   </section>;

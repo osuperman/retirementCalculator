@@ -1,31 +1,17 @@
 import {useState} from 'react';
-import {CalendarDays, ArrowRight, Flag, Cross, FileText} from 'lucide-react';
-import {fmtMoneyFull as money, effectiveSsClaimAge, getDisplayInputs} from '../finance/engine.js';
-import {yearLabel,yearInText,yearSpan} from './yearLabels.js';
+import {fmtMoneyFull as money, getDisplayInputs} from '../finance/engine.js';
+import {yearInText,yearSpan} from './yearLabels.js';
+import {AgeRoad} from './AgeRoad.jsx';
+import {timelineEvents} from './timelineModel.js';
 import {ownersFor,scheduleYears} from './rothAnalysis.js';
 import {editableRothAmounts} from './rothAmounts.js';
 import {hasRothConversionFunds} from './rothOptions.js';
 import {editAccountsTitle} from './accountSections.js';
 
-function Milestones({person,inputs,owner,start}) {
-  const at=age=>start+age-person.currentAge;
-  const dates=[
-    [Math.max(start,at(person.retirementAge)),person.currentAge>person.retirementAge?'Already retired':'Retirement',Flag],
-    [person.medicareStartYear ?? at(65),'Medicare starts',Cross],
-    ...(person.ssIncome>0 ? [[at(effectiveSsClaimAge(person.ssAge)),'Social Security starts',FileText]]:[]),
-  ].filter(([year])=>year<= (person.deathYear ?? Infinity)).sort(([a],[b])=>a-b);
-  return <div className="rx-timeline">
-    {owner!=='individual' && <h4>{person.name || (owner==='primary'?'Primary':'Spouse')}</h4>}
-    <ol>{dates.map(date=>{
-      const [year,label,Icon]=date;
-      return <li key={label}>
-        <span><Icon size={23} aria-hidden="true"/></span><strong>{label}</strong>{yearLabel(year,inputs)}
-      </li>;
-    })}</ol>
-  </div>;
-}
+// The dates that shape a conversion: when pay stops, coverage and benefits start, and withdrawals become required.
+const dates=new Set(['retirement','medicare','social','rmd','shortfall']);
 
-export function RothStart({inputs,results,onCompare,onEdit,onCurrent,onPage,ready,real}) {
+export function RothStart({inputs,results,onCompare,onEdit,onCurrent,onPage,ready,real,missingBudget}) {
   const [manual,setManual]=useState(false);
   const owners=ownersFor(inputs);
   const display=getDisplayInputs(inputs);
@@ -43,14 +29,14 @@ export function RothStart({inputs,results,onCompare,onEdit,onCurrent,onPage,read
   return <div className="rx-start">
     <p className="rx-intro">A conversion moves money from {source} to a Roth IRA. You may pay additional tax in the conversion year and reduce taxes later.</p>
     <div className="rx-current">
-      <CalendarDays size={22} aria-hidden="true"/>
       <span>Current plan</span>
       <strong>{!ready ? 'Projection unavailable' : conversions.length ?
-        money(total)+' projected in '+(real?'today’s':'future')+' dollars · '+yearSpan(conversions[0].year,conversions.at(-1).year,inputs)
+        money(total)+' projected in '+(real?'today’s':'future')+' dollars, '+yearSpan(conversions[0].year,conversions.at(-1).year,inputs)
         : configured ? 'No projected conversions' : 'No conversions planned'}</strong>
       {ready && years.length>0 && (configured || conversions.length>0) && <button type="button" className="text-action" onClick={onCurrent}>See my yearly conversions</button>}
     </div>
-    {owners.map(owner=><Milestones key={owner} person={person(owner)} {...{owner,inputs,start}}/>)}
+    {ready && <AgeRoad rows={results.yearlyData} summary={results.summary} missingBudget={missingBudget}
+      events={timelineEvents(inputs,results,real).filter(event=>dates.has(event.type))}/>}
     {!years.length ? <p className="notice" data-level="warning">Extend your plan through retirement to compare conversions. <button className="text-action" onClick={()=>onPage('basics')}>Review ages</button></p> :
       <p>The planner can test conversions {owners.length===2?'from each person’s retirement year. The first available year is ':'starting in '}{yearInText(years[0].year,inputs)}.</p>}
     {!funds && ready && <p className="notice" data-level="warning">The plan shows no pre-tax retirement funds. Check your balances and future contributions before comparing schedules. <button className="text-action" onClick={()=>onPage('savings')}>{editAccountsTitle}</button></p>}
@@ -63,7 +49,7 @@ export function RothStart({inputs,results,onCompare,onEdit,onCurrent,onPage,read
           <span><strong>Enter an amount</strong>Try one year or repeat an amount for several years.</span></label>
       </fieldset>
       <div className="rx-actions">
-        <button className="primary-action">{manual?'Edit yearly amounts':'Compare Roth options'} <ArrowRight size={18} aria-hidden="true"/></button>
+        <button className="primary-action">{manual?'Edit yearly amounts':'Compare Roth options'}</button>
         <span>This preview won’t edit your plan or move money.</span>
       </div>
     </form>}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import {ageLabel, yearLabel} from './yearLabels.js';
+import {ageLabel,yearLabel} from './yearLabels.js';
 import { fmtMoneyFull, getDisplayInputs } from '../finance/engine.js';
 import { clearShock, stressEffect, stressFigures, stressNotice, stressOptions, stressTrial } from './stressModel.js';
 import { Impact, StressRange, ReturnOrder } from './StressAnalysis.jsx';
@@ -23,11 +23,11 @@ function TrialResults({inputs,results,report,real,onSave,onYear,onIncome,onGo,on
       <h3>{detail.notice?.title ?? 'When could you first come up short?'}</h3>
       <button type="button" className="primary-action" onClick={() => onSave(tested.plan,tested.name)}>Save {report.length > 1 ? 'combined test' : 'test'} as a new plan</button>
     </div>
-    {detail.notice && <p>{detail.notice.detail} {detail.notice.income && <button className="text-action" type="button" onClick={onIncome}>Review income →</button>}</p>}
+    {detail.notice && <p>{detail.notice.detail} {detail.notice.income && <button className="text-action" type="button" onClick={onIncome}>Review income</button>}</p>}
     <div className="stress-first" role="status">
       <div>Current plan<strong>{outlook(0)}</strong></div>
       <div>{detail.name}<strong>{detail.unchanged ? 'Same as current plan' : outlook(index+1)}</strong></div>
-      <div>Total still needed · {real?'today’s dollars':'future dollars'}<strong>{cash(figures[0].unpaid)} → {cash(figures[index+1].unpaid)}</strong>
+      <div>Total still needed in {real?'today’s dollars':'future dollars'}<strong>{cash(figures[0].unpaid)} → {cash(figures[index+1].unpaid)}</strong>
         {figures[index+1].end!==figures[0].end && 'Different end years'}</div>
     </div>
     <div className="stress-scroll" role="region" aria-label="Stress comparison" tabIndex={0}>
@@ -55,7 +55,7 @@ function TrialResults({inputs,results,report,real,onSave,onYear,onIncome,onGo,on
       <p>Each row tests one change to your current plan. {report.length > 1 && 'The last row combines all selected changes.'} These tests show what could happen under those conditions. They can’t tell you how likely each setback is.</p>
       <p>{real ? 'Today’s dollars, using each row’s inflation rate.' : 'Future dollars.'} {figures.some(item => item.end !== figures[0].end) && 'Longer plans cover more years. Compare end dates before using the totals.'}</p>
       <ProjectionNotices {...{inputs,results,onSetting,onGo,onYear}} notices={warnings}/>
-      {figures[0].firstGap && <button className="text-action" type="button" onClick={() => onYear(figures[0].firstGap)}>See {yearLabel(figures[0].firstGap,results)} in your current plan →</button>}
+      {figures[0].firstGap && <button className="text-action" type="button" onClick={() => onYear(figures[0].firstGap)}>See {yearLabel(figures[0].firstGap,results)} in your current plan</button>}
     </Impact>
   </section>;
 }
@@ -128,7 +128,7 @@ export function StressLab({inputs,results,real,onApply,onSave,onYear,onIncome,on
           <div className="stress-actions">
             <button className="primary-action" disabled={!selected.length || blocked}>Run {selected.length > 1 ? 'combined tests' : 'stress test'}</button>
             <button className="text-action" type="button" onClick={() => update({selected:[],values:{}})}>Clear selections</button>
-            <span role="status">{report ? report.at(-1).notice?.title ?? (report.at(-1).name+' · '+(stressFigures(report.at(-1).results,report.at(-1).plan,real).firstGap
+            <span role="status">{report ? report.at(-1).notice?.title ?? (report.at(-1).name+': '+(stressFigures(report.at(-1).results,report.at(-1).plan,real).firstGap
               ? 'You may need more to cover expenses.' : 'Your plan covers expenses in this test.')) : selected.length + ' selected'}</span>
           </div>
         </form>

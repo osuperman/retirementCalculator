@@ -18,14 +18,14 @@ test('the withdrawal trace uses the named opening contract even with other retir
   const account = row.fundingTrace.accounts.find(a=>a.key==='inherited');
   assert.ok(account.used>0);
   assert.equal(Math.round(account.used),row.fromInherited);
-  assert.equal(fundingAccountLabel(plan,account.key,account.label),'Inherited 403(b) · School plan');
+  assert.equal(fundingAccountLabel(plan,account.key,account.label),'Inherited 403(b), School plan');
   assert.equal(fundingAccountLabel(plan,'cash','Cash and savings accounts'),'Cash and savings accounts');
 });
 
 test('older account names require one matching opening balance and never override the contract name',()=>{
   const row = {name:'Family account',institution:'Example Bank',amount:opening.balanceInherited};
   const plan = {...opening,inheritedPlanType:'ira',accountList:{balanceInherited:[row]}};
-  assert.equal(label(plan),'Inherited IRA · Family account · Example Bank');
+  assert.equal(label(plan),'Inherited IRA, Family account, Example Bank');
   assert.equal(label({...plan,inheritedContractLabel:'  Aunt’s inherited IRA '}),'Aunt’s inherited IRA');
   assert.equal(label({...plan,balanceInherited:1}),'Inherited IRA');
   assert.equal(label({...plan,accountList:{balanceInherited:[row,row]}}),'Inherited IRA');

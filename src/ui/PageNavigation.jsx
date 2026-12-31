@@ -84,7 +84,7 @@ export function PageViews({active,page,reviewing,navigate,onPage,onSection,setSe
       ? <button type="button" className="secondary-action" onClick={()=>navigate('accounts')}>{pageAction('accounts')}</button>
       : active==='healthReport' || (editing && ['taxes','spending'].includes(page))
         ? <button type="button" className={(editing ? 'secondary-action' : 'primary-action')+' healthcare-shortcut'} aria-label={healthcareShortcut+' before and after Medicare starts'}
-          onClick={()=>onSection('settings',healthcareSection)}>{healthcareShortcut} <span aria-hidden="true">→</span></button>
+          onClick={()=>onSection('settings',healthcareSection)}>{healthcareShortcut}</button>
         : active==='plan' && setSetupSlot ? <div className="setup-shortcut" ref={setSetupSlot}/> : null;
   const views = projections.includes(active);
   if (!views && !action) return null;

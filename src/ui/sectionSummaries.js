@@ -15,6 +15,7 @@ import { yearInText, yearLabel } from './yearLabels.js';
 // These groups follow the fields in the form. The review model alone decides
 // whether an item exists and whether it blocks a calculation.
 export const reviewSections = {
+  start: ['projectionStartYear'],
   working: ['workingExpenses', 'workingBudgetVersion'],
   survivor: ['survivorBaseExpenses'],
   healthcare: ['healthcarePre65', 'healthcarePost65', 'hsaQualifiedExpenses', 'hsaQualifiedPremiums',
@@ -46,13 +47,13 @@ export function reviewTopics(items) {
     const name=item.targets?.length===1 && item.targets[0].name;
     return (item.topic || item.title || item.action) + (name ? ' ('+name+')' : '');
   });
-  return topics.join(' · ') + (items.length>2 ? ' and '+(items.length-2)+' more' : '');
+  return topics.join(', ') + (items.length>2 ? ' and '+(items.length-2)+' more' : '');
 }
 
 export function reviewCaption(matches) {
   if (!matches.length) return '';
   const [first] = matches;
-  return (first.blocking ? 'Must fix · ' : '') + (first.title || first.action) + (matches.length>1 ? ' + '+(matches.length-1)+' more' : '');
+  return (first.blocking ? 'Must fix: ' : '') + (first.title || first.action) + (matches.length>1 ? ' + '+(matches.length-1)+' more' : '');
 }
 
 export function rothSummary(person) {
@@ -136,7 +137,7 @@ export function healthcareSummary(inputs) {
       ? (periods[0].amount != null ? fmtMoneyFull(periods[0].amount) : 'Not entered') + ' before, ' +
         (periods[1].amount != null ? fmtMoneyFull(periods[1].amount) : 'not entered') + ' with Medicare (yearly)'
       : periods[0].text;
-    return { text: name + ' · ' + costs, amounts: periods.map(item => item.amount) };
+    return { text: name + ': ' + costs, amounts: periods.map(item => item.amount) };
   });
   return { value: lines[0].text, amount: lines[0].amounts, detail: lines[1].text, detailAmount: lines[1].amounts };
 }
@@ -148,7 +149,7 @@ export function contributionEntries(inputs, first) {
   const entries = owners.flatMap(owner => {
     const person = couple ? inputs.couple[owner] : inputs;
     const amounts = couple ? first.ownerDetails?.[owner] : first;
-    const name = couple ? personName(inputs, owner) + ' · ' : '';
+    const name = couple ? personName(inputs, owner) + ': ' : '';
     return [
       [name + (person.employerPlanLabel || 'Workplace plan'), person.contrib401k, amounts?.contribution401kApplied],
       [name + 'Employer match', person.contribMatch, amounts?.contributionMatchApplied],
@@ -225,8 +226,8 @@ export function incomeSummary(person, includePension = false) {
   if (!income.length && benefit)
     return { value: benefit, amount: ssIncome, detail: start, role: 'in' };
   return {
-    value: income.join(' · ') || 'Not entered', amount: amounts, role: 'in',
-    detail: benefit ? [benefit, start].filter(Boolean).join(' · ') : undefined, detailAmount: ssIncome,
+    value: income.join(', ') || 'Not entered', amount: amounts, role: 'in',
+    detail: benefit ? [benefit, start].filter(Boolean).join(', ') : undefined, detailAmount: ssIncome,
   };
 }
 
@@ -249,7 +250,7 @@ export function homeSummary(inputs) {
     const later = rentStartYear > (plan.projectionStartYear ?? PROJECTION_START_YEAR);
     return {
       value: fmtMoneyFull(monthlyRent) + ' a month rent' + (later ? ' from ' + yearInText(rentStartYear, inputs) : ''), amount: monthlyRent,
-      detail: [mortgage, costs].filter(Boolean).join(' · ') || sale,
+      detail: [mortgage, costs].filter(Boolean).join(', ') || sale,
       detailAmount: [monthly, annual],
     };
   }
@@ -362,7 +363,7 @@ export function inheritanceSummary(plan, calendar = plan, retirement = false) {
     const future = included.filter(entry => Number(entry.date.slice(0, 4)) >= start);
     if (retirement && future.length && future.length < count) {
       const later = future.reduce((sum, entry) => sum + inheritanceShare(entry), 0);
-      return { value: label, detail: fmtMoneyFull(amount - later) + ' at the start · ' + fmtMoneyFull(later) + ' later' };
+      return { value: label, detail: fmtMoneyFull(amount - later) + ' at the start, ' + fmtMoneyFull(later) + ' later' };
     }
     return { value: label + ', ' + fmtMoneyFull(amount) + ' total', detail };
   }
@@ -391,7 +392,7 @@ export function cutsSummary(inputs) {
   const plan = propertyHousehold(inputs);
   const { ssReductionRate, ssReductionYear } = plan;
   const benefit = ssReductionRate > 0 ? percent(ssReductionRate) + ' Social Security cut' +
-    (ssReductionYear ? ' from ' + yearInText(ssReductionYear, inputs) : ' · Year not entered') : 'No Social Security cut';
+    (ssReductionYear ? ' from ' + yearInText(ssReductionYear, inputs) : ', year not entered') : 'No Social Security cut';
   if (!spendsLess(plan)) return { value: benefit };
   const cut = percent(plan.flexibleCutRate ?? POLICY_DEFAULTS.flexibleCutRate);
   const trigger = percent(plan.flexibleTriggerRate ?? POLICY_DEFAULTS.flexibleTriggerRate);
@@ -412,7 +413,7 @@ export function feesSummary(inputs) {
   const low = Math.min(...shares), high = Math.max(...shares);
   const range = low === high ? percent(low) : percent(low) + '–' + percent(high);
   const scope = keys.length === 1 ? stockAccounts[keys[0]] : keys.length + ' accounts';
-  const stocks = scope + ' · ' + range + ' in stocks';
+  const stocks = scope + ', ' + range + ' in stocks';
   return fees ? { value: fees, detail: stocks } : { value: stocks };
 }
 
@@ -472,6 +473,6 @@ export function additionalSummary(inputs) {
   if (!amount) return { value: 'No additional contributions' };
   const summary = { value: fmtMoneyFull(amount) + ' a year', amount, role: 'transfer' };
   if (!couple) return summary;
-  const detail = owners.map((owner, index) => personName(inputs, owner) + ' ' + fmtMoneyFull(amounts[index])).join(' · ');
+  const detail = owners.map((owner, index) => personName(inputs, owner) + ' ' + fmtMoneyFull(amounts[index])).join(', ');
   return { ...summary, detail, detailAmount: amounts };
 }

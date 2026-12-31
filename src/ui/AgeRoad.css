@@ -1,0 +1,52 @@
+/* One age scale. Plates name the milestone years, the road shows which years
+   are covered and the charts below share its spacing. */
+.age-road {position:relative;isolation:isolate;padding-top:var(--road-top);font-size:var(--read-size,14px);color:var(--ink)}
+.road-plate {
+  position:absolute;display:flex;align-items:center;gap:6px;height:var(--plate);
+  line-height:var(--plate);white-space:nowrap;text-align:left;
+}
+.planner-app .age-road button.road-plate {padding:0;border-radius:var(--radius-mark);font-size:inherit}
+.road-plate[data-side=left] {flex-direction:row-reverse}
+/* The tap area fills the gap between two rows of plates. */
+button.road-plate {cursor:pointer}
+button.road-plate::before {content:"";position:absolute;inset:-2px 0}
+.age-road :is(.road-plate,.road-names) b {
+  flex:none;min-width:30px;padding-inline:6px;border-radius:var(--radius-mark);text-align:center;
+  background:var(--primary);color:var(--ink-inverse);font-size:calc(1em + 2px);line-height:var(--plate);
+}
+.age-road .road-plate b {width:calc(2 * var(--half));padding-inline:0}
+.age-road :is([data-tone=end] b,b[data-tone=end]) {background:var(--ink-secondary)}
+.age-road :is([data-tone=short] b,b[data-tone=short]) {background:var(--negative)}
+.road-plate[data-tone=short] > span {color:var(--negative-ink);font-weight:700}
+.age-road [aria-pressed=true] b {box-shadow:0 0 0 2.5px var(--ink)}
+.age-road button:hover > span {text-decoration:underline;text-underline-offset:3px}
+.road-plate::after {
+  content:"";position:absolute;top:var(--plate);left:calc(var(--half) - .5px);width:1px;height:var(--stem);background:var(--ink-secondary);
+}
+.road-plate[data-side=left]::after {left:auto;right:calc(var(--half) - .5px)}
+.road-bar {position:relative;height:var(--plate);overflow:hidden}
+.road-bar > span {position:absolute;inset-block:0;display:flex;align-items:center;padding-inline:12px;white-space:nowrap;background:var(--road-before)}
+/* The chosen-year line passes behind a label, so it never cuts through a word. */
+.road-bar b {position:relative;z-index:1;font-size:inherit;background:inherit}
+.road-bar > [data-kind=unknown] {background:var(--shoulder)}
+.road-bar > [data-kind=covered] {background:var(--primary);color:var(--ink-inverse)}
+.road-bar > [data-kind=short] {
+  border:1px solid var(--negative);color:var(--negative-ink);
+  background:repeating-linear-gradient(-45deg,var(--negative) 0 2px,var(--surface) 2px 7px);
+}
+.road-bar > [data-kind=short] b {background:var(--surface);padding-inline:6px;line-height:1.3}
+.road-ages {position:relative;height:1.7em;color:var(--ink-secondary)}
+.road-ages span {position:absolute;top:5px;transform:translateX(-50%);line-height:1.3;white-space:nowrap}
+.road-ages span::before {content:"";position:absolute;left:calc(50% + var(--off,0px));top:-5px;height:5px;border-left:1px solid var(--line-strong)}
+.road-ages [data-selected] {font-weight:700;color:var(--ink)}
+.road-year {position:absolute;top:calc(var(--road-top) - 3px);width:3px;height:calc(var(--plate) + 8px);margin-left:-1.5px;background:var(--marker);pointer-events:none}
+.road-names {margin-bottom:6px}
+.road-names ul {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:0 18px;margin:4px 0 10px;padding:0;list-style:none}
+.planner-app .road-names li > * {
+  display:flex;align-items:center;gap:9px;width:100%;padding-block:3px;border-radius:0;
+  text-align:left;line-height:1.3;border-top:1px solid var(--line);
+}
+@media (forced-colors:active) {
+  .age-road :is(.road-plate b,.road-names b,.road-bar > span) {border:1px solid CanvasText}
+  :is(.road-year,.road-plate::after,.pv-year-line) {background:CanvasText;forced-color-adjust:none}
+}

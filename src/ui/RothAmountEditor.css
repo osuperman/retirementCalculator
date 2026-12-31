@@ -1,7 +1,6 @@
 .roth-amount-editor {
   container: roth-form / inline-size;
   max-width: 900px;
-  margin-inline: auto;
   color: var(--ink);
   font-size: var(--read-size, 1rem);
   overflow-wrap: anywhere;

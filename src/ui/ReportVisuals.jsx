@@ -42,10 +42,10 @@ export function ReportTable({block,onYear,year,yearRows}) {
     <table className={text?'rr-text':''}>
       <thead><tr>{[0,...fields].map(j=><th scope="col" key={j}>{reportHeading(block.columns[j],yearRows)}</th>)}</tr></thead>
       <tbody>{block.data.map((row,i)=><tr key={i} className={dates && year===Number(row[0])?'rr-current':''} data-sale={dates && block.sale?.year===Number(row[0]) || undefined}>
-        <th scope="row">{dates && onYear?<button className="text-action" onClick={()=>onYear(Number(row[0]))}>{yearLabel(row[0],yearRows)} →</button>:
+        <th scope="row">{dates && onYear?<button className="text-action" onClick={()=>onYear(Number(row[0]))}>{yearLabel(row[0],yearRows)}</button>:
           dates?yearLabel(row[0],yearRows):display(row[0])}
           {dates && block.sale?.year===Number(row[0]) && !block.columns.includes(saleColumn) &&
-            <span className="sale-amount">Home sale · <span data-money={moneyRole(block.sale.amount,'in')}>{format(block.sale.amount)}</span> added to cash</span>}
+            <span className="sale-amount">Home sale: <span data-money={moneyRole(block.sale.amount,'in')}>{format(block.sale.amount)}</span> added to cash</span>}
         </th>
         {fields.map(j=><td key={j} data-money={reportRole(dates?block.columns[j]:row[0],row[j])}>{display(row[j]) ?? '—'}</td>)}
       </tr>)}</tbody>
@@ -72,7 +72,7 @@ function Plot({model,selected,pick,print,yearRows,real}) {
     <YAxis width={70} tickLine={false} axisLine={false} tick={{fontSize:print?12:14,fill:'var(--ink-tertiary)'}}
       tickFormatter={v=>compact.format(v)}/>
     {!print && <Tooltip content={<ChartTooltip series={series} sales={[sale]} deposits={deposits}/>} formatter={format}
-      labelFormatter={year=>yearLabel(year,yearRows)+' · '+(real?'Today’s dollars':'Future dollars')}
+      labelFormatter={year=>yearLabel(year,yearRows)+', '+(real?'today’s dollars':'future dollars')}
       isAnimationActive={false} cursor={{fill:'var(--brand-tint)',stroke:'var(--line-strong)'}}/>}
     {series.map(({type,field,color,dashed})=>{
       const props={dataKey:field,isAnimationActive:false};
@@ -124,7 +124,7 @@ function Metrics({block,onYear,yearRows}) {
   return <dl className="rr-metrics">
     {[block.data.at(-1),...block.data.slice(0,-1)].map(([label,value])=>
       <div key={label}><dt>{reportHeading(label,yearRows)}</dt><dd data-money={reportRole(label,value)}>{typeof value==='string' && /^\d{4}$/.test(value)?
-        <button className="text-action" aria-label={'See how to cover expenses in '+yearLabel(value,yearRows)} onClick={()=>onYear(Number(value))}>{yearLabel(value,yearRows)} →</button>:format(value)}</dd></div>)}
+        <button className="text-action" aria-label={'See how to cover expenses in '+yearLabel(value,yearRows)} onClick={()=>onYear(Number(value))}>{yearLabel(value,yearRows)}</button>:format(value)}</dd></div>)}
   </dl>;
 }
 
@@ -142,7 +142,7 @@ function YearPanel({model,selected,yearRows,pick,onYear,section,milestones}) {
       <button aria-label="Next year" disabled={index===data.length-1} onClick={()=>pick(Number(data[index+1].Year))}>›</button>
     </div>:<h4>{yearLabel(year,yearRows)}</h4>}
     <div aria-live="polite" aria-atomic="true">
-      {milestones.length>0 && <p className="rr-event">{milestones.join(' · ')}</p>}
+      {milestones.length>0 && <p className="rr-event">{milestones.join(', ')}</p>}
       <dl>{columns.slice(1).map(field=>{
         if(field===saleColumn && selected[field]==null) return null;
         const entry=model.series.find(s=>s.field===field);
@@ -153,7 +153,7 @@ function YearPanel({model,selected,yearRows,pick,onYear,section,milestones}) {
         </div>;
       })}</dl>
     </div>
-    <button className="text-action" onClick={()=>onYear(year,sectionLink)}>See {yearLabel(year,yearRows)} →</button>
+    <button className="text-action" onClick={()=>onYear(year,sectionLink)}>See {yearLabel(year,yearRows)}</button>
   </div>;
 }
 
@@ -174,16 +174,16 @@ export function SectionVisual({block,report,year,pick,onYear,onGo}) {
   if (key==='assumptions') return <>
     <dl className="rr-settings">{data.map(([label,value])=><div key={label}>
       <dt>{label}</dt><dd data-money={reportRole(label,value)}>{format(value)}</dd></div>)}</dl>
-    <button className="text-action" onClick={()=>onGo({tab:'settings',page:'basics'})}>Open Basics →</button>
+    <button className="text-action" onClick={()=>onGo({tab:'settings',page:'basics'})}>Open Basics</button>
   </>;
   if (key==='timeline') return <ol className="rr-events">{data.map(([date,label],i)=>
-    <li key={i}><button onClick={()=>onYear(Number(date))}><strong>{yearLabel(date,yearRows)}</strong> {label} →</button></li>)}</ol>;
+    <li key={i}><button onClick={()=>onYear(Number(date))}><strong>{yearLabel(date,yearRows)}</strong> {label}</button></li>)}</ol>;
   if (key==='actions') {
     const done=data.filter(([status])=>status==='Done').length;
     return <>
       <div className="rr-line rr-progress">
         <label>{done} of {data.length} complete in {yearLabel(report.from,yearRows)} <progress value={done} max={data.length}/></label>
-        <button className="text-action" onClick={()=>onGo({tab:'annual',actionYear:report.from})}>Update my checklist for {yearLabel(report.from,yearRows)} →</button>
+        <button className="text-action" onClick={()=>onGo({tab:'annual',actionYear:report.from})}>Update my checklist for {yearLabel(report.from,yearRows)}</button>
       </div>
       <ul className="rr-tasks">{data.map(([status,title,detail],i)=><li key={i}>
         <span>{status==='Done'?'✓ Done':'Open'}</span><div><b>{title}</b><p>{detail}</p></div>
@@ -196,8 +196,8 @@ export function SectionVisual({block,report,year,pick,onYear,onGo}) {
   const selected=rows.find(row=>Number(row.Year)===year) || rows[0];
   const current=Number(selected.Year);
   const events=report.blocks.find(b=>b.key==='timeline')?.data || [];
-  const milestones=events.filter(([date,label])=>Number(date)===current && !(block.sale && label.startsWith('Home sale · '))).map(([,label])=>label);
-  if (block.sale?.year===current && !block.columns.includes(saleColumn)) milestones.push('Home sale · '+format(block.sale.amount)+' added to cash');
+  const milestones=events.filter(([date,label])=>Number(date)===current && !(block.sale && label.startsWith('Home sale: '))).map(([,label])=>label);
+  if (block.sale?.year===current && !block.columns.includes(saleColumn)) milestones.push('Home sale: '+format(block.sale.amount)+' added to cash');
   const insight=reportInsight(key,rows,format,yearRows);
   return <>
     {key==='outlook' && <Metrics block={block} yearRows={yearRows} onYear={onYear}/>}

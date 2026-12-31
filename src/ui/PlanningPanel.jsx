@@ -30,8 +30,8 @@ function ChoicePreview({rows,kind,age,index,select}) {
           {rows.slice(1).map((row,i)=><option key={i} value={i+1}>{row.label}</option>)}
         </select>
       </label>
-      <p><strong>{now.label}</strong> · {forecast(now)}</p>
-      <p><strong>{choice.label}</strong> · {forecast(choice)}</p>
+      <p><strong>{now.label}</strong>: {forecast(now)}</p>
+      <p><strong>{choice.label}</strong>: {forecast(choice)}</p>
     </div>
     <div className="planning-deltas">
       {[
@@ -44,7 +44,7 @@ function ChoicePreview({rows,kind,age,index,select}) {
           <div>{title}</div>
           <strong>{choice.valid?money.format(choice[key]):'—'}</strong>
           <div>{delta==null?'No comparison available':delta===0?'Same as your plan':money.format(Math.abs(delta))+(delta>0?' more':' less')}</div>
-          <small>{unit} · Now {now.valid?money.format(now[key]):'—'}</small>
+          <small>{unit}, now {now.valid?money.format(now[key]):'—'}</small>
         </div>
       })}
     </div>
@@ -67,7 +67,7 @@ function LossSchedule({ rows, inputs }) {
       : <><b>This could save about {money.format(savings)} in federal tax</b> over your whole plan.</>} You would still have {money.format(rows.at(-1).remaining)} of losses left to use.</p>
     <p>Losses first cancel out profits from other investments you sell. After that, they can lower your other income by up to $3,000 a year.</p>
     <details><summary>What this leaves out</summary>
-      <p>If you buy the same or a very similar investment within 30 days before or after the sale, you usually can’t use the loss now. This is called a wash sale. <a href="https://www.irs.gov/publications/p550">IRS wash sale rules</a> · <a href="https://www.irs.gov/taxtopics/tc409">IRS loss rules</a></p>
+      <p>If you buy the same or a very similar investment within 30 days before or after the sale, you usually can’t use the loss now. This is called a wash sale. <a href="https://www.irs.gov/publications/p550">IRS wash sale rules</a>, <a href="https://www.irs.gov/taxtopics/tc409">IRS loss rules</a></p>
       <p>This estimate keeps your income, sales and the taxed part of Social Security the same. It leaves out state tax, changes to benefits, and the extra tax you may owe later if you buy a replacement investment and it grows.</p>
     </details>
     <div className="planning-scroll" role="region" tabIndex={0} aria-label="Estimated tax reduction by year">

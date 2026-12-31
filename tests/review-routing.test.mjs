@@ -7,7 +7,7 @@ import { fieldLabel, hasFieldLabel } from '../src/finance/fieldLabels.js';
 import { inputError, inputProblem } from '../src/finance/inputValidation.js';
 import { newInheritance } from '../src/finance/inheritances.js';
 import { zero, couple } from './fixtures.mjs';
-import { buildReviewItems, fieldReviews, rules } from '../src/ui/reviewModel.js';
+import { buildReviewItems, fieldReviews, rules, startYearReview } from '../src/ui/reviewModel.js';
 import { baselineChanges } from '../src/ui/baselineChanges.js';
 import { changeGroups } from '../src/ui/changeEffects.js';
 
@@ -51,7 +51,7 @@ test('duplicate owner names offer both locations without silently choosing a spo
   const [item] = buildReviewItems(['Alex: Your HSA health plan is not entered. New HSA contributions are not counted yet.'], inputs);
   assert.deepEqual(item.targets.map(t=>t.owner), ['primary','spouse']);
   assert.deepEqual(item.targets.map(t=>t.name), ['Alex (Primary)','Alex (Spouse)']);
-  assert.match(item.hint,/^Alex · /);
+  assert.match(item.hint,/^Alex: /);
 });
 test('unknown and annual calculation notices are never dropped or mislabeled as missing fields', () => {
   const items = buildReviewItems(['New policy warning', '2040: Calculation did not converge']);
@@ -362,4 +362,20 @@ test('the Social Security pay alert covers a spousal benefit with no benefit of 
   assert.equal(payAlert(plan({},widowed),'primary'),1);
   assert.equal(payAlert(plan({survivorSsAge:66},widowed),'primary'),0);
   assert.equal(payAlert(plan({survivorSsAnnual:0},widowed),'primary'),0);
+});
+
+test('a plan from an earlier year asks for the year, ages and balances together',()=>{
+  const plan={mode:'single',projectionStartYear:2026,currentAge:45};
+  assert.deepEqual(startYearReview(plan,2026),[]);
+  assert.deepEqual(startYearReview({...plan,projectionStartYear:2028},2027),[]);
+  const [item]=startYearReview(plan,2027);
+  assert.equal(item.topic,'Update for 2027');
+  assert.equal(item.blocking,false);
+  assert.match(item.message,/^This plan starts in 2026\./);
+  assert.deepEqual(item.targets.flatMap(t=>t.links.map(l=>[t.owner,l.field])),
+    [['individual','projectionStartYear'],['individual','currentAge']]);
+  const couple={mode:'couple',couple:{shared:{projectionStartYear:2026},primary:{name:'Ana'},spouse:{name:'Ben'}}};
+  const [both]=startYearReview(couple,2028);
+  assert.deepEqual(both.targets.flatMap(t=>t.links.map(l=>[t.owner,l.field])),
+    [['shared','projectionStartYear'],['primary','currentAge'],['spouse','currentAge']]);
 });

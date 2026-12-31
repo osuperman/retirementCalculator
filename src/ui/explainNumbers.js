@@ -155,7 +155,7 @@ export function explainNumbers({inputs,results,real,mcResults},topic,selectedYea
       const annualChange=plan.ssCola ?? Math.max(plan.inflation,0);
       const steps=people.flatMap((p,index)=>{
         const owner=index?'spouse':'primary';
-        const prefix=couple?(index?'Spouse · ':'Primary · '):'';
+        const prefix=couple?(index?'Spouse: ':'Primary: '):'';
         const fra=fullRetirementAgeForBirthYear(start-p.currentAge);
         const adjusted=adjustedSocialSecurityBenefit(p.ssIncome,benefitClaimAge(p),fra);
         return [

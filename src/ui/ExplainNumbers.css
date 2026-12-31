@@ -25,5 +25,4 @@
 @media(max-width:520px) {
   .explain-choose {grid-template-columns:1fr}
   .explain-links button {width:100%}
-  .explain-dates button {--switch-pad-x:7px}
 }

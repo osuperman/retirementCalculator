@@ -19,7 +19,7 @@ function changeTitle(row,owner) {
   if (row.title) return row.title;
   const p=who(row.plan,owner);
   return [row.delay && 'Retire at '+p.retirementAge,row.claim && 'Claim at '+p.ssAge,
-    row.cut && money(row.cut)+' less per month'].filter(Boolean).join(' · ');
+    row.cut && money(row.cut)+' less per month'].filter(Boolean).join(', ');
 }
 
 function Path({inputs,results,choice,real,onYear}) {
@@ -37,7 +37,7 @@ function Path({inputs,results,choice,real,onYear}) {
       details={row=><p>{difference(row.trial-row.open,'portfolio value')}</p>}/>
     <details><summary>Annual balances and projection notes</summary>
       {trial.summary.modelNotices.filter(note=>!results.summary.modelNotices.includes(note)).map(note=>
-        <p key={note}><strong>Preview only · </strong>{note}</p>)}
+        <p key={note}><strong>Preview only. </strong>{note}</p>)}
       <div className="dc-scroll" tabIndex={0} role="region" aria-label="Annual balances">
         <table><thead><tr><th>Year</th><th>Current plan</th><th>Selected change</th></tr></thead>
           <tbody>{chart.map(r=><tr key={r.year}><th>{yearLabel(r.year,trial)}{sale?.year===r.year && <SaleAmount sale={sale}/>}</th><td>{money(r.open)}</td><td>{money(r.trial)}</td></tr>)}</tbody>
@@ -78,11 +78,11 @@ function Comparison({report,options,onApply,onSave,budgetPending,...props}) {
             }}>Apply to current plan</button>
           </div>
         </div>
-        <p role="status">Preview only · {choice.funded?'Bills covered.':difference(choice.unpaid-baseline.unpaid,'uncovered bills')}
-          {target>0 && <> Ending portfolio value · {targetDistance(choice.ending,target)}.</>}
+        <p role="status">Preview only. {choice.funded?'Bills covered.':difference(choice.unpaid-baseline.unpaid,'uncovered bills')}
+          {target>0 && <> Ending portfolio value: {targetDistance(choice.ending,target)}.</>}
           {choice.firstGap && ' First shortfall in '+yearLabel(choice.firstGap,choice.plan)+'.'}</p>
         {choice.reason && <p>{choice.reason}</p>}
-        <p>Compared with your current plan · {difference(choice.ending-baseline.ending,'ending portfolio value')} {difference(choice.tax-baseline.tax,'income taxes')}</p>
+        <p>Compared with your current plan: {difference(choice.ending-baseline.ending,'ending portfolio value')} {difference(choice.tax-baseline.tax,'income taxes')}</p>
       </div>}
     <div className="dc-scroll" tabIndex={0} role="region" aria-label="Compare outcomes">
       <table aria-describedby={basis}><thead><tr>
@@ -223,24 +223,24 @@ function Center({initialMode='review',onGo,onYear,...props}) {
     <PageTabs id="decisions" label="Decision tools" view={mode} tabs={Object.entries(modes)} value={mode} onChange={setMode}/>
     <TabPanel id="decisions" value={mode}>
     <div className="dc-head">
-      <div><span>Current projection · today’s dollars</span>
+      <div><span>Current projection, today’s dollars</span>
         <h3>{facts.funded?'Your plan could cover your bills through '+yearLabel(end,results):facts.firstGap?'Your first shortfall could come in '+yearLabel(facts.firstGap,results):'You may have trouble covering all your bills'}</h3>
         <p>{facts.unpaid>0 && <>You’d need {money(facts.unpaid)} more to cover expenses across the plan. </>}You could have {money(facts.ending)} left at the end.</p>
       </div>
-      <button className="text-action" onClick={()=>onYear(facts.firstGap ?? end)}>See what happens in {yearLabel(facts.firstGap ?? end,results)} →</button>
+      <button className="text-action" onClick={()=>onYear(facts.firstGap ?? end)}>See what happens in {yearLabel(facts.firstGap ?? end,results)}</button>
     </div>
     {mode==='review' && <section>
       <h3>Where should I start?</h3>
       <p>These suggestions use your dates, income and expenses, along with the forecast you chose and any first-year market change you set. Your actual returns may differ.</p>
       {notes[0] && <div className="dc-priority">
         <strong>{notes[0].title}</strong><p>{notes[0].detail}</p>
-        <button className="primary-action" onClick={()=>setMode(notes[0].target.mode)}>{notes[0].link} →</button>
+        <button className="primary-action" onClick={()=>setMode(notes[0].target.mode)}>{notes[0].link}</button>
       </div>}
       <h3>Other decisions to review</h3>
       <ol>{notes.slice(1).map(({title,detail,link,target},i)=><li key={title}>
         <span>{i+1}</span>
         <div><b>{title}</b><p>{detail}</p></div>
-        <button className="text-action" onClick={()=>target.tab||target.page?onGo({...target,tab:target.tab || 'settings'}):setMode(target.mode)}>{link} →</button>
+        <button className="text-action" onClick={()=>target.tab||target.page?onGo({...target,tab:target.tab || 'settings'}):setMode(target.mode)}>{link}</button>
       </li>)}</ol>
     </section>}
     {mode==='optimize' && <Optimizer {...props} onYear={onYear}/>}

@@ -59,19 +59,19 @@ function BalanceChart({balances,open,snapshot}) {
   const projectedValue=(value,name,item)=>{
     const {date}=item.payload;
     const source=item.dataKey==='saved'?snapshot:open;
-    return [actual.format(value),item.dataKey==='recorded'?name:name+' · '+ageLabel(date.slice(0,4),source.inputs)];
+    return [actual.format(value),item.dataKey==='recorded'?name:name+', '+ageLabel(date.slice(0,4),source.inputs)];
   };
   const series=[
     ['recorded','Recorded balance','var(--chart-savings)'],
-    ['plan','Current plan · Dec 31','var(--chart-comparison)','5 4'],
-    ['saved','Snapshot · Dec 31','var(--chart-milestone)','2 3'],
+    ['plan','Current plan, Dec 31','var(--chart-comparison)','5 4'],
+    ['saved','Snapshot, Dec 31','var(--chart-milestone)','2 3'],
   ].filter(([key])=>rows.some(row=>row[key]!=null));
   return <>
     <div className="track-key">{series.map(([key,name,color])=>
       <span key={key} style={{color}}>{key==='recorded'?'●':key==='plan'?'□':'○'} {name}</span>)}</div>
     <div className="track-chart" role="group" aria-label="Recorded balances and available year-end projections. Exact values follow.">
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        <LineChart data={rows} accessibilityLayer margin={{top:12,right:16,bottom:0,left:0}}>
+        <LineChart data={rows} accessibilityLayer aria-label="Recorded balances and year-end projections" margin={{top:12,right:16,bottom:0,left:0}}>
           <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="var(--line)"/>
           <XAxis dataKey="time" type="number" domain={rows.length===1?[rows[0].time-1,rows[0].time+1]:['dataMin','dataMax']} ticks={rows.map(row=>row.time)}
             tickFormatter={dateTick} minTickGap={22} interval="preserveEnd" tick={{fontSize:12,fill:'var(--ink-muted)'}} tickLine={false}/>
@@ -207,18 +207,18 @@ function SnapshotComparison({first,second,onYear}) {
   const changes=baselineChanges(first.inputs,second.inputs);
   const describe=y=>comparisonDate(y,first,second);
   const gapDate=plan=>plan.gap==null?'None':yearLabel(plan.gap,plan.inputs);
-  const datedValue=(value,name,item)=>[money(value),name+' · '+ageLabel(item.payload.year,item.dataKey==='before'?first.inputs:second.inputs)];
+  const datedValue=(value,name,item)=>[money(value),name+', '+ageLabel(item.payload.year,item.dataKey==='before'?first.inputs:second.inputs)];
   const differentAges=last && ageLabel(last.year,first.inputs)!==ageLabel(last.year,second.inputs);
   return <div className="track-compare">
     <h4>{second.title} compared with {first.title}</h4>
-    <p>{first.title} · {dateText(first.time)} &nbsp; / &nbsp; {second.title} · {dateText(second.time ?? Date.now())}</p>
-    <p>First year with a shortfall · {first.title} — {gapDate(first)} · {second.title} — {gapDate(second)}</p>
+    <p>{first.title}, {dateText(first.time)} &nbsp; / &nbsp; {second.title}, {dateText(second.time ?? Date.now())}</p>
+    <p>First year with a shortfall: {first.title}, {gapDate(first)}. {second.title}, {gapDate(second)}.</p>
     {last ? <>
       <div className="track-progress">
         {Math.abs(largest.difference)<.5 ? <strong>{largest.difference===0?'Year-end portfolio values match in every shared year.':'Balances differ by less than $1 in every shared year.'}</strong> :
-          <><strong>Biggest difference in {describe(largest.year)} · {signed(largest.difference)}</strong>
-            {current!==largest && <button className="text-action" onClick={()=>pick(largest.year)}>Show {describe(largest.year)} →</button>}</>}
-        {current!==last && <button className="text-action" onClick={()=>pick(last.year)}>End of {describe(last.year)} · {signed(last.difference)} →</button>}
+          <><strong>Biggest difference in {describe(largest.year)}: {signed(largest.difference)}</strong>
+            {current!==largest && <button className="text-action" onClick={()=>pick(largest.year)}>Show {describe(largest.year)}</button>}</>}
+        {current!==last && <button className="text-action" onClick={()=>pick(last.year)}>End of {describe(last.year)}: {signed(last.difference)}</button>}
       </div>
       <div className="track-row">
         <strong>Year-end portfolio values in future dollars</strong>
@@ -233,20 +233,20 @@ function SnapshotComparison({first,second,onYear}) {
       {sales.map(s=><SaleNotice key={s.plan} sale={s} onSelect={pick}/>)}
       <InheritanceNotice deposit={deposits} onSelect={pick}/>
       <div className="track-row">
-        <div className="track-key"><span>– – {first.title} · {ageLabel(current.year,first.inputs)}</span><strong>━━ {second.title} · {ageLabel(current.year,second.inputs)}</strong></div>
-        {!second.id && <button className="text-action" onClick={()=>onYear(current.year)}>See {yearLabel(current.year,second.inputs)} in your current plan →</button>}
+        <div className="track-key"><span>– – {first.title}, {ageLabel(current.year,first.inputs).toLowerCase()}</span><strong>━━ {second.title}, {ageLabel(current.year,second.inputs).toLowerCase()}</strong></div>
+        {!second.id && <button className="text-action" onClick={()=>onYear(current.year)}>See {yearLabel(current.year,second.inputs)} in your current plan</button>}
       </div>
       {differentAges && <p>The chart axis uses ages from {first.title}. Choose a year to see both plans’ ages.</p>}
       <div className="track-chart" aria-label="Projected portfolio value by year. Values follow the chart." role="group">
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <LineChart data={rows} accessibilityLayer margin={{top:8+gifts.space,bottom:0,right:12,left:0}}
+          <LineChart data={rows} accessibilityLayer aria-label="Projected portfolio value by year" margin={{top:8+gifts.space,bottom:0,right:12,left:0}}
             onClick={point=>{if (point?.activeLabel!=null) pick(+point.activeLabel);}}>
             <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="var(--line)"/>
             <XAxis dataKey="year" tickFormatter={value=>yearTick(value,first.inputs)} tickLine={false} minTickGap={22} interval="preserveEnd" tick={{fontSize:12,fill:'var(--ink-muted)'}}/>
             <YAxis width={68} axisLine={false} tickLine={false} tickFormatter={n=>compact.format(n)} tick={{fontSize:12,fill:'var(--ink-muted)'}}/>
             {saleMarkers(sales)}
             {gifts.lines}
-            <Tooltip content={<ChartTooltip lines sales={sales} deposits={deposits}/>} isAnimationActive={false} formatter={datedValue} labelFormatter={year=>'End of '+year+' · Future dollars'}/>
+            <Tooltip content={<ChartTooltip lines sales={sales} deposits={deposits}/>} isAnimationActive={false} formatter={datedValue} labelFormatter={year=>'End of '+year+', future dollars'}/>
             {selectedYearLine(current.year)}
             <Line dataKey="before" strokeDasharray="5 4" stroke="var(--chart-savings)" strokeWidth={2} name={first.title} isAnimationActive={false} dot={rows.length===1}/>
             <Line dataKey="after" stroke="var(--chart-comparison)" strokeWidth={2.5} name={second.title} isAnimationActive={false} dot={rows.length===1}/>
@@ -258,7 +258,7 @@ function SnapshotComparison({first,second,onYear}) {
         <div className="track-scroll" role="region" tabIndex={0} aria-label="Annual comparisons"><table>
           <thead><tr><th>Year</th><th>{first.title}</th><th>{second.title}</th><th>Difference</th></tr></thead>
           <tbody>{rows.map(({year,before,after,difference})=><tr key={year} aria-current={current.year===year?'true':undefined}>
-            <th>{second.id ? <button className="text-action" onClick={()=>pick(year)}>{describe(year)}</button> : <button className="text-action" aria-label={'See '+yearLabel(year,second.inputs)+' in your current plan'} onClick={()=>onYear(year)}>{describe(year)} →</button>}</th>
+            <th>{second.id ? <button className="text-action" onClick={()=>pick(year)}>{describe(year)}</button> : <button className="text-action" aria-label={'See '+yearLabel(year,second.inputs)+' in your current plan'} onClick={()=>onYear(year)}>{describe(year)}</button>}</th>
             <td>{money(before)}{sales.filter(s=>s.year===year && s.plan===first.title).map(s=><SaleAmount key={s.plan} sale={s}/>)}</td>
             <td>{money(after)}{sales.filter(s=>s.year===year && s.plan===second.title).map(s=><SaleAmount key={s.plan} sale={s}/>)}</td><td>{signed(difference)}</td>
           </tr>)}</tbody>
@@ -329,20 +329,20 @@ function History({inputs,results,onSave,onApply,onYear,onGo,onSetting,group,upda
     {!open && <p role="alert" className="notice" data-level="problem">
       A snapshot needs a complete projection. {blocker?.message || results.summary.modelNotices?.[0]}{' '}
       {blocker?.fields?.length && blocker.owner ?
-        <button type="button" className="text-action" onClick={()=>onSetting(blocker)}>Review the entry →</button> :
-        <button type="button" className="text-action" onClick={()=>onGo({tab:'history'})}>Open Things to check →</button>}
+        <button type="button" className="text-action" onClick={()=>onSetting(blocker)}>Review the entry</button> :
+        <button type="button" className="text-action" onClick={()=>onGo({tab:'history'})}>Open Things to check</button>}
     </p>}
     {snapshot && <>
       <div className="track-entry">
         <label>Snapshot ({snapshots.length})<select ref={snapshotPicker} value={snapshot.id} onChange={e=>{pick(e.target.value);against('');}}>
-          {snapshots.map(s=><option key={s.id} value={s.id}>{dateText(s.time)} · {s.title}</option>)}
+          {snapshots.map(s=><option key={s.id} value={s.id}>{dateText(s.time)}: {s.title}</option>)}
         </select></label>
         <label>Compare with<select value={previous?.id || ''} onChange={e=>against(e.target.value)}>
           <option value="">{currentTitle}</option>
-          {snapshots.filter(s=>s!==snapshot).map(s=><option key={s.id} value={s.id}>{dateText(s.time)} · {s.title}</option>)}
+          {snapshots.filter(s=>s!==snapshot).map(s=><option key={s.id} value={s.id}>{dateText(s.time)}: {s.title}</option>)}
         </select></label>
       </div>
-      <p>Captured {new Date(snapshot.time).toLocaleString()} · Opening balance {money(snapshot.opening)} · {yearSpan(snapshot.years[0].year,snapshot.years.at(-1).year,snapshot.inputs)}</p>
+      <p>Captured {new Date(snapshot.time).toLocaleString()}. Opening balance {money(snapshot.opening)}. {yearSpan(snapshot.years[0].year,snapshot.years.at(-1).year,snapshot.inputs)}</p>
       {snapshot.note && <p>{snapshot.note}</p>}
       <div className="track-buttons">
         <button className="text-action" onClick={()=>onSave(structuredClone(snapshot.inputs),'Copy of '+snapshot.title,'history')}>Save snapshot as new plan</button>
@@ -352,7 +352,7 @@ function History({inputs,results,onSave,onApply,onYear,onGo,onSetting,group,upda
     </>}
     <BalanceReview {...{inputs,results,onSave,onApply,onGo,update}} balances={group.balances} temporary={scenarioId==null}/>
     <Balances {...{group,update,open,snapshot,inputs}}/>
-    <div className="track-buttons"><button className="text-action" onClick={()=>onGo({tab:'annual'})}>Open This year’s checklist →</button></div>
+    <div className="track-buttons"><button className="text-action" onClick={()=>onGo({tab:'annual'})}>Open This year’s checklist</button></div>
   </>;
 }
 

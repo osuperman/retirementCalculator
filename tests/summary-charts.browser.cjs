@@ -95,21 +95,23 @@ async function check(height) {
     const funding=page.locator('.dashboard-charts .funding-year select');
     await funding.waitFor();
     const captions = page.locator('.pv-year-caption:visible');
-    assert.equal(await captions.count(),2);
+    assert.equal(await captions.count(),1,'One picker sets the year for the road and both charts');
     assert.ok(await captions.evaluateAll(nodes=>nodes.every(node=>
       parseFloat(getComputedStyle(node).borderWidth)>0 && getComputedStyle(node,'::after').content!=='none')));
     const initial=Number(await funding.inputValue());
     const original=await page.locator('#settings-export-textarea').inputValue();
     const verify=async year=>{
-      assert.deepEqual(await pickers.evaluateAll(nodes=>nodes.map(node=>Number(node.value))),[year,year]);
+      assert.deepEqual(await pickers.evaluateAll(nodes=>nodes.map(node=>Number(node.value))),[year]);
       assert.deepEqual(await plots.evaluateAll(nodes=>nodes.map(node=>Number(node.ariaValueNow))),[year,year]);
       if(year>=initial) {
         assert.equal(await funding.inputValue(),String(year));
-        const markers=page.locator('.year-plot .selected-year-line line');
-        await markers.nth(1).waitFor({state:'attached'});
-        assert.deepEqual(await markers.evaluateAll(nodes=>nodes.map(line=>
-          line.getBoundingClientRect().height>20 && getComputedStyle(line).stroke!=='none'
-        )),[true,true]);
+        const lines=await page.locator('.pv-trip:not(.year-trip) :is(.road-year,.pv-year-line)').evaluateAll(nodes=>nodes.map(line=>{
+          const {x,width,height}=line.getBoundingClientRect();
+          return {center:x+width/2,drawn:height>20 && getComputedStyle(line).backgroundColor!=='rgba(0, 0, 0, 0)'};
+        }));
+        assert.equal(lines.length,3);
+        assert.ok(lines.every(line=>line.drawn && Math.abs(line.center-lines[0].center)<1),
+          'The chosen year sits at one place on the road and both charts');
       } else {
         await page.locator('.annual-flow-chart .funding-unavailable').waitFor();
         assert.equal(await funding.count(),0);
@@ -120,11 +122,8 @@ async function check(height) {
       await plots.nth(n).press('ArrowRight');
       await verify(initial+n+1);
     }
-    await page.getByLabel('Portfolio through year').selectOption(String(initial));
-    await verify(initial);
     await funding.selectOption(String(initial+2));
     await verify(initial+2);
-    await page.getByText('Reset to full plan',{exact:true}).click();
     await plots.nth(0).press('Home');
     await verify(Number(await pickers.first().inputValue()));
     await plots.nth(1).press('End');

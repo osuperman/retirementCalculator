@@ -38,7 +38,7 @@ export function RecentPages({entries,position,destination,go,reading,detail}) {
   }}>
     <button {...triggerProps} className="return-current" type="button" aria-label="Recent pages"
       aria-describedby={current ? id+'-location' : undefined}
-      title={current ? 'Recent pages · '+current : 'Recent pages'}>
+      title={current ? 'Recent pages: '+current : 'Recent pages'}>
       <History size={19} aria-hidden="true"/>
       {current && <>
         <span id={id+'-location'} className="sr-only">{current}</span>
@@ -46,7 +46,7 @@ export function RecentPages({entries,position,destination,go,reading,detail}) {
     </button>
     <div className="return-list" hidden={!open} {...panelProps}>
       <strong>Recent pages</strong>
-      {current && <p aria-current="location">Here · {current}</p>}
+      {current && <p aria-current="location">Here: {current}</p>}
       {!recent.length && <p>Pages you visit will appear here.</p>}
       {recent.sort((a,b)=>Math.abs(a.step)-Math.abs(b.step) || a.step-b.step).map(({name,step})=>
         <button type="button" key={step} onClick={()=>go(step)}>{name}</button>)}

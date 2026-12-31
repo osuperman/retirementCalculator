@@ -26,9 +26,6 @@
 }
 .spending-editor :is(.rb-editor,.pd-panel) { border:0; padding-inline:0; }
 .spending-editor .cost-sections .pd-panel :is(input,select,button) { max-width:100%; }
-@media (max-width:600px) {
-  .settings-editor .spending-editor details[data-settings-title] > :not(summary) { margin-inline:12px; }
-}
 .settings-editor .section-body label:has(> input[type=checkbox]), .settings-editor .financial-details label:has(> input[type=checkbox]) { display:flex; align-items:flex-start; gap:8px; }
 .settings-editor label > input[type=checkbox] { margin-top:3px; flex:none; }
 .settings-editor :is(.financial-details,.inherit-fields) [data-needs-review=true] { border-color:var(--warning); background:var(--warning-bg); }
@@ -47,21 +44,21 @@
 .settings-heading { grid-column:1/-1; }
 /* Every section starts with the same heading bar, so it reads as a heading below the page title. */
 :is(.settings-editor,.cost-sections) [data-settings-title] > button h3,:is(.settings-editor,.cost-sections) [data-settings-title] > summary,:is(.settings-editor,.cost-sections) [data-settings-title] > h3,:is(.settings-editor,.cost-sections) [data-settings-title] > p:first-child { font-size:16px; font-weight:700; letter-spacing:0; text-transform:none; color:var(--ink); }
-:is(.settings-editor,.cost-sections) details[data-settings-title] { padding:0!important; overflow:hidden; background:var(--surface)!important; }
-:is(.settings-editor,.cost-sections) details[data-settings-title] > :not(summary) { margin-left:20px; margin-right:20px; }
+:is(.settings-editor,.cost-sections) details[data-settings-title] { padding:0!important; background:var(--surface)!important; }
 :is(.settings-editor,.cost-sections) details[data-settings-title] > :last-child { margin-bottom:20px; }
-:is(.settings-editor,.cost-sections) details[data-settings-title] > summary { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0; padding:10px 12px; background:var(--surface-muted); list-style:none; }
+:is(.settings-editor,.cost-sections) details[data-settings-title] > summary { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0; padding:10px 0; list-style:none; }
 :is(.settings-editor,.cost-sections) details[data-settings-title] > summary::-webkit-details-marker { display:none; }
 .settings-heading p { margin-top:6px; color:var(--ink-muted); }
 .settings-editor { min-width:0; max-width:1120px; }
 .settings-section,.financial-details { scroll-margin-top:80px; }
 .settings-editor > div { box-shadow:none; }
+.settings-editor > .bg-surface { padding:4px 0 12px; }
 /* Sections within a single white panel read as one list, including the native disclosures. */
 .settings-editor > .bg-surface [data-settings-page] > [data-settings-title] { margin-block:0; border-radius:0; }
 .settings-editor > .bg-surface [data-settings-page]:not([hidden]) ~ [data-settings-page] > [data-settings-title],
 .settings-editor > .bg-surface [data-settings-title] + [data-settings-title] { border-top:1px solid var(--line-soft); }
 .settings-editor [data-settings-title] > .section-row:focus-visible { outline-offset:-4px; }
-.settings-editor .section-body { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 24px; padding:20px; }
+.settings-editor .section-body { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 24px; padding:16px 0 24px; }
 .settings-editor .section-body[hidden] { display:none; }
 .settings-editor .section-body > p,.settings-editor .section-body > section,.settings-editor .section-body > details,.settings-editor .section-body > .grid,.settings-editor .section-body > .flex,.settings-editor .section-body > div:has(>label.flex),.settings-editor .section-body > div:has(>.text-xs):not(:has(input)) { grid-column:1/-1; }
 .settings-editor label { font-size:14px; }
@@ -76,6 +73,5 @@
   .workspace-main,.quick-sidebar,.settings-view { width:100%; }
   .settings-workspace { display:block; }
   .settings-editor .section-body,.financial-group { grid-template-columns:1fr; gap:12px; }
-  .settings-editor .section-body { padding:14px; }
   .financial-group > * { grid-column:1!important; }
 }

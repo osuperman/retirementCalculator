@@ -39,7 +39,7 @@ export function OptionChart({title,real,rows,series,moneyField,initialYear,detai
   };
   const content=inDialog=><>
     <div className="option-chart-head">
-      <div><strong>{title}</strong> · {real?'Today’s dollars':'Future dollars'}</div>
+      <div><strong>{title}</strong> in {real?'today’s dollars':'future dollars'}</div>
       <button type="button" className="secondary-action print:hidden" onClick={()=>{
         if (inDialog) dialog.current.close();
         else expand(true);
@@ -50,12 +50,12 @@ export function OptionChart({title,real,rows,series,moneyField,initialYear,detai
     <div className="option-chart-grid">
       <div className="option-chart-plot" role="group" aria-label={title+'. Select a year beside the chart to read exact amounts.'}>
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <LineChart data={rows} margin={{left:0,right:16,bottom:0,top:12+gifts.space}} accessibilityLayer onClick={choose}>
+          <LineChart data={rows} margin={{left:0,right:16,bottom:0,top:12+gifts.space}} accessibilityLayer aria-label={title} onClick={choose}>
             <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 4"/>
             <XAxis dataKey="year" minTickGap={28} tickFormatter={tick} tickMargin={10} height={40}
               tickLine={false} axisLine={false} tick={{fontSize:13,fill:'var(--ink-tertiary)'}}/>
             <YAxis width={74} tickFormatter={value=>compact.format(value)} tickLine={false} axisLine={false} tick={{fontSize:13,fill:'var(--ink-tertiary)'}}/>
-            <Tooltip content={<ChartTooltip lines sales={sales} deposits={visible}/>} formatter={format} labelFormatter={year=>label(year)+' · '+(real?'Today’s dollars':'Future dollars')} isAnimationActive={false}/>
+            <Tooltip content={<ChartTooltip lines sales={sales} deposits={visible}/>} formatter={format} labelFormatter={year=>label(year)+', '+(real?'today’s dollars':'future dollars')} isAnimationActive={false}/>
             {selectedYearLine(selected.year)}
             {saleMarkers(sales)}
             {gifts.lines}
@@ -88,12 +88,12 @@ export function OptionChart({title,real,rows,series,moneyField,initialYear,detai
         {onYear && selected.open!=null && <button className="text-action print:hidden" type="button" onClick={()=>{
           if (expanded) dialog.current.close();
           onYear(selected.year);
-        }}>See {label(selected.year)} in my current plan →</button>}
+        }}>See {label(selected.year)} in my current plan</button>}
       </div>
     </div>
     <div className="option-jumps print:hidden">
       <small>Select a year on the chart or use the arrows.</small>
-      {markers.map(([yr,name])=><button className="text-action" type="button" key={name} onClick={()=>setYear(yr)}>{name} · {label(yr)}</button>)}
+      {markers.map(([yr,name])=><button className="text-action" type="button" key={name} onClick={()=>setYear(yr)}>{name}, {label(yr)}</button>)}
       {year!=null && <button className="text-action" type="button" onClick={()=>setYear(null)}>Reset year</button>}
     </div>
   </>;

@@ -50,9 +50,9 @@ export function roadmap({inputs,results,real,actions={},horizon=1,now=new Date()
     const inWindow=t=>!t.month || ((row.year!==year || t.month>=month) && (row.year!==next || t.month<month));
     const dates=events.filter(e=>e.year===row.year && e.label!=='Plan begins' && inWindow(e))
       .sort((a,b)=>(a.month||0)-(b.month||0)).map(event=>{
-      const label=event.label.split(' · ').at(-1);
+      const label=event.label.split(': ').at(-1);
       if(event.edit?.field==='saleYear' && event.detail) return {label,detail:event.detail+'. '+prompts[label]};
-      return {label:event.month?months[event.month-1]+' · '+event.label:event.label,detail:prompts[label] || 'Check how this change fits your spending plans.'};
+      return {label:event.month?months[event.month-1]+', '+event.label:event.label,detail:prompts[label] || 'Check how this change fits your spending plans.'};
     });
     const pending=tasks.filter(t=>!t.done && inWindow(t) && (t.id!=='dates' || dates.length));
     const period=row.year===year && month>1?'From '+months[month-1]:

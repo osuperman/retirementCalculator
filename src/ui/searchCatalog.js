@@ -64,7 +64,7 @@ const pages = {
 // Keep old labels searchable without duplicating destinations or displaying retired menu names.
 const formerNames = {
   plan:['Full outlook','See your results','Return to Summary','Review your plan','Your results','Plan summary','Return to plan summary','Return to my summary'],
-  portfolio:['View portfolio by account','Portfolio by account','Account balances over time','Summary · Portfolio over time'],
+  portfolio:['View portfolio by account','Portfolio by account','Account balances over time','Summary: Portfolio over time'],
   'settings-basics':['Your information','Your finances','Set up your plan','Edit my plan'],
   'settings-savings':['Balances and contributions'],
   'settings-taxes':['Taxes and health','Tax & health settings','Tax & HSA settings'],
@@ -207,14 +207,13 @@ function settingsTopics(couple) {
 
 export function searchCatalog({sections=[],couple=false,inputs,hasAnchor=()=>false}={}) {
   const timelineDescriptions={
-    '.tl-strip':'Choose a year to see which milestones happen together.',
+    '.tl-strip':'See every milestone in order and change dates for individual events.',
     '.retirement-roadmap':'See the next 12 months, three years or five years of milestones and reminders.',
     '.tl-add':'Plan a move, home sale, inheritance or large expense.',
-    '.tl-events':'Review your whole timeline and change dates for individual events.',
   };
-  const entries=pageLinks.timeline.map(({anchor,label})=>({
+  const entries=pageLinks.timeline.map(({anchor,label,formerNames})=>({
     id:'timeline-'+anchor.slice(1),tab:'timeline',anchor,area:PAGE_TITLES.timeline,title:label,
-    description:timelineDescriptions[anchor],keywords:'milestones dates events',
+    description:timelineDescriptions[anchor],keywords:'milestones dates events',formerNames,
   }));
   entries.push(
     {id:'portfolio-breakdown',tab:'plan',anchor:'.pv-breakdown',area:PAGE_TITLES.plan,title:'Portfolio breakdown',

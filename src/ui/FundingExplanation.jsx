@@ -1,4 +1,4 @@
-import { yearWithAge, yearLabel } from './yearLabels.js';
+import { yearLabel } from './yearLabels.js';
 import { useId, useState } from 'react';
 import { fmtMoneyFull } from '../finance/engine.js';
 import { buildFundingExplanation, withdrawalSummary } from './fundingModel.js';
@@ -49,11 +49,11 @@ export function FundingExplanation({ row, rows, onSelect, real, inflation, first
     <header className="funding-heading">
       <div>
         <h3 id={id}>{title}</h3>
-        {!onSelect && <p>{yearLabel(row.year,row)} · {basis}</p>}
+        {!onSelect && <p>{yearLabel(row.year,row)}. {basis}</p>}
         <p className="funding-method">The planner has applied your withdrawal settings and recalculated taxes for the projected withdrawals. A different withdrawal order could change your lifetime costs.</p>
       </div>
       {onSelect && <label className="funding-year">Explain year <select value={row.year} onChange={event => onSelect(Number(event.target.value))}>
-        {yearRows.map(item => <option key={item.year} value={item.year}>{yearWithAge(item.year,item)}</option>)}
+        {yearRows.map(item => <option key={item.year} value={item.year}>{yearLabel(item.year,item)}</option>)}
       </select></label>}
     </header>
     {row.schedule?.proceeds>0 && <p className="funding-method">Your home sale added {amount(row.schedule.proceeds,'in')} to cash in January. The amounts below show how much you draw from your accounts to cover expenses.</p>}
@@ -100,7 +100,7 @@ export function FundingExplanation({ row, rows, onSelect, real, inflation, first
     </div>
     <section className="funding-accounts">
       <div className="funding-accounts-heading">
-        <h4>Projected withdrawals by account in {yearWithAge(row.year,row)}</h4>
+        <h4>Projected withdrawals by account in {yearLabel(row.year,row)}</h4>
         <label><input type="checkbox" checked={showUnused} onChange={event => setShowUnused(event.target.checked)} />Show unused accounts</label>
       </div>
       {visibleAccounts.length ? visibleAccounts.map(a => <section key={a.key} className="funding-account">

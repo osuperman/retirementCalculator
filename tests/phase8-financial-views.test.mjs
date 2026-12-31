@@ -38,7 +38,7 @@ test('property dates agree with a sale that ends a mortgage early and a separate
     {list:'debts',item:{name:'Van',balance:12000,months:12}},
   ];
   assert.deepEqual(propertyMilestones(items,2026,2040),[
-    [2026,'Van final payment'],[2027,'Cabin purchase · Car final payment'],[2030,'Cabin sale and payoff'],
+    [2026,'Van final payment'],[2027,'Cabin purchase, Car final payment'],[2030,'Cabin sale and payoff'],
   ]);
   assert.equal(propertyMilestones(items,2026,2029).length,2);
 });

@@ -72,7 +72,7 @@ export function accountListError(raw, owner = 'individual', structureOnly=false)
     const type = typesFor(owner).find(t => t.field === field);
     if (!type) return 'Check the account type and owner.';
     const error = listError(type,rows,structureOnly);
-    if (error) return type.label + ' · ' + error;
+    if (error) return type.label + ': ' + error;
   }
   return null;
 }
@@ -95,7 +95,7 @@ export function accountGroups(inputs) {
   return owners.map(owner=>{
     const plan = ownerPlan(inputs,owner);
     const label = {individual:'Your accounts',shared:'Shared accounts',primary:'Primary',spouse:'Spouse'}[owner];
-    const title = ['primary','spouse'].includes(owner) && plan.name && plan.name !== label ? label + ' · ' + plan.name : label;
+    const title = ['primary','spouse'].includes(owner) && plan.name && plan.name !== label ? label + ': ' + plan.name : label;
     const groups = typesFor(owner).map(type=>{
       const amount = plan[type.field] ?? 0;
       const rows = plan.accountList?.[type.field] ?? [];

@@ -4,32 +4,47 @@ import { SectionRow } from './SectionRow.jsx';
 import { cutsSummary } from './sectionSummaries.js';
 import { SpendingCutResults } from './SpendingCutResults.jsx';
 import { EverydayComparison } from './SpendingPreviews.jsx';
+import { spendingLevels } from './spendingPreviews.js';
 import { fieldLabel } from '../finance/fieldLabels.js';
 
 const money = amount => amount.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
 const percent = p => (p*100).toFixed(1)+'%';
 
-export function SpendingEstimate({search, rows, summary, age, onSpending, onReview, hasShock, detailed, preview}) {
+const needsReview = (summary, search) => summary.calculationValid === false || search?.status === 'missing';
+
+// The answer beside the Summary headline. SpendingTest below it explains the test.
+export function SpendingEstimate({search, summary, age, onSpending, onReview, hasShock, detailed, preview}) {
   const amount = search?.amount;
-  const review = summary.calculationValid === false || search?.status === 'missing';
-  return <section aria-live="polite">
-    <h3>{hasShock ? 'Spending after the market shock' : 'Spending with steady returns'}</h3>
-    {!search ? <p>Checking spending levels…</p> : search.error ? <p>We couldn’t estimate your spending limit. Check your spending details and try again.</p> : review ?
-      <p>Some details are missing. Fill them in to see this number.</p> : <>
-      {amount!=null && <strong className="spending-estimate">{money(amount)} a year{search.status==='capped'?' or more':''}</strong>}
-      <p>{amount!=null ? detailed ? 'The highest annual budget that covered your bills in this test, before phase adjustments. Each category changes by the same percentage.' :
-        `At this spending level, you could cover your bills through age ${age} in this test.` :
-        'We couldn’t find a yearly amount that works.'}
-        {search.unresolved>0 && ' We couldn’t work out some amounts, so the real limit may be different.'}
-        {search.zeroFailed && ' Even with everyday spending set to $0, your plan still shows a shortfall.'}</p>
-      <p>This estimate assumes {hasShock ? 'steady returns after the first retirement year' : 'steady growth'} and may leave little or no cushion.</p>
-    </>}
-    {!review && <EverydayComparison preview={preview} summary/>}
-    {summary.calculationValid===false && <p className="mt-1 text-warning-ink">Check this detail before relying on the estimate. {summary.modelNotices?.[0]}</p>}
-    {summary.fullRetirementYear && <p className="mt-1 text-xs">{summary.fullWithdrawalRate==null ? `Your plan shows no portfolio value at the start of ${yearLabel(summary.fullRetirementYear,rows)}, your first full year of retirement.` : `In ${yearLabel(summary.fullRetirementYear,rows)}, your first full year of retirement, you’d withdraw ${percent(summary.fullWithdrawalRate)} of your starting portfolio.`}</p>}
-    <button className="text-action print:hidden" onClick={review ? onReview : onSpending}>
-      {review ? 'Open Things to check' : 'Edit spending'}
-    </button>
+  const review = needsReview(summary, search);
+  const tested = search && !search.error && !review;
+  const budget = !detailed && spendingLevels(preview.inputs, preview.results, search)?.levels[0];
+  return <section className="spending-answer" aria-live="polite">
+    <h4>{hasShock ? 'Spending after the market shock' : 'Spending with steady returns'}</h4>
+    <div className="spending-budget">
+      {tested && amount!=null ? <strong className="spending-estimate">{money(amount)} a year{search.status==='capped'?' or more':''}</strong> :
+        <p>{!search ? 'Checking spending levels…' : search.error ? 'We couldn’t estimate your spending limit. Check your spending details and try again.' :
+          review ? 'Some details are missing. Fill them in to see this number.' : 'We couldn’t find a yearly amount that works.'}</p>}
+      <button className="text-action print:hidden" onClick={review ? onReview : onSpending}>
+        {review ? 'Open Things to check' : detailed ? 'Edit spending' : 'Edit annual amount'}
+      </button>
+    </div>
+    <p>
+      {tested && amount!=null && (detailed ? 'The highest annual budget that covered your bills in this test, before phase adjustments. Each category changes by the same percentage.' :
+        `At this spending level, you could cover your bills through age ${age} in this test.`)}
+      {tested && search.unresolved>0 && ' We couldn’t work out some amounts, so the real limit may be different.'}
+      {tested && search.zeroFailed && ' Even with everyday spending set to $0, your plan still shows a shortfall.'}
+      {!review && budget && ` ${budget.label} ${money(budget.annual)}.`}
+    </p>
+  </section>;
+}
+
+export function SpendingTest({search, rows, summary, hasShock, preview}) {
+  const review = needsReview(summary, search);
+  return <section>
+    {!review && <EverydayComparison preview={preview}/>}
+    {!review && search && !search.error && <p>This estimate assumes {hasShock ? 'steady returns after the first retirement year' : 'steady growth'} and may leave little or no cushion.</p>}
+    {summary.calculationValid===false && <p className="text-warning-ink">Check this detail before relying on the estimate. {summary.modelNotices?.[0]}</p>}
+    {summary.fullRetirementYear && <p>{summary.fullWithdrawalRate==null ? `Your plan shows no portfolio value at the start of ${yearLabel(summary.fullRetirementYear,rows)}, your first full year of retirement.` : `In ${yearLabel(summary.fullRetirementYear,rows)}, your first full year of retirement, you’d withdraw ${percent(summary.fullWithdrawalRate)} of your starting portfolio.`}</p>}
   </section>;
 }
 
@@ -62,11 +77,11 @@ export function RiskSummary({result, flexible, age, stale, onGuardrails}) {
   const tone = !known ? 'text-warning-ink' : rate >= .85 ? 'text-positive' : rate >= .75 ? 'text-warning-ink' : 'text-negative-ink';
   const chosen = flexible ? result.flexible : result.fixed;
   if (stale) return <div className="risk-summary" aria-live="polite">Run the market test again to compare spending rules for this plan.</div>;
-  return <div className="risk-summary rounded-lg border border-line-soft p-4" aria-live="polite">
+  return <div className="risk-summary" aria-live="polite">
     <p className={`font-bold ${tone}`}>Your plan covered your bills through age {age} in {known ? `${Math.round(rate*result.numSims)} of ${result.numSims}` : share(chosen) + ' of'} tests{known && ` (${share(chosen)})`} {flexible?'with cuts allowed':'without cuts'}</p>
     <SpendingCutResults count={result.numSims} fixed={result.fixed} flexible={result.flexible} selected={flexible}
       cuts={{cutCount:result.cutCount,avgCutYears:result.avgCutYears,avgCutDollars:result.avgCutDollars,invalidRunCount:result.flexibleInvalidRunCount}}/>
-    <button type="button" className="text-action" onClick={()=>onGuardrails()}>Open When to cut spending →</button>
+    <button type="button" className="text-action" onClick={()=>onGuardrails()}>Open When to cut spending</button>
     <p className="mt-1 text-xs">{chosen?.sampling ? `With other random markets, the result would usually be ${chosen.sampling.map(percent).join(' to ')}. ` : 'This is a range because some tests could not be finished. '}Your actual experience could be different.</p>
   </div>;
 }
@@ -83,7 +98,7 @@ export function RiskFixes({fixes, age, stale}) {
       const gain = fix.rate == null || now.rate == null || fix === now ? null : Math.round(fix.rate*100)-Math.round(now.rate*100);
       return <li key={fix.label}>
         <div className="flex flex-wrap justify-between gap-x-4"><strong>{fix.label}</strong>
-          <span>{fix.rate == null ? 'We couldn’t finish these tests' : `Lasted to age ${age} in ${Math.round(fix.rate*100)}% of tests`}{gain != null && ` · ${gain === 0 ? 'about the same' : `${Math.abs(gain)} ${Math.abs(gain) === 1 ? 'point' : 'points'} ${gain > 0 ? 'better' : 'worse'}`}`}</span></div>
+          <span>{fix.rate == null ? 'We couldn’t finish these tests' : `Lasted to age ${age} in ${Math.round(fix.rate*100)}% of tests`}{gain != null && `, ${gain === 0 ? 'about the same' : `${Math.abs(gain)} ${Math.abs(gain) === 1 ? 'point' : 'points'} ${gain > 0 ? 'better' : 'worse'}`}`}</span></div>
         <div className="mt-1 h-2 rounded-sm bg-line-soft" aria-hidden="true"><div className={`h-2 rounded-sm ${fix === now ? 'bg-ink-muted' : 'bg-primary'}`} style={{width:`${(fix.rate ?? 0)*100}%`}} /></div>
       </li>;
     })}</ul>

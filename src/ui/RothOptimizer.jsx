@@ -13,7 +13,7 @@ export default function RothOptimizer({inputs,owner='individual',start=inputs.pr
   const status=active ? targets.length ? 'Yearly schedule' : 'No conversions planned'
     : manual ? 'Amounts by age' : 'No conversions planned';
   return <div className="col-span-full min-w-0 space-y-3">
-    <strong>{person || 'Current plan'} · {status}</strong>
+    <strong>{person || 'Current plan'}: {status}</strong>
     <p className="notice">Compare projected taxes, healthcare costs and the accounts you’d draw from before you edit your plan.</p>
     <div className="flex flex-wrap items-center gap-4">
       <button type="button" className="primary-action" onClick={()=>onRoth('compare')}>Compare Roth options</button>
@@ -24,7 +24,7 @@ export default function RothOptimizer({inputs,owner='individual',start=inputs.pr
     {active && <div className="notice">
       {!!targets.length && <details><summary>Scheduled transfers in today’s dollars</summary>
         {targets.map(([age,amount])=><p key={age}>{yearLabel(start+Number(age)-inputs.currentAge,{...inputs,projectionStartYear:start})}
-          {' '}· <span data-money={moneyRole(amount,'transfer')}>{money(amount)}</span></p>)}
+          {' '}: <span data-money={moneyRole(amount,'transfer')}>{money(amount)}</span></p>)}
         <p>Other years have no scheduled conversions.</p>
       </details>}
       <button type="button" className="text-action" onClick={async()=>{

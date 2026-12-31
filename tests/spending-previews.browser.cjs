@@ -60,8 +60,8 @@ async function run() {
     assert.ok(await launch.evaluate(el=>el===document.activeElement));
 
     await openPlannerPage(page,'Financial timeline','Timeline & results');
-    await page.locator('.tl-dates button').filter({hasText:'2031'}).click();
-    const eventButton=page.locator('.tl-strip .event-launch button');
+    await page.locator('.tl-row').filter({hasText:'2031'}).locator('.tl-plate').click();
+    const eventButton=page.locator('.tl-add .event-launch button');
     await eventButton.click();
     const type=dialog.getByLabel('What would you like to try?');
     await type.selectOption('property');
@@ -88,7 +88,7 @@ async function run() {
     assert.equal(cabin.inputs.propertyDebt.properties[0].value,200000);
     await page.locator('#scenario-picker').selectOption(cabin.id);
     await openPlannerPage(page,'Financial timeline','Timeline & results');
-    await page.locator('.tl-dates').getByText('Buy Cabin').waitFor();
+    await page.locator('.tl-list').getByText('Buy Cabin').waitFor();
     await page.locator('#scenario-picker').selectOption('jo');
     await openPlannerPage(page,'Financial timeline','Timeline & results');
     await eventButton.click();

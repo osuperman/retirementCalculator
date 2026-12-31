@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Green Bar prototype</title>
+<meta name="claude:search" content="Prototype of a retirement planner redesign called Green Bar. The Summary is one ledger with a row for every age from 45 to 95, on striped accounting paper. Uses the built-in sample plan.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=block">
+<style>
+:root { --ink:#1B1B1B; --ink-2:#4A504B; --paper:#fff; --bar:#E3F0E0; --rule:#7FB08A; --hair:#C9DCC8; --red:#B80F26; --blue:#1F4E9E; --focus:#C2410C }
+* { box-sizing:border-box }
+body { margin:0; background:var(--paper); color:var(--ink); font:400 15px/1.4 Archivo,Arial,sans-serif; font-stretch:92%; font-variant-numeric:tabular-nums }
+h1,h2,h3,p,dl,dd,ul { margin:0; padding:0 } ul { list-style:none }
+button,select,input { font:inherit; font-stretch:inherit; color:inherit } button { background:none; border:0; padding:0; cursor:pointer; text-align:left }
+a { color:var(--blue); text-underline-offset:3px } :focus-visible { outline:3px solid var(--focus); outline-offset:2px }
+.wide { font-stretch:118%; font-weight:750 }
+.box { height:32px; border:1px solid var(--ink-2); background:#fff; padding:0 8px; font-weight:600; color:var(--blue) }
+.solid { min-height:32px; padding:4px 14px; background:var(--ink); color:#fff; font-weight:600 } .line { min-height:32px; padding:4px 14px; border:1px solid var(--ink); font-weight:600 }
+header button { min-height:32px } header { display:flex; align-items:center; gap:14px; padding:10px 28px; } header .wide { font-size:19px } header .end { margin-left:auto; display:flex; gap:12px; align-items:center }
+nav { display:flex; border-block:1px solid var(--ink); padding:0 16px; overflow-x:auto } nav button { flex:none; padding:8px 12px 7px; font-stretch:88% } nav button+button { border-left:1px solid var(--hair) } nav [aria-current] { background:var(--ink); color:#fff; font-weight:600 }
+.bar { display:flex; align-items:center; gap:18px; padding:9px 28px; flex-wrap:wrap } .bar h1 { font-size:20px } .bar .end { margin-left:auto; display:flex; gap:18px; align-items:center }
+.set { display:flex } .set button { padding:4px 11px; border:1px solid var(--ink-2) } .set button+button { border-left:0 } .set [aria-pressed=true],.set [aria-current] { background:var(--ink); color:#fff; font-weight:600 }
+.hist { display:flex; gap:8px; color:var(--ink-2) } .hist button { width:26px; height:26px; display:grid; place-items:center }
+main { display:grid; grid-template-columns:322px minmax(0,1fr); gap:28px; padding:0 0 40px 28px; border-top:1px solid var(--hair) }
+.say { position:sticky; top:0; align-self:start; padding-top:16px } .say h2 { font-size:33px; line-height:1.06; letter-spacing:-.01em; font-stretch:112%; font-weight:780; text-wrap:balance } .say>p { margin-top:10px }
+.red { color:var(--red); font-weight:650 } .quiet { color:var(--ink-2) } .small { font-size:14px }
+.go { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; margin:12px 0 }
+.say dl { border-top:2px solid var(--ink) } .say dl div { display:grid; grid-template-columns:1fr auto; padding:7px 0 6px; border-bottom:1px solid var(--hair) } .say dd { text-align:right; font-weight:700; font-size:18px; font-stretch:100%; line-height:1.2 } .say dl a,.say dl span { font-size:14px } .say dl span { color:var(--ink-2) } .say dl a { text-align:right }
+/* the paper: three rows green, three rows white, sprocket holes down both edges */
+.paper { position:relative; padding:0 30px; background:
+  radial-gradient(circle at 15px 12px,#fff 4.5px,#A9B8A9 4.6px 5.4px,transparent 5.6px) 0 0/30px 24px repeat-y,
+  radial-gradient(circle at 15px 12px,#fff 4.5px,#A9B8A9 4.6px 5.4px,transparent 5.6px) 100% 0/30px 24px repeat-y,
+  linear-gradient(90deg,transparent 29px,var(--hair) 29px 30px,transparent 30px calc(100% - 30px),var(--hair) calc(100% - 30px) calc(100% - 29px),transparent 0),#F6F8F5 }
+table { width:100%; border-collapse:collapse; background:#fff; font-stretch:86% } 
+th { position:sticky; top:0; background:#fff; z-index:1; text-align:right; font-weight:650; font-size:14px; line-height:1.15; padding:7px 10px 5px 0; vertical-align:bottom; box-shadow:inset 0 -2px var(--ink) } th:nth-child(-n+3),td:nth-child(-n+3) { text-align:left }
+td { height:24px; padding:0 10px 0 0; text-align:right; white-space:nowrap; line-height:24px } td:first-child,th:first-child { padding-left:10px; width:44px } tr:nth-child(6n+1) td,tr:nth-child(6n+2) td,tr:nth-child(6n+3) td { background:var(--bar) }
+tbody tr { cursor:pointer } tbody tr:hover td { box-shadow:inset 0 -1px var(--ink) } td button { width:100%; height:24px; font-weight:700; font-stretch:100% } td .z { color:#5E6660 }
+tr.now td { background:var(--ink)!important; color:#fff } tr.now .z,tr.now .red { color:#fff }
+td.vis { width:13%; padding:0 12px 0 0 } td.vis svg { display:block; width:100%; height:24px; overflow:visible } td.vis path { fill:none; stroke:var(--ink); stroke-width:1.75; vector-effect:non-scaling-stroke } tr.now td.vis path { stroke:#fff } tr.gone td.vis path { stroke:var(--red) }
+.cap { display:flex; align-items:center; gap:18px; flex-wrap:wrap; padding:10px 30px 8px; border-bottom:1px solid var(--hair) } .cap h3 { font-size:17px; font-stretch:108% } .cap .end { margin-left:auto; display:flex; gap:14px; align-items:center }
+.p { display:none }
+@media (max-width:1200px) { .d { display:none!important } .p { display:flex } body { font-size:16px }
+  header { padding:8px 16px; gap:8px } header button { min-height:44px } .box,.solid,.line { min-height:44px } .set button { min-height:44px } nav { padding:0 4px } nav button { min-height:44px } .bar { padding:8px 16px; gap:8px } .bar h1 { font-size:18px } .set button { padding:4px 9px }
+  main { display:block; padding:0 } .say { position:static; padding:14px 16px 16px } .say h2 { font-size:30px }
+  .paper { padding:0 16px; background:#F6F8F5 } .cap { padding:10px 16px } td { height:32px; line-height:32px; padding-right:6px } td button,td.vis svg { height:32px } td.vis { width:20% } th { padding-right:6px } }
+</style>
+</head>
+<body><div id="app"></div>
+<script>
+// Sample plan “Retire at 60”, future dollars. Exported from the app’s own projection on 2026-12-31.
+// year, age, year-end portfolio, income, withdrawals, living expenses, taxes, still needed,
+// cash, brokerage, pre-tax 401(k), traditional IRA, Roth, HSA, healthcare,
+// taken from: cash, brokerage, 401(k), IRA, Roth, HSA
+const INFLATION = 0.03;
+const PLAN = [
+[2026,45,476000,0,0,0,0,0,26000,105500,265000,26500,39750,13250,0,0,0,0,0,0,0],
+[2027,46,503513,0,0,0,0,0,27040,111303,280900,28090,42135,14045,0,0,0,0,0,0,0],
+[2028,47,532626,0,0,0,0,0,28122,117424,297754,29775,44663,14888,0,0,0,0,0,0,0],
+[2029,48,563434,0,0,0,0,0,29246,123882,315619,31562,47343,15781,0,0,0,0,0,0,0],
+[2030,49,596036,0,0,0,0,0,30416,130696,334556,33456,50183,16728,0,0,0,0,0,0,0],
+[2031,50,630536,0,0,0,0,0,31633,137884,354630,35463,53194,17731,0,0,0,0,0,0,0],
+[2032,51,667046,0,0,0,0,0,32898,145468,375908,37591,56386,18795,0,0,0,0,0,0,0],
+[2033,52,705684,0,0,0,0,0,34214,153469,398462,39846,59769,19923,0,0,0,0,0,0,0],
+[2034,53,746573,0,0,0,0,0,35583,161909,422370,42237,63355,21118,0,0,0,0,0,0,0],
+[2035,54,789846,0,0,0,0,0,37006,170814,447712,44771,67157,22386,0,0,0,0,0,0,0],
+[2036,55,835643,0,0,0,0,0,38486,180209,474575,47457,71186,23729,0,0,0,0,0,0,0],
+[2037,56,884110,0,0,0,0,0,40026,190121,503049,50305,75457,25152,0,0,0,0,0,0,0],
+[2038,57,935406,0,0,0,0,0,41627,200577,533232,53323,79985,26662,0,0,0,0,0,0,0],
+[2039,58,989695,0,0,0,0,0,43292,211609,565226,56523,84784,28261,0,0,0,0,0,0,0],
+[2040,59,1047153,0,0,0,0,0,45024,223248,599140,59914,89871,29957,0,0,0,0,0,0,0],
+[2041,60,973417,0,123798,121521,2277,0,0,151697,632092,63209,94814,31605,28043,45024,78774,0,0,0,0],
+[2042,61,890328,0,129399,125167,4232,0,0,23413,666857,66686,100029,33343,28885,0,129399,0,0,0,0],
+[2043,62,779614,0,151357,128922,22435,0,0,0,568554,70353,105530,35177,29751,0,23413,127944,0,0,0],
+[2044,63,653118,0,160545,132790,27755,0,0,0,430449,74223,111334,37111,30644,0,0,160545,0,0,0],
+[2045,64,514422,0,165514,136773,28741,0,0,0,279507,78305,117458,39153,31563,0,0,165514,0,0,0],
+[2046,65,390712,0,144079,122816,21263,0,0,0,142876,82612,123918,41306,14449,0,0,144079,0,0,0],
+[2047,66,255476,0,148554,126500,22054,0,0,0,0,81165,130733,43578,14882,0,0,142876,5678,0,0],
+[2048,67,167465,45986,96741,130295,12432,0,0,0,0,0,121491,45975,15329,0,0,0,81165,15576,0],
+[2049,68,85062,47366,86838,134204,0,0,0,0,0,0,36559,48503,15789,0,0,0,0,86838,0],
+[2050,69,0,48787,85062,138230,7376,11757,0,0,0,0,0,0,16262,0,0,0,0,36559,48503],
+[2051,70,0,50251,0,142377,0,92126,0,0,0,0,0,0,16750,0,0,0,0,0,0],
+[2052,71,0,51758,0,146648,0,94890,0,0,0,0,0,0,17253,0,0,0,0,0,0],
+[2053,72,0,53311,0,151047,0,97736,0,0,0,0,0,0,17770,0,0,0,0,0,0],
+[2054,73,0,54910,0,155579,0,100669,0,0,0,0,0,0,18303,0,0,0,0,0,0],
+[2055,74,0,56558,0,160247,0,103689,0,0,0,0,0,0,18853,0,0,0,0,0,0],
+[2056,75,0,58254,0,165054,0,106800,0,0,0,0,0,0,19418,0,0,0,0,0,0],
+[2057,76,0,60002,0,170006,0,110004,0,0,0,0,0,0,20001,0,0,0,0,0,0],
+[2058,77,0,61802,0,175106,0,113304,0,0,0,0,0,0,20601,0,0,0,0,0,0],
+[2059,78,0,63656,0,180359,0,116703,0,0,0,0,0,0,21219,0,0,0,0,0,0],
+[2060,79,0,65566,0,185769,0,120203,0,0,0,0,0,0,21855,0,0,0,0,0,0],
+[2061,80,0,67533,0,191343,0,123810,0,0,0,0,0,0,22511,0,0,0,0,0,0],
+[2062,81,0,69559,0,197083,0,127524,0,0,0,0,0,0,23186,0,0,0,0,0,0],
+[2063,82,0,71645,0,202996,0,131351,0,0,0,0,0,0,23882,0,0,0,0,0,0],
+[2064,83,0,73795,0,209085,0,135290,0,0,0,0,0,0,24598,0,0,0,0,0,0],
+[2065,84,0,76009,0,215358,0,139349,0,0,0,0,0,0,25336,0,0,0,0,0,0],
+[2066,85,0,78289,0,221818,0,143529,0,0,0,0,0,0,26096,0,0,0,0,0,0],
+[2067,86,0,80638,0,228473,0,147835,0,0,0,0,0,0,26879,0,0,0,0,0,0],
+[2068,87,0,83057,0,235328,0,152271,0,0,0,0,0,0,27686,0,0,0,0,0,0],
+[2069,88,0,85548,0,242387,0,156839,0,0,0,0,0,0,28516,0,0,0,0,0,0],
+[2070,89,0,88115,0,249659,0,161544,0,0,0,0,0,0,29372,0,0,0,0,0,0],
+[2071,90,0,90758,0,257149,0,166391,0,0,0,0,0,0,30253,0,0,0,0,0,0],
+[2072,91,0,93481,0,264863,0,171382,0,0,0,0,0,0,31160,0,0,0,0,0,0],
+[2073,92,0,96285,0,272809,0,176524,0,0,0,0,0,0,32095,0,0,0,0,0,0],
+[2074,93,0,99174,0,280993,0,181819,0,0,0,0,0,0,33058,0,0,0,0,0,0],
+[2075,94,0,102149,0,289423,0,187274,0,0,0,0,0,0,34050,0,0,0,0,0,0],
+[2076,95,0,105214,0,298105,0,192891,0,0,0,0,0,0,35071,0,0,0,0,0,0]
+];
+const PLAN_LESS = [
+[2026,45,476000,0,0,0,0,0,26000,105500,265000,26500,39750,13250,0,0,0,0,0,0,0],
+[2027,46,503513,0,0,0,0,0,27040,111303,280900,28090,42135,14045,0,0,0,0,0,0,0],
+[2028,47,532626,0,0,0,0,0,28122,117424,297754,29775,44663,14888,0,0,0,0,0,0,0],
+[2029,48,563434,0,0,0,0,0,29246,123882,315619,31562,47343,15781,0,0,0,0,0,0,0],
+[2030,49,596036,0,0,0,0,0,30416,130696,334556,33456,50183,16728,0,0,0,0,0,0,0],
+[2031,50,630536,0,0,0,0,0,31633,137884,354630,35463,53194,17731,0,0,0,0,0,0,0],
+[2032,51,667046,0,0,0,0,0,32898,145468,375908,37591,56386,18795,0,0,0,0,0,0,0],
+[2033,52,705684,0,0,0,0,0,34214,153469,398462,39846,59769,19923,0,0,0,0,0,0,0],
+[2034,53,746573,0,0,0,0,0,35583,161909,422370,42237,63355,21118,0,0,0,0,0,0,0],
+[2035,54,789846,0,0,0,0,0,37006,170814,447712,44771,67157,22386,0,0,0,0,0,0,0],
+[2036,55,835643,0,0,0,0,0,38486,180209,474575,47457,71186,23729,0,0,0,0,0,0,0],
+[2037,56,884110,0,0,0,0,0,40026,190121,503049,50305,75457,25152,0,0,0,0,0,0,0],
+[2038,57,935406,0,0,0,0,0,41627,200577,533232,53323,79985,26662,0,0,0,0,0,0,0],
+[2039,58,989695,0,0,0,0,0,43292,211609,565226,56523,84784,28261,0,0,0,0,0,0,0],
+[2040,59,1047153,0,0,0,0,0,45024,223248,599140,59914,89871,29957,0,0,0,0,0,0,0],
+[2041,60,1020102,0,79336,78677,659,0,0,198382,632092,63209,94814,31605,28043,45024,34313,0,0,0,0],
+[2042,61,987482,0,83555,81038,2517,0,0,120568,666857,66686,100029,33343,28885,0,83555,0,0,0,0],
+[2043,62,950736,0,86147,83469,2678,0,0,36142,703534,70353,105530,35177,29751,0,86147,0,0,0,0],
+[2044,63,906390,0,91599,85973,5626,0,0,0,683721,74223,111334,37111,30644,0,36142,55458,0,0,0],
+[2045,64,850262,0,100455,88552,11903,0,0,0,615346,78305,117458,39153,31563,0,0,100455,0,0,0],
+[2046,65,811407,0,81155,73148,8007,0,0,0,563572,82612,123918,41306,14449,0,0,81155,0,0,0],
+[2047,66,767785,0,83649,75342,8307,0,0,0,506318,87156,130733,43578,14882,0,0,83649,0,0,0],
+[2048,67,773913,45986,34218,77602,2602,0,0,0,498066,91949,137924,45975,15329,0,0,34218,0,0,0],
+[2049,68,779128,47366,35403,79931,2838,0,0,0,488109,97006,145510,48503,15789,0,0,35403,0,0,0],
+[2050,69,783339,48787,36627,82328,3086,0,0,0,476314,102342,153513,51171,16262,0,0,36627,0,0,0],
+[2051,70,786442,50251,37896,84798,3349,0,0,0,462531,107970,161956,53985,16750,0,0,37896,0,0,0],
+[2052,71,788337,51758,39204,87342,3620,0,0,0,446610,113909,170863,56954,17253,0,0,39204,0,0,0],
+[2053,72,788906,53311,40558,89962,3907,0,0,0,428385,120174,180261,60087,17770,0,0,40558,0,0,0],
+[2054,73,788028,54910,41960,92661,4209,0,0,0,407678,126783,190175,63392,18303,0,0,41960,0,0,0],
+[2055,74,785574,56558,43408,95441,4525,0,0,0,384305,133756,200635,66878,18853,0,0,43408,0,0,0],
+[2056,75,781411,58254,44900,98304,4850,0,0,0,363808,135377,211670,70557,19418,0,0,39463,5437,0,0],
+[2057,76,775398,60002,46437,101254,5185,0,0,0,340853,136796,223311,74437,20001,0,0,40725,5712,0,0],
+[2058,77,767385,61802,48019,104291,5530,0,0,0,315242,138018,235594,78531,20601,0,0,42045,5974,0,0],
+[2059,78,757211,63656,49649,107420,5885,0,0,0,286819,138990,248551,82850,21219,0,0,43376,6274,0,0],
+[2060,79,744708,65566,51327,110642,6251,0,0,0,255394,139685,262222,87407,21855,0,0,44740,6587,0,0],
+[2061,80,729691,67533,53057,113962,6628,0,0,0,220760,140072,276644,92215,22511,0,0,46142,6915,0,0],
+[2062,81,711971,69559,54837,117380,7016,0,0,0,182667,140159,291859,97286,23186,0,0,47617,7220,0,0],
+[2063,82,691339,71645,56673,120902,7416,0,0,0,140916,139875,307911,102637,23882,0,0,49097,7576,0,0],
+[2064,83,667581,73795,58561,124528,7828,0,0,0,95222,139231,324847,108282,24598,0,0,50658,7903,0,0],
+[2065,84,640464,76009,60507,128264,8252,0,0,0,45368,138145,342713,114238,25336,0,0,52219,8288,0,0],
+[2066,85,609739,78289,62512,132112,8689,0,0,0,0,127656,361562,120521,26096,0,0,45368,17144,0,0],
+[2067,86,575146,80638,64577,136076,9139,0,0,0,0,66548,381448,127149,26879,0,0,0,64577,0,0],
+[2068,87,536450,83057,66662,140159,9560,0,0,0,0,0,402308,134143,27686,0,0,0,66548,114,0],
+[2069,88,503905,85548,58815,144363,0,0,0,0,0,0,362385,141520,28516,0,0,0,0,58815,0],
+[2070,89,467709,88115,60579,148694,0,0,0,0,0,0,318405,149304,29372,0,0,0,0,60579,0],
+[2071,90,427605,90758,62397,153155,0,0,0,0,0,0,270089,157516,30253,0,0,0,0,62397,0],
+[2072,91,383320,93481,64268,157749,0,0,0,0,0,0,217141,166179,31160,0,0,0,0,64268,0],
+[2073,92,334565,96285,66197,162482,0,0,0,0,0,0,159246,175319,32095,0,0,0,0,66197,0],
+[2074,93,281034,99174,68182,167356,0,0,0,0,0,0,96072,184962,33058,0,0,0,0,68182,0],
+[2075,94,222400,102149,70228,172377,0,0,0,0,0,0,27266,195135,34050,0,0,0,0,70228,0],
+[2076,95,152491,105214,77859,177548,5525,0,0,0,0,0,0,152491,35071,0,0,0,0,27266,50593]
+];
+// The app’s own sentence for each year: [future dollars, today’s dollars]
+const SAY = [
+[["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $476,000."],["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $462,136."]],
+[["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $503,513."],["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $474,609."]],
+[["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $532,626."],["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $487,428."]],
+[["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $563,434."],["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $500,604."]],
+[["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $596,036."],["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $514,146."]],
+[["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $630,536."],["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $528,064."]],
+[["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $667,046."],["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $542,369."]],
+[["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $705,684."],["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $557,073."]],
+[["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $746,573."],["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $572,186."]],
+[["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $789,846."],["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $587,720."]],
+[["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $835,643."],["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $603,686."]],
+[["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $884,110."],["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $620,097."]],
+[["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $935,406."],["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $636,966."]],
+[["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $989,695."],["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $654,305."]],
+[["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $1,047,153."],["You’re still working. ","You wouldn’t need to make any withdrawals",". Your estimated year-end portfolio value is $672,128."]],
+[["You’d need ",["$123,798","out"]," this year."," Your plan uses ",["$45,024","transfer"]," in cash"," and ",["$78,774","transfer"]," from selling investments in your brokerage account","."],["You’d need ",["$79,461","out"]," this year."," Your plan uses ",["$28,899","transfer"]," in cash"," and ",["$50,562","transfer"]," from selling investments in your brokerage account","."]],
+[["You’d need ",["$129,399","out"]," this year."," Your plan uses ",["$129,399","transfer"]," from selling investments in your brokerage account","."],["You’d need ",["$80,637","out"]," this year."," Your plan uses ",["$80,637","transfer"]," from selling investments in your brokerage account","."]],
+[["You’d need ",["$151,357","out"]," this year."," Your plan uses ",["$23,413","transfer"]," from selling investments in your brokerage account"," and ",["$127,944","transfer"]," from your pre-tax workplace plan","."],["You’d need ",["$91,574","out"]," this year."," Your plan uses ",["$14,165","transfer"]," from selling investments in your brokerage account"," and ",["$77,408","transfer"]," from your pre-tax workplace plan","."]],
+[["You’d need ",["$160,545","out"]," this year."," Your plan uses ",["$160,545","transfer"]," from your pre-tax workplace plan","."],["You’d need ",["$94,303","out"]," this year."," Your plan uses ",["$94,303","transfer"]," from your pre-tax workplace plan","."]],
+[["You’d need ",["$165,514","out"]," this year."," Your plan uses ",["$165,514","transfer"]," from your pre-tax workplace plan","."],["You’d need ",["$94,390","out"]," this year."," Your plan uses ",["$94,390","transfer"]," from your pre-tax workplace plan","."]],
+[["You’d need ",["$144,079","out"]," this year."," Your plan uses ",["$144,079","transfer"]," from your pre-tax workplace plan","."],["You’d need ",["$79,773","out"]," this year."," Your plan uses ",["$79,773","transfer"]," from your pre-tax workplace plan","."]],
+[["You’d need ",["$148,554","out"]," this year."," Your plan uses ",["$142,876","transfer"]," from your pre-tax workplace plan"," and ",["$5,678","transfer"]," from your traditional IRA","."],["You’d need ",["$79,855","out"]," this year."," Your plan uses ",["$76,803","transfer"]," from your pre-tax workplace plan"," and ",["$3,052","transfer"]," from your traditional IRA","."]],
+[["You’d need ",["$142,727","out"]," this year."," Your plan uses ",["$45,986","in"]," from Social Security",", ",["$81,165","transfer"]," from your traditional IRA"," and ",["$15,576","transfer"]," from your Roth accounts","."],["You’d need ",["$74,488","out"]," this year."," Your plan uses ",["$24,000","in"]," from Social Security",", ",["$42,359","transfer"]," from your traditional IRA"," and ",["$8,129","transfer"]," from your Roth accounts","."]],
+[["You’d need ",["$134,204","out"]," this year."," Your plan uses ",["$47,366","in"]," from Social Security"," and ",["$86,838","transfer"]," from your Roth accounts","."],["You’d need ",["$68,000","out"]," this year."," Your plan uses ",["$24,000","in"]," from Social Security"," and ",["$44,000","transfer"]," from your Roth accounts","."]],
+[["You’d need ",["$145,606","out"]," this year."," Your plan can pay only $133,849, using ",["$48,787","in"]," from Social Security",", ",["$36,559","transfer"]," from your Roth accounts"," and ",["$48,503","transfer"]," from your health savings account","."],["You’d need ",["$71,628","out"]," this year."," Your plan can pay only $65,845, using ",["$24,000","in"]," from Social Security",", ",["$17,985","transfer"]," from your Roth accounts"," and ",["$23,860","transfer"]," from your health savings account","."]],
+[["You’d need ",["$142,377","out"]," this year."," Your plan can pay only $50,251, using ",["$50,251","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$146,648","out"]," this year."," Your plan can pay only $51,758, using ",["$51,758","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$151,047","out"]," this year."," Your plan can pay only $53,311, using ",["$53,311","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$155,579","out"]," this year."," Your plan can pay only $54,910, using ",["$54,910","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$160,247","out"]," this year."," Your plan can pay only $56,558, using ",["$56,558","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$165,054","out"]," this year."," Your plan can pay only $58,254, using ",["$58,254","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$170,006","out"]," this year."," Your plan can pay only $60,002, using ",["$60,002","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$175,106","out"]," this year."," Your plan can pay only $61,802, using ",["$61,802","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$180,359","out"]," this year."," Your plan can pay only $63,656, using ",["$63,656","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$185,769","out"]," this year."," Your plan can pay only $65,566, using ",["$65,566","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$191,343","out"]," this year."," Your plan can pay only $67,533, using ",["$67,533","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$197,083","out"]," this year."," Your plan can pay only $69,559, using ",["$69,559","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$202,996","out"]," this year."," Your plan can pay only $71,645, using ",["$71,645","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$209,085","out"]," this year."," Your plan can pay only $73,795, using ",["$73,795","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$215,358","out"]," this year."," Your plan can pay only $76,009, using ",["$76,009","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$221,818","out"]," this year."," Your plan can pay only $78,289, using ",["$78,289","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$228,473","out"]," this year."," Your plan can pay only $80,638, using ",["$80,638","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$235,328","out"]," this year."," Your plan can pay only $83,057, using ",["$83,057","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$242,387","out"]," this year."," Your plan can pay only $85,548, using ",["$85,548","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$249,659","out"]," this year."," Your plan can pay only $88,115, using ",["$88,115","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$257,149","out"]," this year."," Your plan can pay only $90,758, using ",["$90,758","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$264,863","out"]," this year."," Your plan can pay only $93,481, using ",["$93,481","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$272,809","out"]," this year."," Your plan can pay only $96,285, using ",["$96,285","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$280,993","out"]," this year."," Your plan can pay only $99,174, using ",["$99,174","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$289,423","out"]," this year."," Your plan can pay only $102,149, using ",["$102,149","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]],
+[["You’d need ",["$298,105","out"]," this year."," Your plan can pay only $105,214, using ",["$105,214","in"]," from Social Security","."],["You’d need ",["$68,000","out"]," this year."," Your plan can pay only $24,000, using ",["$24,000","in"]," from Social Security","."]]
+];
+// Lucide icons already used by the app (ISC license)
+const ICONS = {
+ "Summary": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>",
+ "Quick edits": "<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\"/>",
+ "Things to check": "<path d=\"M13 5h8\"/><path d=\"M13 12h8\"/><path d=\"M13 19h8\"/><path d=\"m3 17 2 2 4-4\"/><path d=\"m3 7 2 2 4-4\"/>",
+ "Edit my plan": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>",
+ "Timeline & results": "<path d=\"M5 21v-6\"/><path d=\"M12 21V3\"/><path d=\"M19 21V9\"/>",
+ "Estate & beneficiaries": "<path d=\"M18 21a8 8 0 0 0-16 0\"/><circle cx=\"10\" cy=\"8\" r=\"5\"/><path d=\"M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3\"/>",
+ "What if?": "<path d=\"M10 5H3\"/><path d=\"M12 19H3\"/><path d=\"M14 3v4\"/><path d=\"M16 17v4\"/><path d=\"M21 12h-9\"/><path d=\"M21 19h-5\"/><path d=\"M21 5h-7\"/><path d=\"M8 10v4\"/><path d=\"M8 12H3\"/>",
+ "Tax & healthcare projections": "<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/><path d=\"M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27\"/>",
+ "Saved plans": "<path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"/>",
+ "Reports": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>",
+ "search": "<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>",
+ "back": "<path d=\"m12 19-7-7 7-7\"/><path d=\"M19 12H5\"/>",
+ "forward": "<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>",
+ "recent": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>",
+ "print": "<path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/><path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\"/>",
+ "menu": "<path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/>",
+ "fold": "<path d=\"m7 15 5 5 5-5\"/><path d=\"m7 9 5-5 5 5\"/>",
+ "trash": "<path d=\"M10 11v6\"/><path d=\"M14 11v6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/><path d=\"M3 6h18\"/><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>",
+ "close": "<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>"
+};
+// Shared by the two single-page prototypes. Flows and year-end balances use different price dates, as the app does.
+const KIT = {
+  flow:(r,k,real) => r[k] / (real ? (1+INFLATION)**(r[0]-2026) : 1),
+  end:(r,real) => r[2] / (real ? (1+INFLATION)**(r[0]-2025) : 1),
+  usd:v => '$' + Math.round(v).toLocaleString('en-US'),
+  short:v => v < 1 ? 'Nothing left' : v >= 1e6 ? '$'+(v/1e6).toFixed(2)+'M' : '$'+Math.round(v/1e3)+'K',
+  icon:(n,s=18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`,
+  events:{45:'Plan begins',60:'Retirement',65:'Medicare enrollment',67:'Social Security claim',69:'First year with a shortfall',95:'Plan ends'}
+};
+</script>
+<script>
+{
+const S = {age:60,real:false}, {flow,end,usd,short,icon,events} = KIT;
+const n = v => Math.round(v).toLocaleString('en-US');
+function render() {
+  const r69 = PLAN[24], b = S.real?'today’s dollars':'future dollars', B = b[0].toUpperCase()+b.slice(1), max = Math.max(...PLAN.map(r=>end(r,S.real)));
+  const cell = (r,k) => { const v = flow(r,k,S.real); return `<td${[3,6].includes(k)?' class="d"':''}><span class="${v?k===7?'red':'':'z'}">${n(v)}</span></td>`; };
+  // One thin line down the page: each row draws its own piece, so it stays aligned with the figures.
+  const at = i => 1+end(PLAN[Math.max(0,Math.min(50,i))],S.real)/max*98, mid = (a,b) => (at(a)+at(b))/2, line = i => `M${mid(i-1,i)},0L${at(i)},12L${mid(i,i+1)},24`;
+  const nav = ['Summary','Quick edits','Things to check 5','Edit my plan','Timeline & results','Estate & beneficiaries','What if?','Tax & healthcare projections','Saved plans','Reports'];
+  const dollars = `<div class="set" role="group" aria-label="Dollars"><button data-real="0" aria-pressed="${!S.real}">Future <span class="d">dollars</span><span class="p" style="display:contents"></span></button><button data-real="1" aria-pressed="${S.real}">Today’s <span class="d">dollars</span></button></div>`;
+  document.getElementById('app').innerHTML = `
+<header class="d"><span class="wide">Retirement Planner</span><button class="line" style="display:flex;align-items:center;gap:8px;border-color:var(--hair);font-weight:400;min-width:190px">${icon('search',16)}Search <span class="quiet" style="margin-left:auto">Ctrl K</span></button><button>Help</button><div class="end"><label for="f">Forecast</label><select class="box" id="f"><option>Expected</option></select><label for="p">Sample plan</label><select class="box" id="p"><option>Retire at 60 (sample)</option></select><button class="line">Save plan</button><button>Plan actions</button></div></header>
+<header class="p"><span class="wide">Retirement Planner</span><button style="margin-left:auto;width:44px;display:grid;place-items:center" aria-label="Search">${icon('search',21)}</button><button>Help</button></header>
+<div class="bar p" style="border-top:1px solid var(--hair);flex-wrap:nowrap"><select class="box" aria-label="Forecast" style="min-width:0;flex:1"><option>Expected</option></select><select class="box" aria-label="Plan" style="min-width:0;flex:1.5"><option>Retire at 60 (sample)</option></select><button class="line">Save</button></div>
+<nav aria-label="Planner pages">${nav.map((x,i)=>`<button ${i?'':'aria-current="page"'}>${x}</button>`).join('')}</nav>
+<div class="bar"><div class="hist"><button aria-label="Back">${icon('back')}</button><button aria-label="Forward">${icon('forward')}</button><button aria-label="Recent pages">${icon('recent')}</button></div><h1 class="wide">Summary</h1>
+  <div class="set d" role="group" aria-label="Views of your plan">${['Summary','Financial timeline','Portfolio over time','Year by year'].map((x,i)=>`<button ${i?'':'aria-current="page"'}>${x}</button>`).join('')}</div>
+  <div class="end"><a class="d" href="#s">Explain my numbers</a><a class="d" href="#s">On this page</a><a class="d" href="#s">Print summary</a>${dollars}</div></div>
+<main><section class="say"><h2>Your portfolio could run out at age 69</h2>
+  <p>You’ve planned through age 95, so that leaves 26 more years of expenses to cover. <span class="red">You’d need about ${usd(flow(r69,7,S.real))} more to cover expenses in 2050, age 69</span> (${b}). <span class="quiet">Steady returns. Possible shortfall.</span></p>
+  <div class="go"><button class="solid">Start with Basics</button><button class="line" data-age="69">See 2050, age 69</button><a href="#s">Open Retirement age & spending</a></div>
+  <dl><div><dt>Spending with steady returns</dt><dd>$32,500 a year</dd><span style="grid-column:1/-1">At this spending level, you could cover your bills through age 95 in this test. Current budget <b style="color:var(--blue)">$60,000</b>. <a href="#s">Edit annual amount</a></span></div>
+  ${[['Portfolio value at age 60',short(end(PLAN[15],S.real)),B,'See retirement year'],['Portfolio value at age 95 (end)','Nothing left',B,'See final year'],['First-year withdrawal rate','11.8%','Of your starting portfolio','See withdrawals'],['Total moved to Roth','None','Whole plan, future dollars','Compare Roth options']].map(([a,v,s,l])=>`<div><dt>${a}</dt><dd>${v}</dd><span>${s}</span><a href="#s">${l}</a></div>`).join('')}</dl></section>
+<section><div class="cap"><h3>How could my portfolio change over time?</h3><div class="end d"><label>From <select class="box"><option>2026, age 45</option></select></label><label>Through <select class="box"><option>2076, age 95</option></select></label><a href="#s">Open these years in Reports</a></div></div>
+<div class="paper"><table><thead><tr><th>Age</th><th class="d">Year</th><th class="d">Milestone</th><th>Year-end portfolio value</th><th style="text-align:left"><span class="d">In ${b}</span></th><th class="d">Income</th><th>Account withdrawals</th><th class="d">Living expenses</th><th class="d">Taxes</th><th>Amount still needed</th></tr></thead><tbody>
+${PLAN.map((r,i)=>`<tr data-age="${r[1]}" class="${r[1]===S.age?'now':''} ${r[2]<1?'gone':''}"><td><button aria-label="Age ${r[1]}, ${r[0]}" ${r[1]===S.age?'aria-current="true"':''}>${r[1]}</button></td><td class="d">${r[0]}</td><td class="d ${r[1]===69?'red':''}">${events[r[1]]||''}</td><td><span class="${r[2]<1?'red':''}">${n(end(r,S.real))}</span></td><td class="vis"><svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="${line(i)}"/></svg></td>${cell(r,3)}${cell(r,4)}${cell(r,5).replace('<td','<td class="d"')}${cell(r,6)}${cell(r,7)}</tr>`).join('')}</tbody></table></div></section></main>`;
+}
+document.addEventListener('click',e=>{ const t = e.target.closest('[data-age],[data-real]'); if (!t) return; if (t.dataset.age) S.age = +t.dataset.age; else S.real = t.dataset.real==='1'; const y = scrollY; render(); scrollTo(0,y); document.querySelector('tr.now button')?.focus({preventScroll:true}); });
+render();
+}
+</script></body></html>

@@ -25,7 +25,7 @@ test('review topics distinguish partners with the same issue and leave the actio
   assert.equal(reviewTopics([]),'');
   assert.equal(reviewTopics([first]),'Workplace retirement plan (Alex)');
   assert.equal(reviewTopics([first,second,{topic:'HSA payments'}]),
-    'Workplace retirement plan (Alex) · Workplace retirement plan (Sam) and 1 more');
+    'Workplace retirement plan (Alex), Workplace retirement plan (Sam) and 1 more');
 });
 
 test('Basics reflects household, retirement timing and entered rates including zero', () => {
@@ -57,7 +57,7 @@ test('a saved Roth schedule takes precedence over amounts by age, including an e
   assert.equal(scheduled('Custom schedule', {}).value, 'No conversions planned');
   assert.equal(scheduled('Custom schedule', { 62: 0 }).value, 'No conversions planned');
   assert.equal(scheduled('Custom schedule').value, 'Custom schedule');
-  assert.equal(scheduled('22% · before SS').value, 'Before Social Security · 22% bracket');
+  assert.equal(scheduled('22% · before SS').value, 'Before Social Security: 22% bracket');
   assert.equal(scheduled('Medicare · first surcharge threshold').value, 'First Medicare surcharge threshold');
   assert.equal(scheduled('My own schedule').value, 'My own schedule');
   assert.equal(scheduled().value, 'Yearly schedule');
@@ -122,11 +122,11 @@ test('the contribution summary totals the table and the budget uses the selected
   const entries = contributionEntries(inputs, first);
   assert.equal(entries.length, 7);
   assert.equal(contributionsSummary(entries).value, '$20,500 of $23,000');
-  assert.equal(budgetSummary(first).value, '2026 · Ages 45 / 43');
+  assert.equal(budgetSummary(first).value, '2026, ages 45 / 43');
 });
 
 test('each review field has a home and duplicate fields in one notice count only once per row', () => {
-  const fields = rules.flatMap(rule => rule[1]);
+  const fields = [...rules.flatMap(rule => rule[1]), 'projectionStartYear'];
   assert.deepEqual(new Set(Object.values(reviewSections).flat()), new Set(fields));
   const inputs = { mode: 'couple', couple: { primary: { name: 'Sam' }, spouse: { name: 'Lee' } } };
   const items = buildReviewItems(['Lee: What this employer paid you last year',
@@ -142,7 +142,7 @@ test('legacy working budgets name the required update just once', () => {
   const { summary } = simulatePlan(inputs);
   const items = buildReviewItems(summary.modelNotices, inputs, summary.blockers);
   assert.equal(workingSummary(inputs, true).check, undefined);
-  assert.equal(sectionCheck(items, 'working', 'individual'), 'Must fix · Review working budget update');
+  assert.equal(sectionCheck(items, 'working', 'individual'), 'Must fix: Review working budget update');
   assert.equal(workingSummary(blank, true).check, undefined);
 });
 
@@ -264,7 +264,7 @@ test('inherited balances include existing accounts and separate them from future
   plan.inheritances.push(ira);
   assert.equal(row().value, '2 accounts, $196,000 total');
   ira.date = '2035-07-01';
-  assert.equal(row().detail, '$125,000 at the start · $71,000 later');
+  assert.equal(row().detail, '$125,000 at the start, $71,000 later');
   const inputs = startPlan(ages, ages);
   inputs.couple.spouse.name = 'Lee';
   inputs.couple.shared.inheritances = [{ ...ira, owner: 'spouse' }];
@@ -279,7 +279,7 @@ test('cuts reflect enabled choices and distinguish a missing Social Security sta
   plan.flexibleSpending = false;
   plan.ssReductionRate = .2;
   assert.equal(marketSummary(plan).value, 'Spending stays the same');
-  assert.equal(cutsSummary(plan).value, '20% Social Security cut · Year not entered');
+  assert.equal(cutsSummary(plan).value, '20% Social Security cut, year not entered');
   plan.ssReductionYear = 2035;
   assert.equal(cutsSummary(plan).value, '20% Social Security cut from 2035 (age 54)');
   assert.equal(cutsSummary(plan).detail, undefined);
@@ -290,8 +290,8 @@ test('stock shares identify the account or range without implying a portfolio al
   assert.equal(feesSummary({}).value, 'Not entered');
   assert.equal(feesSummary({ investmentFee: 0 }).value, '0% a year in fees');
   const inputs = { investmentFee: 0.005, taxableStockWeight: 0.6 };
-  assert.deepEqual(feesSummary(inputs), { value: '0.5% a year in fees', detail: 'Brokerage · 60% in stocks' });
-  assert.equal(feesSummary({ ...inputs, iraStockWeight: 0 }).detail, '2 accounts · 0%–60% in stocks');
+  assert.deepEqual(feesSummary(inputs), { value: '0.5% a year in fees', detail: 'Brokerage, 60% in stocks' });
+  assert.equal(feesSummary({ ...inputs, iraStockWeight: 0 }).detail, '2 accounts, 0%–60% in stocks');
 });
 
 test('balance totals count named accounts once and use the plan balance for an older list', () => {
@@ -331,7 +331,7 @@ test('additional contributions show entries from both people before any projecte
   assert.equal(additionalSummary(inputs.couple.primary).value, '$7,000 a year');
   assert.deepEqual(additionalSummary(inputs), {
     value: '$12,000 a year', amount: 12000, role: 'transfer',
-    detail: 'Sam $7,000 · Lee $5,000', detailAmount: [7000, 5000],
+    detail: 'Sam $7,000, Lee $5,000', detailAmount: [7000, 5000],
   });
 });
 

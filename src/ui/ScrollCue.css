@@ -34,7 +34,7 @@ html:has(.planner-workspace), .planner-search .search-results {
     border:1px solid var(--line); border-radius:var(--radius-panel);
   }
   .planner-actions .scroll-cue button {
-    padding:4px; gap:2px; font-weight:600; overflow-wrap:normal;
+    padding:4px; gap:2px; overflow-wrap:normal;
   }
   .planner-actions .scroll-cue .scroll-more {min-width:7.5em}
   .planner-actions .scroll-track {width:48px;height:6px}
@@ -58,7 +58,7 @@ html:has(.planner-workspace), .planner-search .search-results {
   }
   html:not([data-reading]) .planner-actions .scroll-cue::before {content:none}
   html:not([data-reading]) .planner-actions .scroll-cue button {
-    flex-direction:column; padding-inline:0; width:100%;
+    flex-direction:column; padding-inline:0; width:100%; min-width:0;
   }
   /* Keep Top in place when the arrow disappears at the end of the page. */
   html:not([data-reading]) .planner-actions .scroll-more[aria-disabled=true]::after {content:"";height:20px}

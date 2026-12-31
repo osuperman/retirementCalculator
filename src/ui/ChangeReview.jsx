@@ -9,7 +9,7 @@ import './ChangeReview.css';
 
 function changeList(changes) {
   return <ul className="baseline-changes">{changes.map(change => <li key={change.path}>
-    <strong>{change.label}</strong> · {change.before} → {change.after}
+    <strong>{change.label}</strong>: {change.before} → {change.after}
   </li>)}</ul>;
 }
 

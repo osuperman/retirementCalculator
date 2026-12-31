@@ -22,7 +22,7 @@ export function timelineEvents(inputs, results, real=false) {
   if (shared.lifestyleBudget?.enabled) {
     const primary = couple ? inputs.couple.primary : inputs;
     for (const phase of shared.lifestyleBudget.phases) {
-      add('spending', start + phase.age - primary.currentAge, phase.label + ' · spending at ' + phase.percent + '%', {lifestyle:true});
+      add('spending', start + phase.age - primary.currentAge, phase.label + ': spending at ' + phase.percent + '%', {lifestyle:true});
     }
   }
   for (const owner of couple ? ['primary', 'spouse'] : ['individual']) {
@@ -34,7 +34,7 @@ export function timelineEvents(inputs, results, real=false) {
     const first = key => rows.find(row => (couple ? row.ownerDetails?.[owner] : row)?.[key] > 0)?.year;
     const milestone = (type, year, label, target, edit) => {
       if (couple && person.deathYear && year > person.deathYear) return;
-      add(type, year, couple ? who + ' · ' + label : label, target, edit);
+      add(type, year, couple ? who + ': ' + label : label, target, edit);
     };
     const ages = section('Your ages','ages');
     const income = section('Income','income');

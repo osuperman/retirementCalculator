@@ -23,7 +23,7 @@ async function checkChanges(page) {
   for (const label of ["Today's dollars",'Future dollars']) {
     await page.locator('.dollar-switch:visible').getByText(label).click();
     assert.equal(await table.innerText(),fixed);
-    assert.ok((await chart.innerText()).includes(label.replace("'",'’')));
+    assert.ok((await chart.innerText()).toLowerCase().includes(label.toLowerCase().replace("'",'’')));
   }
   await target.fill('100000');
   await panel.getByRole('button',{name:'Find changes',exact:true}).press('Enter');

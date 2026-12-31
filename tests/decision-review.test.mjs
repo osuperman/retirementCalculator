@@ -36,8 +36,8 @@ test('DR03 · Each plan keeps its own calendar, both ages and first unpaid year'
     {name:'SECRET 2',currentAge:58,retirementAge:58,planThroughAge:59},{baseExpenses:1000})};
   const pair=example(duo,{...zero,baseExpenses:25000});
   const sheet=decisionSheet({...pair,test:run},false,2027);
-  assert.deepEqual(sheet.rows[4],['First projected shortfall','None in this plan','2026 · Age 60']);
-  assert.deepEqual(sheet.rows[7],['Year under review','2027 · Ages 61 / 59','Outside plan']);
+  assert.deepEqual(sheet.rows[4],['First projected shortfall','None in this plan','2026, age 60']);
+  assert.deepEqual(sheet.rows[7],['Year under review','2027, ages 61 / 59','Outside plan']);
   assert.equal(sheet.rows[8][2],'—');
   assert.equal(sheet.questions.length,2);
   assert.match(sheet.market,/No rate difference/);

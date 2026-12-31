@@ -120,11 +120,10 @@ function normalizeStructuredOutput(rawText) {
       suggestions: Array.isArray(parsed.suggestions) ? parsed.suggestions : [],
     }
   } catch {
-    const answer = sanitizeAnswerMarkdown(rawText)
     return {
-      answerMarkdown:
-        answer ||
-        'The assistant returned an empty response. Please try the question again.',
+      answerMarkdown: rawText
+        ? 'The answer was cut off. Ask again, or ask about one part of your plan.'
+        : 'The assistant returned an empty response. Please try the question again.',
       caveats: [],
       suggestions: [],
     }

@@ -32,7 +32,7 @@ const pages = {
     'When will your income change? Look for years when a big expense comes up at the same time.',
     [
       'Find the year work stops and the year benefits begin. Check how many years lie between them.',
-      'Look in “Your roadmap” for the next few years. “All events” covers your whole plan. Choose a year there to trace income and withdrawals.',
+      'Look in “Your roadmap” for the next few years. The list under “Milestone years” covers your whole plan. Choose a year there to trace income and withdrawals.',
       'If you choose “Change year,” double-check the new date. “Update plan” changes your current plan.',
     ],
     ['Claiming age','Cash flow','RMD'], 'years'),

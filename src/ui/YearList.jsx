@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { yearGroups } from './yearNavigation.js';
 
-export function YearList({ years, selected, onSelect, onShowAll, valueLabel }) {
+export function YearList({ years, selected, onSelect, onShowAll }) {
   const [keyOnly, filter] = useState(false);
   const [picker, show] = useState(false);
 
@@ -40,9 +40,9 @@ export function YearList({ years, selected, onSelect, onShowAll, valueLabel }) {
     onSelect(Number(next.dataset.year));
   }
   return <nav className="year-navigation print:hidden" aria-label="Choose a year">
-    <button className="year-change year-show-all" type="button" ref={trigger} aria-expanded={picker}
+    <button className="year-change text-action" type="button" ref={trigger} aria-expanded={picker}
       onClick={() => { show(!picker); expand({...expanded,[active.id]:true}); }}>
-      {current.age} in {selected}<span>Change year</span>
+      {picker ? 'Hide the list of years' : 'Choose from a list of years'}
     </button>
     <div className="year-list" data-open={picker}>
       <div className="year-nav-top"><strong>Your years</strong>
@@ -51,7 +51,7 @@ export function YearList({ years, selected, onSelect, onShowAll, valueLabel }) {
       <div className="control-switch year-filter">{['Every year','Key years'].map((name,i) =>
         <button key={name} type="button" aria-pressed={keyOnly === Boolean(i)}
           onClick={() => {filter(Boolean(i)); expand({[active.id]:true});}}>{name}</button>)}</div>
-      <div className="year-columns"><span>Age and year</span><span>{valueLabel}</span></div>
+      <div className="year-columns"><span>Age and year</span><span>Year-end value</span></div>
       <div onKeyDown={move}>{groups.map(({phase,id,start,end,items}) => {
         const open = Boolean(expanded[id]);
         return <div key={id}>
