@@ -11,7 +11,7 @@ import { searchCatalog } from '../src/ui/searchCatalog.js';
 import { indexDestinations, searchDestinations } from '../src/ui/plannerSearch.js';
 import { zero, couple } from './fixtures.mjs';
 
-const inputs=normalizeInputs({...DEFAULT_INPUTS,salaryIncome:105000});
+const inputs=normalizeInputs({...DEFAULT_INPUTS,projectionStartYear:2026,salaryIncome:105000});
 const results=simulatePlan(inputs);
 const options={sections:layouts.Everything,from:2027,to:2029};
 const data=(report,key)=>report.blocks.find(block=>block.key===key).data;

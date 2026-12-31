@@ -1168,6 +1168,8 @@ function computeIrmaaSurcharge(
 }
 
 function runSelfTests() {
+  // The expected answers use 2026 rules, so these checks must not move with the calendar.
+  const PROJECTION_START_YEAR = 2026;
   const results = [];
   // Helper: approximately equal within tolerance
   const approxEq = (actual, expected, tol = 1) =>
@@ -1610,6 +1612,7 @@ function runSelfTests() {
   };
 
   const baseInputs = {
+    projectionStartYear: PROJECTION_START_YEAR,
     priorEmployerWages: 100000, rothFirstContributionYear: 2000, hsaCoverage: "family", hsaQualifiedExpenses: 100000,
     currentAge: 50,
     retirementAge: 55,
@@ -3587,6 +3590,7 @@ function runSelfTests() {
         },
         shared: {
           ...DEFAULT_COUPLE_INPUTS.shared,
+          projectionStartYear: PROJECTION_START_YEAR,
           balanceCash: 50000,
           balanceTaxable: 500000,
           baseExpenses: 80000,
@@ -4268,6 +4272,7 @@ function runSelfTests() {
             retirementAge: 65,
             contribHsa: 10000, salaryIncome: 100000, hsaCoverage: "family",
           },
+          shared: { projectionStartYear: PROJECTION_START_YEAR },
         }),
       );
       const row = r.yearlyData[0];

@@ -66,6 +66,10 @@ Each row names the scope tested. A passing example covers only the stated condit
 | HA11 | Inherited IRA, `engine.js` → `inheritedRmdRequirement` | Nonspouse, 2025 death after required beginning date. Age 60 beneficiary in 2026 takes $271,000 ÷ 27.1 = $10,000, next year $261,000 ÷ 26.1 = $10,000. Before that date, the tested ten-year election gives zero in 2034 and full liquidation in 2035. [IRS Publication 590-B, chapter 1 and Appendix B Table I](https://www.irs.gov/publications/p590b). |
 | HA12 | Pooled basis and estimated exit value, `accountRules.js` → `basisSold`, `iraRecovery`, `afterTaxWealth` | Selling one quarter removes $25,000 of $100,000 basis. HA01's first recovery is $3,840. Estimated real wealth is ($200,000 − 20% × $100,000) ÷ 1.03² for two years of inflation. These are model conventions under [account rules](../ACCOUNT_RULES.md), with IRA allocation under Form 8606. |
 
+## Built-in checks and the calendar
+
+The 172 built-in checks (`engine.js` → `runSelfTests`) compare worked answers under 2026 rules. Some used the current year, so the couple HSA and early-payment (SEPP) checks would have failed from January 1, 2027. They now start in 2026. For HA09, the older spouse's limit is $8,750 + $1,000 = $9,750 in 2026 and $9,000 + $1,000 = $10,000 in 2027. Projections are unchanged. `tests/finance.test.mjs` runs all the checks with the clock in 2026 and 2036, with no failures allowed.
+
 ## Remaining uncertainty
 
 Coverage is partial for income history gaps, ACA solver convergence, overlapping household coverage, survivor elections, HSA proration when coverage changes, withdrawal penalties, annuity payout type, account-level return assumptions and mixed taxable lots. No independent exhaustive verification was made of Alaska or Hawaii rules, exceptions to subsidy eligibility, tax-exempt interest, married filing separately, plan-specific premiums, rare inheritance elections or laws beyond published years. A withdrawal example does not verify a household's eligibility. Refresh threshold tables and worked examples when the next IRS, HHS, CMS, SSA and New York releases become available.

@@ -4,7 +4,8 @@ import { DEFAULT_INPUTS, DEFAULT_COUPLE_INPUTS, normalizeInputs, simulatePlan } 
 import { clearShock, stressFigures, stressOptions, stressedPlan, stressTrial } from '../src/ui/stressModel.js';
 import { moveEvent, timelineEvents } from '../src/ui/timelineModel.js';
 
-const plan = changes => normalizeInputs({...DEFAULT_INPUTS, projectionStartYear:2026, couple:DEFAULT_COUPLE_INPUTS, ...changes});
+const household = {...DEFAULT_COUPLE_INPUTS, shared:{...DEFAULT_COUPLE_INPUTS.shared, projectionStartYear:2026}};
+const plan = changes => normalizeInputs({...DEFAULT_INPUTS, projectionStartYear:2026, couple:household, ...changes});
 const events = inputs => timelineEvents(inputs, simulatePlan(inputs));
 
 test('timeline types distinguish every event even for custom labels and shared years', () => {

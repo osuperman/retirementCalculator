@@ -62,7 +62,7 @@ test('menu section links preserve the current selection, dates and title across 
 });
 
 test('all plotted amounts come from the corresponding report values for both price bases',()=>{
-  const inputs=propertyDebtPlan(normalizeInputs({...DEFAULT_INPUTS,baseExpenses:75000,salaryIncome:100000}),{
+  const inputs=propertyDebtPlan(normalizeInputs({...DEFAULT_INPUTS,projectionStartYear:2026,baseExpenses:75000,salaryIncome:100000}),{
     properties:[],debts:[{name:'Car',balance:10000,apr:0,months:72,startYear:null}],
   });
   const results=simulatePlan(inputs);

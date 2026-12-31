@@ -10,13 +10,11 @@ const control = 'JSXOpeningElement[name.name=/^(button|input|select|textarea|sum
 const controlMessage = 'Use the shared control styles in src/styles/controls.css for sizing and corners.'
 
 export default defineConfig([
-  // Ignore build output, the committed docs bundle, Claude worktrees/scratch,
-  // and the audit-only engine extract (a byte snapshot, not linted source).
+  // Ignore build output, the committed docs bundle and Claude worktrees/scratch.
   globalIgnores([
     'dist',
     'docs/assets',
     '.claude/**',
-    'REFERENCE_ENGINE_CODE.js',
     'audit-*.local/**',
   ]),
   {

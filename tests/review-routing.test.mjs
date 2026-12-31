@@ -82,7 +82,7 @@ test('every saved field has a plain on-screen name for error messages', () => {
 });
 
 test('early payments with impossible dates are marked as stopping the plan', () => {
-  const inputs = normalizeInputs({ ...DEFAULT_INPUTS, useSepp: true, birthDate: '1966-02-01', seppStartDate: '2027-03-01', seppAccountAmount: 100000 });
+  const inputs = normalizeInputs({ ...DEFAULT_INPUTS, projectionStartYear: 2026, useSepp: true, birthDate: '1966-02-01', seppStartDate: '2027-03-01', seppAccountAmount: 100000 });
   const { modelNotices, blockers } = simulatePlan(inputs).summary;
   const [first] = buildReviewItems(modelNotices, inputs, blockers);
   assert.ok(first.blocking && first.message.startsWith('New early payments (SEPP) must start'));

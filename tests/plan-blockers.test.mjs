@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {simulatePlan,runMonteCarlo,DEFAULT_INPUTS as D,DEFAULT_COUPLE_INPUTS as C} from '../src/finance/engine.js';
+import {simulatePlan,runMonteCarlo,DEFAULT_INPUTS,DEFAULT_COUPLE_INPUTS as C} from '../src/finance/engine.js';
 
-const couple=(shared={},primary={},spouse={})=>({mode:'couple',couple:{...C,shared:{...C.shared,...shared},primary:{...C.primary,...primary},spouse:{...C.spouse,...spouse}}});
+const D={...DEFAULT_INPUTS,projectionStartYear:2026};
+
+const couple=(shared={},primary={},spouse={})=>({mode:'couple',couple:{...C,shared:{...C.shared,projectionStartYear:2026,...shared},primary:{...C.primary,...primary},spouse:{...C.spouse,...spouse}}});
 const aca={useAcaSubsidyEstimate:true,acaEligible:true,acaAnnualPremium:9000,acaBenchmarkPremium:9000};
 const sepp={useSepp:true,birthDate:'1985-01-01',seppStartDate:'2041-01-01',seppAccountAmount:100000};
 const cases=[
