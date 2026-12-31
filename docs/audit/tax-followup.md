@@ -45,6 +45,28 @@ The [Social Security worksheet](https://www.irs.gov/publications/p915) reaches t
 
 The [IRS eligibility analysis](https://www.irs.gov/retirement-plans/issue-snapshot-401k-plan-catch-up-contribution-eligibility) recognizes either the elective deferral limit or the annual additions limit as a trigger for an eligible employee catch-up. Use the dated limits in [Notice 2025-67](https://www.irs.gov/pub/irs-drop/n-25-67.pdf) and the [Roth catch-up rules](https://www.irs.gov/irb/2025-40_IRB). A 60-year-old with $200,000 prior wages, $360,000 current pay, $65,000 in permitted employer deposits and $12,000 of employee deferrals has $7,000 ordinary deferral room. The remaining $5,000 is an employee Roth catch-up where available. A first implementation capped that employer deposit at $60,000. The expanded checks caught this, and the corrected model gives $72,000 pre-tax and $5,000 Roth for each worker. Specific employer formulas and plan restrictions still require the plan documents.
 
+### TX17 · When pay and benefits overlap
+
+Added December 31, 2026. [paidWhileOnBenefits](../../src/finance/policy.js) decides whether to show the alert that pay can lower Social Security. It returns yes or no and changes no projected figure. The alert had appeared when work ended before benefits began. It was missing in the year a worker turned 67 and for a worker with only a spousal benefit.
+
+Show the alert when at least one month has both pay and a benefit, before the month of full retirement age and before death. Under [20 CFR 404.430](https://www.ecfr.gov/current/title-20/section-404.430), the earnings limit covers only months before full retirement age. [20 CFR 404.409](https://www.ecfr.gov/current/title-20/section-404.409) sets that age at 66 years and 10 months for a 1959 birth. Both were checked on December 31, 2026.
+
+- **Pay:** Salary runs from the start of the plan until the retirement month. Part-time pay then runs for the entered years. The projection spreads it over all of its last calendar year, so the alert does too.
+- **Benefits:** Use the claim month for a person's own benefit. A spousal benefit starts when both people have claimed and ends when the other person dies. A survivor benefit starts at the latest of that death, the 60th birthday month and the chosen survivor start.
+
+| Plan starting in 2026 | Overlap worked out by hand | Alert |
+| --- | --- | --- |
+| Stops work at 62, benefits at 67 | None. Work ends five years earlier | No |
+| Stops work and starts benefits in the same July | None | No |
+| Benefits start in June, work stops in July | June | Yes |
+| Age 67, born December 1959, still working with benefits | Full retirement age is October 2026. January to September overlap | Yes |
+| Age 67, born January 1959, still working with benefits | Full retirement age was November 2025 | No |
+| Works until 2029 with no benefit of their own. Spouse claims in 2026 | 2026 to 2028 | Yes |
+| Same couple, but the spouse claims in 2029 | None | No |
+| Survivor benefit entered as $0 | No benefit to lower | No |
+
+Each result must match exactly. [The alert tests](../../tests/review-routing.test.mjs) named “the Social Security pay alert” contain these cases. They also compare the alert with whether very high pay changes the projected benefit, which checks agreement with the projection rather than the law. Entering pay by month or confirming that pay is even clears the alert. It does not test whether pay is above the annual limit, so it can appear when pay is too low to reduce a benefit.
+
 ## Additional local cross-check
 
 The December 22 local grid at `audit-2026-12-22.local/tax/grid.mjs` ran against the updated engine. All 56,700 points matched. The 2026 and 2027 runs each compared 18,900 combined federal, investment and New York tax results to one cent. The 2033 run compared 18,900 New York results to one dollar. The largest observed difference was below $0.000000001 and consistent with floating-point arithmetic. The 2033 component counters are unused in this script. Only the state-tax difference is meaningful for that year.

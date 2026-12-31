@@ -64,6 +64,12 @@ The control refresh changes the presentation of inputs and actions in App, Accou
 
 The [control checks](../../tests/control-density.browser.cjs) open the sample plan, change and revert the retirement age in Quick edits, visit the planner pages and compare the exported plan with its original text. The export must match exactly. A separate before-and-after check with six spending categories kept the same $1,750 monthly budget and identical exported settings.
 
+## Alert timing on December 31, 2026
+
+| Area | Calculation IDs | Executable evidence |
+| --- | --- | --- |
+| Alert for pay that overlaps with Social Security | [TX17](tax-followup.md#tx17--when-pay-and-benefits-overlap) | [Start and end months, full retirement age and cases with no effect](../../tests/review-routing.test.mjs) |
+
 ## Review schedule
 
 Check IRS brackets, inflation adjustments and contribution limits, SSA wage and earnings limits, CMS premiums, HHS poverty guidelines, IRS premium credit percentages, New York instructions, the market dataset and December CPI when new publications appear. Distinguish the year of publication from the applicable income or coverage year. Keep checked editions and identify any extrapolated values explicitly. Review the sources at least quarterly and immediately after a rule change. Document the date, new and unchanged rules and resulting tests before moving the review date forward.
