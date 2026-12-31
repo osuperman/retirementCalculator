@@ -1,18 +1,15 @@
 .option-chart {container-type:inline-size; margin:20px 0; color:var(--ink); font-size:14px; font-variant-numeric:tabular-nums}
-.option-chart dialog {margin:auto; width:min(95vw,1420px); max-height:92dvh; overflow:auto; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:clamp(12px,3vw,28px); container-type:inline-size}
-.option-chart dialog::backdrop {background:var(--backdrop)}
+.option-chart dialog {--dialog-width:1450px;padding:clamp(12px,2vw,24px);container-type:inline-size}
 .option-chart-grid {display:grid; grid-template-columns:minmax(0,1.85fr) minmax(250px,1fr); gap:18px; align-items:center; margin-top:10px}
 .option-chart-plot {min-width:0; height:clamp(240px,31cqw,340px); cursor:pointer}
 .option-chart dialog .option-chart-plot {height:clamp(240px,55vh,580px)}
 .option-chart-head,.option-years,.option-value,.option-jumps {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.option-chart-head strong {font-size:17px}
-.option-inspect {container-type:inline-size; border-top:3px solid var(--chart-milestone); background:var(--surface-muted); padding:12px 14px; border-radius:7px; overflow-wrap:anywhere; min-width:0}
+.option-chart-head strong {font-size:18px}
+.option-inspect {container-type:inline-size; border-top:3px solid var(--chart-milestone); background:var(--surface-muted); padding:12px 14px; border-radius:var(--control-corner); overflow-wrap:anywhere; min-width:0}
 .option-chart .option-value {padding:9px 0;border-bottom:1px solid var(--line);gap:6px}
 .option-value svg {display:inline; vertical-align:middle; margin-right:5px}
 .option-chart .option-value b {margin-left:auto; text-align:right}
 .option-chart .option-inspect p {color:var(--ink-secondary);font-size:14px}
-.option-chart button,.option-chart .option-jumps button {font-size:14px;font-weight:650;color:var(--interactive)}
-.option-chart button:hover:not(:disabled) {text-decoration:underline}
 .option-chart .option-years {gap:4px; flex-wrap:nowrap}
 .option-chart .option-years select { min-width:0}
 .option-chart .option-jumps {justify-content:flex-start; margin-top:8px; gap:4px 12px}

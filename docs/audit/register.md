@@ -39,7 +39,7 @@ The original review identified these areas for further work. Each now has indepe
 | Area | Calculations and sources | Independent evidence |
 | --- | --- | --- |
 | Survivor transitions | [TX05, TX07, TX11, TX14–16](tax-followup.md) | [Monthly benefits, both death orders, basis, transfers, payroll and tax](../../tests/audit-tax-independent.test.mjs) |
-| Mixed healthcare coverage | [HA05, HA13, HA15–17, HA21–22](health-followup.md) | [Premiums, lookback, household and coverage changes, state review and cutoffs](../../tests/audit-health-accounts.test.mjs) |
+| Mixed healthcare coverage | [HA05, HA13, HA15–17, HA21–23](health-followup.md) | [Premiums, lookback, household and coverage changes, state review and cutoffs](../../tests/audit-health-accounts.test.mjs) |
 | Cross-account basis and access | [HA01–04, HA14, HA18–20 and HH08](health-followup.md) | [Owners, inherited contracts, penalties and tax basis](../../tests/audit-health-accounts.test.mjs) and [estate](../../tests/audit-household.test.mjs) |
 | Complex debt contracts | [D01–05](workflows-followup.md) | [Monthly schedules, loan payoff, borrowing, forgiveness and extra payments](../../tests/audit-contracts.test.mjs) |
 | Optimizer combinations | [RISK-09–10 and RISK-17–18](risk-followup.md) | [Two-owner enumeration, ranking, funding and tax](../../tests/audit-risk-paths.test.mjs) |

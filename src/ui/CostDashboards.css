@@ -7,33 +7,29 @@
   font-variant-numeric:tabular-nums;
 }
 .cost-report h3 { font-size:18px; font-weight:700; }
-.cost-toolbar h3 { font-size:clamp(23px,3cqw,28px); font-weight:600; line-height:1.15; }
+.cost-toolbar h3 { font-size:clamp(24px,3cqw,28px); font-weight:600; line-height:1.15; }
 .cost-report p, .cost-metrics dt, .cost-key { color:var(--ink-tertiary); font-size:15px; line-height:1.5; }
 .cost-report p { margin-top:8px; }
 .cost-report strong, .cost-key b { color:var(--ink); font-weight:650; }
-.cost-toolbar,.cost-key,.cost-key div,.cost-links,.cost-switch { display:flex; align-items:center; flex-wrap:wrap; gap:6px 16px; }
+.cost-toolbar,.cost-key,.cost-key div,.cost-links { display:flex; align-items:center; flex-wrap:wrap; gap:6px 16px; }
 .cost-toolbar { justify-content:space-between; }
-.cost-toolbar select { font-weight:600; }
-.cost-missing { margin-top:16px; padding:12px 16px; border-radius:var(--radius-card); background:var(--warning-bg); color:var(--warning-ink); overflow-wrap:anywhere; }
-.cost-missing button { padding:8px 0; text-decoration:underline; text-underline-offset:3px; }
+.cost-missing { margin-top:16px; }
+.cost-missing button { padding:8px 0; }
 .cost-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; margin:24px 0; }
-.cost-metrics dd { margin-top:4px; font:600 clamp(19px,2.6cqw,28px)/1.2 var(--display-font); letter-spacing:-.02em; color:var(--brand-header); overflow-wrap:anywhere; }
-.cost-report button, .cost-report summary { color:var(--interactive); font-weight:600; text-align:left; }
-.cost-report button:hover, .cost-report summary:hover { text-decoration:underline; text-underline-offset:3px; }
+.cost-metrics dd { margin-top:4px; font:600 clamp(20px,2.6cqw,28px)/1.2 var(--display-font); letter-spacing:-.02em; color:var(--brand-header); overflow-wrap:anywhere; }
+.cost-report button { text-align:left; }
 .cost-metrics button span { display:block; margin-top:4px; font:600 14px/1.4 var(--body-font); letter-spacing:0; }
-.cost-metrics button span,.cost-review button,.cost-ledger button,.cost-report summary { text-decoration:underline; text-underline-offset:3px; }
-.cost-switch { width:fit-content; }
 .cost-key { margin:6px 0 14px; }
 .cost-ledger tr[aria-current] > * {background:var(--brand-tint)}
 .cost-report .myp-detail {border:0;border-radius:var(--radius-card)}
 .cost-report .cost-chart {height:270px}
 .cost-key div { gap:6px; }
-.cost-key i { width:12px; height:12px; border-radius:3px; }
+.cost-key i { width:12px; height:12px; border-radius:var(--radius-mark); }
 .cost-series { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
 .cost-series button {
   display:flex; align-items:center; flex-wrap:wrap; gap:7px;
   max-width:100%; padding:7px 10px; font-size:14px; line-height:1.35; font-weight:500;
-  border:1px solid var(--line-strong); border-radius:var(--radius-control); background:var(--surface); color:var(--ink-secondary);
+  border:1px solid var(--line-strong); border-radius:var(--radius-notice); background:var(--surface); color:var(--ink-secondary);
 }
 .cost-series button svg { flex:none; }
 .cost-series button b { color:var(--ink); font-weight:650; }
@@ -42,11 +38,10 @@
   border-color:var(--brand-header);
 }
 .cost-report .cost-marker { margin-bottom:12px; color:var(--ink-secondary); }
-.cost-marker i { display:inline-block; height:16px; border-left:2px dashed var(--ink); margin:0 8px 0 3px; vertical-align:middle; }
+.cost-marker i { display:inline-block; height:16px; border-left:2.5px solid var(--marker); margin:0 8px 0 3px; vertical-align:middle; }
 .cost-report .cost-empty { padding:24px; background:var(--surface-muted); text-align:center; color:var(--ink); border-radius:var(--radius-card); }
 .cost-chart { height:240px; cursor:pointer; }
 .cost-ledger { border-top:1px solid var(--line); padding:10px 0; margin-top:16px; }
-.cost-report summary { padding:6px 0; }
 .cost-ledger > div { overflow:auto; max-height:420px; }
 .cost-ledger table { border-collapse:separate; border-spacing:0; width:100%; font-size:14px; }
 .cost-ledger th, .cost-ledger td { padding:9px; border-bottom:1px solid var(--line-soft); text-align:right; }
@@ -57,13 +52,11 @@
 .cost-ledger thead th,.cost-ledger thead th:first-child,.cost-ledger tfoot td,.cost-ledger tfoot th:first-child { background:var(--surface-muted); font-weight:650; }
 .cost-ledger tfoot :is(th,td) { border-top:2px solid var(--ink); color:var(--ink); }
 .cost-ledger tr:hover td { background:var(--brand-surface); }
-.cost-notices { color:var(--warning-ink); font-size:14px; }
-.cost-notices summary { color:inherit; }
 .cost-notices ul { padding:8px 16px; list-style:disc; }
 .cost-review { padding-top:18px; border-top:1px solid var(--line); margin-top:12px; }
 .cost-links { margin-top:12px; gap:4px 22px; }
 .cost-links button { padding:8px 0; }
-.cost-conversions button {margin-inline-end:12px; text-align:left; white-space:normal}
+.cost-conversions button {margin-inline-end:12px; white-space:normal}
 @container (max-width:790px) {
   .cost-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .cost-metrics dd { font-size:18px; }
@@ -79,11 +72,9 @@
 @container (max-width:400px) {
   .cost-ledger th,.cost-ledger td {padding:7px 4px}
   .cost-ledger tbody th,.cost-ledger th button {white-space:normal;min-width:76px;max-width:110px;text-wrap:balance}
-  .cost-switch { width:100%; }
-  .cost-switch button { width:100%; }
   .cost-metrics { gap:16px 10px; }
 }
 @media print {
-  .cost-switch, .cost-links { display:none; }
+  .cost-links { display:none; }
   .cost-ledger > div { max-height:none; overflow:visible; }
 }

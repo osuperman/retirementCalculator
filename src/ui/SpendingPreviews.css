@@ -15,7 +15,7 @@
   background:var(--surface-muted);
 }
 .everyday-comparison h3,.event-preview h3 {
-  font:650 21px/1.2 var(--display-font);
+  font:650 20px/1.2 var(--display-font);
   margin:0 0 8px;
   color:var(--ink);
 }
@@ -40,8 +40,6 @@
 }
 .everyday-comparison .current-budget th {font-weight:700}
 :is(.everyday-comparison,.budget-experiment) .budget-link {
-  background:none;color:var(--interactive);font-weight:600;line-height:1.35;
-  text-decoration:underline;text-underline-offset:3px;
   padding:5px 0;text-align:left;
 }
 .everyday-comparison .budget-label {display:flex;align-items:center;gap:0 14px;flex-wrap:wrap}
@@ -55,7 +53,6 @@
 .everyday-comparison .basis-label {display:none}
 .everyday-comparison .budget-test:not(:has(details[open])) {display:flex;flex-wrap:wrap;align-items:center;gap:0 18px}
 .everyday-comparison .budget-test>p {width:100%}
-.everyday-comparison .budget-test summary,.budget-experiment-body summary {cursor:pointer;color:var(--interactive);font-weight:600;padding:8px 0}
 .everyday-comparison .budget-test p {margin:4px 0}
 .everyday-comparison .budget-test strong {color:var(--ink)}
 .everyday-comparison th:first-child {width:50%}
@@ -75,7 +72,7 @@
 .budget-answer .budget-today {font-weight:inherit;color:inherit}
 .budget-answer [role=status] {margin-top:6px;font-weight:600}
 .budget-experiment-body {
-  background:var(--surface-muted);border-radius:var(--radius-control);padding:12px 16px;
+  background:var(--surface-muted);border-radius:var(--radius-notice);padding:12px 16px;
   margin-bottom:12px;overflow-wrap:anywhere;color:var(--ink-secondary);font-size:var(--read-size,15px);
 }
 .budget-experiment-body p {margin:4px 0}
@@ -101,12 +98,7 @@
 @media print {.everyday-comparison :is(.budget-link,.budget-actions) {display:none}}
 .event-launch {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-top:8px}
 .event-launch button,.tl-view .event-launch button {
-  color:var(--interactive);
-  text-decoration:underline;
-  text-underline-offset:3px;
-  font-weight:600;
   padding:8px 0;
-  text-align:left;
 }
 .event-launch [role=status] {color:var(--positive-ink);font-size:15px}
 .event-preview :is(input,select,button,[tabindex]) {scroll-margin-block:95px}
@@ -114,17 +106,11 @@
 .event-preview select {
   display:block;
   width:100%;
-  background:var(--surface);
-  color:var(--ink);
-  border:1px solid var(--line-strong);
-  border-radius:6px;
   padding:8px;
-  font-weight:400;
   margin-block:6px 12px;
 }
 .event-preview .event-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));column-gap:16px}
-.event-preview .event-warning,.event-preview [role=alert] {background:var(--warning-bg);color:var(--warning-ink);padding:12px;margin-bottom:16px}
-.event-preview .event-warning input {vertical-align:middle;accent-color:var(--primary);margin-right:10px}
+.event-preview .notice input {vertical-align:middle;accent-color:var(--primary);margin-right:10px}
 .event-preview .event-answer {background:var(--surface-muted);padding:14px 16px;border-radius:var(--radius-card);margin-block:16px 10px}
 .event-actions {display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
 .event-use {position:sticky;bottom:0;padding:10px 0;background:var(--paper);border-top:1px solid var(--line)}

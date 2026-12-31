@@ -45,7 +45,7 @@ function Coverage({inputs,budget}) {
   },[running,inputs,budget]);
   return <section className="rb-coverage">
     <div className="rb-line"><h3>How often would my plan cover every bill?</h3>
-      <button onClick={()=>{setResult(null);start(!running);}}>{running?'Cancel comparison':'Compare 500 markets'}</button></div>
+      <button className="text-action" onClick={()=>{setResult(null);start(!running);}}>{running?'Cancel comparison':'Compare 500 markets'}</button></div>
     <p>Both budgets use the same 500 simulated markets and include your other expenses. Automatic spending cuts are off. These estimates depend on your assumptions.</p>
     <div role="status">{running ? 'Testing '+(result?.done || 0)+' of 500 markets…' : result?.error}
       {result?.scores && <div className="rb-pair">{result.scores.map((score,i)=><div key={i}>
@@ -164,7 +164,7 @@ function BudgetActions({preview,level,issue,correction,message,inUse,empty,onSav
         {message===applied && saveAction ? 'Budget applied. Choose '+saveAction+' to keep it.' : message}
       </span>}
       {empty && !message && <span>Choose a category and enter an amount to start a draft.</span>}
-      {!empty && issue && <span className="rb-issue">{issue}{correction && <> <button type="button" onClick={()=>{
+      {!empty && issue && <span className="rb-issue">{issue}{correction && <> <button className="text-action" type="button" onClick={()=>{
         const input=bar.current.closest('.rb-editor').querySelector('[aria-invalid=true], [data-budget-correction]');
         revealSection(input?.closest('label'),true);
       }}>{correction}</button></>}</span>}
@@ -175,7 +175,7 @@ function BudgetActions({preview,level,issue,correction,message,inUse,empty,onSav
         </>}
       </>)}
     </div>
-    <button disabled={!!issue} onClick={onSave}>Save as new plan</button>
+    <button className="text-action" disabled={!!issue} onClick={onSave}>Save as new plan</button>
     <button className="primary-action rb-primary" data-budget-apply="" disabled={!!issue || inUse} onClick={apply}>Apply budget</button>
   </div>;
 }
@@ -340,13 +340,13 @@ function Editor({plan,inputs,onApply,onSave,message,isSample:sample,draft,edit,c
   const period=unit===12?'year':'month';
   const level=levelName(budget.level);
   return <div className="rb-editor">
-    {!active && !returnTo && <div className={annualOnly || zero?'rb-source':'rb-single'}>
+    {!active && !returnTo && <div className={annualOnly || zero?'notice rb-source':'rb-single'}>
         <div className="rb-line">
           <strong>{annualOnly || zero ? (sample ? 'Sample plan' : 'One annual amount') : 'Prefer a single estimate?'}</strong>
-          <button type="button" data-budget-current="" onClick={()=>eventPreview.onBudgetEdit('annual')}>
+          <button className="text-action" type="button" data-budget-current="" onClick={()=>eventPreview.onBudgetEdit('annual')}>
             {annualOnly || zero ? 'Change annual amount' : 'Use one annual amount'}
           </button>
-          {annualOnly && emptyRow===0 && draft.items.length===1 && <button type="button" onClick={removeAmount}>Remove annual amount</button>}
+          {annualOnly && emptyRow===0 && draft.items.length===1 && <button className="text-action" type="button" onClick={removeAmount}>Remove annual amount</button>}
         </div>
         {(annualOnly || zero) && <p>To switch to categories, enter the breakdown below. Apply budget replaces your annual estimate.</p>}
     </div>}
@@ -399,20 +399,20 @@ function Editor({plan,inputs,onApply,onSave,message,isSample:sample,draft,edit,c
           {!singleRow && <button className="rb-remove" type="button" aria-label={removeLabel} title={removeLabel}
             disabled={budget.items.length===1} onClick={()=>remove('items',i)}><Trash2 size={19} aria-hidden="true"/></button>}
           {ageWarnings[i] && <p id={errorId+'-ages-'+i+'-notice'} className="rb-age-warning">{ageWarnings[i]}{' '}
-            <button type="button" onClick={()=>rows.current.children[singleRow?0:i].querySelector('[data-budget-field='+(item.from>plan.planThroughAge?'from':'to')+']').focus()}>Edit ages</button>
+            <button className="text-action" type="button" onClick={()=>rows.current.children[singleRow?0:i].querySelector('[data-budget-field='+(item.from>plan.planThroughAge?'from':'to')+']').focus()}>Edit ages</button>
           </p>}
-          {showRowError && problem.index===i && <p id={errorId} role="alert">{issue}</p>}
+          {showRowError && problem.index===i && <p id={errorId} role="alert" className="notice" data-level="problem">{issue}</p>}
         </div>;
       })}</div>
       {!singleRow && <div className="rb-line">
-        <button disabled={budget.items.length>=100 || budget.items.some(item=>!item.label)} onClick={addCategory}>+ Add category</button>
+        <button className="text-action" disabled={budget.items.length>=100 || budget.items.some(item=>!item.label)} onClick={addCategory}>+ Add category</button>
       </div>}
-      {!zero && issue && !problem && !phaseIssue && <p id={errorId} role="alert">{issue}</p>}
+      {!zero && issue && !problem && !phaseIssue && <p id={errorId} role="alert" className="notice" data-level="problem">{issue}</p>}
       {!returnTo && !active && !annualOnly && !zero && <p>Enter healthcare, housing, loans and one-time costs separately. The plan calculates taxes automatically.</p>}
-      {!active && !annualOnly && !changed && <div className="rb-zero">
+      {!active && !annualOnly && !changed && <div className="notice">
         <div className="rb-line">
           <strong>{confirmedZeroSpending(plan) ? 'Everyday retirement costs · $0 confirmed' : 'No everyday expenses in retirement?'}</strong>
-          <button type="button" onClick={toggleZero}>{confirmedZeroSpending(plan) ? 'Undo $0 confirmation' : 'Confirm $0 a year'}</button>
+          <button className="text-action" type="button" onClick={toggleZero}>{confirmedZeroSpending(plan) ? 'Undo $0 confirmation' : 'Confirm $0 a year'}</button>
         </div>
         <p>Only confirm $0 if you expect no everyday costs. Healthcare, housing and other bills entered separately still count.</p>
       </div>}
@@ -428,7 +428,7 @@ function Editor({plan,inputs,onApply,onSave,message,isSample:sample,draft,edit,c
         ? <>Extras are $0 in {preview.year}. Both levels give the same budget that year.</>
         : <>In {preview.year}, choosing {budget.level==='essential'?'essentials and extras adds ':'essentials only removes '}
           {monthly(preview.desired-preview.essential)} a month for extras.</>}</p>}
-      {!returnTo && active && plan.lifestyleBudget.simpleAnnual>0 && <div><button onClick={async()=>{
+      {!returnTo && active && plan.lifestyleBudget.simpleAnnual>0 && <div><button className="text-action" onClick={async()=>{
         if (await confirmAction('Use the previous annual amount of '+money(plan.lifestyleBudget.simpleAnnual)+' instead of the categories?', 'Use annual amount')) {
           onApply(setBudget(inputs,{...plan.lifestyleBudget,enabled:false}),'Previous annual amount restored.');
         }
@@ -437,13 +437,13 @@ function Editor({plan,inputs,onApply,onSave,message,isSample:sample,draft,edit,c
     </BudgetGroup>}
     {(!singleRow || source.field==='phases') && <BudgetGroup part="phases" label="Change spending by age" dialog={returnTo}
       detail={phaseIssue ? 'Review spending phase' : budget.phases.length ? budget.phases.length+(budget.phases.length===1?' phase':' phases') : null}>
-      <div className="rb-line"><h3>Spending phases</h3>{!singleRow && <button disabled={budget.phases.length>=30} onClick={addPhase}>+ Add phase</button>}</div>
+      <div className="rb-line"><h3>Spending phases</h3>{!singleRow && <button className="text-action" disabled={budget.phases.length>=30} onClick={addPhase}>+ Add phase</button>}</div>
       <p>To spend 10% less from a certain age, enter 90% for that phase. It applies to essentials and extras until the next phase begins.</p>
       {budget.phases.map((phase,i)=>(!singleRow || source.index===i) && <div className="rb-row rb-phase" key={i}>
         {field('phases',i,'label','Phase name','text')}{field('phases',i,'age','Start age')}{field('phases',i,'percent','Spending (%)')}
-        {!singleRow && <button aria-label={'Remove phase '+(i+1)} onClick={()=>remove('phases',i)}>Remove</button>}
+        {!singleRow && <button className="text-action" aria-label={'Remove phase '+(i+1)} onClick={()=>remove('phases',i)}>Remove</button>}
       </div>)}
-      {phaseIssue && !returnTo && <p id={errorId} role="alert">{issue}</p>}
+      {phaseIssue && !returnTo && <p id={errorId} role="alert" className="notice" data-level="problem">{issue}</p>}
       {!returnTo && !issue && <Schedule plan={plan} budget={budget} inputs={inputs}/>}
     </BudgetGroup>}
     {!returnTo && comparisonWarning && <section className="rb-coverage">
@@ -453,7 +453,7 @@ function Editor({plan,inputs,onApply,onSave,message,isSample:sample,draft,edit,c
     {!returnTo && <BudgetTest preview={eventPreview}/>}
     {!singleRow && (changed || returnTo) && <section data-jump="apply-budget">
       <div className="rb-line"><h3 tabIndex={-1}>Review budget draft</h3>
-        {!returnTo && <button type="button" onClick={async()=>{
+        {!returnTo && <button className="text-action" type="button" onClick={async()=>{
           if (!await confirmAction('Discard your unapplied budget entries? Your current plan will stay as it is.','Discard draft')) return;
           discard();
           revealSection(rows.current?.querySelector('select'),true);
@@ -466,7 +466,7 @@ function Editor({plan,inputs,onApply,onSave,message,isSample:sample,draft,edit,c
     {returnTo && <div className="source-actions">
       {issue && !issueInCategory && <span role="alert">{issue}</span>}
       <button type="button" className="primary-action" disabled={!!issue || inUse} onClick={apply}>Apply and return to {returnTo}</button>
-      <button type="button" onClick={onCancel}>Cancel</button>
+      <button className="text-action" type="button" onClick={onCancel}>Cancel</button>
     </div>}
     {!returnTo && !zero && <BudgetActions {...{preview,correction,message,inUse,apply,saveAction}}
       empty={!changed && !active && emptyRow===0 && draft.items.length===1}

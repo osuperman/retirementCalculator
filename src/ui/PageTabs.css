@@ -1,0 +1,6 @@
+.page-tabs {display:flex;flex-wrap:wrap;width:fit-content;max-width:100%;margin-bottom:16px}
+@media print {.page-tabs {display:none}}
+@media (max-width:760px) {
+  .page-tabs {width:100%}
+  .page-tabs button {flex:1 1 auto;text-wrap:balance}
+}

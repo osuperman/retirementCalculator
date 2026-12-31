@@ -1,7 +1,7 @@
 import { indexDestinations, searchDestinations, words } from './plannerSearch.js';
 import { withHelp } from './helpSearch.js';
 import { fieldDestinations } from './searchFields.js';
-import { healthcareSection } from './navigation.js';
+import { healthcareSection, YEAR_TABS } from './navigation.js';
 import { accountSections } from './accountSections.js';
 import { yearLabel } from './yearLabels.js';
 
@@ -106,7 +106,9 @@ function request(text) {
   const healthcare=/\b(?:medicare|healthcare|health insurance|turn(?:ing)? 65)\b/.test(raw);
   const subject=raw.replace(/^(?:where|how) (?:do|can) (?:i|we) /,'').replace(/\bset up\b/g,'set');
   const topic=subject.replace(/\b(?:my|our|the|set|change|edit|enter|show|review|update|open)\b/g,' ').replace(/\s+/g,' ').trim();
-  const destination=commonDestinations.find(([pattern])=>pattern.test(topic))?.[1];
+  // “Update balance” means the accounts. A mortgage or card balance names the debt.
+  const destination=topic==='balance' ? intent==='edit' ? 'settings-savings' : 'accounts'
+    : commonDestinations.find(([pattern])=>pattern.test(topic))?.[1];
   const crash=/^(?:crash|market cra(?:s|sh)?|stock crash)$|\bmarket (?:crash(?:es)?|decline|drop|drops|plunge)\b/.test(raw)
     && !/\b(?:inflation|social security|spending|other setbacks|order|history|historical)\b/.test(raw);
   let phrase=subject
@@ -196,17 +198,33 @@ function priority(item, {raw,topic,phrase,intent,destination,crash}) {
         (/\b(?:on|with|from|at) (?:age )?(?:medicare|65)\b/.test(raw) ||
          (/\bmedicare\b/.test(raw) && /\b(?:premium|healthcare|insurance|spending|costs?|out of pocket|how much|pay)\b/.test(raw)))) score+=95;
     if (item.key.startsWith('hsaQualified') && !/\bhsa\b/.test(raw)) score-=80;
+    if (item.key==='useHsaPayments' && !/\bhsa\b.*\boff\b|\b(?:off|disable|stop|skip)\b.*\bhsa\b/.test(raw)) score-=80;
   }
   return score;
+}
+
+// Searches such as “taxes in 2045” ask about one projected year.
+const yearTopics=[
+  [/^tax$/,'taxes'],[/^(?:withdrawal|account|(?:account )?balance|portfolio(?: value)?)$/,'accounts'],
+  [/^(?:|income|spending|bill|cash flow|shortfall)$/,'summary'],
+];
+function projectedYear(query,rows) {
+  const row=query.year && rows.find(item=>item.year===Number(query.year));
+  if (!row) return null;
+  const topic=query.topic.replace(/\b(?:\d{4}|year|in|for|during|of|i|total|projected|what|will|be|are|is|pay)\b/g,' ').replace(/\s+/g,' ').trim();
+  const yearTab=yearTopics.find(([pattern])=>pattern.test(topic))?.[1];
+  return {first:!!yearTab && (!query.intent || query.intent==='review'),item:{
+    id:'projection-year',tab:'years',yearTab:yearTab || 'summary',projectedYear:row.year,
+    title:'See '+yearLabel(row.year,row),area:'Year by year › '+YEAR_TABS[yearTab || 'summary'],
+    description:'See income, spending, taxes and portfolio value for this year.'}};
 }
 
 export function predict(index,text,rows=[]) {
   const query=request(text);
   if (!query.raw) return {results:[]};
   if (query.year && /^(?:year )?\d{4}$/.test(query.topic)) {
-    const row=rows.find(item=>item.year===Number(query.year));
-    return {results:row ? [{id:'projection-year',tab:'years',yearTab:'summary',projectedYear:row.year,
-      title:'Review '+yearLabel(row.year,row),area:'Year by year',description:'See income, spending and portfolio value for this year.'}] : []};
+    const year=projectedYear(query,rows);
+    return {results:year ? [year.item] : []};
   }
   const original=searchDestinations(index,text);
   const extra=query.phrase && query.phrase!==query.raw ? searchDestinations(index,query.phrase) : null;
@@ -244,5 +262,7 @@ export function predict(index,text,rows=[]) {
       item.note=item.field.label;
     }
   }
+  const year=projectedYear(query,rows);
+  if (year) results.splice(year.first ? 0 : results.length,0,year.item);
   return {results,suggestion:results.length ? undefined : original.suggestion || extra?.suggestion};
 }

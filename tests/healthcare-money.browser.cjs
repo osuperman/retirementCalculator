@@ -74,7 +74,7 @@ async function check() {
       await post.fill('6500');
       await post.press('Tab');
       await openPlannerPage(page,'Spending','Edit my plan');
-      await page.locator('.page-navigation .healthcare-shortcut').press('Enter');
+      await page.locator('.page-views .healthcare-shortcut').press('Enter');
       await form.locator(':scope > summary:focus').waitFor();
       await form.locator(':scope > summary').press('Enter');
       await openPageSection(page,'Healthcare before and after Medicare starts');

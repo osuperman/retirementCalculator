@@ -16,7 +16,7 @@ test('Every page has a purpose and Estate & beneficiaries opens directly alongsi
   assert.deepEqual(Object.keys(PAGE_HINTS).sort(),Object.keys(PAGE_TITLES).sort());
   assert.deepEqual(Object.keys(SETTING_HINTS),SETTINGS_PAGES.map(([id])=>id));
   for (const hint of [...Object.values(PAGE_HINTS),...Object.values(SETTING_HINTS)]) assert.match(hint,/\?$/);
-  assert.deepEqual(PLANNER_MENU.filter(([,pages])=>pages.length===1).map(([,pages])=>pages[0].tab),['plan','estate','reports']);
+  assert.deepEqual(PLANNER_MENU.filter(([,pages])=>pages.length===1).map(([,pages])=>pages[0].tab),['plan','changes','history','estate','reports']);
   assert.deepEqual(PLANNER_MENU.find(([title])=>title==='Timeline & results')[1].map(item=>item.tab),['timeline','portfolio','years','annual']);
   assert.deepEqual(pageLinks.timeline.map(link=>link.label),Object.values(TIMELINE_SECTIONS));
   for(const link of pageLinks.timeline) {

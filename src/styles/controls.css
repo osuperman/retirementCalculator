@@ -4,7 +4,7 @@
   :root {
     --touch-target:44px;
     --control-height:var(--touch-target);
-    --control-corner:var(--radius-control);
+    --control-corner:var(--radius-notice);
     --control-line:1px solid;
     --control-font-size:15px;
     --field-font-size:16px;
@@ -88,7 +88,7 @@
     & .term-info {align-items:center;justify-content:center;min-width:var(--inline-target);min-height:var(--inline-target)}
 
     /* Standalone actions. The surrounding page owns placement, never emphasis. */
-    & :is(button.primary-action,button.secondary-action,button.inverse-action,.edit-action) {
+    & :is(button.primary-action,button.secondary-action,.edit-action) {
       padding:var(--button-pad-y) var(--button-pad-x);
       border-radius:var(--control-corner);
       font:600 var(--control-font-size)/1.35 var(--body-font);
@@ -103,24 +103,23 @@
       background:var(--primary);color:var(--ink-inverse);border-color:var(--primary-border);
       &:enabled:hover {background:var(--brand-emphasis)}
     }
-    & button.inverse-action {
-      flex:none;background:transparent;color:var(--ink-inverse);border-color:currentColor;
-      &:enabled:hover {background:var(--brand-header-control)}
-      &:focus-visible {outline-color:var(--focus-inverse)}
-    }
     & button.secondary-action.destructive-action {
       color:var(--negative-ink);border-color:currentColor;
       &:enabled:hover {background:var(--negative-bg)}
     }
-    & :is(button.primary-action,button.secondary-action):disabled {
-      background:var(--surface-muted);color:var(--ink-tertiary);border-color:var(--line);opacity:1;
+    /* An unavailable button turns gray and stays readable. Never fade one. */
+    & button:disabled {color:var(--ink-tertiary);text-decoration:none}
+    & :is(button.primary-action,button.secondary-action,.year-stepper > button,.next-actions > button):disabled {
+      background:var(--surface-muted);color:var(--ink-tertiary);border-color:var(--line);
     }
     & button.secondary-action:is([aria-pressed=true],[aria-expanded=true]),
     & .edit-summary:is(:hover,:focus-visible) > .edit-action {background:var(--brand-tint)}
     & button.text-action {
-      font:600 14px/1.35 var(--body-font);color:var(--interactive);
-      text-decoration:underline;text-underline-offset:3px;
+      font:600 var(--read-size,14px)/1.35 var(--body-font);color:var(--link-ink,var(--interactive));
+      background:none;border:0;text-align:left;text-decoration:underline;text-underline-offset:3px;
       &:enabled:hover {text-decoration-thickness:2px}
+      &:disabled {color:var(--ink-tertiary);text-decoration:none}
+      &.destructive-action {--link-ink:var(--negative-ink)}
     }
 
     /* One treatment for tabs, view choices and unit selectors. Group layout
@@ -136,7 +135,7 @@
         font:500 14px/1.25 var(--body-font);
         text-decoration:none;
         &:is([aria-selected=true],[aria-pressed=true],[aria-current=page]) {
-          background:var(--surface);color:var(--ink);font-weight:600;box-shadow:none;
+          background:var(--surface);color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1px var(--interactive);
         }
         &:enabled:hover {text-decoration:underline;text-underline-offset:3px}
         &:focus-visible {position:relative;z-index:1;outline-color:var(--focus)}
@@ -216,4 +215,21 @@
     & .rb-editor .rb-category .rb-caption {padding-block:2px}
     & .rb-editor .rb-category :is(.rb-amount,.rb-ages label) {padding-block:var(--target-inset);margin-block:calc(-1 * var(--target-inset))}
   }
+}
+
+/* Every "show more" label is green and semibold with the browser's triangle.
+   Full-width rows, rows with an Edit button, menus and the "i" on a figure
+   keep their own layout. */
+:root :is(.planner-app,.start-page,dialog,[role=dialog]) summary:where(:not(
+  .section-row,.edit-summary,.metric-detail > *,.scenario-menu > *,[data-settings-title] > *
+)) {
+  width:fit-content;
+  max-width:100%;
+  align-content:center;
+  color:var(--interactive);
+  font-size:var(--read-size,15px);
+  font-weight:600;
+  text-align:left;
+  &:hover {text-decoration:underline;text-underline-offset:3px}
+  & > span {margin-left:8px;color:var(--ink-secondary);font-weight:400}
 }

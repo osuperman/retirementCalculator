@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { yearLabel } from './yearLabels.js';
+import './Dialog.css';
 import './MoneyYearPanel.css';
 
 // Use the displayed rows for every control, including when a period is filtered.
@@ -35,11 +36,11 @@ export function MoneyYearPanel({title,rows,year,pick,fields,real,children,onYear
           <span className="sr-only print:not-sr-only">{yearLabel(year,rows)}</span>
           {fields.map(([label,amount,role])=><div className="myp-amount" key={label}><span>{label}</span><b data-money={role}>{amount}</b></div>)}
         </div>
-        {onYear && <button type="button" className="myp-jump" onClick={()=>{expand(false);onYear(year);}}>{link || 'See the details for '+yearLabel(year,rows)} →</button>}
+        {onYear && <button type="button" className="text-action myp-jump" onClick={()=>{expand(false);onYear(year);}}>{link || 'See the details for '+yearLabel(year,rows)} →</button>}
       </div>
     </div>
   </>;
   return <div className="myp-shell">
-    {expanded ? <dialog aria-label={title} className="myp-dialog" ref={modal} onCancel={()=>expand(false)}>{content}</dialog> : content}
+    {expanded ? <dialog aria-label={title} className="app-dialog myp-dialog" ref={modal} onCancel={()=>expand(false)}>{content}</dialog> : content}
   </div>;
 }

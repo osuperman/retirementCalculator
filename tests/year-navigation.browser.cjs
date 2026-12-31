@@ -22,8 +22,8 @@ async function check() {
     const panel = p.locator('.year-list');
     const rows = panel.locator('[data-year]');
     const current = panel.locator('[aria-current]');
-    const previous = p.locator('.year-tools button').first();
-    const next = p.locator('.year-tools button').last();
+    const previous = p.locator('.year-inspector').getByRole('button',{name:/^Previous year/});
+    const next = p.locator('.year-inspector').getByRole('button',{name:/^Next year/});
     const tabs = p.getByRole('tablist',{name:'Year details'});
     const tab = name => tabs.getByRole('tab',{name});
     const summary = tab('Year summary');
@@ -61,7 +61,7 @@ async function check() {
     await taxes.click();
     await checkTab('Income and taxes');
     assert.ok(await planBack.isVisible());
-    assert.ok(await p.getByRole('button',{name:/Return to Summary/}).isVisible());
+    assert.ok(await p.locator('.workspace-status').getByRole('button',{name:/Open Summary/}).isVisible());
     assert.ok(await tabs.evaluate(tabs=>tabs.getBoundingClientRect().bottom<=
       document.querySelector('.year-balance').getBoundingClientRect().top));
     await p.getByRole('checkbox',{name:'Show zero values'}).check();

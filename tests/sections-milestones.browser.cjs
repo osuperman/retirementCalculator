@@ -41,7 +41,7 @@ async function check() {
     async function* charts() {
       yield summary;
       yield flow;
-      await summary.getByRole('button',{name:'View portfolio by account'}).click();
+      await summary.getByRole('button',{name:'Open Portfolio over time'}).click();
       await accounts.locator('.home-sale-marker').waitFor();
       yield accounts;
       await openPlannerPage(p,'Summary');
@@ -84,8 +84,8 @@ async function check() {
     await p.getByRole('heading',{name:'Age 56 in 2030'}).waitFor();
     await openPlannerPage(p,'Spending','Edit my plan');
     assert.equal(await expanded.count(),0);
-    await search('Your home','Your home');
-    await p.locator('details[open] > summary:visible').filter({hasText:'Your home'}).waitFor();
+    await search('Home, mortgage and rent','Home, mortgage and rent');
+    await p.locator('details[open] > summary:visible').filter({hasText:'Home, mortgage and rent'}).waitFor();
     assert.equal(await expanded.count(),1);
     await search('Your budget month by month','Your budget month by month');
     const budget=p.locator('details[data-settings-title="Your budget month by month"]');

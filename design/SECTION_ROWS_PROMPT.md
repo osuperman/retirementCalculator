@@ -83,7 +83,7 @@ For a couple, each person's pension is inside their income row. Mention it there
 | Everyday costs in retirement | $60,000 a year | In today's dollars, or From categories, at the start |
 | Healthcare before and after Medicare starts | $9,000 a year before Medicare | $6,500 a year with Medicare |
 | Surviving spouse (couple) | $48,000 a year | In today's dollars |
-| Your home | $1,850 a month mortgage, or $2,100 a month rent | $11,400 a year in home bills |
+| Home, mortgage and rent | $1,850 a month mortgage, or $2,100 a month rent, adding “from 2040 (age 59)” when rent starts later | $11,400 a year in home bills |
 | Debts and loans | 1 loan, $14,200 owed | $410 a month, ends in 2029 |
 | Additional properties | 2 properties | Name them if they fit |
 | Care and one-time costs | $45,000 one-time cost in 2031 | Care costs from 2050, or No care costs added |
@@ -93,7 +93,7 @@ For a couple, each person's pension is inside their income row. Mention it there
 | Your budget month by month | The selected year and age | |
 
 - Today, a yearly amount entered without categories reads “Review annual amount”. Show the amount.
-- “Your home” drops “· Rent, mortgage and bills” from its title. Use “No home costs entered” when it is empty. When both rent and ownership costs exist, show rent first and ownership costs second.
+- “Home, mortgage and rent” names everything in the section, in the order its groups appear. Use “No home costs entered” when it is empty. When both rent and ownership costs exist, show rent first and ownership costs second.
 - For a couple, healthcare shows one line per person with their name, each with the before and with-Medicare amounts.
 - Leave out a period that doesn't apply, such as costs before Medicare for someone already on it.
 

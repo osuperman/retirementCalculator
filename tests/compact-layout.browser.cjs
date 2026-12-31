@@ -52,7 +52,7 @@ async function checkBasics(page, compact) {
     };
   });
   assert.deepEqual(sizes, compact
-    ? { minHeight:'48px', title:'16px', weight:'600', value:'15px', detail:'13px' }
+    ? { minHeight:'48px', title:'16px', weight:'600', value:'15px', detail:'14px' }
     : { minHeight:'56px', title:'18px', weight:'700', value:'16px', detail:'14px' });
 }
 
@@ -127,8 +127,9 @@ async function check(primaryPointer) {
     await resize(1536,780,true);
     assert.equal(await p.locator('.plan-review').isVisible(),false);
     await p.locator('.panel-review-link').press('Enter');
-    const review = p.locator('.plan-review:visible .review-close:focus');
+    const review = p.locator('.plan-review:visible .review-close');
     await review.waitFor();
+    await p.locator('.workspace-heading h2:focus').filter({hasText:'Things to check'}).waitFor();
     assert.equal(await p.locator('.panel-review-link').isVisible(),false);
     assert.doesNotMatch(await p.locator('.plan-review').innerText(),/Choose one to check|\+ \d+ more/);
     const belowHeader = node => node.getBoundingClientRect().top >=

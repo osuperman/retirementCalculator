@@ -48,7 +48,7 @@ export function AnnualExpenses({inputs,field,onApply}) {
         <NumericField emptyZero className="block w-full" min={0} step="any" value={value}
           onValue={cost=>{if (cost>=0 && cost<=1e10) apply({...entries,[name]:cost});}}/>
       </label>
-      <button type="button" className="font-semibold underline" aria-label={'Remove '+name} onClick={()=>remove(name)}>Remove</button>
+      <button type="button" className="text-action" aria-label={'Remove '+name} onClick={()=>remove(name)}>Remove</button>
     </div>)}
     {(total==null || entries) && available.length>0 && <label className="block">
       {working?'Add an expense before retirement':'Add a survivor expense'}
@@ -59,7 +59,7 @@ export function AnnualExpenses({inputs,field,onApply}) {
     </label>}
     {total==null ? <>
       <p>{working?'Without an estimate, we assume you spend your remaining pay.':'Without an estimate, we keep the household budget.'}</p>
-      <button type="button" className="font-semibold underline" onClick={()=>apply({})}>Use $0 a year</button>
-    </> : <button type="button" className="font-semibold underline" onClick={clear}>{working?'Use remaining pay':'Use the household budget'}</button>}
+      <button type="button" className="text-action" onClick={()=>apply({})}>Use $0 a year</button>
+    </> : <button type="button" className="text-action" onClick={clear}>{working?'Use remaining pay':'Use the household budget'}</button>}
   </fieldset>;
 }

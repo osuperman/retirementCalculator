@@ -5,27 +5,22 @@
 .spending-editor fieldset { min-width:0; }
 .retirement-healthcare { container-type:inline-size; }
 .retirement-healthcare > fieldset > legend { margin-bottom:8px; font-size:1.125rem; font-weight:700; overflow-wrap:anywhere; }
-.retirement-healthcare details > summary { cursor:pointer; padding:12px 0; font-weight:600; color:var(--interactive); }
-.retirement-healthcare .healthcare-example > summary { text-decoration:underline; text-underline-offset:3px; }
 .retirement-healthcare details:not(.medicare-date,.healthcare-example) { margin-block:0; border-top:1px solid var(--line); }
 .retirement-healthcare .healthcare-example[open] { border-bottom:1px solid var(--line); }
 .retirement-healthcare details:not(.medicare-date)[open] { padding-bottom:16px; }
 .retirement-healthcare details:not(.medicare-date) > p { margin-top:8px; }
-.retirement-healthcare .medicare-date { background:var(--brand-tint); border-radius:var(--radius-control); margin-bottom:16px; }
-.retirement-healthcare .medicare-date > summary { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; padding:12px 16px; font-weight:400; color:var(--ink); }
-.medicare-date > summary::-webkit-details-marker { display:none; }
-.medicare-date :is(.medicare-edit,.medicare-close) { color:var(--interactive); font-weight:600; text-decoration:underline; text-underline-offset:3px; }
-.medicare-date[open] .medicare-edit,.medicare-date:not([open]) .medicare-close { display:none; }
+.retirement-healthcare .medicare-date { background:var(--brand-tint); border-radius:var(--radius-notice); margin-bottom:16px; }
+.retirement-healthcare .medicare-date > summary { padding:10px 16px; }
 .healthcare-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 24px; }
 .healthcare-periods { gap:16px; margin-bottom:12px; }
-.healthcare-periods > div { padding:16px; border:1px solid var(--brand-border); border-radius:var(--radius-control); }
+.healthcare-periods > div { padding:16px; border:1px solid var(--brand-border); border-radius:var(--radius-notice); }
 .healthcare-periods > div label { font-size:1rem; font-weight:700; color:var(--brand-header); }
 .medicare-date .healthcare-fields { padding:4px 16px 12px; --line-strong:var(--ink-muted); }
 .healthcare-fields p:not(.edit-result), .retirement-healthcare .financial-group p { font-size:.875rem; color:var(--ink-secondary); margin-top:6px; }
 .healthcare-fields p > strong { display:block; font-weight:600; color:var(--ink); margin-bottom:4px; }
 .retirement-healthcare .financial-group { padding-top:0; border:0; }
 .retirement-healthcare .financial-group label { min-width:0; }
-.retirement-healthcare .financial-group .help-note { margin-block:0; }
+.retirement-healthcare .financial-group .notice { margin-block:0; }
 @container (max-width:660px) {
   .healthcare-fields,.retirement-healthcare .financial-group { grid-template-columns:minmax(0,1fr); }
 }
@@ -37,19 +32,15 @@
 .settings-editor .section-body label:has(> input[type=checkbox]), .settings-editor .financial-details label:has(> input[type=checkbox]) { display:flex; align-items:flex-start; gap:8px; }
 .settings-editor label > input[type=checkbox] { margin-top:3px; flex:none; }
 .settings-editor :is(.financial-details,.inherit-fields) [data-needs-review=true] { border-color:var(--warning); background:var(--warning-bg); }
-.settings-editor input[type=number]:disabled { background:var(--surface-muted); color:var(--ink-tertiary); cursor:not-allowed; opacity:1; }
-.help-note { position:relative; margin:8px 0; padding:9px 12px 9px 38px;  border-radius:4px; background:var(--brand-tint); color:var(--ink-secondary); font-size:14px; line-height:1.5; }
-.help-note::before { content:"i" / "Help"; position:absolute; left:11px; top:10px; width:17px; height:17px; border-radius:50%; background:var(--interactive); color:var(--ink-inverse); font:700 12px/17px var(--body-font); text-align:center; }
-.help-note p + p { margin-top:4px; }
-.section-body .help-note,.financial-group .help-note { grid-column:1/-1; }
+.settings-editor input[type=number]:disabled { cursor:not-allowed; }
+.section-body .notice,.financial-group .notice { grid-column:1/-1; }
 .field-review-note { display:block; font-size:14px; margin-top:5px; color:var(--warning-ink); }
 .field-unconfirmed-note { display:block; font-size:14px; margin-top:5px; color:var(--ink-muted); }
 .field-review-note[data-needs-review=true] { color:var(--warning-ink); }
 .review-actions { display:flex; flex-wrap:wrap; gap:8px 16px; margin-top:8px; }
-.review-actions button { color:var(--interactive); font-weight:600; text-decoration:underline; text-underline-offset:3px; }
 .projection-notice .review-actions button {
-  margin-top:0; text-align:left; background:transparent; border:0;
-  padding:0; color:var(--interactive); overflow-wrap:anywhere;
+  margin-top:0; text-align:left;
+  padding:0; overflow-wrap:anywhere;
 }
 .projection-notice + .projection-notice { margin-top:10px }
 .settings-workspace { display:grid; gap:20px; }
@@ -66,9 +57,9 @@
 .settings-section,.financial-details { scroll-margin-top:80px; }
 .settings-editor > div { box-shadow:none; }
 /* Sections within a single white panel read as one list, including the native disclosures. */
-.settings-editor > .bg-white [data-settings-page] > [data-settings-title] { margin-block:0; border-radius:0; }
-.settings-editor > .bg-white [data-settings-page]:not([hidden]) ~ [data-settings-page] > [data-settings-title],
-.settings-editor > .bg-white [data-settings-title] + [data-settings-title] { border-top:1px solid var(--line-soft); }
+.settings-editor > .bg-surface [data-settings-page] > [data-settings-title] { margin-block:0; border-radius:0; }
+.settings-editor > .bg-surface [data-settings-page]:not([hidden]) ~ [data-settings-page] > [data-settings-title],
+.settings-editor > .bg-surface [data-settings-title] + [data-settings-title] { border-top:1px solid var(--line-soft); }
 .settings-editor [data-settings-title] > .section-row:focus-visible { outline-offset:-4px; }
 .settings-editor .section-body { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 24px; padding:20px; }
 .settings-editor .section-body[hidden] { display:none; }

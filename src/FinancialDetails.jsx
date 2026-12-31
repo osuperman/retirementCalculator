@@ -1,5 +1,6 @@
 import { marketplaceStatus } from './finance/marketplaceStatus.js';
 import { fieldLabel } from './finance/fieldLabels.js';
+import { countsPastPlanPenalty } from './finance/policy.js';
 import { NumericField } from './ui/PlannerWorkspace.jsx';
 import { finishFieldEdit } from './ui/finishFieldEdit.js';
 import { EditSummary } from './ui/EditSummary.jsx';
@@ -38,17 +39,17 @@ function useDetailFields(values,onChange,owner) {
   </label>);
   const number=(key,label,nullable=false,placeholder)=> {
     const unconfirmed=nullable && values[key] == null && !placeholder;
-    return <label data-review-field={key} className="block text-xs text-slate-700" key={key}>{label}
+    return <label data-review-field={key} className="block text-xs text-ink-secondary" key={key}>{label}
       <NumericField {...attributes(key,unconfirmed)} className={inputClass} min="0" step="any" nullable={nullable}
         emptyZero={!nullable && label.includes('($)')} data-unconfirmed={unconfirmed}
         placeholder={placeholder ?? (nullable ? 'Not entered' : undefined)} value={values[key]} onValue={onChange(key)}/>
       {marker(key,unconfirmed)}
     </label>;
   };
-  const select=(key,label,options)=><label data-review-field={key} className="block text-xs text-slate-700" key={key}>{label}<select {...attributes(key, (values[key] ?? options[0][0]) === 'unknown')} className={inputClass} data-unconfirmed={(values[key] ?? options[0][0]) === "unknown"} value={values[key] ?? options[0][0]} onChange={e=>onChange(key)(e.target.value)}>{options.map(([value,text])=><option key={value} value={value}>{text}</option>)}</select>{marker(key, (values[key] ?? options[0][0]) === 'unknown')}</label>;
-  const check=(key,label)=><label data-review-field={key} className="flex gap-2 text-xs text-slate-700" key={key}><input {...attributes(key)} type="checkbox" checked={values[key]===true} onChange={e=>onChange(key)(e.target.checked)}/><span>{label}{marker(key)}</span></label>;
-  const date=(key,label)=><label data-review-field={key} className="block text-xs text-slate-700" key={key}>{label}<input {...attributes(key)} className={inputClass} type="date" value={values[key] || ''} onChange={e=>onChange(key)(e.target.value)}/>{marker(key)}</label>;
-  const percent=(key,label,nullable=false)=><label data-review-field={key} className="block text-xs text-slate-700">{label} (%)
+  const select=(key,label,options)=><label data-review-field={key} className="block text-xs text-ink-secondary" key={key}>{label}<select {...attributes(key, (values[key] ?? options[0][0]) === 'unknown')} className={inputClass} data-unconfirmed={(values[key] ?? options[0][0]) === "unknown"} value={values[key] ?? options[0][0]} onChange={e=>onChange(key)(e.target.value)}>{options.map(([value,text])=><option key={value} value={value}>{text}</option>)}</select>{marker(key, (values[key] ?? options[0][0]) === 'unknown')}</label>;
+  const check=(key,label)=><label data-review-field={key} className="flex gap-2 text-xs text-ink-secondary" key={key}><input {...attributes(key)} type="checkbox" checked={values[key]===true} onChange={e=>onChange(key)(e.target.checked)}/><span>{label}{marker(key)}</span></label>;
+  const date=(key,label)=><label data-review-field={key} className="block text-xs text-ink-secondary" key={key}>{label}<input {...attributes(key)} className={inputClass} type="date" value={values[key] || ''} onChange={e=>onChange(key)(e.target.value)}/>{marker(key)}</label>;
+  const percent=(key,label,nullable=false)=><label data-review-field={key} className="block text-xs text-ink-secondary">{label} (%)
     <NumericField {...attributes(key,nullable && values[key]==null)} className={inputClass} min="0" max="100" step="any" nullable={nullable}
       value={values[key]==null ? null : Number((values[key]*100).toFixed(10))}
       onValue={value=>onChange(key)(value==null ? null : value/100)}/>{marker(key,nullable && values[key]==null)}
@@ -64,19 +65,23 @@ function useDetailFields(values,onChange,owner) {
         }}/>
     </label>)}
   </fieldset>;
-  return {date,check,history,marker,number,percent,select,startYear,taxStatus};
+  return {date,check,history,marker,number,pending,percent,select,startYear,taxStatus};
 }
 
 export function HsaPayments({values,onChange,owner}) {
-  const {number,select}=useDetailFields(values,onChange,owner);
+  const {check,number,select}=useDetailFields(values,onChange,owner);
+  const on=values.useHsaPayments!==false;
   return <details className="my-3">
-    <EditSummary>Paying bills from a health savings account (HSA) · Optional</EditSummary>
+    <EditSummary>Paying bills from a health savings account (HSA) · {on ? 'Optional' : 'Off'}</EditSummary>
     <div className="financial-group">
-        <p className="help-note">Keep the full cost in your yearly estimates above. These limits tell us how much your HSA can pay toward those same bills.</p>
+      {check('useHsaPayments',fieldLabel('useHsaPayments'))}
+      {on ? <>
+        <p className="notice">Clear the box if this doesn’t apply to you. Otherwise, keep the full cost in your yearly estimates above. These limits tell us how much your HSA can pay toward those same bills.</p>
         {number('hsaQualifiedExpenses','Yearly medical bills your HSA can pay, excluding premiums ($)')}
         {number('hsaQualifiedPremiums','Yearly insurance premiums your HSA can pay ($)')}
         {select('hsaPremiumType','Which premiums would your HSA pay?',[['none','None'],['cobra','COBRA'],['unemployment','Unemployment'],['medicare','Medicare (65+)']])}
         <p>Choose “None” for regular insurance or Medigap. Choose “Unemployment” for health coverage while you receive unemployment benefits.</p>
+      </> : <p role="status" className="notice">HSA payments are off, so the plan pays these costs from income and other accounts. Any amounts you entered here are kept but not counted. From age 65, the plan can still use HSA money for any cost if your other accounts fall short, and we tax those withdrawals as income.</p>}
     </div>
   </details>;
 }
@@ -87,7 +92,7 @@ export function MarketplaceAssistance({values,onChange,household}) {
   return <details className="my-3" data-review-owner={owner}>
     <EditSummary>Marketplace premium assistance before Medicare{household?' for your household':''} · Optional</EditSummary>
     <div className="financial-group">
-      <p className="help-note">If you want us to estimate help with Marketplace insurance, include the full premium in your yearly costs before Medicare. The prices below help us calculate the discount. They don’t add another bill.</p>
+      <p className="notice">If you want us to estimate help with Marketplace insurance, include the full premium in your yearly costs before Medicare. The prices below help us calculate the discount. They don’t add another bill.</p>
       {check('useAcaSubsidyEstimate',fieldLabel('useAcaSubsidyEstimate'))}
       {check('acaEligible','I have no other coverage option that rules out assistance, such as an affordable employer plan')}
       {number('acaAnnualPremium',fieldLabel('acaAnnualPremium')+' ($)')}
@@ -97,21 +102,21 @@ export function MarketplaceAssistance({values,onChange,household}) {
       <p className="col-span-full">We count only retired months before Medicare. If you enter a year, other years can include up to 12 months of coverage.</p>
       {household && <>
         {number('primaryPremiumShare','Primary person’s share of the premium (0–1)')}
-        <p className="help-note">Enter 0.5 for an even split. We stop counting each person’s share in the month their Medicare starts.</p>
+        <p className="notice">Enter 0.5 for an even split. We stop counting each person’s share in the month their Medicare starts.</p>
       </>}
-      <p role="status" className="help-note">{marketplaceStatus(values)}</p>
+      <p role="status" className="notice">{marketplaceStatus(values)}</p>
     </div>
   </details>;
 }
 
 export default function FinancialDetails({values,onChange,household=false,personOnly=false,scope='',onSetting}) {
   const owner = household ? 'shared' : personOnly ? scope.toLowerCase() : 'individual';
-  const {date,check,history,marker,number,percent,select,startYear,taxStatus}=useDetailFields(values,onChange,owner);
+  const {date,check,history,marker,number,pending,percent,select,startYear,taxStatus}=useDetailFields(values,onChange,owner);
   const title = `${scope || (household ? 'Household' : personOnly ? values.name || 'Owner' : '')}${scope || household || personOnly ? ': ' : ''}Tax and account details`;
-  return <details data-review-owner={owner} data-settings-title={title} className="financial-details my-4 rounded border border-slate-200 bg-slate-50 p-3">
+  return <details data-review-owner={owner} data-settings-title={title} className="financial-details my-4 rounded-md border border-line-soft bg-surface-muted p-3">
     <SectionRow title={title} section="tax" owner={owner} checkAsValue
       description={personOnly && values.name !== scope ? values.name : undefined}/>
-    <p className="help-note">These details make your plan more accurate. Fill in what you know and leave the rest blank. Enter yearly amounts at today’s prices, unless a past year is shown. For medical bills, HSA payments and Marketplace premium assistance,{' '}
+    <p className="notice">These details make your plan more accurate. Fill in what you know and leave the rest blank. Enter yearly amounts at today’s prices, unless a past year is shown. For medical bills, HSA payments and Marketplace premium assistance,{' '}
       <button type="button" className="text-action" onClick={()=>onSetting(household
         ? {owner,fields:['useAcaSubsidyEstimate']} : {owner,fields:['healthcarePre65']})}>{healthcareShortcut}</button>.</p>
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -123,11 +128,15 @@ export default function FinancialDetails({values,onChange,household=false,person
         {number('priorEmployerWages','What this employer paid you last year ($)',true)}
         {check('rothCatchupAvailable','My work plan lets me make additional Roth contributions after age 50')}
         {check('currentEmployerPlan','My 401(k) or similar workplace plan is with my current employer')}
+        {countsPastPlanPenalty(values) && <>
+          {check('pastPlanPenaltyChecked',fieldLabel('pastPlanPenaltyChecked'))}
+          <p className="notice">Your estimate includes this penalty on withdrawals before age 59½. You usually owe it if you left this employer before the year you turned 55. If you left later, you may not, so the estimate is cautious.</p>
+        </>}
         {check('fivePercentOwner','I own more than 5% of the company I work for')}
         </fieldset><fieldset className="financial-group"><legend>HSA eligibility and Medicare</legend>
         {select('hsaCoverage','What kind of HSA health plan do you have?',[['unknown','Not entered'],['none','None, I can’t add to an HSA'],['self','High-deductible plan, just me'],['family','High-deductible plan, family']])}
         {number('hsaEligibleMonths','Months a year you can add to an HSA (0–12)')}
-        <p className="help-note">The plan stops HSA contributions when you retire or Medicare starts, whichever comes first.{' '}
+        <p className="notice">The plan stops HSA contributions when you retire or Medicare starts, whichever comes first.{' '}
           <button type="button" className="text-action" onClick={()=>onSetting({owner,fields:['medicareStartYear']})}>Change {personOnly ? (values.name || scope)+'’s' : 'your'} Medicare start date in Spending</button>
         </p>
         {check('hsaPayroll','My HSA contributions come out of my paycheck before tax')}
@@ -136,13 +145,14 @@ export default function FinancialDetails({values,onChange,household=false,person
         {number('ssClaimMonth','Month your Social Security starts (1–12)')}
         {values.ssAge===62 && <>
           {number('ssFirstEligibleMonth','First month you can get Social Security in the year you turn 62 (1–13)',true)}
-          <p className="help-note">Leave blank to use the month after your birthday. Enter 13 for January of the next year.</p>
+          <p className="notice">Leave blank to use the month after your birthday. Enter 13 for January of the next year.</p>
         </>}
-        <p className="help-note">Your Social Security estimate may assume you keep working. If you plan to stop earlier, your real benefit may be lower.</p>
+        <p className="notice">Your Social Security estimate may assume you keep working. If you plan to stop earlier, your real benefit may be lower.</p>
         {personOnly && check('ssIncludesSpousal','Do not add a spousal benefit. This person can’t get one, or the amount already includes it')}
         {number('ssPriorWithheldMonths','Months of Social Security already held back because of work, before this plan starts',true)}
         <details data-review-field="ssMonthlyEarnings" className="sm:col-span-2"><EditSummary>Monthly pay, if you work while getting Social Security</EditSummary>{marker('ssMonthlyEarnings')}
-          <p className="help-note">Social Security can be reduced if you work before full retirement age. We spread your pay evenly over the year. If yours is uneven, add a year and enter your pay by month. A blank month counts as no pay.</p>
+          <p className="notice">Social Security can be reduced if you work before full retirement age. We spread your pay evenly over the year. If yours is uneven, add a year and enter your pay by month. A blank month counts as no pay.</p>
+          {(values.evenPayChecked || pending('ssMonthlyEarnings').length>0) && <div className="mb-3">{check('evenPayChecked',fieldLabel('evenPayChecked'))}</div>}
           {Object.keys(values.ssMonthlyEarnings || {}).map(year=><fieldset key={year} className="my-2 grid grid-cols-3 gap-2"><legend className="text-sm">Pay in {year}</legend>{Array.from({length:12},(_,i)=><label key={i} className="text-xs">Month {i+1}<input className={inputClass} type="number" min="0" value={values.ssMonthlyEarnings[year][i] || ''} onChange={e=>onChange('ssMonthlyEarnings')({...values.ssMonthlyEarnings,[year]:Array.from({length:12},(_,j)=>i===j?Number(e.target.value):values.ssMonthlyEarnings[year][j] || 0)})}/></label>)}</fieldset>)}
           <label className="text-xs">Add a year<input className={inputClass} type="number" placeholder="2026" onBlur={e=>{
             const year=Number(e.target.value);
@@ -154,7 +164,7 @@ export default function FinancialDetails({values,onChange,household=false,person
           {number('survivorSsAnnual','Yearly survivor benefit from Social Security ($)',true)}
           {number('survivorSsAge','Age you would start survivor benefits (60–100)')}
           {number('survivorSsMonth','Month they would start (1–12)')}
-          <p className="help-note">Survivor benefits can start at 60 at the earliest. The plan pays the larger of this person’s own benefit and the survivor benefit. Leave the amount blank and we estimate it. We don’t cover disability or benefits for children.</p>
+          <p className="notice">Survivor benefits can start at 60 at the earliest. The plan pays the larger of this person’s own benefit and the survivor benefit. Leave the amount blank and we estimate it. We don’t cover disability or benefits for children.</p>
         </>}
         {personOnly && number('deathYear','What if this person dies in this year? (optional)',true)}
         {values.deathYear != null && <>
@@ -176,12 +186,12 @@ export default function FinancialDetails({values,onChange,household=false,person
           {number('seppRecaptureInterest','Interest owed for that change ($)',true)}
         </>}
         </fieldset><fieldset className="space-y-2 sm:col-span-2" data-review-field="rothConversions"><legend className="text-sm font-medium">Money you already moved to a Roth IRA</legend>
-          <p className="help-note">Combine all moves in the same tax year in one row.</p>
+          <p className="notice">Combine all moves in the same tax year in one row.</p>
           {(values.rothConversions || []).map((v,index)=><div key={index} className="grid grid-cols-3 gap-2">
             {['year','amount','taxableAmount'].map((field)=><label className="text-xs" key={field}>{field==='year'?'Tax year':field==='amount'?'Amount still in the account ($)':'Part you paid tax on when you moved it ($)'}<input data-roth-entry={index+'-'+field} className={inputClass} type="number" min="0" value={v[field] || ''} onChange={e=>onChange('rothConversions')((values.rothConversions || []).map((item,i)=>i===index?{...item,[field]:Number(e.target.value)}:item))}/></label>)}
-            <button type="button" className="text-left text-xs text-red-700" onClick={()=>onChange('rothConversions')(values.rothConversions.filter((_,i)=>i!==index))}>Remove</button>
+            <button type="button" className="text-action text-negative-ink" onClick={()=>onChange('rothConversions')(values.rothConversions.filter((_,i)=>i!==index))}>Remove</button>
           </div>)}
-          <button type="button" className="text-xs font-medium text-blue-700" onClick={()=>{
+          <button type="button" className="text-action" onClick={()=>{
             const rows=values.rothConversions ?? [];
             let year=startYear-1;
             while (year>=1998 && rows.some(row=>row.year===year)) year--;

@@ -44,10 +44,10 @@ export function decisionNotes(inputs,results) {
   });
   if (working.length) add('Check pay before comparing dates',
     'No salary is confirmed for '+working.map(o=>o==='individual'?'your working years':ownerName(inputs,o)).join(' and ')+'. Changing retirement dates may shift contributions without adding pay.',
-    'Review income',{page:'income'});
+    'Edit income',{page:'income'});
   if (plan.creditCardDebt>0) add('Review debt payments',
     'Your opening credit card balance is '+money(plan.creditCardDebt)+'. Check the payment and interest rate before weighing cuts to retirement spending.',
-    'Review debt',{tab:'debts'});
+    'Edit debts',{tab:'debts'});
   const first=rows.find(r=>r.phase!=='accumulation' && r.grossWithdrawal>0);
   if (first) add('What if markets fall when you first take money out?',
     'Your first retirement withdrawal could be '+money(real(first.grossWithdrawal,first))+' in '+yearLabel(first.year,results)+'. Try the same returns in a different order to see how early losses affect later bills.',
@@ -55,7 +55,7 @@ export function decisionNotes(inputs,results) {
   const extra=rows.filter(r=>r.irmaaSurcharge>0);
   if (extra.length) add('What could raise your Medicare premiums?',
     'Your first projected surcharge is in '+yearLabel(extra[0].year,results)+'. Extra charges total '+money(extra.reduce((sum,r)=>sum+real(r.irmaaSurcharge,r),0))+' over '+extra.length+(extra.length===1?' year.':' years.')+' Check the income history behind them.',
-    'See credits and surcharges',{tab:'healthReport',view:2});
+    'Open Projected healthcare costs',{tab:'healthReport',view:2});
   const required=rows.find(r=>r.rmdAmount>0);
   if (required) add('Look ahead to required withdrawals',
     'Your first required withdrawal from your own accounts could be '+money(real(required.rmdAmount,required))+' in '+yearLabel(required.year,results)+'. Compare how conversions affect taxes and later withdrawals.',

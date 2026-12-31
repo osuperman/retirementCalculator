@@ -178,6 +178,7 @@ export function irmaaStatus(plan, year, firstDeath = Infinity, current = 'mfj') 
 }
 
 export function eligibleExpenses(person, medical) {
+  if (person.useHsaPayments === false) return {...person, hsaQualifiedExpenses:0, hsaQualifiedPremiums:0};
   const premiumStart = person.hsaPremiumType === 'medicare'
     ? (medical.afterStart ?? medical.start) : medical.start;
   if (medical.last === 12 && medical.start === 1 && premiumStart === 1) return person;

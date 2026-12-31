@@ -65,7 +65,7 @@ export function questionCatalog(couple) {
       ['questions','Retirement questions','Choose a question and find the right tool.','help common questions','Help',['Questions about my retirement']],
       ['reading','Reading preferences','Change text size, contrast, spacing or table detail.','accessibility large fonts high contrast simplify','Help'],
       ['ai','Ask AI about this plan','Review what would be shared before you ask a question.','AI consent privacy','Help',['Ask about this plan']],
-      ['changes','Quick edits','Adjust ages or growth rates in your current plan. You can undo these changes.','sliders draft retirement','Edit my plan',['Try changes']],
+      ['changes','Quick edits','Adjust ages or growth rates in your current plan. You can undo these changes.','sliders draft retirement','Current plan',['Try changes']],
       ['save','Save plan','Go to the Save button or check whether your plan is already saved.','save status','Current plan',['Save changes','Save my plan']],
       ['actions','Plan actions','Open Manage plans or create, copy, rename, delete, import or export a plan.','new blank plan save copy restart sample numbers file','Header',
         ['More','Set up a new plan','Save as new','Start over with sample numbers','Rename plan','Delete plan','Import a plan','Export this plan','New blank plan','Save a copy','Restart with sample numbers',samplePlanAction]],

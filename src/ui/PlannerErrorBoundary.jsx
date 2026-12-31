@@ -22,9 +22,9 @@ export default class PlannerErrorBoundary extends Component {
     return <main className="planner-error space-y-3">
       <h1 className="text-2xl font-semibold">We couldn’t display your plan</h1>
       <p>Reloading will clear unsaved edits. Before you reload, download a recovery copy of your saved plans. Keep the file private because it contains your financial details.</p>
-      <button className="mr-4 underline" onClick={()=>this.download()}>Download recovery copy</button>
-      <button className="underline" onClick={()=>window.location.reload()}>Reload planner</button>
-      <p role="alert">{this.state.notice}</p>
+      <button className="text-action mr-4" onClick={()=>this.download()}>Download recovery copy</button>
+      <button className="text-action" onClick={()=>window.location.reload()}>Reload planner</button>
+      <p role="alert" className="notice" data-level="problem">{this.state.notice}</p>
     </main>;
   }
 }

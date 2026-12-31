@@ -98,7 +98,7 @@ async function check() {
     const page=await open(inputs);
     await openPlannerPage(page,setbacks,'What if?');
     const stress=page.locator('.stress-lab:visible');
-    await stress.getByRole('button',{name:'Test a range',exact:true}).click();
+    await stress.getByRole('tab',{name:'Test a range',exact:true}).click();
     const select=stress.getByLabel('What should vary?');
     await select.selectOption('benefits');
     const form=stress.locator('form.stress-extra');

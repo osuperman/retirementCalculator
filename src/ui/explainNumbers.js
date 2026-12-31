@@ -44,7 +44,7 @@ const money = n=>Number.isFinite(n) ? currency.format(Math.round(n)||0) : 'Unava
 const link = (label,tab,page)=>({label,route:{tab,page}});
 
 function market(result,flexible) {
-  const action=link('Open market tests','risk');
+  const action=link('Open Simulate different markets','risk');
   const status=marketStatus({result,flexible});
   if (status!=='ready') return {
     label:'Expenses covered throughout the plan',value:'Unavailable',action,
@@ -102,7 +102,7 @@ export function explainNumbers({inputs,results,real,mcResults},topic,selectedYea
         ]:[],
         note:known?'We divide what you’d withdraw by your portfolio at the start of the year and multiply by 100. Withdrawals include money for taxes. Your first year of retirement may cover only part of the year.'
           :'We can show a withdrawal rate only if you start the retirement year with a positive portfolio value.',
-        action:link('Review retirement dates','settings','basics'),yearTab:'accounts',
+        action:link('Edit retirement dates','settings','basics'),yearTab:'accounts',
       };
     }
     case 'cash': {
@@ -121,7 +121,7 @@ export function explainNumbers({inputs,results,real,mcResults},topic,selectedYea
         note:'Add spending and taxes. The plan uses available income and then account withdrawals. Required withdrawals can leave extra money to save.'+
           (cost.retired?'':' Pay shown here already deducts the estimated tax on salary.'),
         detail:isShortfallYear(row,summary)?'You could come up short this year. Open the yearly details to see which accounts were available to pay your bills.':'',
-        action:link('Review spending','settings','spending'),yearTab:'summary',
+        action:link('Edit spending','settings','spending'),yearTab:'summary',
       };
     }
     case 'tax': return {
@@ -137,7 +137,7 @@ export function explainNumbers({inputs,results,real,mcResults},topic,selectedYea
         ]:[['Salary tax already included',flow(row.salaryIncomeTax)]]),
       ],
       note:'Add the first two amounts to get the total. The other lines are already part of income tax. We work out taxes and withdrawals together because taking money from an account can affect your taxable income.',
-      action:link('Review tax settings','settings','taxes'),yearTab:'taxes',
+      action:link('Edit tax settings','settings','taxes'),yearTab:'taxes',
     };
     case 'health': return {
       year,label:'Medical and long-term care costs',value:money(cost.combinedCare),
@@ -148,7 +148,7 @@ export function explainNumbers({inputs,results,real,mcResults},topic,selectedYea
       ],
       note:'Add the first two amounts. The health savings account helps pay the bill, so spending that money does not reduce the price of care.'+
         (cost.retired?'':' This working year has no separate retirement premium estimate. Check Before retirement in Spending for medical expenses.'),
-      action:link('Review healthcare costs','settings','spending'),yearTab:'summary',
+      action:link('Edit healthcare costs','settings','spending'),yearTab:'summary',
     };
     case 'social': {
       const people=couple?[inputs.couple.primary,inputs.couple.spouse]:[inputs];
@@ -172,7 +172,7 @@ export function explainNumbers({inputs,results,real,mcResults},topic,selectedYea
           ' The amount paid also reflects months covered, any benefit cuts and any withholding for work.'+
           (couple?' Payments can include spousal or survivor benefits.':''),
         detail:'Taxable benefits are the part of your payment that counts as taxable income. They’re already included in the amount you receive.',
-        action:link('Review income and starting age','settings','income'),yearTab:'taxes',
+        action:link('Edit income and starting age','settings','income'),yearTab:'taxes',
       };
     }
     case 'roth': {
@@ -198,7 +198,7 @@ export function explainNumbers({inputs,results,real,mcResults},topic,selectedYea
       steps:portfolioItems(row).map(([,label,value])=>[label,closing(value)]),
       note:'Add the year-end balances and subtract any remaining credit card debt. The balances reflect investment returns and money added or taken out. Property equity and separate installment loans are outside this total.',
       detail:real?'To show what that money could buy at today’s prices, we adjust for inflation through the end of this year.':'',
-      action:link('Review starting accounts','accounts'),yearTab:'accounts',
+      action:link('Open Accounts & contributions','accounts'),yearTab:'accounts',
     };
   }
 }

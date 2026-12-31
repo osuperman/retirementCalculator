@@ -20,7 +20,7 @@ async function checkSuggestedSchedule(page) {
   await openPlannerPage(page,'Tax, Roth & HSA settings','Edit my plan');
   await page.locator('.rx-shortcut:visible .primary-action').click();
   const view = page.locator('.rx-view:visible');
-  await view.locator('.rx-choices [aria-pressed=true] .rx-match').waitFor();
+  await view.locator('.rx-choices label:has(:checked) .rx-match').waitFor();
   const name = await view.getByLabel('Schedule to review').inputValue();
   const amounts = await view.locator('.rys-list [data-money="transfer"]').allInnerTexts();
   assert.ok(amounts.length);

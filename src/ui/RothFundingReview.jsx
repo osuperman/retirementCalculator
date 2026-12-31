@@ -65,9 +65,9 @@ function FundingAnswer({row,compared}) {
   const {next, tax, medical, reliable} = row;
   return <div aria-live="polite" aria-atomic="true">
     <h4>{tax >= 0.5 ? 'Where would the extra tax money come from?' : 'How would this schedule affect your costs?'}</h4>
-    {!reliable && <p className="rx-caution">We couldn’t verify how all the costs were funded. Review the estimates for {yearInText(row.year, next)} before using this schedule.</p>}
-    {next.missingBudget && <p className="rx-caution">Your plan has no estimate for everyday retirement expenses. Add your spending before relying on these figures.</p>}
-    {changed(next.shortfall) && <p className="rx-caution">After all permitted withdrawals, you’d still need {balance(next.shortfall,'gap')} for expenses in {yearInText(row.year,next)}. {next.conversion ? 'Try a smaller conversion or review your spending.' : 'Review your spending.'}</p>}
+    {!reliable && <p className="notice" data-level="warning">We couldn’t verify how all the costs were funded. Review the estimates for {yearInText(row.year, next)} before using this schedule.</p>}
+    {next.missingBudget && <p className="notice" data-level="warning">Your plan has no estimate for everyday retirement expenses. Add your spending before relying on these figures.</p>}
+    {changed(next.shortfall) && <p className="notice" data-level="problem">After all permitted withdrawals, you’d still need {balance(next.shortfall,'gap')} for expenses in {yearInText(row.year,next)}. {next.conversion ? 'Try a smaller conversion or review your spending.' : 'Review your spending.'}</p>}
     {row.fromAccounts || row.soleSource==='surplus' ? <p><FundingExplanation row={row}/></p> : <>
       <p>Compared with {compared}, income tax including penalties {direction(tax)}. The cost of healthcare {direction(medical)}.</p>
       <strong>Projected withdrawals compared with {compared}</strong>
@@ -184,7 +184,7 @@ function ReserveOutlook({rows,real,plan,compared,onPick}) {
       <table className="rf-milestone">
         <thead><tr><th scope="col">Year and age</th><th scope="col">Cash left before growth</th><th scope="col">Reserve target</th><th scope="col">Cash vs. target</th></tr></thead>
         <tbody>{nearby.map(({year,next})=><tr key={year} className={year===first.year?'rf-first':undefined}>
-          <th scope="row"><button type="button" className="metric-jump" onClick={()=>onPick(year)}>{yearLabel(year,next)}</button></th>
+          <th scope="row"><button type="button" className="text-action" onClick={()=>onPick(year)}>{yearLabel(year,next)}</button></th>
           <td><span aria-hidden="true">Cash left</span>{money(next.cashLeft)}</td>
           <td><span aria-hidden="true">Reserve target</span>{money(next.reserve)}</td>
           <td><span aria-hidden="true">Cash vs. target</span><ReserveMargin next={next}/></td>
@@ -196,9 +196,9 @@ function ReserveOutlook({rows,real,plan,compared,onPick}) {
           ? <p><FundingExplanation row={extra}/></p>
           : <><p>Tax and penalties rise by {money(extra.tax)}. Your plan combines the year’s income and withdrawals to cover costs.</p>
             <FundingSources row={extra}/>
-            {changed(extra.next.shortfall) && <p className="rx-caution">{money(extra.next.shortfall)} would still be needed for expenses.</p>}</>}
+            {changed(extra.next.shortfall) && <p className="notice" data-level="problem">{money(extra.next.shortfall)} would still be needed for expenses.</p>}</>}
         <p>These differences are measured against {compared}. Funding can change each year.</p>
-        <button type="button" className="metric-jump" onClick={()=>onPick(extra.year)}>See where the money comes from in {extra.year}</button>
+        <button type="button" className="text-action" onClick={()=>onPick(extra.year)}>See where the money comes from in {extra.year}</button>
       </div> : <p>The schedule shows no increase in income tax and penalties in years at or below the reserve.</p>}
     </>}
   </section>;
@@ -215,7 +215,7 @@ function FundingTable({rows, selected, onPick,compared}) {
         <tbody>{rows.map(row => {
           const {next,year} = row;
           return <tr key={year} aria-current={selected===year ? 'true' : undefined}>
-            <th scope="row"><button type="button" className="metric-jump" onClick={()=>onPick(year)}>{yearLabel(year,next)}</button></th>
+            <th scope="row"><button type="button" className="text-action" onClick={()=>onPick(year)}>{yearLabel(year,next)}</button></th>
             <td>{balance(next.conversion,'transfer')}</td>
             <td>Tax {direction(row.tax)}</td>
             <td>Cost {direction(row.medical)}</td>
@@ -240,8 +240,8 @@ export function RothFundingReview({current,choice,real,year,onYear,onBack,onEdit
   const picker = useRef(null);
   const row = rows.find(r=>r.year===year) || rows.find(r=>r.next.conversion || r.before.conversion) || rows[0];
   const count = rows.filter(r=>r.next.conversion > 0).length;
-  const back = <button type="button" className="metric-jump" onClick={onBack}>Back to comparison</button>;
-  if (!row) return <>{back}<p role="alert">Extend your plan through retirement to review how conversions would be funded.</p></>;
+  const back = <button type="button" className="text-action" onClick={onBack}>Back to comparison</button>;
+  if (!row) return <>{back}<p role="alert" className="notice" data-level="problem">Extend your plan through retirement to review how conversions would be funded.</p></>;
   const {next} = row;
   function pickYear(selected) {
     onYear(selected);
@@ -277,7 +277,7 @@ export function RothFundingReview({current,choice,real,year,onYear,onBack,onEdit
     {!existing && <p><strong>Apply to current plan</strong> updates your projections after you confirm.
       {' '}<strong>Save a separate plan</strong> creates a copy and leaves your current plan unchanged.</p>}
     <div className="rx-actions rf-actions">{actions}
-      <button className="metric-jump" type="button" onClick={onEdit}>Edit yearly amounts</button>
+      <button className="text-action" type="button" onClick={onEdit}>Edit yearly amounts</button>
     </div>
     <p>These choices only affect your plan. No money moves.</p>
   </div>;

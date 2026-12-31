@@ -1,4 +1,5 @@
 import { createContext } from 'react';
+import { editAccountsTitle } from './accountSections.js';
 
 // Stable tab identifiers are shared by search, the menu, Back and plan links.
 // A row with one page opens it directly.
@@ -17,7 +18,7 @@ export const NAV_GROUPS = [
 ];
 // Shortcuts from reports, search and review notices all target the same Spending form.
 export const spendingSections = {
-  lifestyle:'Everyday costs in retirement', debts:'Debts and loans', property:'Additional properties', budget:'Your home',
+  lifestyle:'Everyday costs in retirement', debts:'Debts and loans', property:'Additional properties', budget:'Home, mortgage and rent',
 };
 export const workingSection = 'Everyday costs and healthcare before retirement';
 export const projectionStartSection = 'First year of your projection';
@@ -25,6 +26,7 @@ export const healthcareSection = 'Healthcare in retirement';
 export const healthcareHeading = 'Healthcare before and after Medicare starts';
 export const healthcareShortcut = 'Enter healthcare costs';
 export const healthcareHint = 'Where do I enter my Medicare start date and yearly healthcare costs?';
+export const reviewTitle = 'Things to check';
 export const rothSettingsTitle = 'Roth conversion settings';
 export const taxSettingsTitle = 'Tax, Roth & HSA settings';
 export const PAGE_TITLES = {...Object.fromEntries(NAV_GROUPS.flatMap(([,items])=>items)),...spendingSections};
@@ -72,7 +74,7 @@ export const YEAR_TABLES = {compact:'Compact view',full:'Full detail'};
 
 export const SETTINGS_PAGES = [
   ['basics', 'Basics', 'Choose when projections begin and set your ages, retirement dates, investment growth and inflation.'],
-  ['savings', PAGE_TITLES.accounts, 'Enter account balances and yearly contributions. Set your cash reserve and withdrawal order.'],
+  ['savings', editAccountsTitle, 'Enter account balances and yearly contributions. Set your cash reserve and withdrawal order.'],
   ['income', 'Income', 'Enter your pay, retirement month, Social Security benefits and pension.'],
   ['spending', 'Spending', 'Enter everyday expenses, healthcare, housing, debts and one-time costs. Review your monthly budget.'],
   ['taxes', taxSettingsTitle, 'Plan Roth conversions, enter tax details, set health savings account (HSA) eligibility and review past income for Medicare surcharges. To set your Medicare start date and yearly costs, choose “'+healthcareShortcut+'”.'],
@@ -82,28 +84,29 @@ export const SETTINGS_PAGES = [
 // Page guides and next steps name destinations the same way as the menu.
 export function pageAction(tab) {
   const title = PAGE_TITLES[tab];
-  if (tab === 'plan') return 'Return to '+title;
   if (spendingSections[tab]) return 'Open Spending → '+title;
-  if (['decisions','strategies','risk','forecast','center','savedCompare'].includes(tab)) return title;
   return 'Open '+title;
 }
 
 // Offer the setup pages directly. The account overview and its entry form
 // share a menu item. Quick edits and the review list are actions, not tabs.
+// They follow Summary, outside the groups, so they are always on screen.
 export const PLANNER_MENU = NAV_GROUPS.map(([title, tabs]) => [
   title,
   tabs.some(([tab]) => tab === 'settings') ? [
     ...SETTINGS_PAGES.flatMap(([page, label]) => {
-      const item = {tab: page === 'savings' ? 'accounts' : 'settings', page, label, hint: SETTING_HINTS[page]};
+      const item = {tab: page === 'savings' ? 'accounts' : 'settings', page, label: page === 'savings' ? PAGE_TITLES.accounts : label, hint: SETTING_HINTS[page]};
       // Healthcare is a shortcut into Spending, not another setup step.
       return page === 'spending' ? [
         item, {tab:'settings', section:healthcareSection, label:healthcareShortcut, hint:healthcareHint},
       ] : [item];
     }),
-    {tab:'changes', label:'Quick edits', hint:'Which numbers can I change in my current plan?'},
-    {tab:'history', label:'Things to check', hint:'Which entries need another look?'},
   ] : tabs.map(([tab, label]) => ({tab, label, hint: PAGE_HINTS[tab]})),
 ]);
+PLANNER_MENU.splice(1, 0,
+  ['Quick edits', [{tab:'changes', label:'Quick edits', hint:'Which numbers can I change in my current plan?'}]],
+  [reviewTitle, [{tab:'history', label:reviewTitle, hint:'Which entries need another look?'}]],
+);
 // Scheduled costs and cash flow within Spending.
-export const COST_SECTIONS = ['Your home', 'Care and one-time costs', 'Moving, state taxes and giving', 'Investment fees and share in stocks', 'Contributions we count this year', 'Your budget month by month'];
+export const COST_SECTIONS = [spendingSections.budget, 'Care and one-time costs', 'Moving, state taxes and giving', 'Investment fees and share in stocks', 'Contributions we count this year', 'Your budget month by month'];
 export const SettingsPageContext = createContext('basics');

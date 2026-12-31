@@ -39,7 +39,7 @@
 .rys-list label:hover { background: var(--row-hover) }
 .rys-list label:has(:checked) { box-shadow: inset 4px 0 var(--primary); background: var(--brand-tint) }
 .rys-list label:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px }
-.rys-detail { background: var(--brand-surface); border-radius: var(--radius-control); padding: 18px }
+.rys-detail { background: var(--brand-surface); border-radius: var(--radius-notice); padding: 18px }
 .rys-detail h4:not(:first-child) { margin-top: 20px; font-size: 1.125rem; color: var(--primary) }
 .rys-detail dl > div, .rys-total {
   display: flex;
@@ -48,7 +48,6 @@
   padding: 6px 0;
 }
 .rys-detail dd, .rys-total > :last-child { margin-left: auto; text-align: right; font-weight: 700; flex-shrink: 0; max-width: 60% }
-.rys-detail .metric-jump { margin-top: 8px; text-align: left; text-decoration: underline; color: var(--interactive) }
 .rys-layout .rys-total { margin-top: 4px; border-top: 2px solid var(--ink); padding: 10px 0; font-weight: 700 }
 @container roth-years (max-width: 845px) {
   .rys-layout { grid-template-columns: minmax(0, 1fr); gap: 12px }

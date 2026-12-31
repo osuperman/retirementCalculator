@@ -64,7 +64,7 @@ function YearExplanation({item, choice, strategy, onAssumptions}) {
         {Math.round(Math.abs(item.laterSurcharge)) > 0 && <p>Looking ahead to {yearInText(item.year+2,item)}, {difference('Medicare surcharges',item.laterSurcharge,true)} That difference is included in that later year’s healthcare costs.</p>}
       </>}
     </div>
-    <button type="button" className="metric-jump" onClick={onAssumptions}>Review tax and cash reserve assumptions</button>
+    <button type="button" className="text-action" onClick={onAssumptions}>Review tax and cash reserve assumptions</button>
   </div>;
 }
 

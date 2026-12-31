@@ -18,7 +18,10 @@ async function check() {
       await page.goto('http://localhost/');
       await page.getByText(/Explore the sample plan/).first().click();
       const views = page.getByRole('navigation',{name:'Plan views'});
-      const accounts = page.getByRole('navigation',{name:'Account views'});
+      const open = async name=>{
+        await page.locator('.page-views').getByRole('button',{name,exact:true}).press('Enter');
+        await page.locator('.overview-heading h2:focus').filter({hasText:name.replace(/^Open /,'')}).waitFor();
+      };
       const activate = async (nav,name)=>{
         const button = nav.getByRole('button',{name,exact:true});
         await button.press('Enter');
@@ -33,13 +36,12 @@ async function check() {
       const [summary,timeline,portfolio,years] = paths;
       if (width===1536) {
         await page.evaluate(()=>document.fonts.ready);
-        const dollars = await page.locator('.dollar-switch:visible').boundingBox();
-        const tabs = await views.boundingBox();
-        assert.ok(Math.abs(tabs.y-dollars.y)<4,'Keep the Summary controls in one row on a laptop');
+        const [back,dollars] = await Promise.all(['.return-back','.dollar-switch'].map(name=>page.locator(name+':visible').boundingBox()));
+        assert.ok(Math.abs(back.y+back.height/2-dollars.y-dollars.height/2)<2,'Keep the page tools in the title row on a laptop');
       }
       await activate(views,years);
       const year = page.locator('.year-inspector h2');
-      await page.locator('.year-tools button').last().click();
+      await page.locator('.year-inspector').getByRole('button',{name:/^Next year/}).click();
       const selected = await year.innerText();
       const ordinaryYear=selected.match(/\d{4}/)[0];
       await activate(views,portfolio);
@@ -71,8 +73,8 @@ async function check() {
       const reserve=page.locator('[data-settings-title="Cash reserve and withdrawal order"]');
       await page.locator('.accounts-view').getByRole('button',{name:/Edit cash reserve and withdrawal order/}).press('Enter');
       await reserve.locator('[data-section-toggle][aria-expanded=true]:focus').waitFor();
-      await activate(accounts,'Review balances');
-      await activate(accounts,'Edit balances & contributions');
+      await open('Open Accounts & contributions');
+      await open('Edit balances & contributions');
       const previews=page.locator('[data-settings-page=savings] .section-description');
       assert.equal(await previews.count(),4);
       for (const [index,topic] of [/brokerage/i,/cash to set aside/i,/employer match/i,/IRA and brokerage/i].entries()) {
@@ -92,7 +94,7 @@ async function check() {
       await page.locator('details[data-settings-title="Additional contributions and account rules"]:not([open])').waitFor();
       await openPageSection(page,'Account balances');
       await page.locator('[data-settings-page=savings] :focus').waitFor();
-      await activate(accounts,'Review balances');
+      await open('Open Accounts & contributions');
       await page.locator('.accounts-view').waitFor();
       const sidebar = page.locator('#planner-sidebar');
       const expectHealthcare = async () => {
@@ -106,15 +108,18 @@ async function check() {
       await sidebar.locator('[aria-current=page][aria-label="Spending"]').waitFor({state:'attached'});
       for (const [name,group] of [['Tax, Roth & HSA settings','Edit my plan'],['Projected healthcare costs','Tax & healthcare projections']]) {
         await openPlannerPage(page,name,group);
-        await page.locator('.page-navigation').getByRole('button',{name:/Enter healthcare costs before and after Medicare starts/}).click();
+        await page.locator('.page-views').getByRole('button',{name:/Enter healthcare costs before and after Medicare starts/}).click();
         await expectHealthcare();
       }
       // Intercept the print call in this isolated page. No job is submitted.
       await page.evaluate(()=>{window.print=()=>{
         document.body.dataset.printed=document.querySelector('.planner-workspace').className;
       };});
-      await page.locator('.page-navigation .save-pdf').click();
-      await page.locator('body[data-printed~="workspace-plan"] .workspace-settings .save-pdf:focus').waitFor();
+      // Phones list Print under On this page.
+      if (width===375) await openPageSection(page,'Print summary');
+      else await page.locator('.page-navigation .save-pdf').click();
+      await page.locator('body[data-printed~="workspace-plan"] .workspace-settings '
+        +(width===375 ? '.page-sections > button' : '.save-pdf')+':focus').waitFor();
       await openPlannerPage(page,'Reports');
       await page.getByRole('button',{name:'Print or save PDF',exact:true}).click();
       await page.locator('body[data-printed~="workspace-reports"]').waitFor();

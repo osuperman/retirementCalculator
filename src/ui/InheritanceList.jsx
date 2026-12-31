@@ -33,7 +33,7 @@ export function InheritanceWarning({plan,onReview}) {
   const missing=plan.inheritances?.filter(missingInheritanceAmount);
   if (!missing?.length) return null;
   const [entry]=missing;
-  return <div className="preview-note inherit-warning" role="status">
+  return <div className="notice preview-note inherit-warning" data-level="warning" role="status">
     <span>{missing.length===1
       ? <><strong>Missing inheritance amount.</strong> Your projection leaves out “{entry.name.trim() || inheritanceTypes[entry.kind]}” until you enter an amount above $0.</>
       : <><strong>Missing inheritance amounts.</strong> Your projection leaves out {missing.length} selected inheritances with no amount.</>}</span>
@@ -56,7 +56,7 @@ function Comparison({inputs,plan}) {
       {open?'Hide comparison':'Compare with and without future inheritances'}
     </button>
     {open && <>
-      <p className="help-note">Future dollars over the full plan. We keep assets received before the plan starts. Delays move the expected death, receipt, contract deadline and sale together. Retirement dates stay the same.</p>
+      <p className="notice">Future dollars over the full plan. We keep assets received before the plan starts. Delays move the expected death, receipt, contract deadline and sale together. Retirement dates stay the same.</p>
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Inheritance comparison">
         <table><thead><tr><th>Scenario</th><th>First year with a shortfall</th><th>Ending portfolio value</th><th>Income taxes</th><th>Total account withdrawals</th></tr></thead>
           <tbody>{scenarios.map(({label,scenario})=>{
@@ -72,12 +72,12 @@ function Comparison({inputs,plan}) {
           })}</tbody>
         </table>
       </div>
-      <p className="help-note">Withdrawals include money you draw from cash. We count payments from additional inherited accounts as deposits when they reach cash.</p>
+      <p className="notice">Withdrawals include money you draw from cash. We count payments from additional inherited accounts as deposits when they reach cash.</p>
       <button type="button" className="primary-action" onClick={()=>showPreview({source:inputs,rows:scenarios.map(({scenario,label})=>({
         label,ages:owners.map(owner=>firstFundedRetirement(scenario,owner)),
       }))})}>Test earlier retirement ages</button>
       {earlier && <div role="status">
-        <p className="help-note">First age from your current age through your planned retirement age that covers projected expenses. This uses expected returns. For couples, we change one retirement age at a time.</p>
+        <p className="notice">First age from your current age through your planned retirement age that covers projected expenses. This uses expected returns. For couples, we change one retirement age at a time.</p>
         {earlier.map(({label,ages})=><p key={label}><strong>{label}</strong> · {ages.map((a,i)=>owners.length===1?a:
           (inputs.couple[owners[i]].name||['Primary','Spouse'][i])+' '+a).join(' / ')}</p>)}
       </div>}
@@ -154,11 +154,11 @@ function EventFields({entry:e,save,calendar,plan,start,controls,issue,statusId,c
         {amount('fee','Withdrawal fee','Enter 0 if waived. We subtract the fee from each payment.',true)}
       </>}
     </div>
-    {retirement && <p className="help-note">We use your plan’s investment returns. Only scheduled payments move to cash. {e.account==='annuity'
+    {retirement && <p className="notice">We use your plan’s investment returns. Only scheduled payments move to cash. {e.account==='annuity'
       ? 'We use the payments and deadline you enter for this annuity. Check them with the provider.'
       : 'We use calendar years for required payments and the earlier of any contract or 10-year deadline.'}</p>}
-    {property && <p className="help-note">Property stays outside your portfolio until sale. Enter any separate carrying costs in your budget.</p>}
-    {sell && <p className="help-note">We estimate tax on positive long-term gains after selling expenses. We leave out loss deductions, depreciation and special exclusions. The mortgage reduces proceeds, not the taxable gain.</p>}
+    {property && <p className="notice">Property stays outside your portfolio until sale. Enter any separate carrying costs in your budget.</p>}
+    {sell && <p className="notice">We estimate tax on positive long-term gains after selling expenses. We leave out loss deductions, depreciation and special exclusions. The mortgage reduces proceeds, not the taxable gain.</p>}
     {e.included && !issue && <p className="cash-deposit">
       Your share is {fmtMoneyFull(inheritanceShare(e))}{past?' at the start of the plan.':' on '+e.date+'.'}
     </p>}
@@ -219,7 +219,7 @@ export function InheritanceList({plan,calendar,change,start,end,controls,Section
                 {!e.included ? 'Excluded from this plan. Your details stay here.'
                   : issue ? 'Not counted yet. '+issue : 'Included in your plan'}
               </span>
-              {e.included && issue && <button type="button" className="font-semibold underline" aria-label={(action || 'Review details')+' · '+label+' '+(index+1)}
+              {e.included && issue && <button type="button" className="text-action" aria-label={(action || 'Review details')+' · '+label+' '+(index+1)}
                 onClick={event=>{
                   const entry=event.currentTarget.closest('.inherit-item').querySelector('.inherit-entry');
                   const target=correction && entry.querySelector('[data-inheritance-date="'+correction+'"],[data-review-field="'+correction+'"]');
@@ -246,7 +246,7 @@ export function InheritanceList({plan,calendar,change,start,end,controls,Section
     <_Section title="Inheritances" {...inheritanceSummary(plan, calendar)}>
       <div className="inherit-list">
         <p>Add each inheritance once. Leave out money already in your other accounts. Use future dollars for expected amounts.</p>
-        <p className="help-note">January 1 deposits can pay bills that year. Later deposits appear at year-end and can pay bills starting the following January.</p>
+        <p className="notice">January 1 deposits can pay bills that year. Later deposits appear at year-end and can pay bills starting the following January.</p>
         {renderEntries(false)}
         <div className="inherit-add">
           <SelectInput label="Type of inheritance" value={kind} onChange={setKind} options={choices(inheritanceTypes)}/>

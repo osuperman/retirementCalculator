@@ -173,7 +173,7 @@ export function RothAmountEditor({inputs, results, initial = inputs, year, owner
   return <form ref={form} className="roth-amount-editor" onSubmit={preview}>
     <div className="ra-heading">
       <h3 tabIndex={-1}>{annual ? 'Edit yearly amounts' : 'Try a Roth conversion'}</h3>
-      <button type="button" className="metric-jump" onClick={onBack}>Back to Roth options</button>
+      <button type="button" className="text-action" onClick={onBack}>Back to Roth options</button>
     </div>
     <p>{accounts}</p>
     {couple && <div className="ra-field">
@@ -216,7 +216,7 @@ export function RothAmountEditor({inputs, results, initial = inputs, year, owner
             <div>
               <AmountField label={repeat ? 'Amount to convert each year' : 'Amount to convert'} value={amountText}
                 onChange={setTyped} error={showErrors && draft.errors[start]}/>
-              <button type="button" className="metric-jump" onClick={onCompare}>Not sure how much to try?</button>
+              <button type="button" className="text-action" onClick={onCompare}>Not sure how much to try?</button>
             </div>
             <fieldset className="ra-frequency">
               <legend>How often?</legend>
@@ -237,7 +237,7 @@ export function RothAmountEditor({inputs, results, initial = inputs, year, owner
                   {later.map(row=><option key={row.year} value={row.year}>{label(row.year)}</option>)}
                 </select>
               </label>
-              {beforeSS && <button type="button" className="metric-jump" onClick={()=>setLast(beforeSS.year)}>Stop before Social Security starts</button>}
+              {beforeSS && <button type="button" className="text-action" onClick={()=>setLast(beforeSS.year)}>Stop before Social Security starts</button>}
             </div>}
           </div>
         </>}
@@ -253,7 +253,7 @@ export function RothAmountEditor({inputs, results, initial = inputs, year, owner
         </div>
         <div className="ra-actions">
           <button type="submit" className="primary-action">Preview taxes and healthcare</button>
-          <button type="button" className="metric-jump" onClick={()=>switchView(owner,!annual)}>
+          <button type="button" className="text-action" onClick={()=>switchView(owner,!annual)}>
             {annual ? 'Back to one amount' : 'Edit by year'}
           </button>
         </div>

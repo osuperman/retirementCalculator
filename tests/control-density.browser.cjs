@@ -47,7 +47,7 @@ function measure(expected) {
       || style.textAlign !== 'center' || el.offsetWidth < expected)) {
       problem('year arrow size or alignment');
     }
-    const action = arrow || el.matches('.primary-action,.secondary-action,.inverse-action,.control-switch > button,.edit-action,.search-launch,.changes-heading button,'+
+    const action = arrow || el.matches('.primary-action,.secondary-action,.control-switch > button,.edit-action,.search-launch,.changes-heading button,'+
       '.revert-changes,#save-current-plan,.outlook-actions button:first-child');
     if (field || action) {
       if (style.fontFamily !== tokens.fontFamily) problem('unexpected font '+style.fontFamily);
@@ -66,7 +66,9 @@ function measure(expected) {
       }
       if (el.matches('.control-switch > button:is([aria-current=page],[aria-selected=true],[aria-pressed=true])')) {
         color.color = tokens.getPropertyValue('--surface');
-        if (style.backgroundColor !== color.color || style.boxShadow !== 'none') problem('selected segment');
+        const surface = color.color;
+        color.color = tokens.getPropertyValue('--interactive');
+        if (style.backgroundColor !== surface || style.boxShadow !== color.color+' 0px 0px 0px 1px inset') problem('selected segment');
       }
       const pad = tokens.getPropertyValue(field ? '--field-pad-y' : '--button-pad-y').trim();
       if (el.matches('.control-switch > button') && parseFloat(style.paddingInlineStart) < 6) {
@@ -241,7 +243,7 @@ async function check() {
     await page.getByRole('button',{name:/Import a plan/}).click();
     await dialog.waitFor();
     await inspect('Import');
-    await dialog.getByRole('button',{name:'Close'}).click();
+    await dialog.getByRole('button',{name:'Cancel'}).click();
     await page.getByRole('button',{name:/Explore the sample plan/}).click();
     const exported = page.locator('#settings-export-textarea');
     const before = await exported.inputValue();
@@ -276,7 +278,7 @@ async function check() {
         if (item.tab === 'accounts') {
           for (const row of await page.locator('.accounts-view .accounts-toggle').all()) await row.press('Enter');
           await inspect(label);
-          await page.getByRole('navigation',{name:'Account views'})
+          await page.locator('.page-views')
             .getByRole('button',{name:'Edit balances & contributions'}).click();
         }
         if (item.page) {
@@ -331,7 +333,7 @@ async function check() {
       await dialog.waitFor();
       if (name === 'Import a plan') {
         await inspect('Touch import',44);
-        await dialog.getByRole('button',{name:'Close',exact:true}).click();
+        await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
       } else {
         await checkBackup(44);
       }

@@ -10,7 +10,7 @@ import { NextSteps, RetirementQuestions } from './ui/PlannerTools.jsx';
 import { ReadingPreferences } from './ui/ReadingPreferences.jsx';
 import { readPreferences, readingKey } from './ui/readingPreferences.js';
 import { HelpMenu, PageHelp } from './ui/PageHelp.jsx';
-import { PageNavigation } from './ui/PageNavigation.jsx';
+import { OpenSection, PageTools, PageViews } from './ui/PageNavigation.jsx';
 import { ExplainNumbers } from './ui/ExplainNumbers.jsx';
 import { FinancialGlossary } from './ui/FinancialGlossary.jsx';
 import { focusTopic, readView, rememberView } from './ui/learningMode.js';
@@ -19,6 +19,7 @@ import { confirmAction } from './ui/confirmAction.js';
 import { finishFieldEdit, keepTypingLayout } from './ui/finishFieldEdit.js';
 import { readDraft, writeDraft } from './ui/reloadDraft.js';
 import { SavePrompt } from './ui/SavePrompt.jsx';
+import { Dialog } from './ui/Dialog.jsx';
 import { PlannerPage } from './ui/PlannerPage.jsx';
 import { RetirementReports } from './ui/RetirementReports.jsx';
 import { MilestoneChart } from './ui/MilestoneChart.jsx';
@@ -89,7 +90,7 @@ import { InheritanceNotice, InheritanceAmount } from './ui/InheritanceNotice.jsx
 import { continuationChoices, inheritancesFor } from './ui/inheritance.js';
 import { inheritanceTypes, invalidNyExclusion, nyInheritedLimit } from './finance/inheritances.js';
 import { SaleNotice, SaleAmount } from './ui/HomeSale.jsx';
-import { saleMarker, inheritanceMarkers } from './ui/saleMarker.jsx';
+import { selectedYearLine, saleMarker, inheritanceMarkers } from './ui/saleMarker.jsx';
 import { RetirementOutlook, CompactOutlook, OutlookActions, OutlookNotices } from './ui/RetirementOutlook.jsx';
 import { PlanSetup } from './ui/PlanSetup.jsx';
 import { useCompactLayout, usePhoneLayout } from './ui/useCompactLayout.js';
@@ -102,7 +103,7 @@ import { moneyMetric } from './ui/metricPresentation.js';
 import { FundingExplanation } from './ui/FundingExplanation.jsx';
 import { NumericField, PlanMenu, WorkspaceNav, ScenarioDialog, SettingsPage, SettingsWorkspace, ReviewPrompt, BaselineControls, ExploreDetails, YearInspector, CompactMetric } from './ui/PlannerWorkspace.jsx';
 import { collapseSections, findSection, revealSection, scrollToWorkspaceElement, workspaceScrollOffset } from './ui/revealSection.js';
-import { PAGE_TITLES, SETTINGS_PAGES, YEAR_TABLES, spendingSections, rothSettingsTitle } from './ui/navigation.js';
+import { PAGE_TITLES, SETTINGS_PAGES, YEAR_TABLES, pageAction, reviewTitle, spendingSections, rothSettingsTitle, taxSettingsTitle } from './ui/navigation.js';
 import { captureBaseline, baselineSeries, compareBaseline } from './ui/planComparison.js';
 import { hasSettingsChanges } from './ui/saveState.js';
 import { browserStorage, openStore, writeStore, STORE_KEY } from './ui/scenarioStore.js';
@@ -139,6 +140,7 @@ import {
   simulatePlan,
 } from "./finance/engine.js";
 import { createContext, useContext, useState, useCallback, useMemo, useEffect, useLayoutEffect, useRef, useId } from "react";
+import { flushSync } from "react-dom";
 import {
   Area,
   
@@ -153,7 +155,6 @@ import {
   Legend,
   ResponsiveContainer,
   ReferenceArea,
-  ReferenceLine,
 } from "recharts";
 
 const TERM_HELP = {
@@ -219,11 +220,11 @@ function TermInfo({ text }) {
       onMouseEnter={preview}
       onMouseLeave={() => setState(current => current === 'pinned' ? current : 'closed')}
     >
-      <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-slate-300 bg-white text-[12px] font-bold leading-none text-slate-500">
+      <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-line-strong bg-surface text-[12px] font-bold leading-none text-ink-muted">
         ?
       </span>
       <span
-        className={`pointer-events-none absolute left-1/2 bottom-full z-50 mb-2 w-64 -translate-x-1/2 rounded-md border border-slate-300 bg-slate-950 px-3 py-2 text-left text-xs font-normal leading-relaxed text-white shadow-lg ${
+        className={`pointer-events-none absolute left-1/2 bottom-full z-50 mb-2 w-64 -translate-x-1/2 rounded-md border border-line-strong bg-ink px-3 py-2 text-left text-xs font-normal leading-relaxed text-surface shadow-lg ${
           isOpen ? "block" : "hidden"
         }`}
         aria-hidden="true"
@@ -262,7 +263,7 @@ function EditResult({before,now}) {
   if (!before || !now) return null;
   const delta=Math.round(now.ending)-Math.round(before.ending);
   const change=now.gap!==before.gap;
-  return <p role="status" className="edit-result">
+  return <p role="status" className="notice edit-result">
     {!now.valid ? now.issue || 'Open Things to check to review the estimate.' :
       !now.spending ? 'Add retirement spending to see how long your portfolio could last.' :
       !before.valid || !before.spending || now.start!==before.start || now.end!==before.end ?
@@ -281,12 +282,12 @@ function NumberInput({ label, value, onChange, prefix, suffix, step = 1, min, ma
     <div className="mb-3" data-review-field={review?.field}
       onFocus={event=>{if(event.target.id===id) remember({value,outcome});}}
       onBlur={()=>finishFieldEdit(()=>remember(null))}>
-      <label htmlFor={id} data-search-key={searchKey} className="block text-xs font-medium text-slate-600 mb-1">
+      <label htmlFor={id} data-search-key={searchKey} className="block text-xs font-medium text-ink-tertiary mb-1">
         {info ? <TermLabel info={info}>{label}</TermLabel> : label}
       </label>
       <div className="relative number-entry">
         {prefix && (
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-sm pointer-events-none">
             {prefix}
           </span>
         )}
@@ -307,7 +308,7 @@ function NumberInput({ label, value, onChange, prefix, suffix, step = 1, min, ma
           className={`w-full${prefix ? " has-prefix" : ""}${suffix ? " has-suffix" : ""}`}
         />
         {suffix && (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted text-sm pointer-events-none">
             {suffix}
           </span>
         )}
@@ -315,10 +316,20 @@ function NumberInput({ label, value, onChange, prefix, suffix, step = 1, min, ma
       {error ? <p className="field-error" id={`${id}-error`}>{error}</p>
         : before && before.value!==value && <EditResult before={before.outcome} now={outcome}/>}
       {outcome && /^Year (you expect|the account|they died)/.test(label) && value>=1900 &&
-        <p className="help-note">{ageLabel(value,outcome.rows)}</p>}
-      {hint && <p id={`${id}-hint`} className={note ? "help-note" : "text-xs text-slate-500 mt-1"}>{hint}</p>}
+        <p className="notice">{ageLabel(value,outcome.rows)}</p>}
+      {hint && <p id={`${id}-hint`} className={note ? "notice" : "text-xs text-ink-muted mt-1"}>{hint}</p>}
     </div>
   );
+}
+
+function ChosenRmdAge({person, update}) {
+  return <div className="mb-3 space-y-2">
+    <label data-review-field="rmdAgeChecked" className="flex gap-2 text-xs text-ink-secondary">
+      <input type="checkbox" checked={person.rmdAgeChecked===true} onChange={e=>update('rmdAgeChecked')(e.target.checked)}/>
+      <span>{fieldLabel('rmdAgeChecked')}</span>
+    </label>
+    <button className="text-action" type="button" onClick={()=>update('rmdStartAge')(null)}>Use the age set by law</button>
+  </div>;
 }
 
 function SocialSecurityGrowth({plan, update}) {
@@ -332,7 +343,7 @@ function TextInput({ label, value, onChange, hint }) {
   const id = useId();
   return (
     <div className="mb-3">
-      <label htmlFor={id} className="block text-xs font-medium text-slate-600 mb-1">
+      <label htmlFor={id} className="block text-xs font-medium text-ink-tertiary mb-1">
         {label}
       </label>
       <input
@@ -343,7 +354,7 @@ function TextInput({ label, value, onChange, hint }) {
         onChange={(e) => onChange(e.target.value)}
         className="w-full"
       />
-      {hint && <p id={`${id}-hint`} className="text-xs text-slate-500 mt-1">{hint}</p>}
+      {hint && <p id={`${id}-hint`} className="text-xs text-ink-muted mt-1">{hint}</p>}
     </div>
   );
 }
@@ -424,7 +435,7 @@ function WorkTiming({ person, change }) {
     <NumberInput label="First month you are retired (1–12)" hint="We count your pay up to the month before." value={person.retirementMonth || 1}
       onChange={value => change('retirementMonth')(Math.max(1, Math.min(12, Math.round(value))))} />
     {person.currentAge < person.retirementAge && !person.salaryIncome && (person.contrib401k || person.contribHsa || person.contribMatch) > 0 &&
-      <p className="text-sm text-amber-800 mb-3">Enter your salary. Without it, we count $0 for your workplace contributions and employer match.</p>}
+      <p className="text-sm text-warning-ink mb-3">Enter your salary. Without it, we count $0 for your workplace contributions and employer match.</p>}
   </>;
 }
 
@@ -463,7 +474,7 @@ function SelectInput({ label, value, onChange, options, hint, info }) {
   const id = useId();
   return (
     <div className="mb-3">
-      <label htmlFor={id} className="block text-xs font-medium text-slate-600 mb-1">
+      <label htmlFor={id} className="block text-xs font-medium text-ink-tertiary mb-1">
         {info ? <TermLabel info={info}>{label}</TermLabel> : label}
       </label>
       <select
@@ -479,7 +490,7 @@ function SelectInput({ label, value, onChange, options, hint, info }) {
           </option>
         ))}
       </select>
-      {hint && <p id={`${id}-hint`} className="text-xs text-slate-500 mt-1">{hint}</p>}
+      {hint && <p id={`${id}-hint`} className="text-xs text-ink-muted mt-1">{hint}</p>}
     </div>
   );
 }
@@ -523,7 +534,7 @@ function PlanStatusBanner({
     return (
       <div
         role="alert"
-        className="bg-rose-600 text-white px-6 py-4 shadow-md print:bg-white print:text-rose-700 print:border-2 print:border-rose-600 print:rounded print-avoid-break"
+        className="bg-negative text-surface px-6 py-4 shadow-md print:bg-surface print:text-negative-ink print:border-2 print:border-negative print:rounded-md print-avoid-break"
       >
         <div className="max-w-[1800px] mx-auto flex items-start gap-3">
           <svg
@@ -538,7 +549,7 @@ function PlanStatusBanner({
             <p className="text-lg font-bold leading-tight">
               Your money runs short at {ageLabel}
             </p>
-            <p className="text-sm mt-1 text-rose-100 print:text-rose-700">
+            <p className="text-sm mt-1 text-negative-bg print:text-negative-ink">
               Your plan comes up short in {shortfall.shortfallYearCount} {shortfall.shortfallYearCount === 1 ? 'year' : 'years'}
               {shortfall.totalUnmet > 0 ? `, so you’d need about ${fmtMoney(shortfall.totalUnmet)} more in total` : ''}.
               Look at the highlighted years to see where the gap starts. You can try spending less,
@@ -547,19 +558,19 @@ function PlanStatusBanner({
             {maxSustainableSpending != null &&
               plannedSpending != null &&
               maxSustainableSpending < plannedSpending && (
-                <p className="text-sm mt-1 font-semibold text-white print:text-rose-700">
+                <p className="text-sm mt-1 font-semibold text-surface print:text-negative-ink">
                   Cutting lifestyle spending by ≈
                   {fmtMoney(plannedSpending - maxSustainableSpending)}/yr (to ≈
                   {fmtMoney(maxSustainableSpending)}) would make your money last to age {planThroughAge}, if nothing else changes.
                 </p>
               )}
             {maxSustainableSpending == null && zeroFailed && (
-              <p className="text-sm mt-1 font-semibold text-white print:text-rose-700">
+              <p className="text-sm mt-1 font-semibold text-surface print:text-negative-ink">
                 Even with no everyday spending, at least one bill can’t be paid.
               </p>
             )}
             {shortfall.protectedReserveCash > 1000 && (
-              <p className="text-sm mt-1 font-semibold text-white print:text-rose-700">
+              <p className="text-sm mt-1 font-semibold text-surface print:text-negative-ink">
                 About {fmtMoney(shortfall.protectedReserveCash)} remains in your protected cash reserve.
                 To let the plan use it, select “{fieldLabel('allowReserveAsLastResort')}” under {PAGE_TITLES.accounts} → {editAccountsTitle} → {accountSections.reserve.title}.
               </p>
@@ -575,7 +586,7 @@ function PlanStatusBanner({
     return (
       <div
         role="alert"
-        className="bg-amber-400 text-amber-950 px-6 py-3 shadow print:bg-white print:border-2 print:border-amber-500 print:rounded print-avoid-break"
+        className="bg-warning-border text-warning-ink px-6 py-3 shadow print:bg-surface print:border-2 print:border-warning print:rounded-md print-avoid-break"
       >
         <div className="max-w-[1800px] mx-auto flex items-start gap-3">
           <svg
@@ -600,10 +611,10 @@ function PlanStatusBanner({
   }
 
   return (
-    <div className="bg-emerald-50 border-b border-emerald-200 text-emerald-900 px-6 py-2 print:border print:border-emerald-300 print:rounded print-avoid-break">
+    <div className="bg-brand-surface border-b border-line text-positive-ink px-6 py-2 print:border print:border-brand-border print:rounded-md print-avoid-break">
       <div className="max-w-[1800px] mx-auto flex items-center gap-2 text-sm">
         <svg
-          className="w-4 h-4 text-emerald-600 flex-shrink-0"
+          className="w-4 h-4 text-positive flex-shrink-0"
           fill="currentColor"
           viewBox="0 0 24 24"
           aria-hidden="true"
@@ -621,19 +632,19 @@ function PlanStatusBanner({
 
 function MetricCard({ label, value, sublabel, tone = "neutral" }) {
   const tones = {
-    neutral: "text-slate-900",
-    good: "text-emerald-600",
-    warn: "text-amber-600",
-    bad: "text-rose-600",
+    neutral: "text-ink",
+    good: "text-positive",
+    warn: "text-warning",
+    bad: "text-negative",
   };
   return (
-    <div className="bg-white rounded-lg p-4 border border-slate-200 shadow-sm">
-      <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
+    <div className="bg-surface rounded-lg p-4 border border-line-soft shadow-sm">
+      <p className="text-xs font-medium text-ink-muted uppercase tracking-wider">
         {label}
       </p>
       <p className={`text-2xl font-bold mt-1 ${tones[tone]}`}>{value}</p>
       {sublabel && (
-        <p className="text-xs text-slate-500 mt-1 leading-tight">{sublabel}</p>
+        <p className="text-xs text-ink-muted mt-1 leading-tight">{sublabel}</p>
       )}
     </div>
   );
@@ -642,22 +653,22 @@ function MetricCard({ label, value, sublabel, tone = "neutral" }) {
 function PlanNarrative({ narrative }) {
   const toneStyles = {
     good: {
-      card: "border-emerald-200 bg-emerald-50",
-      badge: "bg-emerald-100 text-emerald-800 border-emerald-200",
-      heading: "text-emerald-950",
-      text: "text-emerald-900",
+      card: "border-line bg-brand-surface",
+      badge: "bg-positive-bg text-positive-ink border-line",
+      heading: "text-positive-ink",
+      text: "text-positive-ink",
     },
     warn: {
-      card: "border-amber-200 bg-amber-50",
-      badge: "bg-amber-100 text-amber-800 border-amber-200",
-      heading: "text-amber-950",
-      text: "text-amber-900",
+      card: "border-warning-border bg-warning-bg",
+      badge: "bg-warning-bg text-warning-ink border-warning-border",
+      heading: "text-warning-ink",
+      text: "text-warning-ink",
     },
     bad: {
-      card: "border-rose-200 bg-rose-50",
-      badge: "bg-rose-100 text-rose-800 border-rose-200",
-      heading: "text-rose-950",
-      text: "text-rose-900",
+      card: "border-negative-border bg-negative-bg",
+      badge: "bg-negative-bg text-negative-ink border-negative-border",
+      heading: "text-hero-shortfall",
+      text: "text-hero-shortfall",
     },
   };
   const style = toneStyles[narrative.tone] || toneStyles.warn;
@@ -672,7 +683,7 @@ function PlanNarrative({ narrative }) {
     <section className={`rounded-lg border p-5 shadow-sm print:shadow-none ${style.card}`}>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
             Summary
           </p>
           <h2 className={`mt-1 text-xl font-bold ${style.heading}`}>
@@ -680,7 +691,7 @@ function PlanNarrative({ narrative }) {
           </h2>
         </div>
         <span
-          className={`inline-flex w-fit items-center rounded border px-2.5 py-1 text-xs font-semibold ${style.badge}`}
+          className={`inline-flex w-fit items-center rounded-md border px-2.5 py-1 text-xs font-semibold ${style.badge}`}
         >
           {label}
         </span>
@@ -693,11 +704,11 @@ function PlanNarrative({ narrative }) {
       </div>
 
       {narrative.watchItems.length > 0 && (
-        <div className="mt-4 rounded-md border border-white/70 bg-white/70 p-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <div className="mt-4 rounded-md border border-surface/70 bg-surface/70 p-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
             What to watch
           </p>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-secondary">
             {narrative.watchItems.map((item, idx) => (
               <li key={idx}>{item}</li>
             ))}
@@ -708,11 +719,8 @@ function PlanNarrative({ narrative }) {
   );
 }
 
-// ============================================================
-// SettingsImport — modal dialog: paste an exported settings block to fill in
-// every matching field at once. Opened from the "Load from text…" toolbar
-// button so it's discoverable regardless of the active tab or scroll position.
-// ============================================================
+// Import a plan: paste or choose an exported settings block to fill in every
+// matching field at once.
 function SkippedImportLines({text, skipped, onEdit}) {
   // Keep a long or unrelated file from rendering thousands of links at once.
   // Match labels in source order so repeated labels point to different lines.
@@ -743,40 +751,13 @@ function SkippedImportLines({text, skipped, onEdit}) {
   </>;
 }
 
-function SettingsImport({ open, onClose, onApply, onRestore }) {
+function SettingsImport({ onClose, onApply, onRestore }) {
   const [text, setText] = useState("");
   const [result, setResult] = useState(null);
   const [loaded, setLoaded] = useState(false);
   const settings = useRef(null);
   const sourceFile = useRef(null);
-
-  // Reset the form each time the dialog is opened so stale text/results from a
-  // previous session don't linger.
-  useEffect(() => {
-    if (open) {
-      setText("");
-      setResult(null);
-      setLoaded(false);
-    }
-  }, [open]);
-
-  const importRef = useRef(null);
-  useEffect(() => {
-    if (!open) return;
-    const previous = document.activeElement;
-    const onKey = event => {
-      if (event.key === 'Escape') { event.preventDefault(); onClose(); }
-      if (event.key === 'Tab') {
-        const controls = [...importRef.current.querySelectorAll('button:not(:disabled), textarea, input, select')];
-        const first = controls[0], last = controls.at(-1);
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('keydown', onKey); previous?.focus(); };
-  }, [open, onClose]);
-  if (!open) return null;
+  useEffect(()=>{settings.current.focus();},[]);
 
   function editLine(line) {
     const field = settings.current;
@@ -821,35 +802,10 @@ function SettingsImport({ open, onClose, onApply, onRestore }) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 sm:p-8 print:hidden"
-      onClick={onClose}
-      ref={importRef}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Load settings from text"
-    >
-      <div
-        className="w-full max-w-2xl my-auto bg-white rounded-lg shadow-xl border border-slate-200"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between px-5 py-3 border-b border-slate-200">
-          <h3 className="text-sm font-semibold text-slate-800">
-            Load Settings from Text
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="text-slate-400 hover:text-slate-700 text-xl leading-none"
-          >
-            ×
-          </button>
-        </div>
-        <div className="p-5">
-          <p className="text-xs text-slate-500 mb-2">
+    <Dialog form className="settings-import" title="Import a plan" onClose={onClose}>
+          <p className="text-xs text-ink-muted mb-2">
             Choose a file or paste the text from “Export this plan”. Keep the section headings and one
-            {' '}<code className="bg-slate-100 px-1 rounded">Label: value</code> per line.
+            {' '}<code className="bg-surface-muted px-1 rounded-md">Label: value</code> per line.
             We open a new plan and leave your saved plans unchanged.
           </p>
           <label className="block text-xs mb-2">Planner text or JSON file
@@ -876,44 +832,18 @@ function SettingsImport({ open, onClose, onApply, onRestore }) {
             aria-describedby={result ? 'import-feedback' : undefined}
             value={text}
             onChange={(e) => { setText(e.target.value); setResult(null); }}
-            autoFocus
             placeholder="Paste your plan settings here."
             className="w-full plan-text"
           />
-          <div className="flex flex-wrap items-center gap-3 mt-3">
-            <button
-              type="button"
-              onClick={handleLoad}
-              disabled={!text.trim()}
-              className="primary-action"
-            >
-              Load Settings
-            </button>
-            {text.trim() && (
-              <button
-                type="button"
-                onClick={() => {
-                  setText("");
-                  setResult(null);
-                }}
-                className="text-action mt-0"
-              >
-                Clear
-              </button>
-            )}
-            <span className="flex-1" />
-            <button
-              type="button"
-              onClick={onClose}
-              className="secondary-action"
-            >
-              {loaded ? "Done" : "Cancel"}
-            </button>
+          <div className="dialog-actions">
+            {text.trim() && <button type="button" className="text-action" onClick={()=>{setText("");setResult(null);}}>Clear</button>}
+            <button type="button" className="secondary-action" onClick={onClose}>{loaded ? "Done" : "Cancel"}</button>
+            <button type="button" className="primary-action" onClick={handleLoad} disabled={!text.trim()}>Load Settings</button>
           </div>
 
           {loaded && !result && <p role="status" className="mt-3 text-sm">Choose Load Settings to use your edits. Done keeps the last version you loaded.</p>}
           {result && result.kind !== 'ok' && (
-            <div id="import-feedback" role="alert" className="mt-3 rounded border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900">
+            <div id="import-feedback" role="alert" className="notice" data-level="problem">
               <strong>No settings were loaded.</strong>{' '}
               {result.kind==='couple' ? 'For a couple, use Export this plan in the original planner. Include the entire export so we can read both people’s settings.'
                 : result.kind==='backup' ? 'This is a complete backup. Choose the file again under Restore from a file to review the plans before adding them.'
@@ -933,16 +863,14 @@ function SettingsImport({ open, onClose, onApply, onRestore }) {
                 {result.completeScenario ? 'Loaded the whole plan' : `Loaded ${result.applied.length} setting${result.applied.length === 1 ? '' : 's'} into a new plan`}. Choose Done to review it, then Save plan to keep it.
               </p>
               {result.skipped.length > 0 && (
-                <div role="alert" className="mt-2 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
+                <div role="alert" className="notice" data-level="warning">
                   Skipped {result.skipped.length} {result.skipped.length===1 ? 'line' : 'lines'}. Correct the text and choose Load Settings again to include {result.skipped.length===1 ? 'it' : 'them'}.
                   <SkippedImportLines text={text} skipped={result.skipped} onEdit={editLine}/>
                 </div>
               )}
             </div>
           )}
-        </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -1416,7 +1344,7 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
           full settings table even while the section is collapsed on screen:
           `hidden` hides it when closed, `print:block` re-shows it in print. */}
       <div
-        className={`bg-white rounded-xl text-slate-900 p-4 ${open ? "" : "hidden print:block"}`}
+        className={`bg-surface rounded-xl text-ink p-4 ${open ? "" : "hidden print:block"}`}
       >
         <div className="flex justify-end mb-3 print:hidden">
           <button
@@ -1428,7 +1356,7 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
           </button>
         </div>
         {copyError && (
-          <div className="mb-3 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 print:hidden">
+          <div className="notice print:hidden" data-level="warning">
             Browser clipboard access was blocked. The plain-text settings are open below; press Ctrl+C to copy the selected text.
           </div>
         )}
@@ -1436,9 +1364,9 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
             {groups.map((g) => (
               <div
                 key={g.title}
-                className={`border border-slate-200 rounded overflow-hidden${g.hideInPrint ? ' print:hidden [overflow-wrap:anywhere]' : ''}`}
+                className={`border border-line-soft rounded-md overflow-hidden${g.hideInPrint ? ' print:hidden [overflow-wrap:anywhere]' : ''}`}
               >
-                <div className="bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 border-b border-slate-200">
+                <div className="bg-surface-muted px-3 py-1.5 text-xs font-semibold text-ink-secondary border-b border-line-soft">
                   {g.title}
                 </div>
                 <table className="w-full text-xs">
@@ -1446,10 +1374,10 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
                     {g.rows.map(([label, value], idx) => (
                       <tr
                         key={idx}
-                        className="border-b border-slate-100 last:border-b-0"
+                        className="border-b border-surface-muted last:border-b-0"
                       >
-                        <td className="px-3 py-1 text-slate-600">{label}</td>
-                        <td className="px-3 py-1 text-right text-slate-900 font-mono">
+                        <td className="px-3 py-1 text-ink-tertiary">{label}</td>
+                        <td className="px-3 py-1 text-right text-ink font-mono">
                           {value}
                         </td>
                       </tr>
@@ -1464,7 +1392,7 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
             open={plainTextOpen}
             onToggle={(event) => setPlainTextOpen(event.currentTarget.open)}
           >
-            <summary className="text-xs text-slate-500 cursor-pointer hover:text-slate-700">
+            <summary>
               Show as plain text (for email / chat / manual copy)
             </summary>
             <textarea
@@ -1543,13 +1471,13 @@ function getSpendableCashBreakdown(row) {
 }
 
 function CompactMoneyList({ items, role }) {
-  if (!items.length) return <span className="text-slate-400">-</span>;
+  if (!items.length) return <span className="text-ink-muted">-</span>;
   return (
     <div className="space-y-0.5">
       {items.map(([label, value]) => (
         <div key={label} className="flex items-center justify-between gap-3">
-          <span className="truncate text-slate-500">{label}</span>
-          <span data-money={moneyRole(value,role)} className="shrink-0 font-mono text-slate-800">{fmtMoney(value)}</span>
+          <span className="truncate text-ink-muted">{label}</span>
+          <span data-money={moneyRole(value,role)} className="shrink-0 font-mono text-primary">{fmtMoney(value)}</span>
         </div>
       ))}
     </div>
@@ -1559,30 +1487,30 @@ function CompactMoneyList({ items, role }) {
 function SpendableCashLedger({ rows }) {
   if (!rows.length) return null;
   return (
-    <div className="mt-5 overflow-hidden rounded-lg border border-slate-200">
-      <div className="border-b border-slate-200 bg-slate-50 px-4 py-3">
-        <h3 className="text-sm font-bold text-slate-900">Spendable Cash Flow</h3>
-        <p className="mt-1 text-xs leading-relaxed text-slate-600">
+    <div className="mt-5 overflow-hidden rounded-lg border border-line-soft">
+      <div className="border-b border-line-soft bg-surface-muted px-4 py-3">
+        <h3 className="text-sm font-bold text-ink">Spendable Cash Flow</h3>
+        <p className="mt-1 text-xs leading-relaxed text-ink-tertiary">
           Income and withdrawals become cash available for spending. Roth transfers are shown separately because they move money between accounts and are not spendable cash.
         </p>
       </div>
       <div className="max-h-[420px] overflow-auto">
         <table className="w-full min-w-[1180px] text-xs">
-          <thead className="sticky top-0 bg-white shadow-sm">
-            <tr className="border-b border-slate-200">
-              <th className="px-3 py-2 text-left font-semibold text-slate-700">Year / Ages</th>
-              <th className="px-3 py-2 text-right font-semibold text-emerald-700">Income Cash</th>
-              <th className="px-3 py-2 text-right font-semibold text-sky-700">Withdrawal Cash</th>
-              <th className="px-3 py-2 text-right font-semibold text-rose-700">Spending + Tax</th>
-              <th className="px-3 py-2 text-right font-semibold text-indigo-700">Non-Spending Transfers</th>
+          <thead className="sticky top-0 bg-surface shadow-sm">
+            <tr className="border-b border-line-soft">
+              <th className="px-3 py-2 text-left font-semibold text-ink-secondary">Year / Ages</th>
+              <th className="px-3 py-2 text-right font-semibold text-positive">Income Cash</th>
+              <th className="px-3 py-2 text-right font-semibold text-interactive">Withdrawal Cash</th>
+              <th className="px-3 py-2 text-right font-semibold text-negative-ink">Spending + Tax</th>
+              <th className="px-3 py-2 text-right font-semibold text-interactive">Non-Spending Transfers</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => {
               const breakdown = getSpendableCashBreakdown(row);
               return (
-                <tr key={row.year} className="border-b border-slate-100 align-top hover:bg-slate-50">
-                  <td className="px-3 py-3 font-semibold text-slate-900">
+                <tr key={row.year} className="border-b border-surface-muted align-top hover:bg-surface-muted">
+                  <td className="px-3 py-3 font-semibold text-ink">
                     {formatYearAgeLabel(row, true)}
                     {row.homeSale && <SaleAmount sale={row.homeSale}/>}
                     <InheritanceAmount deposit={row.inheritanceDeposit}/>
@@ -1601,7 +1529,7 @@ function SpendableCashLedger({ rows }) {
                   </td>
                   <td className="px-3 py-3 text-right font-mono font-semibold">
                     <span data-money={moneyRole(breakdown.spendingUses,'out')}>{fmtMoney(breakdown.spendingUses)}</span>
-                    {Math.abs(breakdown.difference)>1 && <div className="text-xs font-normal text-slate-600">
+                    {Math.abs(breakdown.difference)>1 && <div className="text-xs font-normal text-ink-tertiary">
                       {breakdown.difference>0 ? 'Surplus' : 'Unmet'} {fmtMoney(Math.abs(breakdown.difference))}
                     </div>}
                   </td>
@@ -1627,7 +1555,7 @@ const NEED_KEY = "What you need (spending + tax)";
 function SeriesSwatch({ color }) {
   return (
     <span
-      className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm border border-black/10"
+      className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm border border-ink/10"
       style={{ background: color }}
       aria-hidden="true"
     />
@@ -1699,14 +1627,14 @@ function CashFlowTooltip({ active, payload, isCouple, basis, showNeedBreakdown =
   const seriesRow = (item) => (
     <tr key={item.dataKey}>
       <td className="py-0.5 pr-4">
-        <span className="inline-flex items-center gap-1.5 text-slate-600">
+        <span className="inline-flex items-center gap-1.5 text-ink-tertiary">
           {item.name==='Annual Spending' || item.dataKey==='Baseline'
             ? <SeriesMark color={seriesColor(item)} line dash={item.strokeDasharray}/>
             : <SeriesSwatch color={seriesColor(item)} />}
           {item.name || item.dataKey}
         </span>
       </td>
-      <td className="py-0.5 text-right font-mono tabular-nums text-slate-900">
+      <td className="py-0.5 text-right font-mono tabular-nums text-ink">
         {fmtMoneyFull(item.value)}
       </td>
     </tr>
@@ -1715,16 +1643,16 @@ function CashFlowTooltip({ active, payload, isCouple, basis, showNeedBreakdown =
     <tr>
       <td
         colSpan={2}
-        className="pt-1.5 pb-0.5 text-[12px] font-semibold uppercase tracking-wider text-slate-400"
+        className="pt-1.5 pb-0.5 text-[12px] font-semibold uppercase tracking-wider text-ink-muted"
       >
         {label}
       </td>
     </tr>
   );
   const subtotalRow = (label, value, keySuffix) => (
-    <tr key={`subtotal-${keySuffix}`} className="border-t border-slate-200">
-      <td className="py-0.5 pr-4 pl-4 text-slate-500">{label}</td>
-      <td className="py-0.5 text-right font-mono tabular-nums font-semibold text-slate-900">
+    <tr key={`subtotal-${keySuffix}`} className="border-t border-line-soft">
+      <td className="py-0.5 pr-4 pl-4 text-ink-muted">{label}</td>
+      <td className="py-0.5 text-right font-mono tabular-nums font-semibold text-ink">
         {fmtMoneyFull(value)}
       </td>
     </tr>
@@ -1732,7 +1660,7 @@ function CashFlowTooltip({ active, payload, isCouple, basis, showNeedBreakdown =
 
   return (
     <div className="chart-tooltip account-tooltip">
-      <div className="mb-1.5 font-semibold text-slate-900">
+      <div className="mb-1.5 font-semibold text-ink">
         {formatYearAgeLabel(row, isCouple)}
         <div>{showNeedBreakdown?'Annual cash flow':'Year-end balances'} · {basis}</div>
         {row.homeSale && <div className="flex items-center"><SeriesMark line color={saleColor} dash={saleDash}/><SaleAmount sale={row.homeSale}/></div>}
@@ -1763,71 +1691,71 @@ function CashFlowTooltip({ active, payload, isCouple, basis, showNeedBreakdown =
         </tbody>
       </table>
       {showNeedBreakdown && row.spending > 0 && (
-        <table className="mt-2 w-full border-collapse border-t border-slate-200 pt-2 text-xs">
+        <table className="mt-2 w-full border-collapse border-t border-line-soft pt-2 text-xs">
           <tbody>
             <tr>
               <td className="pt-1.5 pr-4 pb-0.5">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
                   <SeriesMark line color={needItem ? seriesColor(needItem) : "var(--chart-need)"}/>
                   {NEED_KEY}
                 </span>
               </td>
-              <td className="pt-1.5 pb-0.5 text-right font-mono tabular-nums font-semibold text-slate-900">
+              <td className="pt-1.5 pb-0.5 text-right font-mono tabular-nums font-semibold text-ink">
                 {fmtMoneyFull(row.spending + row.tax)}
               </td>
             </tr>
             <tr>
-              <td className="py-0.5 pr-4 pl-4 text-slate-500">= Spending</td>
-              <td className="py-0.5 text-right font-mono tabular-nums text-slate-900">
+              <td className="py-0.5 pr-4 pl-4 text-ink-muted">= Spending</td>
+              <td className="py-0.5 text-right font-mono tabular-nums text-ink">
                 {fmtMoneyFull(row.spending)}
               </td>
             </tr>
             <tr>
-              <td className="py-0.5 pr-4 pl-4 text-slate-500">
+              <td className="py-0.5 pr-4 pl-4 text-ink-muted">
                 + Tax
                 {row.earlyPenalty > 0
                   ? ` (incl. ${fmtMoneyFull(row.earlyPenalty)} penalty)`
                   : ""}
               </td>
-              <td className="py-0.5 text-right font-mono tabular-nums text-slate-900">
+              <td className="py-0.5 text-right font-mono tabular-nums text-ink">
                 {fmtMoneyFull(row.tax)}
               </td>
             </tr>
             {row[GAP_LABEL] > 0 && (
               <tr>
-                <td className="py-0.5 pr-4 font-semibold text-rose-700">
+                <td className="py-0.5 pr-4 font-semibold text-negative-ink">
                   <span className="inline-flex items-center gap-1.5">
                     <SeriesSwatch color={GAP_FILL} />
                     {GAP_LABEL}
                   </span>
                 </td>
-                <td className="py-0.5 text-right font-mono tabular-nums font-semibold text-rose-700">
+                <td className="py-0.5 text-right font-mono tabular-nums font-semibold text-negative-ink">
                   {fmtMoneyFull(row[GAP_LABEL])}
                 </td>
               </tr>
             )}
             {row.conversion > 0 && (
               <tr>
-                <td className="py-0.5 pr-4 text-indigo-700">
+                <td className="py-0.5 pr-4 text-interactive">
                   <span className="inline-flex items-center gap-1.5">
                     <SeriesSwatch color="var(--chart-range)" />
                     Roth conversion (taxed, not spending)
                   </span>
                 </td>
-                <td className="py-0.5 text-right font-mono tabular-nums text-indigo-700">
+                <td className="py-0.5 text-right font-mono tabular-nums text-interactive">
                   {fmtMoneyFull(row.conversion)}
                 </td>
               </tr>
             )}
             {(row.surplusToCash || 0) > 0 && (
               <tr>
-                <td className="py-0.5 pr-4 text-slate-600">
+                <td className="py-0.5 pr-4 text-ink-tertiary">
                   <span className="inline-flex items-center gap-1.5">
                     <SeriesSwatch color={accountColor('cash')} />
                     Excess over need — saved to Cash
                   </span>
                 </td>
-                <td className="py-0.5 text-right font-mono tabular-nums text-slate-900">
+                <td className="py-0.5 text-right font-mono tabular-nums text-ink">
                   {fmtMoneyFull(row.surplusToCash)}
                 </td>
               </tr>
@@ -1836,7 +1764,7 @@ function CashFlowTooltip({ active, payload, isCouple, basis, showNeedBreakdown =
         </table>
       )}
       {isCouple && row.ownerDetails && (
-        <div className="mt-3 border-t border-slate-200 pt-2">
+        <div className="mt-3 border-t border-line-soft pt-2">
           <CoupleOwnerDetailGrid ownerDetails={row.ownerDetails} iraConversion={row.iraConversion} />
         </div>
       )}
@@ -1994,22 +1922,22 @@ function EarlyAccessStrategyPanel({
   ].filter((row) => (row.balance || 0) > 0);
 
   const toneStyles = {
-    good: "text-emerald-700",
-    warn: "text-amber-700",
-    bad: "text-rose-700",
+    good: "text-positive",
+    warn: "text-warning-ink",
+    bad: "text-negative-ink",
   };
 
   return (
-    <div className="bg-white rounded-lg border border-slate-200 p-5 shadow-sm print:shadow-none print:border-slate-300 print-avoid-break">
+    <div className="bg-surface rounded-lg border border-line-soft p-5 shadow-sm print:shadow-none print:border-line-strong print-avoid-break">
       <div className="flex flex-wrap items-center gap-2 mb-1">
-        <h2 className="text-lg font-bold text-slate-900">
+        <h2 className="text-lg font-bold text-ink">
           Accessing Money Before 59½ — Your Strategy
         </h2>
         <span
-          className={`text-xs font-semibold px-2 py-0.5 rounded border ${
+          className={`text-xs font-semibold px-2 py-0.5 rounded-md border ${
             anyRuleOf55
-              ? "bg-amber-50 text-amber-800 border-amber-200"
-              : "bg-rose-50 text-rose-800 border-rose-200"
+              ? "bg-warning-bg text-warning-ink border-warning-border"
+              : "bg-negative-bg text-negative-ink border-negative-border"
           }`}
         >
           <TermLabel info={TERM_HELP.ruleOf55}>
@@ -2021,7 +1949,7 @@ function EarlyAccessStrategyPanel({
           </TermLabel>
         </span>
       </div>
-      <p className="text-xs text-slate-500 mb-4">
+      <p className="text-xs text-ink-muted mb-4">
         You plan to retire at {earliestRetireAge}, before retirement accounts
         unlock at 59½. Here is what that means and how this plan handles it.
         All figures below come from the same projection as the charts and
@@ -2030,11 +1958,8 @@ function EarlyAccessStrategyPanel({
 
       {/* Plain-language verdict, mirroring the engine's actual strategy */}
       <div
-        className={`mb-4 rounded border p-3 text-xs leading-relaxed ${
-          bridgeCovered
-            ? "bg-emerald-50 border-emerald-200 text-emerald-900"
-            : "bg-amber-50 border-amber-300 text-amber-900"
-        }`}
+        className="notice"
+        data-level={bridgeCovered ? undefined : "warning"}
       >
         {anyRuleOf55 && !anyIneligible ? (
           <span>
@@ -2088,11 +2013,11 @@ function EarlyAccessStrategyPanel({
 
       {/* Per-person eligibility */}
       <div className="mb-4">
-        <p className="text-xs font-semibold text-slate-700 mb-2">
+        <p className="text-xs font-semibold text-ink-secondary mb-2">
           Why {anyRuleOf55 ? "— and where —" : ""} the Rule of 55{" "}
           {anyRuleOf55 ? "applies" : "is not available"}:
         </p>
-        <ul className="space-y-1.5 text-xs text-slate-700 leading-relaxed list-disc list-inside">
+        <ul className="space-y-1.5 text-xs text-ink-secondary leading-relaxed list-disc list-inside">
           {people.map((p) => {
             if (p.retirementAge >= 59.5) {
               return (
@@ -2139,28 +2064,28 @@ function EarlyAccessStrategyPanel({
 
       {/* Account access table */}
       <div className="mb-4">
-        <p className="text-xs font-semibold text-slate-700 mb-2">
+        <p className="text-xs font-semibold text-ink-secondary mb-2">
           What you can touch before 59½ — your accounts:
         </p>
-        <div className="overflow-x-auto rounded border border-slate-200">
+        <div className="overflow-x-auto rounded-md border border-line-soft">
           <table className="w-full text-xs">
-            <thead className="bg-slate-50 border-b border-slate-200">
+            <thead className="bg-surface-muted border-b border-line-soft">
               <tr>
-                <th className="px-3 py-2 text-left font-semibold text-slate-700">
+                <th className="px-3 py-2 text-left font-semibold text-ink-secondary">
                   Account
                 </th>
-                <th className="px-3 py-2 text-right font-semibold text-slate-700">
+                <th className="px-3 py-2 text-right font-semibold text-ink-secondary">
                   Balance today
                 </th>
-                <th className="px-3 py-2 text-left font-semibold text-slate-700">
+                <th className="px-3 py-2 text-left font-semibold text-ink-secondary">
                   Access before 59½
                 </th>
               </tr>
             </thead>
             <tbody>
               {accessRows.map((row) => (
-                <tr key={row.name} className="border-b border-slate-100 align-top">
-                  <td className="px-3 py-2 font-medium text-slate-800 whitespace-nowrap">
+                <tr key={row.name} className="border-b border-surface-muted align-top">
+                  <td className="px-3 py-2 font-medium text-primary whitespace-nowrap">
                     {row.name}
                   </td>
                   <td className="px-3 py-2 text-right font-mono">
@@ -2179,46 +2104,46 @@ function EarlyAccessStrategyPanel({
       {/* Bridge-years funding, from the actual projection */}
       {bridgeYearCount > 0 && (
         <div className="mb-4">
-          <p className="text-xs font-semibold text-slate-700 mb-2">
+          <p className="text-xs font-semibold text-ink-secondary mb-2">
             Your bridge years by the numbers ({bridgeYearCount} year
             {bridgeYearCount === 1 ? "" : "s"} before 59½, in {dollarNote}):
           </p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
-            <div className="rounded border border-slate-200 bg-slate-50 p-2">
-              <div className="text-slate-500">Spending + taxes to cover</div>
-              <div className="font-bold text-slate-900 text-sm">
+            <div className="rounded-md border border-line-soft bg-surface-muted p-2">
+              <div className="text-ink-muted">Spending + taxes to cover</div>
+              <div className="font-bold text-ink text-sm">
                 <span data-money={moneyRole(bridgeNeed,'out')}>{fmtMoney(bridgeNeed)}</span>
               </div>
             </div>
-            <div className="rounded border border-slate-200 bg-slate-50 p-2">
-              <div className="text-slate-500">
+            <div className="rounded-md border border-line-soft bg-surface-muted p-2">
+              <div className="text-ink-muted">
                 Covered by income (part-time / pension)
               </div>
-              <div className="font-bold text-emerald-700 text-sm">
+              <div className="font-bold text-positive text-sm">
                 <span data-money={moneyRole(bridgeIncome,'in')}>{fmtMoney(bridgeIncome)}</span>
               </div>
             </div>
-            <div className="rounded border border-slate-200 bg-slate-50 p-2">
-              <div className="text-slate-500">
+            <div className="rounded-md border border-line-soft bg-surface-muted p-2">
+              <div className="text-ink-muted">
                 From penalty-free funds (cash, taxable, HSA
                 {fromInherited > 0 ? ", inherited BCO" : ""})
               </div>
-              <div className="font-bold text-sky-700 text-sm">
+              <div className="font-bold text-interactive text-sm">
                 <span data-money={moneyRole(fromCash + fromTaxable + fromHsa + fromInherited,'transfer')}>{fmtMoney(fromCash + fromTaxable + fromHsa + fromInherited)}</span>
               </div>
             </div>
-            <div className="rounded border border-slate-200 bg-slate-50 p-2">
-              <div className="text-slate-500">
+            <div className="rounded-md border border-line-soft bg-surface-muted p-2">
+              <div className="text-ink-muted">
                 From retirement accounts (penalized)
               </div>
               <div
                 className={`font-bold text-sm ${
-                  penaltyDraws > 0 ? "text-rose-700" : "text-slate-900"
+                  penaltyDraws > 0 ? "text-negative-ink" : "text-ink"
                 }`}
               >
                 <span data-money={moneyRole(penaltyDraws,'transfer')}>{fmtMoney(penaltyDraws)}</span>
                 {totalPenalties > 0 && (
-                  <span className="block text-[12px] font-medium text-rose-600">
+                  <span className="block text-[12px] font-medium text-negative">
                     incl. <span data-money={moneyRole(totalPenalties,'out')}>{fmtMoney(totalPenalties)}</span> of 10% penalties
                   </span>
                 )}
@@ -2230,10 +2155,10 @@ function EarlyAccessStrategyPanel({
 
       {/* Funding sources depend on the selected withdrawal order. */}
       <div className="mb-4">
-        <p className="text-xs font-semibold text-slate-700 mb-2">
+        <p className="text-xs font-semibold text-ink-secondary mb-2">
           Which accounts could pay the bills before age 59½?
         </p>
-        <ul className="list-disc list-inside space-y-1.5 text-xs text-slate-700 leading-relaxed">
+        <ul className="list-disc list-inside space-y-1.5 text-xs text-ink-secondary leading-relaxed">
           <li><strong>Pay and pensions.</strong> Check how much income you’ll have after you leave work and when those payments begin.</li>
           <li><strong>Cash and savings accounts.</strong> How much cash would you still want on hand for an emergency?</li>
           <li><strong>Brokerage accounts.</strong> Check the gains the plan expects when you sell investments and how they affect taxes.</li>
@@ -2249,10 +2174,10 @@ function EarlyAccessStrategyPanel({
 
       {/* Tax and long-term implications */}
       <div className="mb-4">
-        <p className="text-xs font-semibold text-slate-700 mb-2">
+        <p className="text-xs font-semibold text-ink-secondary mb-2">
           How could this affect you later?
         </p>
-        <ul className="list-disc list-inside space-y-1.5 text-xs text-slate-700 leading-relaxed">
+        <ul className="list-disc list-inside space-y-1.5 text-xs text-ink-secondary leading-relaxed">
           <li>Check the taxes shown in the years you sell investments. The amount depends on gains and other income.</li>
           <li>Early withdrawal penalties are separate from income taxes. Your plan estimates {fmtMoney(totalPenalties)} in penalties.</li>
           <li>If you spend cash first, more money could stay in accounts with required withdrawals starting at age {results.summary.rmdStartAge}. Try Roth conversions to compare the tax bill now and later.</li>
@@ -2263,10 +2188,10 @@ function EarlyAccessStrategyPanel({
 
       {/* Alternatives */}
       <div className="mb-2">
-        <p className="text-xs font-semibold text-slate-700 mb-2">
+        <p className="text-xs font-semibold text-ink-secondary mb-2">
           What else could you try?
         </p>
-        <ul className="list-disc list-inside space-y-1.5 text-xs text-slate-700 leading-relaxed">
+        <ul className="list-disc list-inside space-y-1.5 text-xs text-ink-secondary leading-relaxed">
           {strategyBest && strategyCurrent && strategyCurrent.penaltyTotal > 0 && (
             <li>
               <span className="font-medium">
@@ -2325,7 +2250,7 @@ function EarlyAccessStrategyPanel({
         </ul>
       </div>
 
-      <p className="text-[12px] text-slate-400 italic">
+      <p className="text-[12px] text-ink-muted italic">
         Estimates only — early-withdrawal rules have exceptions and traps this
         tool can't see (plan documents, state rules, disability/medical
         exceptions, 457(b) plans with no early penalty). Confirm your specific
@@ -2633,7 +2558,7 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
         label={fieldLabel('contribHsa')}
         value={person.contribHsa}
         note={!['family','self'].includes(person.hsaCoverage)}
-        hint={['family','self'].includes(person.hsaCoverage) ? `The most for a full year is ${fmtMoneyFull(contributionLimits.hsa)}. Couples may have to share one limit.` : 'Not counted yet. Choose the HSA coverage under “Tax and account details”.'}
+        hint={['family','self'].includes(person.hsaCoverage) ? `The most for a full year is ${fmtMoneyFull(contributionLimits.hsa)}. Couples may have to share one limit.` : `Not counted yet. Choose the HSA coverage under “${taxSettingsTitle}”.`}
         onChange={onChange("contribHsa")}
         prefix="$"
         step={500}
@@ -2691,7 +2616,7 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
         value={person.pensionCola}
         onChange={onChange("pensionCola")}
       />
-      <div className="mb-3 mt-2 p-2 bg-slate-50 rounded border border-slate-200">
+      <div className="mb-3 mt-2 p-2 bg-surface-muted rounded-md border border-line-soft">
         <label className="flex items-start gap-2 cursor-pointer">
           <input
             type="checkbox"
@@ -2700,10 +2625,10 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
             className="mt-0.5"
           />
           <div>
-            <div className="text-xs font-medium text-slate-700">
+            <div className="text-xs font-medium text-ink-secondary">
               New York does not tax this pension
             </div>
-            <div className="text-xs text-slate-500 mt-0.5">
+            <div className="text-xs text-ink-muted mt-0.5">
               Tick this for most government pensions. Untick it for a private pension.
             </div>
           </div>
@@ -2718,7 +2643,7 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
         onChange={onChange("rmdStartAge")}
         hint={person.rmdOverride ? `You changed this. The age set by law is ${defaultRmdStartAge(person.currentAge,shared.projectionStartYear ?? PROJECTION_START_YEAR)}.` : 'Set by law, based on birth year.'}
       />
-      {person.rmdOverride && <button type="button" onClick={() => onChange('rmdStartAge')(null)}>Use the age set by law</button>}
+      {person.rmdOverride && <ChosenRmdAge person={person} update={onChange}/>}
       <RothOptimizer inputs={person} owner={variant} onRoth={onRoth} apply={onChange("rothSchedule")} start={shared.projectionStartYear}>
       <NumberInput
         label="Move to Roth each year from retirement through age 59"
@@ -2885,7 +2810,7 @@ function CashStrategyInputs({
   return (
     <>
       <div className="mb-3">
-        <label htmlFor={strategyId} className="block text-xs font-medium text-slate-600 mb-1">
+        <label htmlFor={strategyId} className="block text-xs font-medium text-ink-tertiary mb-1">
           {fieldLabel('cashStrategy')}</label>
         <select
           id={strategyId}
@@ -2900,15 +2825,15 @@ function CashStrategyInputs({
           ))}
         </select>
         {selected && (
-          <p className="text-xs text-slate-500 mt-1">{selected.blurb}</p>
+          <p className="text-xs text-ink-muted mt-1">{selected.blurb}</p>
         )}
         {earlyRetirement && current && current.penaltyTotal <= 0 && (
-          <p className="text-xs text-emerald-800 mt-1 bg-emerald-50 border border-emerald-200 rounded px-2 py-1">
-            ✓ With this choice, you pay{" "} <span className="font-semibold"> no 10% early-withdrawal penalties </span>{" "} before 59½.
+          <p className="notice">
+            With this choice, you pay{" "} <span className="font-semibold"> no 10% early-withdrawal penalties </span>{" "} before 59½.
           </p>
         )}
         {earlyRetirement && current && current.penaltyTotal > 0 && (
-          <div className="text-xs text-amber-900 mt-1 bg-amber-50 border border-amber-300 rounded px-2 py-1.5 space-y-1">
+          <div className="notice" data-level="warning">
             <p>
               <span className="font-semibold">
                 With this choice, you take{" "} {fmtMoney(current.penalizedDraws)} from retirement accounts before 59½ </span>{" "} and pay {fmtMoney(current.penaltyTotal)} in 10% penalties
@@ -2974,7 +2899,7 @@ function CashStrategyInputs({
         }
       />
       {reserveActive && (values.cashReserveFloor || 0) > 0 && (
-        <div className="mb-3 mt-2 p-2 bg-slate-50 rounded border border-slate-200">
+        <div className="mb-3 mt-2 p-2 bg-surface-muted rounded-md border border-line-soft">
           <label className="flex items-start gap-2 cursor-pointer">
             <input
               type="checkbox"
@@ -2985,9 +2910,9 @@ function CashStrategyInputs({
               className="mt-0.5"
             />
             <div>
-              <div className="text-xs font-medium text-slate-700">
+              <div className="text-xs font-medium text-ink-secondary">
                 {fieldLabel('allowReserveAsLastResort')}</div>
-              <div className="text-xs text-slate-500 mt-0.5">
+              <div className="text-xs text-ink-muted mt-0.5">
                 Leave this unchecked to protect your cash reserve even if other accounts can’t cover your expenses.
               </div>
             </div>
@@ -3005,10 +2930,10 @@ function CoupleInputs({ couple, updateCouple, onSetting, onRoth, penaltyImpact =
     <>
       <SettingsPage id="taxes"><FinancialDetails values={shared} onChange={sharedChange} household /></SettingsPage>
       <SettingsPage id="basics">
-        <div className="mb-3 rounded border border-indigo-200 bg-indigo-50 p-3 text-xs leading-relaxed text-indigo-900">
+        <div className="notice">
           Boxes marked “Shared” are for both of you. Each person also has their own boxes. We assume you file taxes together.
           <span className="mt-1 block">
-            Retirement spending starts when the first of you retires. Healthcare costs start when each person retires. To see what happens if one of you dies first, enter a year of death in that person’s tax and account details.
+            Retirement spending starts when the first of you retires. Healthcare costs start when each person retires. To see what happens if one of you dies first, enter that person’s year of death under “{taxSettingsTitle}”.
           </span>
         </div>
       </SettingsPage>
@@ -3047,7 +2972,7 @@ function CoupleInputs({ couple, updateCouple, onSetting, onRoth, penaltyImpact =
         if ((later.salaryIncome || 0) > 0) return null;
         const gap = Math.abs(primaryYears - spouseYears);
         return (
-          <SettingsPage id="income"><div className="mb-3 p-2 bg-amber-50 border border-amber-300 rounded text-xs text-amber-900">
+          <SettingsPage id="income"><div className="notice" data-level="warning">
             <strong>Check {laterLabel}’s pay.</strong> {laterLabel} plans to work {gap} more year{gap === 1 ? "" : "s"} after the first retirement. The plan counts no salary for that time. If you expect pay, enter it below.
           </div></SettingsPage>
         );
@@ -3117,7 +3042,7 @@ function CoupleInputs({ couple, updateCouple, onSetting, onRoth, penaltyImpact =
           onChange={sharedChange("taxableAnnualTaxDrag")}
           hint="Estimate the cost of taxes on trades inside your funds. We calculate tax on interest, regular dividends and withdrawals separately."
         />
-        <div className="mb-3 mt-2 p-2 bg-slate-50 rounded border border-slate-200">
+        <div className="mb-3 mt-2 p-2 bg-surface-muted rounded-md border border-line-soft">
           <label className="flex items-start gap-2 cursor-pointer">
             <input
               type="checkbox"
@@ -3126,11 +3051,11 @@ function CoupleInputs({ couple, updateCouple, onSetting, onRoth, penaltyImpact =
               className="mt-0.5"
             />
             <div>
-              <div className="text-xs font-medium text-slate-700">
+              <div className="text-xs font-medium text-ink-secondary">
                 <TermLabel info={TERM_HELP.flexibleSpending}>
                   Spend less after a bad year </TermLabel>
               </div>
-              <div className="text-xs text-slate-500 mt-0.5">
+              <div className="text-xs text-ink-muted mt-0.5">
                 Cut everyday spending for one year after your portfolio value drops a lot. “Simulate different markets” shows your plan with and without this.
               </div>
             </div>
@@ -3249,13 +3174,15 @@ export default function RetirementPlanner() {
   const [jumpNote,setJumpNote]=useState('');
   const updateMenuSections = useCallback(next => setMenuSections(old => JSON.stringify(old) === JSON.stringify(next) ? old : next), []);
   const [changesOpen, setChangesOpen] = useState(false);
+  const reviewing = activeTab==='settings' && reviewRequest>0;
+  const statusBeside = compactSettings && !reviewing && !changesOpen;
   const [saveProblem, setSaveError] = useState('');
   const saveError = saveProblem?.message ?? saveProblem;
   const workspaceRef = useRef(null);
   const reviewTrigger = useRef(null);
   const [entry,setEntry] = useState('loading');
   const trail=usePlannerTrail(entry==='workspace',
-    {activeTab,settingsPage,reviewOpen:activeTab==='settings' && !!reviewRequest,selectedYear,selectedMonth,monthOrigin,selectedYearLabel:selectedYear?yearLabel(selectedYear,inputs):null,yearTab,showAllYears,fullYearTable,compareIds,searchTarget,changesOpen,anchor,reportSection},
+    {activeTab,settingsPage,reviewOpen:reviewing,selectedYear,selectedMonth,monthOrigin,selectedYearLabel:selectedYear?yearLabel(selectedYear,inputs):null,yearTab,showAllYears,fullYearTable,compareIds,searchTarget,changesOpen,anchor,reportSection},
     previous=>{
       setSourceDialog(null);
       setSourceResult(null);
@@ -3282,17 +3209,32 @@ export default function RetirementPlanner() {
   useLayoutEffect(()=>{
     if (!printSource || printSource.tab!==activeTab) return;
     window.scrollTo({top:printSource.top,behavior:'instant'});
-    document.querySelector('.page-navigation .save-pdf')?.focus({preventScroll:true});
+    // Phones hold Print in the On this page list.
+    [...document.querySelectorAll('.page-sections > button,.page-navigation .save-pdf')].findLast(el=>el.offsetParent)?.focus({preventScroll:true});
     setPrintSource(null);
   },[activeTab,printSource]);
+  const showHeading = () => requestAnimationFrame(() => {
+    window.scrollTo({top:0});
+    const heading = workspaceRef.current;
+    if (!heading) return;
+    heading.focus({preventScroll:true});
+    // Setup and large text can push the heading below the visible content.
+    const bottomInset = parseFloat(document.documentElement.style.getPropertyValue('--cue-height')) || 0;
+    if (heading.getBoundingClientRect().bottom > window.innerHeight - bottomInset - 8) {
+      scrollToWorkspaceElement(heading);
+    }
+  });
   const navigate = (destination, detail=false) => {
-    // Opening the list on the same page must leave the user's editors and drafts in place.
+    if (reviewing ? destination!=='history' : destination!==activeTab || detail) trail.remember();
+    // On narrow screens Quick edits would cover the entries on a setup page.
+    if (window.innerWidth<=1100 && (destination==='settings' || destination==='history' || spendingSections[destination])) setChangesOpen(false);
+    // Things to check has its own screen. Leave the editors behind it mounted, with their drafts.
     if (destination==='history' && activeTab==='settings') {
       setSettingsTarget(null);
       setReviewRequest(value=>value+1);
+      showHeading();
       return;
     }
-    if (destination!==activeTab || detail) trail.remember();
     setSourceResult(null);
     setMonthOrigin(null);
     setVisit(n=>n+1);
@@ -3308,17 +3250,13 @@ export default function RetirementPlanner() {
     }
     setActiveTab(destination === 'history' || expense ? 'settings' : destination);
     setReviewRequest(destination==='history' ? 1 : 0);
-    requestAnimationFrame(() => {
-      window.scrollTo({top:0});
-      const heading = workspaceRef.current;
-      if (!heading) return;
-      heading.focus({preventScroll:true});
-      // Setup and large text can push the heading below the visible content.
-      const bottomInset = parseFloat(document.documentElement.style.getPropertyValue('--cue-height')) || 0;
-      if (heading.getBoundingClientRect().bottom > window.innerHeight - bottomInset - 8) {
-        scrollToWorkspaceElement(heading);
-      }
-    });
+    showHeading();
+  };
+  // Close works like Back: it returns to the page that opened the list.
+  const closeReview = () => {
+    if (trail.back()) return;
+    setReviewRequest(0);
+    showHeading();
   };
   const openSettingsPage = page => {
     navigate(page ? 'settings' : 'plan',page && page!==settingsPage);
@@ -3332,19 +3270,15 @@ export default function RetirementPlanner() {
     // Edit my plan finds the section itself, because it may be on another of its pages.
     if (tab !== 'settings' && !spendingSections[tab]) requestAnimationFrame(() => revealSection(findSection(document, title)));
   };
-  // Keep one active set of inputs. Quick edits opens next to the results.
-  const showChanges = changesOpen && activeTab !== 'settings';
+  // Keep one active set of inputs. Quick edits opens next to the current page.
   const toggleChanges = () => {
-    if (activeTab === 'settings') {
-      // Not navigate(): that would move focus out of the panel as it opens.
-      trail.remember();
-      setSettingsTarget(null);
-      setReviewRequest(0);
-      setActiveTab('plan');
-      window.scrollTo({ top: 0 });
-    }
-    setChangesOpen(!showChanges);
+    setChangesOpen(!changesOpen);
     setChatOpen(false);
+  };
+  // On narrow screens the panel would cover the field a link opens.
+  const leaveChanges = open => target => {
+    if (window.innerWidth<=1100) closeChanges();
+    open(target);
   };
   const closeChanges = () => {
     setChangesOpen(false);
@@ -3371,7 +3305,6 @@ export default function RetirementPlanner() {
   const mcInputsRef = useRef(null);
   const [saveStatus, setSaveStatus] = useState("idle"); // idle | saving | saved | cleared
   const [diagnostics, setDiagnostics] = useState(null);
-  // Controls the "Load Settings from Text" modal (opened from the toolbar).
   const [showImport, setShowImport] = useState(false);
   // Named scenarios persisted in this browser only.
   const [savedScenarios, setSavedScenarios] = useState([]);
@@ -3393,7 +3326,7 @@ export default function RetirementPlanner() {
   const [guideChoices,setGuideChoices] = useState({});
   const [help,setHelp] = useState(null);
   const beginner = view==='beginner';
-  const sectionName=activeTab==='settings' ? SETTINGS_PAGES.find(([id])=>id===settingsPage)?.[1] : null;
+  const sectionName=reviewing ? reviewTitle : activeTab==='settings' ? SETTINGS_PAGES.find(([id])=>id===settingsPage)?.[1] : null;
   const screenName=entry==='workspace' ? sectionName || PAGE_TITLES[activeTab] : 'Plan setup';
   useEffect(()=>{ document.title=screenName+' · Retirement Planner'; },[screenName]);
   function changeView(mode) {
@@ -3424,11 +3357,12 @@ export default function RetirementPlanner() {
   },[entry,storeReady,hasPlanChanges,working,activeScenarioId,draftStart,saveBaseline,validationIssue,forecast,profiles,previewing,rateDraft]);
   const restorePoint = activeScenario ? saveBaseline : draftStart ?? saveBaseline;
   const canRevert = !!incompleteEstate || hasSettingsChanges(working, restorePoint);
-  const revertDialog = useRef(null);
+  const [reverting, setReverting] = useState(false);
   const saveStateRef = useRef(null);
   function revertChanges() {
     if (savingRef.current || !canRevert) return;
-    revertDialog.current.close();
+    // Close first. The page behind an open window can’t take focus.
+    flushSync(()=>setReverting(false));
     saveStateRef.current.focus();
     resetForecast();
     setEstateDraft(null);
@@ -3474,6 +3408,7 @@ export default function RetirementPlanner() {
   const review = useDecisionReview({saved:available,activeId:activeScenarioId,inputs,
     draft:showSave ? inputs : null,draftLabel:previewing ? forecastNames[forecast]+' preview' : undefined,
     selected:compareIds,setSelected:setCompareIds,active:activeTab==='savedCompare' || activeTab==='reports'});
+  const marketCompare = review.items.length>1 ? 'savedCompare' : 'compare';
   const canSave = canCreate && showSave;
   const saveLabel = activeScenario?.isBase || previewing ? 'Save a copy' : activeScenario ? 'Save changes' : 'Save plan';
   useEffect(() => {
@@ -3497,7 +3432,7 @@ export default function RetirementPlanner() {
       section:isCouple ? accountSections.shared.title : accountSections.balances.title});
   }
   function fixPlanEntry() {
-    if (showChanges) closeChanges();
+    if (changesOpen) closeChanges();
     if (incompleteEstate) return openSearchResult({tab:'estate',anchor:'[data-estate-correction]',title:'Estate entry'});
     fixValidationEntry();
   }
@@ -4003,7 +3938,6 @@ export default function RetirementPlanner() {
     const previousTab = activeTab;
     setPrintSource({tab:previousTab,top:window.scrollY});
     setSettingsTarget(null);
-    setReviewRequest(0);
     const restore = () => setActiveTab(previousTab);
     window.addEventListener('afterprint', restore, {once:true});
     setActiveTab('plan');
@@ -4211,8 +4145,8 @@ export default function RetirementPlanner() {
     if (budgetPending && !canRevert && activeScenario && storeReady && !previewing) {
       const invalid=budgetDraftStatus==='invalid';
       return <span className="budget-guidance">Plan saved ·{' '}
-        <button type="button" aria-describedby="budget-next-step" onClick={()=>{
-          if (showChanges) closeChanges();
+        <button className="text-action" type="button" aria-describedby="budget-next-step" onClick={()=>{
+          if (changesOpen) closeChanges();
           openBudgetEditor(invalid ? 'fix' : 'apply');
         }}>{invalid ? 'Fix budget draft' : 'Review budget draft'}</button>
         <span id="budget-next-step">{invalid ? 'Correct the entry before applying your budget.' : 'Choose Apply budget, then '+saveLabel+'.'}</span>
@@ -4267,12 +4201,6 @@ export default function RetirementPlanner() {
   const phoneSummary = activeTab==='plan' && phone && !printing;
   const pageHelp = <PageHelp key={visit} tab={activeTab} page={settingsPage} beginner={beginner} temporary={temporaryView} guided={guided} collapsible={phoneSummary}
     expanded={guideChoices[guideKey]} onToggle={openGuide} onGlossary={openGlossary} onGo={openSearchResult}/>;
-  const pageNavigation = <PageNavigation active={activeTab} page={settingsPage} sections={menuSections} reading={trail.reading}
-    compact={compact} setSetupSlot={setSetupSlot}
-    couple={isCouple} reportSection={reportSection} yearTab={yearTab} beginner={beginner}
-    table={showAllYears?(fullYearTable?'full':'compact'):null}
-    onLink={openMenuLink} onSection={openSection} onPage={openSettingsPage} navigate={navigate}
-    printReport={printReport} explain={explain}/>;
   function openBudgetEditor(part='current',index) {
     if (part==='draft') part=budgetDraftStatus==='invalid' ? 'fix' : budgetPending ? 'apply' : 'categories';
     if (part==='try') {
@@ -4296,7 +4224,7 @@ export default function RetirementPlanner() {
     setSettingsTarget({title:spendingSections.lifestyle,anchor:selector});
   }
   function editCurrentBudget() {
-    if (showChanges) closeChanges();
+    if (changesOpen) closeChanges();
     openBudgetEditor(displayInputs.lifestyleBudget?.enabled || budgetPending ? 'current' : 'annual');
   }
   function openCalendar(topic,month=selectedMonth || 1) {
@@ -4334,7 +4262,7 @@ export default function RetirementPlanner() {
     if (tab==='lifestyle' && !field && !anchor) return openBudgetEditor();
     if (table) return openMenuLink('years',{table});
     if (tool==='changes') {
-      if (!showChanges) toggleChanges();
+      if (!changesOpen) toggleChanges();
       else document.querySelector('.changes-heading h2')?.focus();
       return;
     }
@@ -4492,24 +4420,24 @@ export default function RetirementPlanner() {
   const spendingHelp = budgetPending ? 'Choose Apply budget in Spending to include your draft in the plan.'
     : displayInputs.baseExpenses>0 ? 'Check category dates and spending phases. No everyday costs fall within your retirement years.'
     : 'Enter your expected spending or confirm $0 if you expect no everyday costs.';
-  const spendingPrompt = <div className={needsSpending ? 'preview-note spending-needed' : 'preview-note'}>
+  const spendingPrompt = <div className={needsSpending ? 'preview-note spending-needed' : 'notice preview-note'} data-level={needsSpending ? undefined : 'warning'}>
     <div><strong>Everyday retirement costs are missing.</strong>{' '}
       {needsSpending && 'We need a budget to check whether your plan could cover the bills. '}{spendingHelp}</div>
     <button className={needsSpending?'primary-action':undefined} onClick={reviewSpending}>Review everyday costs →</button>
   </div>;
   const spendingNotice = displayInputs.lifestyleBudget?.enabled && (
-    <div className="preview-note">
+    <div className="notice preview-note">
         <span><strong>{displayInputs.lifestyleBudget.level==='essential' ? 'Essentials only' : 'Essentials and extras'}</strong>{' '}
           <span className="block">Your retirement budget sets everyday costs by age.</span>
         </span>
-      <button className="print:hidden" onClick={()=>navigate('lifestyle')}>Edit in Spending</button>
+      <button className="text-action print:hidden" onClick={()=>navigate('lifestyle')}>Edit in Spending</button>
     </div>
   );
   const rateAvailable = Number.isFinite(s.year1WithdrawalRate);
   const overviewMetrics = <>
-    <CompactMetric action="Retirement year" onOpen={inspectRetirement} onExplain={()=>explain('savings',firstRetired?.year)}
+    <CompactMetric action="See retirement year" onOpen={inspectRetirement} onExplain={()=>explain('savings',firstRetired?.year)}
       label={`Portfolio value at age ${retirementDisplayAge}`} value={moneyMetric(Number.isFinite(s.portfolioAtRetirement) ? adjust(s.portfolioAtRetirement,currentYear+retirementDisplayAge-displayInputs.currentAge+1) : null)} basis={dollarBasis} tone="positive" detail={'This is what you would have at the end of your first year of retirement. You have '+fmtMoney(s.currentTotal)+' today.'} />
-    <CompactMetric action="Final year" onOpen={() => inspectYear(chartData.at(-1)?.year)} onExplain={()=>explain('savings',chartData.at(-1)?.year)}
+    <CompactMetric action="See final year" onOpen={() => inspectYear(chartData.at(-1)?.year)} onExplain={()=>explain('savings',chartData.at(-1)?.year)}
       label={`Portfolio value at age ${displayInputs.planThroughAge} (end)`} value={moneyMetric(endingValue, {depleted})} basis={dollarBasis} tone={depleted ? 'negative' : ''} detail={`This is what is left in your portfolio${Number.isFinite(endingValue) ? `: ${fmtMoneyFull(endingValue)}` : ''}. You could still have money left after a year when your income and available funds fell short. Check the outlook above for any gaps.`} />
     <CompactMetric action="See withdrawals" onOpen={() => inspectYear(firstRetired?.year, 'accounts')} onExplain={()=>explain('rate')}
       label="First-year withdrawal rate" value={rateAvailable ? fmtPct(s.year1WithdrawalRate) : 'Unavailable'}
@@ -4559,12 +4487,12 @@ export default function RetirementPlanner() {
       {tools}
       <PlanStart compact={compact} warning={saveError} onBackup={showBackup} onReading={showReading} onCreate={begin} onSample={()=>{handleResetToDefaults();setEntry('workspace');navigate('plan');}}
         onImport={()=>setShowImport(true)} onBack={entry==='new' ? ()=>setEntry('workspace') : null}/>
-      <SettingsImport open={showImport} onRestore={showRestore}
+      {showImport && <SettingsImport onRestore={showRestore}
         onApply={updates=>{
           handleImportSettings(updates);
           setEntry('imported');
         }}
-        onClose={()=>{setShowImport(false);if (entry==='imported') {setEntry('workspace');openSettingsPage('basics');}}}/>
+        onClose={()=>{setShowImport(false);if (entry==='imported') {setEntry('workspace');openSettingsPage('basics');}}}/>}
     </>;
   }
   const projection = showCharts && !noExpenses && !printing && s.calculationValid && <ProjectionExplorer key="projection" rows={chartData} raw={results.yearlyData}
@@ -4579,30 +4507,30 @@ export default function RetirementPlanner() {
     rows={chartData} shortfall={shortfall} summary={s} hasShock={hasShock} isCouple={isCouple} scenario={scenarioLabel}
     onDashboard={() => navigate('plan')} onReview={activeTab==='settings' ? undefined : () => navigate('history')}
     simulationStatus={activeTab === 'risk' ? mcRunning ? 'Running the market test…' : mcStale ? 'Your plan changed. Run the market test again.' : mcResults ? 'Market test is up to date' : 'Market test not run yet' : undefined} />;
-  const reviewPrompt = activeTab==='settings' && !reviewRequest && reviewItems.length>0 &&
-    <ReviewPrompt reviews={reviewItems} triggerRef={reviewTrigger} onOpen={()=>navigate('history')}/>;
+  const reviewPrompt = activeTab==='settings' && reviewItems.length>0 &&
+    <ReviewPrompt reviews={reviewItems} triggerRef={reviewTrigger} hidden={reviewing} onOpen={()=>navigate('history')}/>;
   const planSetup = <div key="setup" className="setup-panel contents">
-    {compactSettings && planStatus}
+    {statusBeside && planStatus}
     {compactSettings && reviewPrompt}
     <PlanSetup active={activeTab} page={settingsPage} onPage={openSettingsPage} onCost={planningProps.onCost} onSetting={openSetting} guided={guided}
       inputs={working} coverageRequest={coverageRequest} invalid={!!validationIssue || s.calculationValid===false}
       onNavigate={navigate} scenarioId={activeScenarioId} mode={inputs.mode} draftKey={setupDraftKey} saved={savedScenarios}
       footer={setupFooter} shortcut={(compact || phoneSummary) && activeTab==='plan' ? setupSlot : null}
-      spending={(activeTab==='plan' || (compactSettings && settingsPage!=='spending')) && spendingNotice} />
+      spending={(activeTab==='plan' || (statusBeside && settingsPage!=='spending')) && spendingNotice} />
   </div>;
   const tryMarketLoss = () => openSearchResult({tab:'stress',stress:'crash'});
   const phoneOutlook = phoneSummary && buildOutlook(chartData,shortfall,!validationIssue && s.calculationValid,missingBudget);
   const phoneAnswer = phoneSummary && <div className="phone-answer outlook-main print:hidden" data-tone={missingBudget?'caution':phoneOutlook.tone}>
-    {validationIssue ? <button type="button" onClick={fixPlanEntry}>Review the entry blocking your results →</button>
+    {validationIssue ? <button className="text-action" type="button" onClick={fixPlanEntry}>Review the entry blocking your results →</button>
       : missingBudget ? <><strong>Everyday retirement costs are missing.</strong>
-        <button type="button" onClick={reviewSpending}>{budgetPending || displayInputs.baseExpenses>0 ? 'Review everyday costs' : 'Enter spending or confirm $0'} →</button></>
+        <button className="text-action" type="button" onClick={reviewSpending}>{budgetPending || displayInputs.baseExpenses>0 ? 'Review everyday costs' : 'Enter spending or confirm $0'} →</button></>
         : <><strong>{phoneOutlook.headline}{phoneOutlook.age!=null && ' '+phoneOutlook.age}
           {isCouple && phoneOutlook.age!=null && ' (first person)'}</strong>
           {confirmedZeroSpending(displayInputs) && <p>Everyday retirement costs are set to $0.</p>}
           <p>{hasShock ? 'Market shock' : 'Steady returns'} · {phoneOutlook.label}</p>
           {phoneOutlook.shortfallRow?.unmetCashFlow>0 && s.calculationValid && <p>Amount still needed in {phoneOutlook.shortfallRow.year} · {fmtMoneyFull(phoneOutlook.shortfallRow.unmetCashFlow)} in {dollarBasis.toLowerCase()}</p>}
         </>}
-    {s.modelNotices?.length>0 && <button type="button" onClick={()=>navigate('history')}>
+    {s.modelNotices?.length>0 && <button className="text-action" type="button" onClick={()=>navigate('history')}>
       Review {reviewItems.length===1 ? '1 item' : reviewItems.length+' items'} · {reviewTopics(reviewItems)} →
     </button>}
     {phoneOutlook.cautions?.length>0 && <p>{phoneOutlook.detail}</p>}
@@ -4611,27 +4539,36 @@ export default function RetirementPlanner() {
     </div>}
     <div ref={setSetupSlot}/>
   </div>;
-  const dollarSwitch = <div className="control-switch dollar-switch" role="group" aria-label="Display dollars">
-    <button aria-pressed={!showRealDollars} onClick={() => setShowRealDollars(false)}>Future dollars</button>
-    <button aria-pressed={showRealDollars} onClick={() => setShowRealDollars(true)}>Today's dollars</button>
-  </div>;
-  const workspaceHeading = activeTab !== 'plan' && <div className="workspace-heading print:hidden">
+  // The only page header. It comes first on every page so its controls stay put.
+  const headerProps = {active:activeTab,page:settingsPage,reviewing,onSection:openSection};
+  const workspaceHeading = <div className="workspace-heading print:hidden">
     <div className="overview-heading">
       <div className="trail-heading">
         {trail.controls}
-        <h2 ref={workspaceRef} tabIndex={-1}>{sectionName || PAGE_TITLES[activeTab]}</h2>
         {trail.location}
+        <h2 ref={workspaceRef} tabIndex={-1}>{sectionName || PAGE_TITLES[activeTab]}</h2>
+        {activeTab==='settings' && !reviewing && <OpenSection reading={trail.reading}/>}
       </div>
-      {compact && pageNavigation}
-      {dollarSwitch}
+      <PageTools {...headerProps} sections={menuSections} reading={trail.reading}
+        couple={isCouple} reportSection={reportSection} yearTab={yearTab} beginner={beginner}
+        table={showAllYears?(fullYearTable?'full':'compact'):null}
+        onLink={openMenuLink} printReport={printReport} explain={explain}>
+        <div className="control-switch dollar-switch" data-unused={activeTab==='settings' || undefined} role="group" aria-label="Display dollars">
+          <button aria-pressed={!showRealDollars} onClick={() => setShowRealDollars(false)}>Future dollars</button>
+          <button aria-pressed={showRealDollars} onClick={() => setShowRealDollars(true)}>Today's dollars</button>
+        </div>
+      </PageTools>
     </div>
-    {!compact && pageNavigation}
+    <PageViews {...headerProps} onPage={openSettingsPage} navigate={navigate} setSetupSlot={compact ? setSetupSlot : null}/>
+    {isSample && activeTab==='settings' && !reviewing && <p className="notice copy-notice"><span>This plan started with sample amounts. To start with empty balances and expenses, choose <strong>Plan actions → New blank plan</strong>.</span></p>}
+    {activeTab!=='plan' && <>
     {needsSpending && spendingPrompt}
-    {pageHelp}
+    {!reviewing && pageHelp}
     {activeTab !== 'savedCompare' && noExpenses && !needsSpending && !(activeTab==='settings' && (guided || settingsPage==='spending')) &&
       !(activeTab==='years' && !showAllYears && inspectedRow && inspectedRow.phase!=='accumulation') && spendingPrompt}
-    {!compactSettings && !needsSpending && planStatus}
+    {!statusBeside && !needsSpending && planStatus}
     {confirmedZeroSpending(displayInputs) && <p>Everyday retirement costs are confirmed at $0. Other expenses still count.</p>}
+    </>}
   </div>;
   const quietSave = !showSave && !canRevert && !validationIssue && storeReady && saveStatus !== 'saving';
   const saveInHeader = compact || quietSave;
@@ -4639,7 +4576,7 @@ export default function RetirementPlanner() {
     <span ref={saveStateRef} className="save-state" role="status" tabIndex={-1} data-dirty={isDirty || budgetPending || editingRates}>
       {saveMessage()}
     </span>
-    {canRevert && <button type="button" className="secondary-action revert-changes" aria-haspopup="dialog" disabled={saveStatus==='saving'} onClick={()=>revertDialog.current.showModal()}>Revert changes</button>}
+    {canRevert && <button type="button" className="secondary-action revert-changes" aria-haspopup="dialog" disabled={saveStatus==='saving'} onClick={()=>setReverting(true)}>Revert changes</button>}
     {showSave && (basisNeedsCorrection || exclusionNeedsCorrection || problem?.field
       ? <button type="button" id="save-current-plan" className="primary-action" onClick={fixValidationEntry} aria-describedby="plan-validation">Fix to save</button>
       : <button type="button" id="save-current-plan" className="primary-action" onClick={()=>handleSaveScenario()} disabled={!canSave}>
@@ -4655,17 +4592,17 @@ export default function RetirementPlanner() {
         workspaceRef.current?.scrollIntoView({block:'start'});
       }}>Skip to current page</button>
       {/* Print-only report header */}
-      <div className="hidden print:block px-6 py-4 border-b-2 border-slate-900 mb-4">
+      <div className="hidden print:block px-6 py-4 border-b-2 border-ink mb-4">
         <div className="flex justify-between items-end">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">
+            <h1 className="text-2xl font-bold text-ink">
               Retirement Plan Report
             </h1>
-            <p className="text-sm text-slate-600 mt-1">
+            <p className="text-sm text-ink-tertiary mt-1">
               Tax-aware projection with Roth conversion strategy
             </p>
           </div>
-          <div className="text-right text-xs text-slate-600">
+          <div className="text-right text-xs text-ink-tertiary">
             <p>Generated: {new Date().toLocaleDateString("en-US", {
               year: "numeric",
               month: "long",
@@ -4727,8 +4664,7 @@ export default function RetirementPlanner() {
         {!saveInHeader && saveControls}
         <ScrollCue/>
       </div>
-      <dialog ref={revertDialog} className="workspace-dialog save-question" aria-labelledby="revert-title" aria-describedby="revert-detail">
-        <h2 id="revert-title">Revert changes?</h2>
+      {reverting && <Dialog form className="workspace-dialog" title="Revert changes?" aria-describedby="revert-detail" onClose={()=>setReverting(false)}>
         <p id="revert-detail">
           {activeScenario ? <>You’ll return to the last saved figures for <strong>“{activeScenario.name}”</strong>.</>
             : isSample ? 'You’ll return to the original sample figures.' : 'You’ll return to the figures you started this plan with.'}
@@ -4736,10 +4672,10 @@ export default function RetirementPlanner() {
           {(profiles || previewing) && ' This also resets your forecast settings.'}
         </p>
         <div className="dialog-actions">
-          <button type="button" className="secondary-action" onClick={()=>revertDialog.current.close()}>Keep editing</button>
+          <button type="button" className="secondary-action" onClick={()=>setReverting(false)}>Keep editing</button>
           <button type="button" className="primary-action save-now" onClick={revertChanges}>Revert changes</button>
         </div>
-      </dialog>
+      </Dialog>}
       <SavePrompt saving={saveStatus==='saving'} invalid={invalidForSave} onExport={exportPlan} onFix={fixPlanEntry}
         issue={validationIssue || (incompleteEstate && 'Finish the entries in Estate & beneficiaries.')} {...{canSave,saveLabel,previewing}}
         pending={pendingPlan} onCancel={()=>setPendingPlan(null)} onDiscard={()=>loadScenario(pendingPlan,savedScenarios)}
@@ -4758,51 +4694,46 @@ export default function RetirementPlanner() {
         {scenarioRequest.kind==='delete' && (budgetPending || editingRates) && <p>This also discards your unapplied edits.</p>}
       </ScenarioDialog>}
       <div className="workspace-notices print:hidden">
-      {saveStatus === 'copy' && <p role="status" className="copy-notice print:hidden">Copy saved. Your current plan is still open. <button onClick={()=>navigate('center')}>Manage plans →</button></p>}
-      {draftMessage && !validationIssue && <p role="status" className="copy-notice print:hidden">{draftMessage}</p>}
-      {isSample && activeTab==='settings' && <p className="copy-notice print:hidden"><span>This plan started with sample amounts. To start with empty balances and expenses, choose <strong>Plan actions → New blank plan</strong>.</span></p>}
+      {saveStatus === 'copy' && <p role="status" className="notice copy-notice print:hidden">Copy saved. Your current plan is still open. <button className="text-action" onClick={()=>navigate('center')}>Manage plans →</button></p>}
+      {draftMessage && !validationIssue && <p role="status" className="notice copy-notice print:hidden">{draftMessage}</p>}
       </div>
       <div className={compact ? 'workspace-alerts' : 'contents'}>
-        {saveError && !scenarioRequest && <p role="alert" className="save-error">{saveError}{' '}
-          {saveProblem?.action==='export' && !invalidForSave && <button type="button" className="underline" onClick={exportPlan}>{planExport.label} →</button>}
-          {saveProblem?.action==='recover' && canRestore && <button type="button" className="underline" onClick={restoreBackup}>Recover previous save →</button>}
+        {saveError && !scenarioRequest && <p role="alert" className="notice save-error" data-level="problem">{saveError}{' '}
+          {saveProblem?.action==='export' && !invalidForSave && <button type="button" className="text-action" onClick={exportPlan}>{planExport.label} →</button>}
+          {saveProblem?.action==='recover' && canRestore && <button type="button" className="text-action" onClick={restoreBackup}>Recover previous save →</button>}
         </p>}
-        {incompleteEstate && activeTab!=='estate' && <p role="alert" className="save-error">
-          Finish your estate entries before saving. <button ref={estateReviewLink} className="underline" onClick={fixPlanEntry}>Review Estate &amp; beneficiaries →</button>
+        {incompleteEstate && activeTab!=='estate' && <p role="alert" className="notice save-error" data-level="problem">
+          Finish your estate entries before saving. <button ref={estateReviewLink} className="text-action" onClick={fixPlanEntry}>Review Estate &amp; beneficiaries →</button>
         </p>}
-        {validationIssue && <p id="plan-validation" tabIndex={-1} role="alert" className="save-error">
+        {validationIssue && <p id="plan-validation" tabIndex={-1} role="alert" className="notice save-error" data-level="problem">
           {basisNeedsCorrection ? 'The brokerage percentage must be between 0 and 100.' : validationIssue}{' '}
           {isDirty ? 'Keep this tab open until you correct the entry and save.' : 'Correct the entry before calculating or saving.'}{' '}
           {basisNeedsCorrection
-            ? <button type="button" className="underline" onClick={fixBrokerageBasis}>Fix brokerage percentage →</button>
+            ? <button type="button" className="text-action" onClick={fixBrokerageBasis}>Fix brokerage percentage →</button>
             : exclusionNeedsCorrection
-            ? <button type="button" className="underline" onClick={fixInheritedExclusion}>Fix New York exclusion →</button>
-            : (conflict || problem.field) && <button type="button" className="underline" onClick={fixValidationEntry}>
+            ? <button type="button" className="text-action" onClick={fixInheritedExclusion}>Fix New York exclusion →</button>
+            : (conflict || problem.field) && <button type="button" className="text-action" onClick={fixValidationEntry}>
               {conflict?.label || 'Edit '+fieldLabel(problem.field)} →</button>}
         </p>}
       </div>
 
       {/* Load-from-text modal — reachable from the toolbar on any tab */}
-      <SettingsImport
-        open={showImport}
-        onRestore={showRestore}
-        onClose={() => setShowImport(false)}
-        onApply={handleImportSettings}
-      />
+      {showImport && <SettingsImport onRestore={showRestore} onClose={()=>setShowImport(false)} onApply={handleImportSettings}/>}
 
-      <div className={`planner-workspace workspace-${activeTab}${sidebarSize.collapsed ? ' sidebar-collapsed' : ''}${showChanges ? ' has-changes' : ''}`}>
+      <div className={`planner-workspace workspace-${activeTab}${sidebarSize.collapsed ? ' sidebar-collapsed' : ''}${changesOpen ? ' has-changes' : ''}${reviewing ? ' is-reviewing' : ''}`}>
         <aside id="planner-sidebar" className="quick-sidebar print:hidden">
           <WorkspaceNav beginner={beginner} active={activeTab} onNavigate={navigate} reviews={reviewItems}
-            page={settingsPage} onPage={openSettingsPage} onSection={openSection} location={{visit, reading:trail.reading}}
-            changesOpen={showChanges} onChanges={toggleChanges} />
+            page={settingsPage} reviewing={reviewing} onPage={openSettingsPage} onSection={openSection} location={{visit, reading:trail.reading}}
+            changesOpen={changesOpen} onChanges={toggleChanges} />
         </aside>
         <SidebarResize {...sidebarSize} />
         <div className="workspace-content" onClick={event=>{
           if(anchor && event.target.closest('[data-page-view] button')) setAnchor(null);
-        }}>
-          {jumpNote && <p role="status" className="help-note print:hidden">{jumpNote}</p>}
+        }} onKeyDown={event=>{ if(reviewing && event.key==='Escape') closeReview(); }}>
+          {workspaceHeading}
+          {jumpNote && <p role="status" className="notice print:hidden">{jumpNote}</p>}
           {monthOrigin?.editorKey===editorKey && <div className="month-return print:hidden">
-            <button type="button" className="metric-jump" onClick={()=>{
+            <button type="button" className="text-action" onClick={()=>{
               if (!trail.back()) {
                 setSelectedYear(monthOrigin.year);
                 openCalendar('withdrawal',monthOrigin.month);
@@ -4810,32 +4741,23 @@ export default function RetirementPlanner() {
             }}>← Return to {monthOrigin.label}</button>
             {monthOrigin.deferred && <span>You already have a draft here. Review it before applying any changes.</span>}
           </div>}
-      {(activeTab==='settings' ? !compactSettings && settingsPage!=='spending' : ['compare','strategies'].includes(activeTab)) && spendingNotice}
-      {previewing && <div className="preview-note forecast-note">
+      {(activeTab==='settings' ? !statusBeside && !reviewing && settingsPage!=='spending' : ['compare','strategies'].includes(activeTab)) && spendingNotice}
+      {previewing && <div className="notice preview-note forecast-note">
         <span><strong>{forecastNames[forecast]} preview</strong> · {editingRates
           ? 'Save a copy in the header or save from Compare forecasts to include your edited rates. For budgets and other alternatives, choose Apply rates in Compare forecasts first.'
           : activeTab === 'savedCompare' || activeTab === 'center'
           ? 'Saved plans use their own rates. The preview applies to the current plan only.'
           : 'Rate changes stay in this preview. Other edits affect the current plan.'}</span>
-        <button className="print:hidden" onClick={()=>switchForecast('expected')}>Return to my expected forecast</button>
+        <button className="text-action print:hidden" onClick={()=>switchForecast('expected')}>Return to my expected forecast</button>
       </div>}
-      {hasShock && <div className="preview-note shock-note">
+      {hasShock && <div className="notice preview-note shock-note">
         You’re testing a {fmtPct(displayInputs.retirementShockRate)} return in your first year of retirement. Market simulations use their own returns.
-        <button className="print:hidden" onClick={()=>navigate('stress')}>Manage stress test</button>
+        <button className="text-action print:hidden" onClick={()=>navigate('stress')}>Manage stress test</button>
       </div>}
-      {compactSettings && workspaceHeading}
       <div className={`dashboard-overview${activeTab !== 'plan' ? ' is-secondary' : ''}`}>
-        <div className="overview-heading">
-          <div className="trail-heading">
-            {activeTab==='plan' && trail.controls}
-            <h2 ref={activeTab === 'plan' ? workspaceRef : undefined} tabIndex={-1}>{PAGE_TITLES.plan} <span className="summary-name">{scenarioLabel}</span></h2>
-            {activeTab==='plan' && trail.location}
-          </div>
-          {phoneAnswer}
-          {compact && activeTab==='plan' && pageNavigation}
-          {dollarSwitch}
-        </div>
-        {activeTab==='plan' && <>{!compact && pageNavigation}{pageHelp}</>}
+        <h2 className="print-heading">{PAGE_TITLES.plan} <span className="summary-name">{scenarioLabel}</span></h2>
+        {phoneAnswer}
+        {activeTab==='plan' && pageHelp}
         {activeTab==='plan' && comparison?.changed && comparison.changes.length>0 &&
           <div className="pv-update print:hidden">
             <div role="status"><strong>{previewing?'Forecast preview':isDirty?'Unsaved edits':'Compared with your starting point'}</strong>
@@ -4845,16 +4767,16 @@ export default function RetirementPlanner() {
                 Number.isFinite(chartData.at(-1)?.Baseline) && baseline.inputs.mode===inputs.mode && (
                 <p>Year-end portfolio value in {yearLabel(comparison.afterHorizon,results)} ({dollarBasis.toLowerCase()}) · Starting point {fmtMoneyFull(chartData.at(-1).Baseline)} → Now {fmtMoneyFull(endingValue)}</p>)}
             </div>
-            <button className="text-action" onClick={toggleChanges}>{showChanges?'Close changes':'Review or undo edits'}</button>
+            <button className="text-action" onClick={toggleChanges}>{changesOpen?'Close changes':'Review or undo edits'}</button>
             <button className="text-action" onClick={handleSaveAsScenario} disabled={!canCreate}>Save a copy</button>
           </div>}
         {activeTab==='plan' && <InheritanceWarning plan={displayInputs} onReview={()=>openSetting({
           owner:isCouple?'shared':'individual',fields:['inheritanceAmount'],
         })}/>}
         {showCharts && noExpenses && !phoneSummary && spendingPrompt}
-        {showCharts && confirmedZeroSpending(displayInputs) && <div className="preview-note">
+        {showCharts && confirmedZeroSpending(displayInputs) && <div className="notice preview-note">
           <span>Everyday retirement costs are confirmed at $0. Other expenses still count.</span>
-          <button onClick={reviewSpending}>Review everyday costs →</button>
+          <button className="text-action" onClick={reviewSpending}>Review everyday costs →</button>
         </div>}
         {showCharts && !noExpenses && <RetirementOutlook rows={chartData} shortfall={shortfall} summary={s} retirementAge={retirementDisplayAge} isCouple={isCouple} real={showRealDollars} hasShock={hasShock}
           missingBudget={missingBudget} onSpending={reviewSpending}
@@ -4867,14 +4789,14 @@ export default function RetirementPlanner() {
         <div className="summary-review">
           {activeTab==='plan' && !validationIssue && !missingBudget && results.yearlyData.length>0 &&
             <RetirementBrief inputs={inputs} results={results} rows={chartData} shortfall={shortfall} real={showRealDollars}
-              onGo={openSearchResult} onYear={inspectYear} onChanges={toggleChanges} changed={comparison?.changed && !showChanges}/>}
+              onGo={openSearchResult} onYear={inspectYear} onChanges={toggleChanges} changed={comparison?.changed && !changesOpen}/>}
           {activeTab==='plan' && !missingBudget && <div className="dashboard-tests">
             <SpendingEstimate rows={results.yearlyData} search={spendingResult} summary={s} age={displayInputs.planThroughAge} hasShock={hasShock}
               preview={planningProps.eventPreview}
               detailed={displayInputs.lifestyleBudget?.enabled}
               onSpending={editCurrentBudget} onReview={() => navigate('history')} />
             <MarketOutlook result={mcResults} running={mcRunning} stale={mcStale} error={simulationError}
-              onCompare={()=>navigate(review.items.length>1?'savedCompare':'compare')}
+              onCompare={()=>navigate(marketCompare)} compareLabel={pageAction(marketCompare)}
               blocked={!!validationIssue || s.blocked} missingBudget={missingBudget} flexible={displayInputs.flexibleSpending !== false}
               age={displayInputs.planThroughAge} onRisk={() => navigate('risk')} onReview={() => navigate('history')} />
           </div>}
@@ -4882,9 +4804,7 @@ export default function RetirementPlanner() {
         {activeTab === 'plan' && !validationIssue && <ForecastStrip inputs={working} custom={profiles} real={showRealDollars}
           value={forecast} onOpen={()=>navigate('forecast')}/>}
       </div>
-      {activeTab==='risk' && simulationError && <p role="alert" className="save-error">{simulationError}</p>}
-
-      {!compactSettings && workspaceHeading}
+      {activeTab==='risk' && simulationError && <p role="alert" className="notice save-error" data-level="problem">{simulationError}</p>}
 
         <div className={activeTab === 'settings' ? 'settings-view print:hidden' : 'settings-view hidden print:hidden'}>
         <BalanceContext.Provider value={{inputs,editorKey,onApply:applyWorkingEdit}}>
@@ -4892,10 +4812,10 @@ export default function RetirementPlanner() {
           issue:validationIssue || reviewItems[0]?.hint || reviewItems[0]?.message,
           start:currentYear,end:chartData.at(-1)?.year,ending:endingValue,basis:dollarBasis.toLowerCase(),spending:!missingBudget}:null}>
         <SettingsWorkspace page={settingsPage} setPage={setSettingsPage} setSetupFooter={setSetupFooter} onBeforeReview={trail.remember} onPage={openSettingsPage}
-          reviewTrigger={reviewTrigger} reviewPrompt={!compactSettings && reviewPrompt} guided={guided} inputs={inputs}
+          onCloseReview={closeReview} reviewPrompt={!compactSettings && reviewPrompt} guided={guided} inputs={inputs}
           active={activeTab === 'settings'} sectionRequest={settingsTarget} onSections={updateMenuSections} reviewRequest={reviewRequest} setReviewRequest={setReviewRequest}
           reviews={reviewItems} onYear={year => {setShowAllYears(false); setSelectedYear(year); navigate('years');}}>
-          <div className="bg-white rounded-lg border border-slate-200 p-5 shadow-sm">
+          <div className="bg-surface rounded-lg border border-line-soft p-5 shadow-sm">
             <SettingsPage id="basics"><Section title="Who this plan is for" {...householdSummary(inputs)}>
               <div className="control-switch grid grid-cols-2" role="group" aria-label="Who this plan is for">
                 <button
@@ -4915,7 +4835,7 @@ export default function RetirementPlanner() {
               </div>
               {!isCouple && (
                 <div className="mt-3">
-                  <span className="block text-xs font-medium text-slate-600 mb-1">
+                  <span className="block text-xs font-medium text-ink-tertiary mb-1">
                     How do you file your taxes?
                   </span>
                   <div className="control-switch grid grid-cols-2" role="group" aria-label="How do you file your taxes?">
@@ -4934,24 +4854,24 @@ export default function RetirementPlanner() {
                       Married (joint)
                     </button>
                   </div>
-                  <p className="mt-1.5 text-xs text-slate-500 leading-relaxed">
+                  <p className="mt-1.5 text-xs text-ink-muted leading-relaxed">
                     {inputs.filingStatus === "mfj"
                       ? "We use the tax rates for married couples who file together. Choose this if you are married but only planning with your own accounts."
                       : "We use the federal, New York and Medicare rules for a single person."}
                   </p>
-                  <p className="mt-1.5 rounded border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs leading-relaxed text-slate-600">
+                  <p className="mt-1.5 rounded-md border border-line-soft bg-surface-muted px-2 py-1.5 text-xs leading-relaxed text-ink-tertiary">
                     <span className="font-semibold">Recently widowed?</span>{" "}
                     You can usually file as married for the year your spouse died. If you have a dependent child, you may get the same rates for up to two more years. Choose “Married (joint)” for those years, then switch to “Single”. Ask your tax preparer which applies to you.
                   </p>
                 </div>
               )}
             </Section></SettingsPage>
-            <SettingsPage id="savings"><button type="button" className="text-action" onClick={()=>navigate('debts')}>Review credit cards in {spendingSections.debts} →</button></SettingsPage>
+            <SettingsPage id="savings"><button type="button" className="text-action" onClick={()=>navigate('debts')}>Edit credit cards in {spendingSections.debts} →</button></SettingsPage>
             <SettingsPage id="taxes">
               <div className="rx-shortcut">
                 <strong>Roth conversions</strong>
                 <button type="button" className="primary-action" onClick={()=>openRoth('compare')}>Compare Roth options</button>
-                <button type="button" className="metric-jump" onClick={()=>openRoth('edit')}>Edit yearly amounts</button>
+                <button type="button" className="text-action" onClick={()=>openRoth('edit')}>Edit yearly amounts</button>
               </div>
             </SettingsPage>
             <SettingsPage id="basics"><PlanStartYear inputs={inputs} update={isCouple ? key=>updateCouple('shared',key) : update} /></SettingsPage>
@@ -5055,14 +4975,14 @@ export default function RetirementPlanner() {
                 <strong>{inputs.inheritedContractLabel || inputs.accountList?.balanceInherited?.[0]?.name || 'Account already in your plan'}</strong>
                 <span><small>Starting balance</small>{fmtMoneyFull(inputs.balanceInherited)}</span>
               </>}>
-              <p className="help-note">This opening balance follows your plan’s withdrawal order. You can use it for spending as well as required payments. Enter it only once.</p>
-              {inputs.accountList?.balanceInherited?.[0] && <div className="help-note">
+              <p className="notice">This opening balance follows your plan’s withdrawal order. You can use it for spending as well as required payments. Enter it only once.</p>
+              {inputs.accountList?.balanceInherited?.[0] && <div className="notice">
                 {inputs.accountList.balanceInherited[0].name} · {inputs.accountList.balanceInherited[0].institution || 'No institution listed'}
                 {Math.round(inputs.accountList.balanceInherited[0].amount*100)!==Math.round(inputs.balanceInherited*100) && <>
                   {' '}The older account list shows {fmtMoneyFull(inputs.accountList.balanceInherited[0].amount)}. Your plan uses the balance below.
-                  <button type="button" onClick={()=>setInputs(prev=>({...prev,accountList:{...prev.accountList,
+                  <button className="text-action" type="button" onClick={()=>setInputs(prev=>({...prev,accountList:{...prev.accountList,
                     balanceInherited:[{...prev.accountList.balanceInherited[0],amount:Math.round(prev.balanceInherited*100)/100}]}}))}>Keep the plan balance</button>
-                  <button type="button" onClick={()=>update('balanceInherited')(inputs.accountList.balanceInherited[0].amount)}>Use the listed balance</button>
+                  <button className="text-action" type="button" onClick={()=>update('balanceInherited')(inputs.accountList.balanceInherited[0].amount)}>Use the listed balance</button>
                 </>}
               </div>}
               <SelectInput label="Beneficiary arrangement"
@@ -5160,7 +5080,7 @@ export default function RetirementPlanner() {
                         : "Allowed for a husband or wife and a few others, such as someone with a disability. Most other people must use the 10-year rule. Your contract may still set a final date."
                     }
                   />
-                  <label className="help-note" data-search-key="inheritedEligibleBeneficiary">
+                  <label className="notice" data-search-key="inheritedEligibleBeneficiary">
                     {inputs.inheritedRelationship==='spouse'?
                       <><input type="checkbox" checked={!!inputs.inheritedSpouseUniform} onChange={e=>update('inheritedSpouseUniform')(e.target.checked)}/> My plan allows the longer payment schedule for a surviving spouse (Uniform Lifetime Table).</>:
                       <><input type="checkbox" checked={!!inputs.inheritedEligibleBeneficiary} onChange={e=>update('inheritedEligibleBeneficiary')(e.target.checked)}/> I confirmed I can take yearly lifetime payments from this account.</>}
@@ -5230,8 +5150,8 @@ export default function RetirementPlanner() {
                   />
                   {(inputs.inheritedWithdrawalChargePolicy || "unknown") !==
                     "bcoNoCharge" && (
-                    <div className="mb-3 p-2 bg-amber-50 border border-amber-300 rounded text-xs text-amber-900">
-                      ⚠ Withdrawal fees are{" "}
+                    <div className="notice" data-level="warning">
+                      Withdrawal fees are{" "}
                       <span className="font-semibold">not counted</span>. Your
                       real costs could be higher than this plan shows.
                     </div>
@@ -5321,8 +5241,8 @@ export default function RetirementPlanner() {
                       deadlines.contractDeadline != null &&
                       deadlines.contractDeadline < deadlines.federalDeadline;
                     return (
-                      <div className="mb-3 p-2 bg-slate-50 border border-slate-200 rounded text-xs text-slate-700 space-y-1">
-                        <div className="font-semibold text-slate-800">
+                      <div className="mb-3 p-2 bg-surface-muted border border-line-soft rounded-md text-xs text-ink-secondary space-y-1">
+                        <div className="font-semibold text-primary">
                           When the account must be empty </div>
                         <div>
                           Date set by your contract:{" "}
@@ -5350,26 +5270,26 @@ export default function RetirementPlanner() {
                           </div>
                         )}
                         {contractEarlierThanFederal && (
-                          <div className="text-amber-800">
+                          <div className="text-warning-ink">
                             ⚠ Your contract’s date ({yearLabel(deadlines.contractDeadline,inputs)}) comes before the 10-year date ({yearLabel(deadlines.federalDeadline,inputs)}), so your plan uses the contract’s date.
                           </div>
                         )}
                         {!horizonReaches && (
-                          <div className="text-amber-800">
+                          <div className="text-warning-ink">
                             ⚠ Your plan ends before the account must be empty. Raise “Plan until age” to see the effect.
                           </div>
                         )}
                       </div>
                     );
                   })()}
-                  <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded px-2 py-1.5 mb-2">
+                  <p className="text-xs text-ink-tertiary bg-surface-muted border border-line-soft rounded-md px-2 py-1.5 mb-2">
                     Fund and account fees are not counted for this account.
                   </p>
-                  <p className="text-xs text-amber-900 bg-amber-50 border border-amber-300 rounded px-2 py-1.5 mb-2">
-                    ⚠ These rules are easy to get wrong. Ask the company that holds the account to confirm your payment rule, any final date, and any fees.
+                  <p className="notice" data-level="warning">
+                    These rules are easy to get wrong. Ask the company that holds the account to confirm your payment rule, any final date, and any fees.
                   </p>
-                  <p className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded px-2 py-1.5">
-                    ✓ You never pay the{" "}
+                  <p className="notice">
+                    You never pay the{" "}
                     <span className="font-semibold">
                       10% early-withdrawal penalty
                     </span>{" "}
@@ -5433,7 +5353,7 @@ export default function RetirementPlanner() {
                 onChange={update("taxableAnnualTaxDrag")}
                 hint="Estimate the cost of taxes on trades inside your funds. We calculate tax on interest, regular dividends and withdrawals separately."
               />
-              <div className="mb-3 mt-2 p-2 bg-slate-50 rounded border border-slate-200">
+              <div className="mb-3 mt-2 p-2 bg-surface-muted rounded-md border border-line-soft">
                 <label className="flex items-start gap-2 cursor-pointer">
                   <input
                     type="checkbox"
@@ -5444,11 +5364,11 @@ export default function RetirementPlanner() {
                     className="mt-0.5"
                   />
                   <div>
-                    <div className="text-xs font-medium text-slate-700">
+                    <div className="text-xs font-medium text-ink-secondary">
                       <TermLabel info={TERM_HELP.flexibleSpending}>
                         Spend less after a bad year </TermLabel>
                     </div>
-                    <div className="text-xs text-slate-500 mt-0.5">
+                    <div className="text-xs text-ink-muted mt-0.5">
                       Cut everyday spending for one year after your portfolio value drops a lot. “Simulate different markets” shows your plan with and without this.
                     </div>
                   </div>
@@ -5481,7 +5401,7 @@ export default function RetirementPlanner() {
                 prefix="$"
                 step={500}
                 note={!['family','self'].includes(inputs.hsaCoverage)}
-                hint={['family','self'].includes(inputs.hsaCoverage) ? `The most you can put in for a full year is ${fmtMoneyFull(currentContributionLimits.hsa)}.` : 'Not counted yet. Choose your HSA coverage under “Tax and account details”.'}
+                hint={['family','self'].includes(inputs.hsaCoverage) ? `The most you can put in for a full year is ${fmtMoneyFull(currentContributionLimits.hsa)}.` : `Not counted yet. Choose your HSA coverage under “${taxSettingsTitle}”.`}
                 info={TERM_HELP.hsa}
               />
             </Section></SettingsPage>
@@ -5529,7 +5449,7 @@ export default function RetirementPlanner() {
               title="Pension (if you have one)"
               {...pensionSummary(inputs)}
             >
-              <div className="mb-3 text-xs text-slate-500 leading-relaxed">
+              <div className="mb-3 text-xs text-ink-muted leading-relaxed">
                 A pension is a set payment for life from an employer, such as a school, fire department, the military or a company. If you don’t have one, leave this at $0.
               </div>
               <NumberInput
@@ -5562,7 +5482,7 @@ export default function RetirementPlanner() {
                     
                   />
                   {inputs.pensionStartAge > inputs.retirementAge && (
-                    <div className="mb-3 p-2 bg-amber-50 border border-amber-300 rounded text-xs text-amber-900">
+                    <div className="notice" data-level="warning">
                     <strong>Check your pension date.</strong> You plan to retire at {inputs.retirementAge} and start your pension at {inputs.pensionStartAge}. That leaves {inputs.pensionStartAge - inputs.retirementAge} {inputs.pensionStartAge - inputs.retirementAge === 1 ? 'year' : 'years'} to cover another way. If your pension starts when you retire, enter {inputs.retirementAge}.
                     </div>
                   )}
@@ -5572,7 +5492,7 @@ export default function RetirementPlanner() {
                     onChange={update("pensionCola")}
                     hint="How much your payment goes up each year. Enter 0 if it never goes up."
                   />
-                  <div className="mb-3 mt-2 p-2 bg-slate-50 rounded border border-slate-200">
+                  <div className="mb-3 mt-2 p-2 bg-surface-muted rounded-md border border-line-soft">
                     <label className="flex items-start gap-2 cursor-pointer">
                       <input
                         type="checkbox"
@@ -5583,9 +5503,9 @@ export default function RetirementPlanner() {
                         className="mt-0.5"
                       />
                       <div>
-                        <div className="text-xs font-medium text-slate-700">
+                        <div className="text-xs font-medium text-ink-secondary">
                           New York does not tax this pension </div>
-                        <div className="text-xs text-slate-500 mt-0.5">
+                        <div className="text-xs text-ink-muted mt-0.5">
                           Tick this for New York teacher, federal and military pensions. Untick it for a private pension, where only the first $20,000 a year is tax-free from age 59½.
                         </div>
                       </div>
@@ -5630,16 +5550,16 @@ export default function RetirementPlanner() {
                 onChange={update("rmdStartAge")}
                 hint={`${inputs.rmdOverride ? 'You changed this. ' : ''}The age set by law for you is ${defaultRmdStartAge(inputs.currentAge,inputs.projectionStartYear ?? PROJECTION_START_YEAR)}.`}
               />
-              {inputs.rmdOverride && <button type="button" onClick={() => update('rmdStartAge')(null)}>Use the age set by law</button>}
+              {inputs.rmdOverride && <ChosenRmdAge person={inputs} update={update}/>}
               <NumberInput
                 label="People on your tax return"
                 value={inputs.householdSize}
                 onChange={update("householdSize")}
                 hint="Count yourself, your spouse and anyone you claim. We use this to estimate help with health insurance."
               />
-              {inputs.filingStatus==='mfj' && inputs.householdSize<2 && <p role="status" className="text-sm text-amber-800">You file as married, so this should be at least 2. Count your spouse and anyone you claim.</p>}
+              {inputs.filingStatus==='mfj' && inputs.householdSize<2 && <p role="status" className="text-sm text-warning-ink">You file as married, so this should be at least 2. Count your spouse and anyone you claim.</p>}
               {inputs.retirementAge < 59.5 && (
-                <div className="mb-3 mt-2 p-2 bg-slate-50 rounded border border-slate-200">
+                <div className="mb-3 mt-2 p-2 bg-surface-muted rounded-md border border-line-soft">
                   <label className="flex items-start gap-2 cursor-pointer">
                     <input
                       type="checkbox"
@@ -5648,10 +5568,10 @@ export default function RetirementPlanner() {
                       className="mt-0.5"
                     />
                     <div>
-                      <div className="text-xs font-medium text-slate-700">
+                      <div className="text-xs font-medium text-ink-secondary">
                         Take fixed early payments from a retirement account (SEPP)
                       </div>
-                      <div className="text-xs text-slate-500 mt-0.5">
+                      <div className="text-xs text-ink-muted mt-0.5">
                         You take the same amount from your 401(k) or IRA every year for 5 years or until 59½, whichever is longer. There is no 10% penalty on those payments. If you break the schedule, you owe the penalties you avoided, so check with a tax professional first.
                       </div>
                     </div>
@@ -5668,7 +5588,7 @@ export default function RetirementPlanner() {
                   )}
                 </div>
               )}
-              <div className="mt-2 text-xs text-slate-500 leading-relaxed">
+              <div className="mt-2 text-xs text-ink-muted leading-relaxed">
                 <TermLabel info={TERM_HELP.irmaa}>Medicare surcharges (IRMAA)</TermLabel> depend on your{" "} <TermLabel info={TERM_HELP.magi}>income</TermLabel> from two years earlier. If the plan doesn’t have that income yet, it uses the same year’s income, so treat those years as rough estimates.
               </div>
             </Section></SettingsPage>
@@ -5683,7 +5603,7 @@ export default function RetirementPlanner() {
           <SettingsPage id="special"><details data-settings-title="Privacy and calculator test" className="mt-4">
             <SectionRow title="Privacy and calculator test"/>
             <div className="flex items-start justify-between gap-3">
-              <p className="text-xs text-slate-500 leading-relaxed">
+              <p className="text-xs text-ink-muted leading-relaxed">
                 Your saved plans stay in this browser, with one backup. If you use Ask AI, your question and parts of your plan are sent to our chat service and OpenAI. Don’t include private details.
               </p>
               <button
@@ -5695,15 +5615,15 @@ export default function RetirementPlanner() {
               </button>
             </div>
             {diagnostics && (
-              <div className="mt-3 bg-white border border-slate-200 rounded p-3">
+              <div className="mt-3 bg-surface border border-line-soft rounded-md p-3">
                 <div className="flex items-center justify-between mb-2">
-                  <div className="text-xs font-semibold text-slate-800">
+                  <div className="text-xs font-semibold text-primary">
                     Self-Test Results:{" "}
                     <span
                       className={
                         diagnostics.failed === 0
-                          ? "text-emerald-700"
-                          : "text-rose-700"
+                          ? "text-positive"
+                          : "text-negative-ink"
                       }
                     >
                       {diagnostics.passed}/{diagnostics.total} passed
@@ -5711,25 +5631,25 @@ export default function RetirementPlanner() {
                   </div>
                   <button
                     onClick={() => setDiagnostics(null)}
-                    className="text-xs text-slate-400 hover:text-slate-600"
+                    className="text-action"
                   >
                     ✕ Close
                   </button>
                 </div>
                 <div className="max-h-64 overflow-y-auto">
                   <table className="w-full text-[12px]">
-                    <thead className="bg-slate-50 sticky top-0">
+                    <thead className="bg-surface-muted sticky top-0">
                       <tr>
-                        <th className="px-2 py-1 text-left font-medium text-slate-600">
+                        <th className="px-2 py-1 text-left font-medium text-ink-tertiary">
                           Test
                         </th>
-                        <th className="px-2 py-1 text-right font-medium text-slate-600">
+                        <th className="px-2 py-1 text-right font-medium text-ink-tertiary">
                           Expected
                         </th>
-                        <th className="px-2 py-1 text-right font-medium text-slate-600">
+                        <th className="px-2 py-1 text-right font-medium text-ink-tertiary">
                           Actual
                         </th>
-                        <th className="px-2 py-1 text-center font-medium text-slate-600">
+                        <th className="px-2 py-1 text-center font-medium text-ink-tertiary">
                           Status
                         </th>
                       </tr>
@@ -5740,24 +5660,24 @@ export default function RetirementPlanner() {
                           key={i}
                           className={
                             r.passed
-                              ? "border-b border-slate-100"
-                              : "border-b border-rose-200 bg-rose-50"
+                              ? "border-b border-surface-muted"
+                              : "border-b border-negative-border bg-negative-bg"
                           }
                         >
-                          <td className="px-2 py-1 text-slate-700">{r.name}</td>
-                          <td className="px-2 py-1 text-right text-slate-600 font-mono">
+                          <td className="px-2 py-1 text-ink-secondary">{r.name}</td>
+                          <td className="px-2 py-1 text-right text-ink-tertiary font-mono">
                             {r.expected}
                           </td>
-                          <td className="px-2 py-1 text-right text-slate-600 font-mono">
+                          <td className="px-2 py-1 text-right text-ink-tertiary font-mono">
                             {r.actual}
                           </td>
                           <td className="px-2 py-1 text-center">
                             {r.passed ? (
-                              <span className="text-emerald-600 font-bold">
+                              <span className="text-positive font-bold">
                                 ✓
                               </span>
                             ) : (
-                              <span className="text-rose-600 font-bold">
+                              <span className="text-negative font-bold">
                                 ✗
                               </span>
                             )}
@@ -5782,12 +5702,12 @@ export default function RetirementPlanner() {
                 Review your plan to see projected account balances.
               </ProjectionBlocker>
             : <div className="dashboard-charts">
-          <div className="portfolio-chart bg-white rounded-lg border border-slate-200 p-5 print:border-slate-300 print-avoid-break">
+          <div className="portfolio-chart bg-surface rounded-lg border border-line-soft p-5 print:border-line-strong print-avoid-break">
             <div className="chart-heading">
-              <h2 className="hidden print:block text-lg font-bold text-slate-900">
+              <h2 className="hidden print:block text-lg font-bold text-ink">
                 Portfolio over time
               </h2><p className="metric-basis">{dollarBasis} · End-of-year balances</p>
-              <details className="chart-explainer"><summary>Where does the money go?</summary><p className="text-xs text-slate-500 mt-0.5">
+              <details className="chart-explainer"><summary>Where does the money go?</summary><p className="text-xs text-ink-muted mt-0.5">
                 Follow each account as you save and then start taking money out.
                 {isCouple && ' This chart adds your accounts together. Year by year shows each person’s share.'}
                 {' '}If a required withdrawal is more than you need, your settings decide whether the extra money goes to cash or your brokerage account.
@@ -5826,8 +5746,7 @@ export default function RetirementPlanner() {
                       dot={false}
                       connectNulls={false}
                     />
-                    {selectedPortfolio && <ReferenceLine x={selectedPortfolio.year} isFront
-                      className="selected-year-line" stroke="var(--marker)" strokeWidth={2.5}/>}
+                    {selectedPortfolio && selectedYearLine(selectedPortfolio.year)}
               </MilestoneChart>
               <MilestoneLabels rows={chartData} events={portfolioMarkers} onSelect={inspectYear}/>
               <SelectedAccounts rows={chartData} row={selectedPortfolio} year={inspectedRow.year} onSelect={setSelectedYear}
@@ -5845,9 +5764,9 @@ export default function RetirementPlanner() {
           <ExploreDetails onNavigate={navigate} reviews={reviewItems} />
           {/* Annual cash flow chart */}
           <div className="annual-flow-chart space-y-6">
-          <div className="bg-white print-avoid-break">
+          <div className="bg-surface print-avoid-break">
             <div className="chart-heading">
-              <h2 className="text-lg font-bold text-slate-900">
+              <h2 className="text-lg font-bold text-ink">
                 Annual Cash Flow (Retirement Years)
               </h2>
               <p>
@@ -5902,8 +5821,7 @@ export default function RetirementPlanner() {
                       strokeWidth={3}
                       dot={false}
                     />
-                    {selectedFlow && <ReferenceLine x={selectedFlow.year} isFront
-                      className="selected-year-line" stroke="var(--marker)" strokeWidth={1.5}/>}
+                    {selectedFlow && selectedYearLine(selectedFlow.year)}
               </MilestoneChart>
               <MilestoneLabels rows={flowData} events={flowMarkers} onSelect={inspectYear}/>
               <SelectedAccounts rows={chartData} row={selectedFlow} year={inspectedRow.year} onSelect={setSelectedYear}
@@ -5914,24 +5832,24 @@ export default function RetirementPlanner() {
               <InheritanceNotice deposit={flowDeposits} onSelect={inspectYear}/>
             </div>
           </div>
-          <div className="bg-white">
+          <div className="bg-surface">
             <FundingExplanation row={inspectedRow} rows={results.yearlyData} onSelect={setSelectedYear}
               real={showRealDollars} inflation={displayInputs.inflation} firstYear={currentYear}
               onSettings={openWithdrawalSettings} provisional={s.calculationValid === false} missingBudget={missingBudget} />
             {isCouple && <SpendableCashLedger rows={adjustedSpendableRows} />}
           <details className="plan-explanation"><summary>Withdrawal order by phase</summary>
           <div className="space-y-6 explanation-body">
-          <p className="text-sm text-slate-600">The phase guide below is general background. “How expenses are covered” under Annual cash flow and the Account activity tab in Year by year show the projected withdrawals, required distributions and withdrawal order for your selected year.</p>
+          <p className="text-sm text-ink-tertiary">The phase guide below is general background. “How expenses are covered” under Annual cash flow and the Account activity tab in Year by year show the projected withdrawals, required distributions and withdrawal order for your selected year.</p>
           {(!missingBudget || shortfall.status==='danger') && <>
             <PlanStatusBanner shortfall={shortfall} zeroFailed={spendingResult?.zeroFailed} planThroughAge={displayInputs.planThroughAge} isCouple={isCouple} maxSustainableSpending={maxSustainableSpending} plannedSpending={displayInputs.baseExpenses} />
             <PlanNarrative narrative={planNarrative} />
           </>}
           {/* Phase Guide — ranges derived from the same boundaries the engine uses */}
-          <div className="bg-white rounded-lg border border-slate-200 p-5 shadow-sm print:shadow-none print:border-slate-300 print-avoid-break">
-            <h2 className="text-lg font-bold text-slate-900 mb-1">
+          <div className="bg-surface rounded-lg border border-line-soft p-5 shadow-sm print:shadow-none print:border-line-strong print-avoid-break">
+            <h2 className="text-lg font-bold text-ink mb-1">
               Your Retirement Phases Explained
             </h2>
-            <p className="text-xs text-slate-500 mb-4">
+            <p className="text-xs text-ink-muted mb-4">
               Each phase has different tax rules, available accounts, and
               income sources. Ages below come from your own inputs.
             </p>
@@ -5945,16 +5863,16 @@ export default function RetirementPlanner() {
               return (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {retireAge < 60 && (
-                    <div className="border-l-4 border-amber-400 bg-amber-50 rounded p-3">
+                    <div className="border-l-4 border-warning-border bg-warning-bg rounded-md p-3">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="bg-amber-100 text-amber-800 text-xs font-medium px-2 py-0.5 rounded">
+                        <span className="bg-warning-bg text-warning-ink text-xs font-medium px-2 py-0.5 rounded-md">
                           Bridge
                         </span>
-                        <span className="text-xs font-semibold text-slate-700">
+                        <span className="text-xs font-semibold text-ink-secondary">
                           Ages {retireAge}–59
                         </span>
                       </div>
-                      <p className="text-xs text-slate-700 leading-relaxed">
+                      <p className="text-xs text-ink-secondary leading-relaxed">
                         "Bridging" the gap until 59½ when retirement accounts
                         become fully accessible without penalty. Live off{" "}
                         <span className="font-medium">
@@ -5991,16 +5909,16 @@ export default function RetirementPlanner() {
                   )}
 
                   {retireAge < 65 && (
-                    <div className="border-l-4 border-emerald-400 bg-emerald-50 rounded p-3">
+                    <div className="border-l-4 border-positive bg-brand-surface rounded-md p-3">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="bg-emerald-100 text-emerald-800 text-xs font-medium px-2 py-0.5 rounded">
+                        <span className="bg-positive-bg text-positive-ink text-xs font-medium px-2 py-0.5 rounded-md">
                           Flex
                         </span>
-                        <span className="text-xs font-semibold text-slate-700">
+                        <span className="text-xs font-semibold text-ink-secondary">
                           Ages {Math.max(60, retireAge)}–64
                         </span>
                       </div>
-                      <p className="text-xs text-slate-700 leading-relaxed">
+                      <p className="text-xs text-ink-secondary leading-relaxed">
                         "Flexibility" — all retirement accounts now penalty-free. Draw from{" "}
                         <span className="font-medium">your brokerage account</span>{" "}
                         (often 0% capital gains tax at this income level).
@@ -6012,19 +5930,19 @@ export default function RetirementPlanner() {
                   )}
 
                   {ssClaim > 65 && (
-                    <div className="border-l-4 border-sky-400 bg-sky-50 rounded p-3">
+                    <div className="border-l-4 border-brand-border bg-brand-surface rounded-md p-3">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="bg-sky-100 text-sky-800 text-xs font-medium px-2 py-0.5 rounded">
+                        <span className="bg-brand-tint text-brand-emphasis text-xs font-medium px-2 py-0.5 rounded-md">
                           Medicare
                         </span>
-                        <span className="text-xs font-semibold text-slate-700">
+                        <span className="text-xs font-semibold text-ink-secondary">
                           Ages 65{ssClaim - 1 > 65 ? `–${ssClaim - 1}` : ""}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-700 leading-relaxed">
+                      <p className="text-xs text-ink-secondary leading-relaxed">
                         {isCouple ? 'Each person switches healthcare estimates in their own Medicare start month.' :
                           'The plan switches healthcare estimates in your Medicare start month.'}{' '}
-                        <button type="button" className="underline" onClick={()=>openSection('settings',healthcareSection)}>Review yearly healthcare costs</button>. Last window for{" "}
+                        <button type="button" className="text-action" onClick={()=>openSection('settings',healthcareSection)}>Edit yearly healthcare costs</button>. Last window for{" "}
                         <span className="font-medium">Roth conversions</span>{" "}
                         before Social Security starts pushing up your taxable
                         income. Watch for{" "}
@@ -6035,16 +5953,16 @@ export default function RetirementPlanner() {
                     </div>
                   )}
 
-                  <div className="border-l-4 border-indigo-400 bg-indigo-50 rounded p-3">
+                  <div className="border-l-4 border-line-strong bg-brand-surface rounded-md p-3">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="bg-indigo-100 text-indigo-800 text-xs font-medium px-2 py-0.5 rounded">
+                      <span className="bg-brand-tint text-brand-emphasis text-xs font-medium px-2 py-0.5 rounded-md">
                         SS
                       </span>
-                      <span className="text-xs font-semibold text-slate-700">
+                      <span className="text-xs font-semibold text-ink-secondary">
                         Ages {ssClaim}+
                       </span>
                     </div>
-                    <p className="text-xs text-slate-700 leading-relaxed">
+                    <p className="text-xs text-ink-secondary leading-relaxed">
                       <span className="font-medium">Social Security</span>{" "}
                       starts at your claim age. Social Security and account withdrawals help
                       cover spending.{" "}
@@ -6087,7 +6005,7 @@ export default function RetirementPlanner() {
             fundingExplanation={inspectedRow.phase !== 'accumulation' && <FundingExplanation row={inspectedRow} real={showRealDollars} inflation={displayInputs.inflation} firstYear={currentYear} onSettings={openWithdrawalSettings} provisional={s.calculationValid === false} missingBudget={missingBudget} />}>
             {isCouple && <CoupleOwnerDetailGrid {...adjustRow(inspectedRow)} />}
           </YearInspector>
-          <div className={`year-detail-table${showAllYears ? '' : ' is-closed'} bg-white rounded-lg border border-slate-200 shadow-sm print:shadow-none print:border-slate-300 print-page-break`}>
+          <div className={`year-detail-table${showAllYears ? '' : ' is-closed'} bg-surface rounded-lg border border-line-soft shadow-sm print:shadow-none print:border-line-strong print-page-break`}>
             <div className="all-years-heading">
               <div>
                 <h2>All years</h2>
@@ -6100,7 +6018,7 @@ export default function RetirementPlanner() {
             </div>
             <div className="all-years-links print:hidden">
               <MoneyKey/>
-              <button type="button" onClick={() => openYear(inspectedRow.year)}>‹ Back to {yearLabel(inspectedRow.year,inspectedRow)}</button>
+              <button className="text-action" type="button" onClick={() => openYear(inspectedRow.year)}>‹ Back to {yearLabel(inspectedRow.year,inspectedRow)}</button>
               <details>
                 <summary>How to read this table</summary>
                 <div>
@@ -6123,9 +6041,9 @@ export default function RetirementPlanner() {
               couple={isCouple} hasPension={displayInputs.pensionIncome > 0} hasInherited={displayInputs.balanceInherited > 0} />
           </div>
 
-          </div> : activeTab==='years' && <p className="preview-note">
+          </div> : activeTab==='years' && <p className="notice preview-note">
             We need a few more details to show your yearly figures.
-            <button onClick={()=>navigate('history')}>Open Things to check →</button>
+            <button className="text-action" onClick={()=>navigate('history')}>Open Things to check →</button>
           </p>}
           <div className="report-notes space-y-6">
           {/* Explaining the ending balance / inheritance — only when the
@@ -6296,13 +6214,13 @@ export default function RetirementPlanner() {
                 </main>
                 {activeTab !== 'plan' && !needsSpending && <NextSteps tab={activeTab} onGo={openSearchResult} simple={reading.simple}/>}
         </div>
-        {showChanges && <aside className="changes-panel print:hidden" aria-label="Quick edits" onKeyDown={event => { if (event.key === 'Escape') closeChanges(); }}>
+        {changesOpen && <aside className="changes-panel print:hidden" aria-label="Quick edits" onKeyDown={event => { if (event.key === 'Escape') closeChanges(); }}>
           <div className="changes-heading"><h2 ref={focusOnOpen} tabIndex={-1}>Quick edits</h2><button type="button" className="secondary-action" onClick={closeChanges}>Close</button></div>
-          <p className="help-note"><strong>Edits apply now.</strong> Undo them below. Your saved plan stays the same until you save.</p>
-          <button type="button" className="text-action underline" onClick={editCurrentBudget}>Edit retirement costs in <span className="whitespace-nowrap">Spending →</span></button>
+          <p className="notice"><strong>Edits apply now.</strong> Undo them below. Your saved plan stays the same until you save.</p>
+          <button type="button" className="text-action" onClick={editCurrentBudget}>Edit retirement costs in <span className="whitespace-nowrap">Spending →</span></button>
           <p className="muted">Spending uses today’s prices and excludes healthcare.</p>
           <KeyLevers inputs={inputs} isCouple={isCouple} update={update} updateCouple={updateCouple} />
-          <BaselineControls comparison={comparison} baseline={baseline} inputs={inputs} results={results} previewing={previewing} onGo={openSearchResult} onSetting={openSetting}
+          <BaselineControls comparison={comparison} baseline={baseline} inputs={inputs} results={results} previewing={previewing} onGo={leaveChanges(openSearchResult)} onSetting={leaveChanges(openSetting)}
             savedInputs={activeScenario && !activeScenario.isBase ? saveBaseline : null}
             onEdit={next=>{applyWorkingEdit(next);setMcResults(null);setDiagnostics(null);}}
             simulationStatus={mcResults && mcStale ? 'Run the market test again to include these changes.' : undefined}
@@ -6353,14 +6271,14 @@ function renderInlineMarkdown(text) {
       parts.push(
         <code
           key={`${match.index}-code`}
-          className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.85em] text-slate-800"
+          className="rounded-md bg-surface-muted px-1 py-0.5 font-mono text-[0.85em] text-primary"
         >
           {token.slice(1, -1)}
         </code>,
       );
     } else {
       parts.push(
-        <strong key={`${match.index}-strong`} className="font-semibold text-slate-900">
+        <strong key={`${match.index}-strong`} className="font-semibold text-ink">
           {token.slice(2, -2)}
         </strong>,
       );
@@ -6412,7 +6330,7 @@ function renderChatText(text) {
     if (heading) {
       flushList();
       blocks.push(
-        <p key={`heading-${blocks.length}`} className="mb-2 font-semibold text-slate-900">
+        <p key={`heading-${blocks.length}`} className="mb-2 font-semibold text-ink">
           {renderInlineMarkdown(heading[1])}
         </p>,
       );
@@ -6528,15 +6446,15 @@ function PlannerChat({
   ];
 
   const shellClass = floating
-    ? "fixed bottom-4 right-4 z-50 w-[min(460px,calc(100vw-2rem))] max-h-[calc(100vh-2rem)] resize overflow-auto bg-white rounded-lg border border-slate-300 shadow-2xl print:hidden"
-    : "bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden print:hidden";
+    ? "fixed bottom-4 right-4 z-50 w-[min(460px,calc(100vw-2rem))] max-h-[calc(100vh-2rem)] resize overflow-auto bg-surface rounded-lg border border-line-strong shadow-2xl print:hidden"
+    : "bg-surface rounded-lg border border-line-soft shadow-sm overflow-hidden print:hidden";
 
   return (
     <div className={`${shellClass} ${collapsed ? "hidden" : ""}`}
       onKeyDown={event=>{ if (floating && event.key==='Escape') onOpenChange?.(false); }}>
-      <div className="px-5 py-3 border-b border-slate-200 bg-slate-50">
+      <div className="px-5 py-3 border-b border-line-soft bg-surface-muted">
         <div className="flex items-center justify-between gap-3">
-          <h2 id="plan-chat-title" tabIndex={-1} className="text-lg font-bold text-slate-900">Ask AI about this plan</h2>
+          <h2 id="plan-chat-title" tabIndex={-1} className="text-lg font-bold text-ink">Ask AI about this plan</h2>
           {floating && (
             <button
               type="button"
@@ -6548,7 +6466,7 @@ function PlannerChat({
             </button>
           )}
         </div>
-        <label className="text-xs text-slate-700 mt-1 block leading-relaxed">
+        <label className="text-xs text-ink-secondary mt-1 block leading-relaxed">
           <input type="checkbox" checked={authorized} onChange={e=>setAuthorized(e.target.checked)} /> Allow sending questions, up to four recent messages, selected financial inputs and summary figures to {new URL(chatApiUrl,window.location.href).host} and OpenAI. Names and plan notes are excluded. Keep identifying details out of messages.
         </label>
         <details className="text-xs mt-1"><summary>Review financial data to send</summary>
@@ -6576,7 +6494,7 @@ function PlannerChat({
         </div>
 
         <div
-          className={`border border-slate-200 rounded-lg bg-slate-50 overflow-auto p-4 space-y-4 ${
+          className={`border border-line-soft rounded-lg bg-surface-muted overflow-auto p-4 space-y-4 ${
             compact ? "h-[280px]" : "h-[520px]"
           }`}
         >
@@ -6590,14 +6508,14 @@ function PlannerChat({
               <div
                 className={`max-w-[88%] rounded-lg px-4 py-3 text-sm leading-relaxed ${
                   message.role === "user"
-                    ? "bg-indigo-600 text-white"
-                    : "bg-white border border-slate-200 text-slate-800"
+                    ? "bg-primary text-surface"
+                    : "bg-surface border border-line-soft text-primary"
                 }`}
               >
                 {renderChatText(message.content)}
 
                 {message.caveats?.length > 0 && (
-                  <div className="mt-3 border-t border-slate-200 pt-2 text-xs text-slate-600">
+                  <div className="mt-3 border-t border-line-soft pt-2 text-xs text-ink-tertiary">
                     <p className="font-semibold mb-1">Caveats</p>
                     <ul className="list-disc list-inside space-y-1">
                       {message.caveats.map((caveat, caveatIdx) => (
@@ -6612,18 +6530,18 @@ function PlannerChat({
                     {message.suggestions.map((suggestion, suggestionIdx) => (
                       <div
                         key={suggestionIdx}
-                        className="rounded border border-indigo-200 bg-indigo-50 p-3 text-xs text-slate-800"
+                        className="rounded-md border border-brand-border bg-brand-surface p-3 text-xs text-primary"
                       >
                         <div className="flex justify-between gap-3">
                           <div>
-                            <p className="font-semibold text-indigo-900">
+                            <p className="font-semibold text-brand-header">
                               {suggestion.title}
                             </p>
-                            <p className="mt-1 text-slate-700">
+                            <p className="mt-1 text-ink-secondary">
                               {suggestion.rationale}
                             </p>
                           </div>
-                          <span className="h-fit rounded bg-white px-2 py-0.5 text-[12px] font-medium text-indigo-700 border border-indigo-200">
+                          <span className="h-fit rounded-md bg-surface px-2 py-0.5 text-[12px] font-medium text-interactive border border-brand-border">
                             {suggestion.confidence}
                           </span>
                         </div>
@@ -6631,15 +6549,15 @@ function PlannerChat({
                           {suggestion.changes?.map((change, changeIdx) => (
                             <div
                               key={changeIdx}
-                              className="rounded bg-white border border-indigo-100 px-2 py-1"
+                              className="rounded-md bg-surface border border-brand-tint px-2 py-1"
                             >
-                              <span className="font-mono text-indigo-800">
+                              <span className="font-mono text-brand-emphasis">
                                 {change.field}
                               </span>
                               : {String(change.currentValue)} -&gt;{" "}
                               {String(change.value)}
                               {change.note && (
-                                <span className="text-slate-500">
+                                <span className="text-ink-muted">
                                   {" "}
                                   ({change.note})
                                 </span>
@@ -6649,12 +6567,8 @@ function PlannerChat({
                         </div>
                         {appliedSuggestions[`${idx}-${suggestionIdx}`] && (
                           <div
-                            className={`mt-2 rounded border px-2 py-1.5 ${
-                              appliedSuggestions[`${idx}-${suggestionIdx}`]
-                                .applied.length > 0
-                                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                                : "border-amber-200 bg-amber-50 text-amber-800"
-                            }`}
+                            className="notice"
+                            data-level={appliedSuggestions[`${idx}-${suggestionIdx}`].applied.length > 0 ? undefined : "warning"}
                           >
                             {appliedSuggestions[`${idx}-${suggestionIdx}`]
                               .applied.length > 0
@@ -6691,12 +6605,12 @@ function PlannerChat({
             </div>
           ))}
           {loading && (
-            <div className="text-sm text-slate-500">Thinking through the plan...</div>
+            <div className="text-sm text-ink-muted">Thinking through the plan...</div>
           )}
         </div>
 
         {error && (
-          <div className="rounded border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+          <div className="notice" data-level="problem">
             {error}
           </div>
         )}
@@ -6726,13 +6640,13 @@ function PlannerChat({
           </button>
         </form>
 
-        <p className="text-[12px] text-slate-400 leading-relaxed">
+        <p className="text-[12px] text-ink-muted leading-relaxed">
           AI answers can be wrong and are not financial, tax, or investment
           advice. Verify anything important with a professional before acting.
         </p>
 
         {!compact && (
-          <p className="text-xs text-slate-500 leading-relaxed">
+          <p className="text-xs text-ink-muted leading-relaxed">
             Local development uses <span className="font-mono">/api/chat</span>.
             For GitHub Pages, set <span className="font-mono">VITE_CHAT_API_URL</span>{" "}
             to a separate backend endpoint that stores the provider API key server-side.
@@ -6784,9 +6698,9 @@ function RiskAnalysis({
 
   return (
     <div className="risk-analysis space-y-6">
-      <div className="bg-white rounded-lg border border-slate-200 p-5 shadow-sm">
+      <div className="bg-surface rounded-lg border border-line-soft p-5 shadow-sm">
         <div className="risk-heading flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-slate-900">
+          <h2 className="text-lg font-bold text-ink">
             Does your money last to age {inputs.planThroughAge} in good and bad markets?
           </h2>
           <div className="flex flex-wrap items-center gap-3">
@@ -6816,8 +6730,8 @@ function RiskAnalysis({
         <p className="mt-2 mb-4">We test how often your money lasts to age {inputs.planThroughAge} across 500 simulated markets. Your plan stays the same.</p>
 
         {!mcResults && !mcRunning && (
-          <div className="bg-slate-50 border border-slate-200 rounded p-6 text-center">
-            <p className="text-sm text-slate-600">
+          <div className="bg-surface-muted border border-line-soft rounded-md p-6 text-center">
+            <p className="text-sm text-ink-tertiary">
               Press “Run 500 market tests” to see your results. It takes a few seconds.
             </p>
           </div>
@@ -6828,12 +6742,10 @@ function RiskAnalysis({
             {mcStale && (
               <div
                 role="alert"
-                className="mb-4 bg-amber-100 border border-amber-300 rounded p-3 flex items-start gap-2"
+                className="notice"
+                data-level="warning"
               >
-                <span className="text-amber-700 font-bold" aria-hidden="true">
-                  ⚠
-                </span>
-                <p className="text-xs text-amber-900 leading-relaxed">
+                <p>
                   <span className="font-semibold">
                     Your plan changed after this test ran.
                   </span>{" "}
@@ -6866,7 +6778,7 @@ function RiskAnalysis({
               </div>
             </div>
             {mcResults.isEstimate && <p role="status" className="risk-provisional">Some details in your plan are estimates, so treat these results as a rough guide. {mcResults.invalidRunCount>0 && `We couldn’t finish ${mcResults.invalidRunCount} of the tests, so we don’t show the amounts left at age ${inputs.planThroughAge}.`}
-              {!mcStale && results.summary.modelNotices?.length>0 && <> <button type="button" className="underline" onClick={onReview}>Review the estimates in Things to check</button></>}
+              {!mcStale && results.summary.modelNotices?.length>0 && <> <button type="button" className="text-action" onClick={onReview}>Open Things to check</button></>}
             </p>}
 
             {selected && <section className="risk-chart projection-view" aria-label="Yearly market results">
@@ -6892,7 +6804,7 @@ function RiskAnalysis({
                       <Legend wrapperStyle={{fontSize:13}} formatter={label=><span style={{color:'var(--ink-secondary)'}}>{label}</span>}/>
                       <Area type="monotone" dataKey="Bad to good markets" stroke="none" fill="var(--chart-range)" fillOpacity={0.2} isAnimationActive={false}/>
                       <Line type="monotone" dataKey="Middle result" stroke="var(--chart-savings)" strokeWidth={3} dot={chartData.length===1} isAnimationActive={false}/>
-                      <ReferenceLine x={selected.year} stroke="var(--chart-milestone)" strokeWidth={2}/>
+                      {selectedYearLine(selected.year)}
                     </ComposedChart>
                   </ResponsiveContainer>
                 </div>
@@ -6906,14 +6818,14 @@ function RiskAnalysis({
                       <div><dt>Stronger markets</dt><dd>{fmtMoneyFull(selected['Bad to good markets'][1])}</dd></div>
                     </dl>
                   </div>
-                  {canOpen && <button type="button" onClick={() => onYear(selected.year)}>See {yearLabel(selected.year,selected)} in my current plan →</button>}
+                  {canOpen && <button className="text-action" type="button" onClick={() => onYear(selected.year)}>See {yearLabel(selected.year,selected)} in my current plan →</button>}
                   {canOpen && results.yearlyData.some(row=>row.year===selected.year && row.phase!=='accumulation') &&
-                    <button type="button" onClick={()=>onGuardrails(selected.year)}>Preview the spending rule for {selected.year} in a separate test →</button>}
+                    <button className="text-action" type="button" onClick={()=>onGuardrails(selected.year)}>Preview the spending rule for {selected.year} in a separate test →</button>}
                 </div>
               </div>
 
-              <div className="mt-5 p-4 bg-slate-50 border border-slate-200 rounded text-sm text-slate-700">
-                <p className="font-semibold text-slate-800 mb-2">How to read this chart</p>
+              <div className="mt-5 p-4 bg-surface-muted border border-line-soft rounded-md text-sm text-ink-secondary">
+                <p className="font-semibold text-primary mb-2">How to read this chart</p>
                 <ul className="space-y-1.5 leading-relaxed list-disc list-inside">
                   <li>The <strong>dark line</strong> shows the middle result for each year. Half the tests ended that year with at least that much.</li>
                   <li>The <strong>shaded area</strong> shows where most results fell. The lower edge marks the bottom 10% of results and the upper edge marks the top 10%.</li>
@@ -6931,44 +6843,44 @@ function RiskAnalysis({
             {/* Why is the success rate what it is? */}
             {diagnosis && (
               <div
-                className={`mb-5 bg-white border border-slate-200 rounded-lg overflow-hidden ${mcStale ? "opacity-60" : ""}`}
+                className={`mb-5 bg-surface border border-line-soft rounded-lg overflow-hidden ${mcStale ? "opacity-60" : ""}`}
               >
-                <div className="px-4 py-3 border-b border-slate-200 bg-slate-50">
-                  <h3 className="text-sm font-bold text-slate-900">
+                <div className="px-4 py-3 border-b border-line-soft bg-surface-muted">
+                  <h3 className="text-sm font-bold text-ink">
                     Why did your money last to age {inputs.planThroughAge} in {fmtPct(mcResults.successRate)} of tests?
                   </h3>
                   <p
                     className={`text-xs mt-1 leading-relaxed ${
                       diagnosis.verdictTone === "good"
-                        ? "text-emerald-700"
+                        ? "text-positive"
                         : diagnosis.verdictTone === "bad"
-                          ? "text-rose-700"
-                          : "text-amber-700"
+                          ? "text-negative-ink"
+                          : "text-warning-ink"
                     }`}
                   >
                     {diagnosis.verdict}
                   </p>
                 </div>
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-surface-muted">
                   {diagnosis.factors.map((f, i) => {
                     const iconMap = {
-                      positive: { symbol: "✓", bg: "bg-emerald-100", fg: "text-emerald-700" },
-                      negative: { symbol: "!", bg: "bg-rose-100", fg: "text-rose-700" },
-                      neutral: { symbol: "•", bg: "bg-amber-100", fg: "text-amber-700" },
+                      positive: { symbol: "✓", bg: "bg-positive-bg", fg: "text-positive" },
+                      negative: { symbol: "!", bg: "bg-negative-bg", fg: "text-negative-ink" },
+                      neutral: { symbol: "•", bg: "bg-warning-bg", fg: "text-warning-ink" },
                     };
                     const icon = iconMap[f.impact];
                     const severityBadge = {
                       high: {
                         text: "Big effect",
-                        cls: "bg-slate-900 text-white",
+                        cls: "bg-ink text-surface",
                       },
                       medium: {
                         text: "Some effect",
-                        cls: "bg-slate-200 text-slate-700",
+                        cls: "bg-line-soft text-ink-secondary",
                       },
                       low: {
                         text: "Small effect",
-                        cls: "bg-slate-100 text-slate-600",
+                        cls: "bg-surface-muted text-ink-tertiary",
                       },
                     }[f.severity];
                     return (
@@ -6980,22 +6892,22 @@ function RiskAnalysis({
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-2 mb-1">
-                            <span className="font-semibold text-sm text-slate-900">
+                            <span className="font-semibold text-sm text-ink">
                               {f.title}
                             </span>
                             <span
-                              className={`text-xs px-2 py-0.5 rounded font-medium ${severityBadge.cls}`}
+                              className={`text-xs px-2 py-0.5 rounded-md font-medium ${severityBadge.cls}`}
                             >
                               {severityBadge.text}
                             </span>
                           </div>
-                          <p className="text-xs text-slate-600 leading-relaxed">
+                          <p className="text-xs text-ink-tertiary leading-relaxed">
                             {f.detail}
                           </p>
-                          {f.withdrawalYear && !mcStale && <button type="button" className="metric-jump"
-                            onClick={()=>onYear(f.withdrawalYear,'accounts')}>Review withdrawals in {f.withdrawalYear} →</button>}
+                          {f.withdrawalYear && !mcStale && <button type="button" className="text-action"
+                            onClick={()=>onYear(f.withdrawalYear,'accounts')}>See withdrawals in {f.withdrawalYear} →</button>}
                           {f.fix && (
-                            <p className="text-xs text-indigo-700 mt-1.5 leading-relaxed">
+                            <p className="text-xs text-interactive mt-1.5 leading-relaxed">
                               <span className="font-semibold">What helps:</span>{" "}
                               {f.fix}
                             </p>
@@ -7005,13 +6917,13 @@ function RiskAnalysis({
                     );
                   })}
                 </div>
-                <div className="px-4 py-2 bg-slate-50 border-t border-slate-200 text-xs text-slate-500">
+                <div className="px-4 py-2 bg-surface-muted border-t border-line-soft text-xs text-ink-muted">
                   Want to see what helps? Change something in “Quick edits”, then run the test again.
                 </div>
               </div>
             )}
 
-            <div className="mt-4 p-4 bg-emerald-50 border border-emerald-200 rounded text-sm text-emerald-900">
+            <div className="notice">
               <p className="font-semibold mb-2">What is a good result?</p>
               <p className="leading-relaxed">Many planners are comfortable when the money lasts to the end of the plan in about 85% to 90% of tests or more. Well above 90% <em>may</em> mean you could retire earlier or spend more. Check first: lower your growth rate by 1% and run the test again.</p>
             </div>
@@ -7026,7 +6938,7 @@ function RiskAnalysis({
         </details>
       </div>
 
-      <p className="text-xs text-slate-500 italic">
+      <p className="text-xs text-ink-muted italic">
         These are estimates for learning, not financial, tax or investment advice. Check important numbers with a professional before you act.
       </p>
     </div>

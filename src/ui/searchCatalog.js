@@ -1,6 +1,6 @@
 import { COST_SECTIONS, spendingSections, workingSection, projectionStartSection, rothSettingsTitle, healthcareSection, healthcareHeading, healthcareShortcut,
   NAV_GROUPS, PAGE_TITLES, SETTINGS_PAGES, YEAR_TABS } from './navigation.js';
-import { accountSections, editAccountsTitle } from './accountSections.js';
+import { accountSections } from './accountSections.js';
 import { studies } from './planning.js';
 import { stressOptions } from './stressModel.js';
 import { reportSections } from './retirementReport.js';
@@ -63,13 +63,14 @@ const pages = {
 
 // Keep old labels searchable without duplicating destinations or displaying retired menu names.
 const formerNames = {
-  plan:['Review your plan','Your results','Plan summary','Return to plan summary','Return to my summary'],
+  plan:['Full outlook','See your results','Return to Summary','Review your plan','Your results','Plan summary','Return to plan summary','Return to my summary'],
   portfolio:['View portfolio by account','Portfolio by account','Account balances over time','Summary · Portfolio over time'],
   'settings-basics':['Your information','Your finances','Set up your plan','Edit my plan'],
   'settings-savings':['Balances and contributions'],
   'settings-taxes':['Taxes and health','Tax & health settings','Tax & HSA settings'],
   'settings-special':['Special situations'],
   debts:['Debts & Loans'],
+  'budget-0':['Your home'],
   accounts:['Accounts','Review balances'],
   decisions:['Retirement decision center','More planning tools'],
   annual:['Annual action plan','Manage retirement','Annual actions'],
@@ -94,7 +95,7 @@ const formerNames = {
 };
 
 const costs = [
-  ['Enter apartment rent, yearly rent increases, mortgage payments, home expenses and expected sale proceeds.',
+  ['Enter home expenses, mortgage payments, expected sale proceeds, apartment rent and yearly rent increases.',
     'house housing loan payments interest rate balance payoff term months property school tax insurance HOA condo fees repairs maintenance selling proceeds move downsize'],
   ['Set health cost inflation, long-term care and a large one-time expense.',
     'medical healthcare expenses nursing home assisted living LTC big purchase emergency bill'],
@@ -334,7 +335,7 @@ export function searchCatalog({sections=[],couple=false,inputs,hasAnchor=()=>fal
     const onPage=live.filter(item=>item.page===page && !COST_SECTIONS.includes(item.title) && !Object.values(spendingSections).includes(item.title));
     if (!onPage.some(item=>item.title===area)) {
       entries.push({id:'settings-'+page,tab:'settings',page,
-        title:page==='savings'?editAccountsTitle:area,
+        title:area,
         area:page==='savings'?PAGE_TITLES.accounts:PAGE_TITLES.settings,
         description:detail,keywords:page==='savings'?'plan setup savings accounts portfolio':'plan setup'});
     }
@@ -364,7 +365,7 @@ export function searchCatalog({sections=[],couple=false,inputs,hasAnchor=()=>fal
       });
     });
   }
-  entries.push({id:'history',tab:'history',title:'Things to check',area:PAGE_TITLES.settings,
+  entries.push({id:'history',tab:'history',title:'Things to check',area:'Current plan',
     description:'See which items need attention. Follow a link to the field or year you want to review.',
     formerNames:['Review item','Review items','Items to review','Item to review'],
     keywords:'warnings notices missing details assumptions financial notes blocked errors must fix fixes'});

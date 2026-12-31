@@ -4,7 +4,8 @@
   --body-font: "Instrument Sans Variable", system-ui, sans-serif;
   --radius-panel: 24px;
   --radius-card: 18px;
-  --radius-control: 12px;
+  --radius-notice: 12px;
+  --radius-mark: 3px;
 
   --canvas: #F1F4F0;
   --surface: #FFFFFF;
@@ -46,13 +47,14 @@
   --positive-ink: var(--brand-header);
   --positive-bg: var(--brand-tint);
   --positive-band: var(--brand-tint-hover);
-  --warning: #A33711;
-  --warning-ink: #7A2A10;
-  --warning-bg: #FCEBE4;
+  --warning: #8A5A00;
+  --warning-ink: #664200;
+  --warning-bg: #FBF0D2;
   --warning-border: color-mix(in srgb, var(--warning) 32%, var(--warning-bg));
   --negative: #AB243D;
   --negative-ink: #8E2032;
   --negative-bg: #FBE4E8;
+  --negative-border: color-mix(in srgb, var(--negative) 24%, var(--surface));
 
   /* Cash flow text, independent of chart series and account swatches. */
   --money-in: #08623F;
@@ -68,30 +70,26 @@
   --chart-milestone: var(--ink-muted);
   --chart-comparison: #6647AD;
   --chart-range: #2875A4;
-  --account-cash: #8796A5;
+  --account-cash: #697E86;
   --account-taxable: #3B8EDB;
-  --account-inherited: #D9B433;
+  --account-inherited: #9B7036;
   --account-employer: #7A5BD0;
-  --account-ira: #E58AA8;
+  --account-ira: #C973A1;
   --account-roth: #1F8A6B;
-  --account-hsa: #F0A35E;
+  --account-hsa: #DC7733;
   --income-wages: var(--positive);
-  --income-part-time: #438460;
+  --income-part-time: #4E5E27;
   --income-social: #22679E;
   --income-pension: #13736D;
   --chart-healthcare: #167786;
   --chart-tax: #A65319;
-  --withdrawal-bg: color-mix(in srgb, var(--account-taxable) 5%, var(--surface));
   --withdrawal-band: color-mix(in srgb, var(--account-taxable) 14%, var(--surface));
 
   --shadow-menu: color-mix(in srgb, var(--ink) 14%, transparent);
   --shadow-popup: color-mix(in srgb, var(--ink) 21%, transparent);
   --shadow-panel: transparent;
-  --shadow-outlook: transparent;
-  --shadow-control: transparent;
   --shadow-composition: transparent;
   --backdrop: color-mix(in srgb, var(--ink) 46%, transparent);
-  --nav-surface: var(--paper);
   --row-hover: var(--brand-surface);
 
   --contrast-ink: #061410;
@@ -101,79 +99,53 @@
   --contrast-focus: #A32D00;
   --contrast-marker: #B23B12;
   --contrast-danger: #730D26;
-  --contrast-warning: #612300;
+  --contrast-expense: #612300;
+  --contrast-transfer: #103E6A;
+  --contrast-warning: #4A3300;
   --print-ink: #000000;
   --print-paper: #FFFFFF;
 }
 
-/* Tailwind utility roles also apply to the start page and portal dialogs. */
+/* The only color names the page code can use. Each one is a role from the list
+   above, and Tailwind's own palette is switched off. */
+@theme inline {
+  --radius-*: initial;
+  --radius-sm: var(--radius-mark);
+  --radius-md: var(--control-corner);
+  --radius-lg: var(--radius-card);
+  --radius-xl: var(--radius-card);
+  --color-*: initial;
+  --color-brand-border: var(--brand-border);
+  --color-brand-emphasis: var(--brand-emphasis);
+  --color-brand-header: var(--brand-header);
+  --color-brand-surface: var(--brand-surface);
+  --color-brand-tint: var(--brand-tint);
+  --color-hero-shortfall: var(--hero-shortfall);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-tertiary: var(--ink-tertiary);
+  --color-interactive: var(--interactive);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-line-strong: var(--line-strong);
+  --color-negative: var(--negative);
+  --color-negative-bg: var(--negative-bg);
+  --color-negative-border: var(--negative-border);
+  --color-negative-ink: var(--negative-ink);
+  --color-positive: var(--positive);
+  --color-positive-bg: var(--positive-bg);
+  --color-positive-ink: var(--positive-ink);
+  --color-primary: var(--primary);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-border: var(--warning-border);
+  --color-warning-ink: var(--warning-ink);
+}
+
 .planner-app, .start-page, dialog, [role=dialog], .planner-search {
   --font-sans: var(--body-font);
   --font-mono: var(--body-font);
-  --color-white: var(--surface);
-  --color-black: var(--ink);
-  --color-slate-50: var(--surface-muted);
-  --color-slate-100: var(--surface-muted);
-  --color-slate-200: var(--line-soft);
-  --color-slate-300: var(--line-strong);
-  --color-slate-400: var(--ink-muted);
-  --color-slate-500: var(--ink-muted);
-  --color-slate-600: var(--ink-tertiary);
-  --color-slate-700: var(--ink-secondary);
-  --color-slate-800: var(--primary);
-  --color-slate-900: var(--ink);
-  --color-slate-950: var(--ink);
-  --color-indigo-50: var(--brand-surface);
-  --color-indigo-100: var(--brand-tint);
-  --color-indigo-200: var(--brand-border);
-  --color-indigo-400: var(--line-strong);
-  --color-indigo-500: var(--interactive);
-  --color-indigo-600: var(--primary);
-  --color-indigo-700: var(--interactive);
-  --color-indigo-800: var(--brand-emphasis);
-  --color-indigo-900: var(--brand-header);
-  --color-indigo-950: var(--ink);
-  --color-violet-50: var(--brand-surface);
-  --color-violet-100: var(--brand-tint);
-  --color-violet-200: var(--brand-border);
-  --color-violet-800: var(--brand-emphasis);
-  --color-violet-950: var(--ink);
-  --color-purple-100: var(--nav-selected);
-  --color-purple-800: var(--brand-header);
-  --color-sky-50: var(--brand-surface);
-  --color-sky-100: var(--brand-tint);
-  --color-sky-400: var(--brand-border);
-  --color-sky-700: var(--interactive);
-  --color-sky-800: var(--brand-emphasis);
-  --color-blue-700: var(--interactive);
-  --color-red-700: var(--negative-ink);
-  --color-rose-50: var(--negative-bg);
-  --color-rose-100: var(--negative-bg);
-  --color-rose-200: color-mix(in srgb, var(--negative) 24%, var(--surface));
-  --color-rose-600: var(--negative);
-  --color-rose-700: var(--negative-ink);
-  --color-rose-800: var(--negative-ink);
-  --color-rose-900: var(--hero-shortfall);
-  --color-rose-950: var(--hero-shortfall);
-  --color-emerald-50: var(--brand-surface);
-  --color-emerald-100: var(--positive-bg);
-  --color-emerald-200: var(--brand-border-soft);
-  --color-emerald-300: var(--brand-border);
-  --color-emerald-400: var(--positive);
-  --color-emerald-600: var(--positive);
-  --color-emerald-700: var(--positive);
-  --color-emerald-800: var(--positive-ink);
-  --color-emerald-900: var(--positive-ink);
-  --color-emerald-950: var(--positive-ink);
-  --color-amber-50: var(--warning-bg);
-  --color-amber-100: var(--warning-bg);
-  --color-amber-200: var(--warning-border);
-  --color-amber-300: var(--warning-border);
-  --color-amber-400: var(--warning-border);
-  --color-amber-500: var(--warning);
-  --color-amber-600: var(--warning);
-  --color-amber-700: var(--warning-ink);
-  --color-amber-800: var(--warning-ink);
-  --color-amber-900: var(--warning-ink);
-  --color-amber-950: var(--warning-ink);
 }

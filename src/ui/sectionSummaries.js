@@ -237,16 +237,18 @@ export function annualHomeBills(plan) {
 
 export function homeSummary(inputs) {
   const plan = propertyHousehold(inputs);
-  const { monthlyRent, mortgageBalance, mortgageApr, mortgageMonths, saleYear } = plan;
+  const { monthlyRent, rentStartYear, mortgageBalance, mortgageApr, mortgageMonths, saleYear } = plan;
   const annual = annualHomeBills(plan);
   const monthly = mortgageYear(mortgageBalance, mortgageApr ?? 0, mortgageMonths, 0, 1).payment;
   const mortgage = monthly > 0 ? fmtMoneyFull(monthly) + ' a month mortgage'
     : mortgageBalance > 0 ? fmtMoneyFull(mortgageBalance) + ' mortgage balance' : '';
   const costs = annual != null ? fmtMoneyFull(annual) + ' a year in home bills' : '';
-  const sale = saleYear ? 'Selling in ' + yearInText(saleYear, inputs) : '';
+  const sale = saleYear ? 'Home sale in ' + yearInText(saleYear, inputs) : '';
   if (monthlyRent != null) {
+    // Name the year only when rent is still ahead, so it never reads as a cost paid today.
+    const later = rentStartYear > (plan.projectionStartYear ?? PROJECTION_START_YEAR);
     return {
-      value: fmtMoneyFull(monthlyRent) + ' a month rent', amount: monthlyRent,
+      value: fmtMoneyFull(monthlyRent) + ' a month rent' + (later ? ' from ' + yearInText(rentStartYear, inputs) : ''), amount: monthlyRent,
       detail: [mortgage, costs].filter(Boolean).join(' · ') || sale,
       detailAmount: [monthly, annual],
     };

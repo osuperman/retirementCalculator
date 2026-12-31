@@ -19,7 +19,7 @@ async function checkResults(page) {
   await panel.getByText(/Annual figures in future dollars/).waitFor();
   for (const [year,age,spending,balance] of expected) {
     await panel.getByLabel('Portfolio detail year',{exact:true}).selectOption(year);
-    await button(panel,'Review '+year+', age '+age).waitFor();
+    await button(panel,'See '+year+', age '+age).waitFor();
     assert.equal(await panel.locator('.pv-value').innerText(),balance,year+' summary');
     for (const [label,amount] of [
       ['Account withdrawals',spending],['Living expenses',spending],['Taxes','$0'],['Amount still needed','$0'],

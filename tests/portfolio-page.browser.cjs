@@ -17,7 +17,7 @@ async function check() {
     await page.goto('http://localhost/');
     await page.getByText(/Explore the sample plan/).first().click();
     const summary = page.locator('.projection-view');
-    const link = summary.getByRole('button',{name:'View portfolio by account'});
+    const link = summary.getByRole('button',{name:'Open Portfolio over time'});
     const chart = page.locator('.portfolio-chart');
     const plot = chart.getByRole('slider',{name:'Portfolio over time'});
     const picker = chart.getByLabel('Portfolio over time year',{exact:true});

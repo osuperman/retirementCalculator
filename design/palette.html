@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="../src/styles/tokens.css">
 <link rel="stylesheet" href="../src/styles/base.css">
 <link rel="stylesheet" href="../src/styles/controls.css">
+<link rel="stylesheet" href="../src/styles/notices.css">
 <link rel="stylesheet" href="../src/styles/money.css">
 <link rel="stylesheet" href="../src/ui/FundingExplanation.css">
 <link rel="stylesheet" href="../src/ui/ProjectionExplorer.css">
@@ -25,7 +26,7 @@ header a { color:var(--interactive); font-weight:600; text-underline-offset:3px 
 h1 { font-size:clamp(32px,4vw,50px); margin:30px 0 0; line-height:1.1 }
 p { margin:6px 0 18px }
 h2 { font-size:24px; margin:0 }
-.tools button { color:var(--primary); background:var(--surface); border:1px solid var(--line-strong); font:600 15px/1.5 var(--body-font); padding:10px 16px; border-radius:var(--radius-control); cursor:pointer }
+.tools button { color:var(--primary); background:var(--surface); border:1px solid var(--line-strong); font:600 15px/1.5 var(--body-font); padding:10px 16px; border-radius:var(--radius-notice); cursor:pointer }
 .tools button:first-child { background:var(--primary); color:var(--ink-inverse); border-color:var(--primary) }
 .tools button:hover { text-decoration:underline; text-underline-offset:3px }
 input[type=checkbox] { width:18px; height:18px; accent-color:var(--primary); vertical-align:middle }
@@ -34,7 +35,7 @@ input[type=checkbox] { width:18px; height:18px; accent-color:var(--primary); ver
 .contrast { margin-top:20px }
 #editor { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,172px),1fr)); column-gap:18px }
 #editor label { padding:11px 0; border-bottom:1px solid var(--line); display:grid; grid-template-columns:48px auto; gap:0 9px; align-items:center; font-weight:600 }
-input[type=color] { grid-row:span 2; width:48px; height:44px; background:var(--surface); border:1px solid var(--line-strong); border-radius:var(--radius-control); cursor:pointer }
+input[type=color] { grid-row:span 2; width:48px; height:44px; background:var(--surface); border:1px solid var(--line-strong); border-radius:var(--radius-notice); cursor:pointer }
 code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 #status { min-height:26px; margin:8px 0; color:var(--ink-secondary) }
 .preview {
@@ -50,16 +51,21 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
   padding:clamp(14px,4cqw,26px); background:var(--surface); border-radius:var(--radius-card);
 }
 .masthead { font:600 21px var(--display-font); color:var(--brand-header); background:var(--surface); padding:14px 18px; border-radius:var(--radius-card) var(--radius-card) 0 0 }
+.header-sample {display:grid;gap:8px;font-size:14px}
+.header-sample > div {display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px}
+.header-sample h3 {font:650 22px/1.2 var(--display-font);color:var(--brand-header);margin:0 auto 0 0}
+.header-sample u {color:var(--interactive);font-weight:600;text-decoration:none}
+.header-sample .primary-action {margin-left:auto}
 .action-sample {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin:0;padding:10px;background:var(--warning-bg);color:var(--warning-ink);font-weight:600;font-size:14px;border-radius:0 0 var(--radius-card) var(--radius-card)}
 .action-sample.saved {background:var(--surface);color:var(--ink-secondary);font-weight:400;border-top:1px solid var(--line-soft)}
 .menu-sample div:first-child {color:var(--ink-inverse);background:var(--primary);border-color:var(--primary)}
 .action-sample[hidden] {display:none}
 .draft-sample {display:block;text-align:center;line-height:1.5}
 .draft-sample u {color:var(--interactive);text-underline-offset:3px}
-.review-sample {display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;background:var(--warning-bg);color:var(--warning-ink);padding:10px 12px;border-radius:8px;font-size:14px;line-height:1.45}
+.review-sample {display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;background:var(--brand-tint);color:var(--brand-emphasis);padding:10px 12px;border-radius:var(--control-corner);font-size:14px;line-height:1.45}
 .review-sample span {flex:1 1 22em}
 .review-sample u {font-weight:600;color:var(--interactive);text-underline-offset:3px}
-.review-sample .number {display:inline-grid;place-items:center;min-width:1.9em;height:1.9em;background:var(--warning-bg);color:var(--warning-ink);border-radius:50%;margin-right:8px}
+.review-sample .number {display:inline-grid;place-items:center;min-width:1.9em;height:1.9em;background:var(--brand-tint);color:var(--brand-emphasis);border-radius:50%;margin-right:8px}
 .review-sample.item {background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line)}
 .history-sample {display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px}
 .history-sample {font-size:19px;color:var(--primary);background:var(--canvas)}
@@ -94,7 +100,7 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 .menu-sample { font-size:15px }
 .menu-heading { display:flex; gap:10px; align-items:center; color:var(--interactive) }
 .menu-heading svg { width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round }
-.menu-sample div { padding:10px 14px; border-radius:var(--radius-control) }
+.menu-sample div { padding:10px 14px; border-radius:var(--radius-notice) }
 .menu-sample div:last-child { background:var(--brand-tint); color:var(--interactive); box-shadow:inset 3px 0 var(--interactive) }
 .menu-sample > span { padding:12px 0 6px; font-weight:600 }
 .menu-sample span { display:block }
@@ -104,8 +110,8 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 .years-preview div {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:8px;border-bottom:1px solid var(--line-soft)}
 .years-preview div:first-of-type {margin-top:12px;background:var(--positive-bg);color:var(--positive)}
 .years-preview div:nth-of-type(2) {background:var(--withdrawal-band);color:var(--brand-emphasis)}
-.years-preview div:last-child {margin-top:8px;background:var(--positive-bg);color:var(--positive);border-radius:var(--radius-control)}
-.search-sample { padding:14px 18px;background:var(--brand-tint);border-radius:var(--radius-control);color:var(--ink) }
+.years-preview div:last-child {margin-top:8px;background:var(--positive-bg);color:var(--positive);border-radius:var(--radius-notice)}
+.search-sample { padding:14px 18px;background:var(--brand-tint);border-radius:var(--radius-notice);color:var(--ink) }
 .search-sample span { display:block;color:var(--brand-header) }
 .preview > details > summary span {color:var(--ink-tertiary)}
 .preview .inherit-held {margin-top:12px}
@@ -120,7 +126,15 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 .figures { color:var(--chart-savings) }
 .amount { font-size:30px; margin-right:8px }
 .marker { display:flex;align-items:center;gap:6px;color:var(--chart-savings);margin-bottom:6px }
-.short { color:var(--negative); background:var(--negative-bg); padding:12px 16px; font-weight:600; border-radius:var(--radius-control) }
+.preview > .notice {margin-top:8px}
+.example-row {display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:14px;background:var(--surface);border-radius:var(--radius-card)}
+.example-row label {display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--line);border-radius:var(--radius-notice)}
+.example-row label:has(:checked) {background:var(--brand-tint);border-color:var(--primary)}
+.example-window {background:var(--surface);border-radius:var(--radius-card);box-shadow:0 18px 65px var(--shadow-popup);overflow:hidden}
+.example-window > div {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line-soft)}
+.example-window > div:last-child {justify-content:flex-end;border:0}
+.example-window p {padding:14px 18px 0}
+.short { color:var(--negative); background:var(--negative-bg); padding:12px 16px; font-weight:600; border-radius:var(--radius-notice) }
 .gray { filter:grayscale(1) }
 table { width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums }
 th,td { text-align:left; padding:6px 2px; border-bottom:1px solid var(--line) }
@@ -133,7 +147,7 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
   .preview,.preview :is(.menu-sample,.years-preview) {font-size:14px}
   .preview > * + * {margin-top:12px}
   .preview > :is(.bar,.funding-explanation,.year-sample,.years-preview,details,.figures) {padding:20px}
-  .preview .masthead {font-size:19px;padding:10px 16px}
+  .preview .masthead {font-size:20px;padding:10px 16px}
   .preview .menu-sample div {min-height:32px;padding:4px 8px}
   .preview .menu-heading svg {width:18px;height:18px}
   .preview .result {padding:12px 16px}
@@ -191,8 +205,32 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
   <details><summary>Change spending by age</summary><p>Spending phases</p></details>
   <details><summary>Test a different budget</summary><p>Preview only · Your plan stays the same</p></details>
 </div>
-<div class="review-sample"><span><strong>Things to check (1)</strong></span><u>Close</u></div>
-<div class="review-sample item"><span><b class="number">1</b><strong>HSA payments</strong> · Optional<br>Your plan assumes no tax-free HSA payments. Enter the yearly bills or eligible premiums your HSA can pay, or leave both at $0 if you won’t use it.</span><u>Review HSA payments →</u></div>
+<div class="header-sample">
+  <div><h3>← → Accounts &amp; contributions</h3><u>On this page</u><u>Print summary</u>
+    <div class="control-switch" role="group" aria-label="Example dollars"><button type="button" aria-pressed="true">Future dollars</button><button type="button" aria-pressed="false">Today’s dollars</button></div></div>
+  <div><button class="primary-action" type="button">Edit balances &amp; contributions</button></div>
+</div>
+<div class="review-sample"><span><strong>1 item to review</strong></span><u>Close</u></div>
+<div class="review-sample item"><span><b class="number">1</b><strong>HSA payments</strong> · Optional<br>Your plan assumes no tax-free HSA payments. Enter the yearly bills or eligible premiums your HSA can pay, or clear “Pay some healthcare costs from an HSA” if you won’t use it.</span><u>Review HSA payments →</u></div>
+<p class="notice">Information · These previews leave your current plan unchanged.</p>
+<p class="notice" data-level="warning">Check this · This result is from an earlier version of your plan.</p>
+<p class="notice" data-level="problem">Fix this · Enter an age between 50 and 75.</p>
+<div class="example-row" role="group" aria-label="Example buttons">
+  <button class="primary-action" type="button">Main step</button>
+  <button class="secondary-action" type="button">Alternative</button>
+  <button class="text-action" type="button">Link to another page</button>
+  <button class="secondary-action destructive-action" type="button">Delete plan</button>
+  <button class="primary-action" type="button" disabled>Unavailable</button>
+</div>
+<div class="example-row" role="group" aria-label="Example choices">
+  <label><input type="radio" name="example-choice" checked> Compare options for me</label>
+  <label><input type="radio" name="example-choice"> Enter an amount</label>
+</div>
+<div class="example-window">
+  <div><h3>Financial glossary</h3><button class="secondary-action" type="button">Close</button></div>
+  <p>Every window uses this header. A form ends with these buttons in place of Close.</p>
+  <div><button class="secondary-action" type="button">Cancel</button><button class="primary-action" type="button">Save copy</button></div>
+</div>
 <div class="result">
   <strong>Steady returns · On track</strong>
   <h3>Your plan could cover expenses through age 90</h3>
@@ -335,7 +373,8 @@ const roles = {
   'chart-savings':'Portfolio line', 'chart-milestone':'Retirement', 'positive':'Deposits',
   'money-in':'Income and deposits', 'money-out':'Spending and taxes', 'money-transfer':'Withdrawals and transfers',
   'money-gap':'Uncovered costs', 'money-transfer-inverse':'Transfer on dark green',
-  'positive-bg':'Deposit highlight', 'negative':'Shortfall', 'negative-bg':'Shortfall panel'
+  'positive-bg':'Deposit highlight', 'warning-ink':'Warning text', 'warning-bg':'Warning background',
+  'negative':'Shortfall', 'negative-bg':'Shortfall panel'
 }
 const pairs = [
   ['Planner name','brand-header','paper'],['Outlook headline','hero-ink','brand-header'],
@@ -349,6 +388,7 @@ const pairs = [
   ['Withdrawals and transfers','money-transfer','brand-tint'],['Uncovered costs','money-gap','negative-bg'],
   ['Conversion on outlook','money-transfer-inverse','brand-header'],
   ['Headline on deposit highlight','ink','positive-bg'],['Shortfall','negative','negative-bg'],
+  ['Warning','warning-ink','warning-bg'],['Problem','negative-ink','negative-bg'],['Unavailable button','ink-tertiary','surface-muted'],
   ['Search result','ink','brand-tint'],['Current setting','brand-header','brand-tint'],['Scroll down','interactive','paper'],
   ['Portfolio line','chart-savings','paper',3],['Retirement line','chart-milestone','paper',3]
 ]

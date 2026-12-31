@@ -9,7 +9,7 @@ import { topics } from '../src/ui/explainNumbers.js';
 
 test('Guided and compact share one two-level menu covering all pages and setup forms',()=>{
   assert.deepEqual(PLANNER_MENU.map(([title])=>title),[
-    'Summary','Edit my plan','Timeline & results','Estate & beneficiaries','What if?','Tax & healthcare projections','Saved plans','Reports',
+    'Summary','Quick edits','Things to check','Edit my plan','Timeline & results','Estate & beneficiaries','What if?','Tax & healthcare projections','Saved plans','Reports',
   ]);
   const items = PLANNER_MENU.flatMap(([,entries])=>entries);
   assert.equal(items.length,29);

@@ -8,6 +8,7 @@ import { OptionChart } from './OptionChart.jsx';
 import { propertyMilestones } from './propertyMilestones.js';
 import { ageLabel, yearLabel } from './yearLabels.js';
 import { moneyRole } from './moneyRoles.js';
+import { Dialog } from './Dialog.jsx';
 import './PropertyDebt.css';
 import {loanTimeline,borrowers,loanKinds,loanYearDetail,isCommitment} from '../finance/loanSchedule.js';
 import {DebtSummary,PayoffOptions} from './DebtSummary.jsx';
@@ -50,12 +51,7 @@ export function EntryDialog({list,index,data,first,last,plan,onAccept,onClose,in
   const [,correction,action]=corrections.find(([match])=>match.test(issue)) || [];
   const review=key=>({'data-loan-field':key,...(correction===key && {'aria-invalid':true,'aria-describedby':errorId})});
   const dialog=useRef(null);
-  useEffect(()=>{
-    const modal=dialog.current;
-    modal.showModal();
-    modal.querySelector('input,select').focus();
-    return ()=>modal.close();
-  },[]);
+  useEffect(()=>{dialog.current.querySelector('input,select').focus();},[]);
   const value=key=>{
     if (key==='name') return draft.name.trim();
     if (property && ['balance','annualCosts','annualRent'].includes(key) && draft[key]==='') return 0;
@@ -121,9 +117,9 @@ export function EntryDialog({list,index,data,first,last,plan,onAccept,onClose,in
     {key==='kind' && <option disabled value="">Choose a type</option>}
     {options.map(o=><option key={o} disabled={o==='Credit card' && propertyHousehold(plan).creditCardDebt>0}>{o==='Medical bill'?'Unpaid medical debt':o==='Other'?'Other loan':o}</option>)}</select></label>;
   const preview=!property && !propertyDebtError({properties:[],debts:[row]})?loanTimeline({debts:[row]},first)[0].months:null;
-  return <dialog className="pd-dialog" ref={dialog} aria-labelledby="pd-title" onCancel={onClose}>
-    <form onSubmit={accept}>
-      <h3 id="pd-title">{original?'Edit':'Add'} {property?'property':!kind||kind==='Other'?'a debt or payment':kind==='Parent PLUS loan'?kind:kind.toLowerCase()}</h3>
+  const subject=property?'property':!kind||kind==='Other'?'a debt or payment':kind==='Parent PLUS loan'?kind:kind.toLowerCase();
+  return <Dialog form className="pd-dialog" title={(original?'Edit ':'Add ')+subject} onClose={onClose}>
+    <form onSubmit={accept} ref={dialog}>
       {property && <p>Give the property a name you’ll recognize in your saved plans and exports.</p>}
       {!property && select('kind','Debt type',loanKinds)}
       {!property && propertyHousehold(plan).creditCardDebt>0 && <p>To list cards separately, clear the combined balance in {spendingSections.debts} first.</p>}
@@ -194,14 +190,14 @@ export function EntryDialog({list,index,data,first,last,plan,onAccept,onClose,in
         {preview && !fixed && !purchase && !reverse && <> · Last payment or discharge {payment(preview.at(-1)?.payment)} in month {preview.length}</>}
         {property && row.startYear!=null && <> · Cash at purchase <strong>{payment(row.value-row.balance)}</strong></>}</p>
       </>}
-      {issue && <p id={errorId} role="alert">{correction==='newRate' ? 'The rate change for '+row.name+' needs a new interest rate.' : issue} {correction && <button type="button" className="underline"
+      {issue && <p id={errorId} role="alert" className="notice" data-level="problem">{correction==='newRate' ? 'The rate change for '+row.name+' needs a new interest rate.' : issue} {correction && <button type="button" className="text-action"
         onClick={()=>dialog.current.querySelector('[data-loan-field="'+correction+'"]')?.focus()}>{action}</button>}</p>}
-      <div className="pd-actions">
+      <div className="dialog-actions">
+        <button type="button" className="secondary-action" onClick={onClose}>Cancel</button>
         {(property||kind) && <button className="primary-action" type="submit">{returnTo ? 'Apply and return to '+returnTo : 'Preview effect'}</button>}
-        <button type="button" onClick={onClose}>Cancel</button>
       </div>
     </form>
-  </dialog>;
+  </Dialog>;
 }
 
 function AnnualLedger({data,plan,projection,real,onYear,changed,selectedYear,onSelectYear}) {
@@ -258,7 +254,7 @@ function AnnualLedger({data,plan,projection,real,onYear,changed,selectedYear,onS
     <div className="pd-table" role="region" aria-label="Annual property and debt schedule" tabIndex={0}>
       <table><thead><tr><th scope="col">Year</th>{columns.map(([title])=><th scope="col" key={title}>{title}</th>)}</tr></thead>
         <tbody>{rows.map(({year,cells})=><tr key={year} aria-current={year===selectedYear?'true':undefined}>
-          <th scope="row">{changed?yearLabel(year,rows):<button type="button" onClick={()=>onYear(year,'accounts')}>{yearLabel(year,rows)} →</button>}</th>
+          <th scope="row">{changed?yearLabel(year,rows):<button className="text-action" type="button" onClick={()=>onYear(year,'accounts')}>{yearLabel(year,rows)} →</button>}</th>
           {columns.map(([title,role],i)=><td key={title} data-money={moneyRole(cells[i],role)}>{money(cells[i])}</td>)}
         </tr>)}</tbody>
       </table>
@@ -320,12 +316,12 @@ function Editor({inputs,results,real,onApply,onSave,cardBalance,onCost,onYear,ex
               {property && <> · {money(row.value)} {row.startYear==null?'value':'purchase'}{row.saleYear!=null?' · Sale in '+yearLabel(row.saleYear,plan):''}</>}
               {isCommitment(row.kind)?<> · {payment(row.payment||row.balance/row.months)} a month · Ends in {yearLabel(lastPayment,plan)}</>:
                 row.balance>0 && <> · {money(row.balance)} financed · {payment(property?monthly(row):timeline[index].months[0]?.payment)} in month one at {asPercent(row.apr)}% · {row.saleYear!=null && row.saleYear<=lastPayment?'Payoff at sale':'Ends in '+yearLabel(lastPayment,plan)}</>}</p>
-            {(first>end || row.saleYear>end || (row.saleYear!=null && row.saleYear<start)) && <p className="pd-warn">
+            {(first>end || row.saleYear>end || (row.saleYear!=null && row.saleYear<start)) && <p className="notice" data-level="warning">
               {first>end?'The start year is after your plan ends.':'The sale year falls outside your plan.'} Choose Edit to review the date for {row.name}. We include only the years your plan covers.</p>}
           </div>
           <div className="pd-actions">
-            <button type="button" aria-label={'Edit '+row.name} onClick={()=>edit({list,index})}>Edit</button>
-            <button type="button" aria-label={'Remove '+row.name} onClick={()=>update({...draft,[list]:draft[list].filter((_,i)=>i!==index)})}>Remove</button>
+            <button className="text-action" type="button" aria-label={'Edit '+row.name} onClick={()=>edit({list,index})}>Edit</button>
+            <button className="text-action" type="button" aria-label={'Remove '+row.name} onClick={()=>update({...draft,[list]:draft[list].filter((_,i)=>i!==index)})}>Remove</button>
           </div>
         </div>;
       })}
@@ -343,8 +339,8 @@ function Editor({inputs,results,real,onApply,onSave,cardBalance,onCost,onYear,ex
       <SaleNotice sale={homeSaleFor(inputs,results,real)} onSelect={changed?undefined:onYear}/>
       <p>Preview a second home or rental property here. The annual schedule also shows loans from {spendingSections.debts}.</p>
       {!changed && <div className="pd-actions">
-        <button type="button" onClick={()=>onCost(COST_SECTIONS[0])}>Main home and mortgage →</button>
-        <button type="button" onClick={()=>onGo({tab:'debts'})}>Edit loans and credit cards →</button>
+        <button className="text-action" type="button" onClick={()=>onCost(COST_SECTIONS[0])}>Main home and mortgage →</button>
+        <button className="text-action" type="button" onClick={()=>onGo({tab:'debts'})}>Edit loans and credit cards →</button>
       </div>}
     </div>}
     {group(debtPage?'debts':'properties')}
@@ -358,15 +354,15 @@ function Editor({inputs,results,real,onApply,onSave,cardBalance,onCost,onYear,ex
           <div><dt>Extra net value in {yearLabel(last.year,last)}</dt><dd>{money(held/discount**projection.yearlyData.length)}</dd><small>Outside the portfolio</small></div>
           </dl>
           <p>{real?'Today’s dollars':'Future dollars'}. We keep unsold property and loans separate from your portfolio. The payment schedule assumes you pay every bill.</p>
-          {gap(projection)!=='None' && <p className="pd-warn">Your income and portfolio might fall short of expenses in {gap(projection)}. The equity estimate assumes you make every loan payment. It leaves out default, late fees and foreclosure.</p>}
-        </> : <p role="alert">We couldn’t finish this projection. {problem || projection.summary.blockers?.[0]?.message || projection.summary.modelNotices?.[0]}{' '}
-          <button type="button" className="underline" onClick={()=>onGo({tab:'history'})}>Open Things to check</button></p>}
+          {gap(projection)!=='None' && <p className="notice" data-level="warning">Your income and portfolio might fall short of expenses in {gap(projection)}. The equity estimate assumes you make every loan payment. It leaves out default, late fees and foreclosure.</p>}
+        </> : <p role="alert" className="notice" data-level="problem">We couldn’t finish this projection. {problem || projection.summary.blockers?.[0]?.message || projection.summary.modelNotices?.[0]}{' '}
+          <button type="button" className="text-action" onClick={()=>onGo({tab:'history'})}>Open Things to check</button></p>}
         {changed && <>
           <p role="status">This is a preview. To keep it, apply your changes or save a copy before you leave.</p>
           <div className="pd-actions">
             <button type="button" disabled={!!problem} className="primary-action" onClick={()=>onApply(plan)}>Apply changes</button>
-            <button type="button" disabled={!!problem} onClick={()=>onSave(plan,debtPage?'Debt payoff alternative':'Property and debt alternative')}>Save as new plan</button>
-            <button type="button" onClick={()=>update(existing)}>Discard preview</button>
+            <button className="text-action" type="button" disabled={!!problem} onClick={()=>onSave(plan,debtPage?'Debt payoff alternative':'Property and debt alternative')}>Save as new plan</button>
+            <button className="text-action" type="button" onClick={()=>update(existing)}>Discard preview</button>
           </div>
         </>}
       </section>

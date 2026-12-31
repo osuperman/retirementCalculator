@@ -38,10 +38,10 @@ function TestOneChange({source, inputs, groups, previewing, onUndo}) {
       <>
         {result.checkAccounts && <p>Undoing this balance also restores the previous list of accounts for this balance.</p>}
         <div className="baseline-actions">
-          <button type="button" onClick={() => onUndo(result.undo,selected.title)}>
+          <button className="text-action" type="button" onClick={() => onUndo(result.undo,selected.title)}>
             {selected.changes.length === 1 ? 'Undo just this change' : 'Undo these linked entries'}
           </button>
-          <button type="button" onClick={() => setLast(null)}>Keep my change</button>
+          <button className="text-action" type="button" onClick={() => setLast(null)}>Keep my change</button>
         </div>
       </>)}
     <p className="muted">This test leaves the plan untouched. Changes can affect each other, so their individual effects may not add up.</p>
@@ -80,13 +80,13 @@ export function ChangeReview({comparison, baseline, savedInputs, inputs, results
     </label>}
     {redo && <div className="baseline-actions">
       <span role="status">Undid “{redo.title}”. Your saved plan is unchanged.</span>
-      <button type="button" onClick={() => {onEdit(redo.previous);setLastUndo(null);}}>Redo that change</button>
+      <button className="text-action" type="button" onClick={() => {onEdit(redo.previous);setLastUndo(null);}}>Redo that change</button>
     </div>}
     {!diff?.changed ? <p>{useSave ? 'Your edits match the last save.' : 'Nothing has changed yet. Try adjusting a slider above.'}</p> : <>
       {results.summary.calculationValid===false ?
         <ProjectionBlocker {...{inputs,results,onSetting,onGo}}>Complete the current projection to compare your changes.</ProjectionBlocker> :
         !hasRetirementSpending(inputs,results) ? <p>Enter everyday retirement costs or confirm $0 to compare your changes.{' '}
-          <button type="button" className="metric-jump" onClick={()=>onGo({tab:'lifestyle'})}>Review everyday costs</button></p> :
+          <button type="button" className="text-action" onClick={()=>onGo({tab:'lifestyle'})}>Review everyday costs</button></p> :
         diff.provisional ? <p>{prior} has an incomplete projection. {next}</p> :
         source && !hasRetirementSpending(source.inputs,source.results) ? <p>{prior} has no everyday retirement costs. {next}</p> :
         <>
@@ -108,8 +108,8 @@ export function ChangeReview({comparison, baseline, savedInputs, inputs, results
     </>}
     {simulationStatus && <p>{simulationStatus}</p>}
     {!useSave && <div className="baseline-actions">
-      <button type="button" onClick={onRestore} disabled={!comparison?.changed}>Undo these changes</button>
-      <button type="button" onClick={onCapture} disabled={!comparison?.changed}>Compare from here instead</button>
+      <button className="text-action" type="button" onClick={onRestore} disabled={!comparison?.changed}>Undo these changes</button>
+      <button className="text-action" type="button" onClick={onCapture} disabled={!comparison?.changed}>Compare from here instead</button>
     </div>}
     <p className="muted">{useSave ? 'Switch back to your starting point to undo all changes.' :
       'Your starting point is the plan you opened or the last time you chose “Compare from here instead”.'}</p>

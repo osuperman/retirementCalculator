@@ -26,7 +26,7 @@ async function check(){
     await p.reload();
     const originals=()=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)).scenarios,STORE_KEY);
     const button=name=>p.getByRole('button',{name,exact:true});
-    await button('Compare plans in the same markets →').click();
+    await button('Open Compare plans →').click();
     const before=await originals();
     const header=p.locator('.cp-result');
     assert.doesNotMatch(await header.innerText(),/%/);
@@ -38,7 +38,7 @@ async function check(){
     const year=p.locator('.cp-annual .option-years select:visible');
     assert.ok(await year.evaluate(e=>document.activeElement===e));
     await year.selectOption('2031');
-    await button('Preview decision summary').click();
+    await button('Open decision summary in Reports').click();
     const sheet=p.locator('.rr-page .decision-sheet');
     await sheet.waitFor();
     const projection=await sheet.innerText();

@@ -57,7 +57,7 @@ async function test(protectedPlan) {
     await action(page,'Edit healthcare inflation').click();
     await focus('How fast health costs rise');
     await go('Year by year','Timeline & results');
-    await action(page,'Next year').click();
+    await action(page,/^Next year/).click();
     await page.getByRole('tab',{name:'Income and taxes'}).click();
     await shot(page.locator('.year-groups:visible section').first(),'income');
     await action(page,'Edit pension for Jo').press('Enter');
@@ -68,12 +68,12 @@ async function test(protectedPlan) {
     await focus('Age you start Social Security',66);
     await go('Projected taxes','Tax & healthcare projections');
     await shot(page.locator('.cost-review:visible'),'conversion');
-    await action(page,/Review yearly conversions for Jo .*2029/).click();
+    await action(page,/Edit yearly Roth conversions for Jo .*2029/).click();
     await focus('2029',10000);
     assert.equal(await page.getByLabel('Whose account?').inputValue(),'spouse');
     await page.locator(':focus').fill('12500');
     await go('Projected taxes','Tax & healthcare projections');
-    await action(page,/Review yearly conversions for Jill/).click();
+    await action(page,/Edit yearly Roth conversions for Jill/).click();
     await page.locator('.ra-years input:focus').waitFor();
     assert.equal(await page.getByLabel('Whose account?').inputValue(),'primary');
     await page.getByLabel('Whose account?').selectOption('spouse');
@@ -120,7 +120,7 @@ async function test(protectedPlan) {
     assert.equal((await read()).activeScenarioId,'a');
     await edit.click();
     await action(discard,'Discard draft and continue').click();
-    const prompt=page.locator('.save-question[open]');
+    const prompt=page.locator('.workspace-dialog[open]');
     await action(prompt,'Cancel').click();
     assert.equal((await read()).activeScenarioId,'a');
     await edit.click();

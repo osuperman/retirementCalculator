@@ -1,0 +1,47 @@
+/* Every message box in the app. Information is pale green, a reminder or
+   warning (data-level=warning) is amber and a problem (data-level=problem) is
+   rose. The icon repeats the level, so it never depends on color alone.
+   Page files may only change the outer margin. */
+.notice {margin-block:10px}
+:root :is(.planner-app,.start-page,dialog,[role=dialog],.planner-error,.preview) {
+  & .notice {
+    --notice-ink:var(--brand-emphasis);
+    --notice-mark:var(--interactive);
+    --link-ink:var(--notice-mark);
+    position:relative;
+    min-width:0;
+    padding:10px 14px 10px 40px;
+    border:1px solid transparent; /* visible in high contrast */
+    border-radius:var(--radius-notice);
+    background:var(--brand-tint);
+    color:var(--notice-ink);
+    font-size:var(--read-size,14px);
+    font-weight:400;
+    line-height:1.5;
+    text-align:left;
+    overflow-wrap:anywhere;
+  }
+  & .notice[data-level=warning] {--notice-ink:var(--warning-ink);--notice-mark:var(--warning);--link-ink:var(--notice-ink);background:var(--warning-bg)}
+  & .notice[data-level=problem] {--notice-ink:var(--negative-ink);--notice-mark:var(--negative);--link-ink:var(--notice-ink);background:var(--negative-bg)}
+  & .notice::before {
+    content:"i" / "";
+    position:absolute;
+    left:12px;
+    top:calc(10px + .75em - 9px);
+    width:18px;
+    height:18px;
+    border-radius:50%;
+    background:var(--notice-mark);
+    color:var(--ink-inverse);
+    font:700 14px/18px var(--body-font);
+    text-align:center;
+  }
+  & .notice[data-level]::before {content:"!" / "Important"}
+  & .notice :is(p,li,span,summary,strong):where(:not(button *)) {color:inherit}
+  & .notice p {font-size:inherit}
+  & .notice p + p {margin-top:4px}
+  /* A closed notice keeps its icon level with the label. */
+  & details.notice {padding-block:2px}
+  & details.notice[open] {padding-bottom:10px}
+  & details.notice::before {top:calc(2px + var(--control-height) / 2 - 9px)}
+}

@@ -32,10 +32,10 @@ function AccountMix({groups,total}) {
 
 const isInheritance = group => group.field==='balanceInherited' || !!group.section;
 const accountDetails={
-  balanceTaxable:['taxableBasisPct','Review brokerage cost basis'],
-  balanceTradIra:['tradIraBasis','Review after-tax IRA contributions'],
-  balanceRoth401k:['roth401kBasis','Review Roth workplace contributions'],
-  balanceRoth:['rothFirstContributionYear','Review first Roth IRA year'],
+  balanceTaxable:['taxableBasisPct','Edit brokerage cost basis'],
+  balanceTradIra:['tradIraBasis','Edit after-tax IRA contributions'],
+  balanceRoth401k:['roth401kBasis','Edit Roth workplace contributions'],
+  balanceRoth:['rothFirstContributionYear','Edit first Roth IRA year'],
 };
 function editLabel(group) {
   if (!isInheritance(group)) return group.stale?'Review difference':group.amount?'Edit balance':'Enter balance';
@@ -64,8 +64,8 @@ export function AccountManager({inputs,results,onSetting,onYear,onPage,onGo}) {
   return <section className="accounts-view print:hidden" aria-label="Account balances">
     <div className="accounts-line">
       <h3>{accountSections.balances.title}</h3>
-      <button type="button" onClick={()=>onGo({tab:'snapshots',anchor:'.balance-review'})}>Update balances manually →</button>
-      <button type="button" onClick={()=>onGo({tab:'settings',page:'savings',section:accountSections.reserve.title})}>{accountSections.reserve.action} →</button>
+      <button className="text-action" type="button" onClick={()=>onGo({tab:'snapshots',anchor:'.balance-review'})}>Plan history → Update balances manually</button>
+      <button className="text-action" type="button" onClick={()=>onGo({tab:'settings',page:'savings',section:accountSections.reserve.title})}>{accountSections.reserve.action} →</button>
     </div>
     <div className="accounts-summary">
       <p>Opening balances · {results.yearlyData.length ? yearLabel(results.yearlyData[0].year,results) : 'Start of the plan'}</p>
@@ -79,15 +79,15 @@ export function AccountManager({inputs,results,onSetting,onYear,onPage,onGo}) {
     <div className="accounts-list">
       <div className="accounts-line">
         <p>Open a group to see each account, or choose Edit balance to change its total.</p>
-        <button type="button" onClick={()=>setExpanded(allOpen?[]:groups.map(id))}>{allOpen?'Collapse all':'Expand all'}</button>
+        <button className="text-action" type="button" onClick={()=>setExpanded(allOpen?[]:groups.map(id))}>{allOpen?'Collapse all':'Expand all'}</button>
       </div>
       {conflicts.map(g=>{
         const listed=accountSum(g.rows);
         const difference=listed-g.amount;
-        return <div className="accounts-alert" key={id(g)} role="status">
+        return <div className="notice accounts-alert" data-level="warning" key={id(g)} role="status">
           <div className="accounts-line">
             <b>{g.title} · {g.label} balances differ</b>
-            <button type="button" onClick={()=>edit(g)}>Review difference →</button>
+            <button className="text-action" type="button" onClick={()=>edit(g)}>Review difference →</button>
           </div>
           The accounts you listed total {money(listed)}. That’s {money(Math.abs(difference))} {difference>0?'more':'less'} than the {money(g.amount)} used in your plan. Choose which total to keep.
         </div>;
@@ -104,7 +104,7 @@ export function AccountManager({inputs,results,onSetting,onYear,onPage,onGo}) {
               {g.label}{g.stale && ' · Balances differ'}
             </button>
             <strong>{money(g.amount)}</strong>
-            <button type="button" onClick={()=>edit(g)}>
+            <button className="text-action" type="button" onClick={()=>edit(g)}>
               {editLabel(g)}
               <span className="sr-only"> · {title} · {g.label}</span>
             </button>
@@ -112,25 +112,25 @@ export function AccountManager({inputs,results,onSetting,onYear,onPage,onGo}) {
               {total>0 && <p>{(g.amount/total*100).toLocaleString('en-US',{maximumFractionDigits:1})}% of {title.toLowerCase()} before debt</p>}
               {g.rows.length>0 ? <ul>{g.rows.map((row,i)=><li key={i}>
                 <span>{row.name}{row.institution && ' · '+row.institution}</span><b>{money(row.amount)}</b>
-                {!g.stale && g.rows.length>1 && <button type="button" onClick={()=>edit(g,i)}>
+                {!g.stale && g.rows.length>1 && <button className="text-action" type="button" onClick={()=>edit(g,i)}>
                   Edit<span className="sr-only"> {row.name}{row.institution && ' at '+row.institution} · {money(row.amount)} · {title}</span>
                 </button>}
               </li>)}</ul> :
                 <p>{g.field==='balanceInherited'?'Choose '+editLabel(g)+' to enter the account details and payment dates.':g.amount?'You entered a combined balance. Choose Edit balance to list individual accounts.':'There are no accounts in this group yet.'}</p>}
               {g.stale && <p><b>Listed total {money(accountSum(g.rows))}</b> · Review both amounts before updating your plan.</p>}
-              {g.hint && <p>{g.hint}{field && <> <button type="button" className="underline"
+              {g.hint && <p>{g.hint}{field && <> <button type="button" className="text-action"
                 onClick={()=>onSetting({owner,fields:[field]})}>{action}<span className="sr-only"> · {title}</span></button></>}</p>}
             </div>
           </div>;
         })}
       </section>)}
-      <p>Home equity, mortgages and other loans are separate. <button type="button" onClick={()=>onGo({tab:'property'})}>Review additional properties in Spending →</button></p>
+      <p>Home equity, mortgages and other loans are separate. <button className="text-action" type="button" onClick={()=>onGo({tab:'property'})}>Edit additional properties in Spending →</button></p>
       {inputs.mode==='couple' && <p>Cash and brokerage balances are shared. Each person has separate retirement accounts and HSAs. Choose who inherits each account in Inheritances &amp; other changes.</p>}
       <p>Accounts listed under one combined balance share the same growth, withdrawal and tax assumptions. Inheritances have their own dates and terms.</p>
       <div className="accounts-actions">
-        <button type="button" onClick={()=>onGo({tab:'settings',page:'special',section:'Inheritances'})}>Manage inheritances →</button>
-        <button type="button" onClick={()=>onPage('taxes')}>{taxSettingsTitle} →</button>
-        {first && <button type="button" onClick={()=>onYear(first.year,'accounts')}>See projected accounts in {yearLabel(first.year,results)} →</button>}
+        <button className="text-action" type="button" onClick={()=>onGo({tab:'settings',page:'special',section:'Inheritances'})}>Manage inheritances →</button>
+        <button className="text-action" type="button" onClick={()=>onPage('taxes')}>{taxSettingsTitle} →</button>
+        {first && <button className="text-action" type="button" onClick={()=>onYear(first.year,'accounts')}>See projected accounts in {yearLabel(first.year,results)} →</button>}
       </div>
     </div>
   </section>;

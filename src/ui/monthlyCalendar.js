@@ -35,7 +35,7 @@ function recurringBills(row,plan,add,notes) {
   const monthly=(label,amount,source)=>add(label,amount/schedule.monthsAlive,source);
   const annual=(field,section,label,amount)=>{
     const entries=Object.entries(plan[field+'Items'] ?? {});
-    const link=spending(section,field,field==='workingExpenses'?'Review working costs':'Review survivor costs');
+    const link=spending(section,field,field==='workingExpenses'?'Edit working costs':'Edit survivor costs');
     if (entries.length && amount) {
       allocate(entries.map(([name,value],index)=>({label:label+' · '+name,amount:value,
         source:{...link,index,label:(field==='workingExpenses'?'Edit working costs · ':'Edit survivor costs · ')+name}})),amount,monthly);
@@ -44,9 +44,9 @@ function recurringBills(row,plan,add,notes) {
   if (c.working>0) {
     annual('workingExpenses',workingSection,'Before retirement',row.workingCosts);
     if (plan.workingExpenses==null) notes.push({text:'Costs before retirement are blank. The plan assumes you spend unassigned pay.',
-      source:spending(workingSection,'workingExpenses','Review costs before retirement')});
+      source:spending(workingSection,'workingExpenses','Edit costs before retirement')});
     else if (!plan.workingExpenses) notes.push({text:'You entered $0 for costs before retirement.',
-      source:spending(workingSection,'workingExpenses','Review costs before retirement')});
+      source:spending(workingSection,'workingExpenses','Edit costs before retirement')});
   }
   const hasSurvivor=c.survivorFraction>0 && plan.survivorBaseExpenses!=null;
   const survivor=hasSurvivor && c.survivorSpending ? c.retirement*c.survivorSpending/(c.together+c.survivorSpending) : 0;
@@ -62,7 +62,7 @@ function recurringBills(row,plan,add,notes) {
     monthly('Everyday costs in retirement',household,{tab:'lifestyle',field:'annual',label:'Edit annual amount'});
   } else if (row.phase!=='accumulation' && !(hasSurvivor && c.survivorFraction===schedule.monthsAlive/12)) {
     notes.push(budget?.enabled
-      ? {text:'The everyday categories add up to $0 this year.',source:{tab:'lifestyle',field:'categories',label:'Review categories'}}
+      ? {text:'The everyday categories add up to $0 this year.',source:{tab:'lifestyle',field:'categories',label:'Edit categories'}}
       : {text:plan.retirementSpendingZeroConfirmed ? 'You confirmed $0 for everyday costs in retirement.' : 'Everyday costs in retirement are blank.',
         source:{tab:'lifestyle',field:'annual',label:'Edit annual amount'}});
   }
@@ -73,9 +73,9 @@ function recurringBills(row,plan,add,notes) {
       source:{tab:'lifestyle',field:'phases',index:budget.phases.indexOf(phase),label:'Edit spending phase'}});
   if (c.working>0 && c.working<1 && row.phase!=='accumulation')
     notes.push({text:'In the year retirement begins, the calendar spreads the working and retirement budgets across the year.'});
-  monthly('Automatic spending cut',-row.flexCut,{tab:'guardrails',label:'Review spending cuts'});
-  monthly('Combined credit card payment due',c.debtDue,{tab:'debts',label:'Review credit cards'});
-  monthly('Medicare income surcharge',row.irmaaSurcharge,{tab:'healthReport',label:'Review Medicare costs'});
+  monthly('Automatic spending cut',-row.flexCut,{tab:'guardrails',label:'Open When to cut spending'});
+  monthly('Combined credit card payment due',c.debtDue,{tab:'debts',label:'Edit credit cards'});
+  monthly('Medicare income surcharge',row.irmaaSurcharge,{tab:'healthReport',label:'Open Projected healthcare costs'});
   monthly('Rent',schedule.rentPaid,source('monthlyRent'));
   monthly('Long-term care',schedule.care,source('careCost',1));
   allocate(HOME_COSTS.map(key=>({label:costNames[key],amount:plan[key] || 0,source:source(key)})),schedule.home,monthly);
@@ -121,9 +121,9 @@ export function monthDetail(row,rows,inputs,months,month) {
     } else if (key==='loan') {
       const loan=c?.loans[owner];
       if (loan) add(loan.name+(loan.property?' · Mortgage':' · Payment'),amount,propertySource(plan,loan.name,loan.property));
-      else add('Loan payment',amount,{tab:'debts',label:'Review loans'});
+      else add('Loan payment',amount,{tab:'debts',label:'Edit loans'});
     } else if (key==='property') {
-      if (!c) add('Property purchases and sale costs',amount,{tab:'property',label:'Review properties'});
+      if (!c) add('Property purchases and sale costs',amount,{tab:'property',label:'Edit properties'});
       for (const property of c?.properties ?? []) {
         const link=propertySource(plan,property.name);
         add(property.name+' · Cash for purchase',property.purchaseCash,link);
@@ -137,7 +137,7 @@ export function monthDetail(row,rows,inputs,months,month) {
     } else add(costNames[key],amount,source(key,key==='expenseAmount'?1:0));
   }
   if (row.acaSubsidy>0) notes.push({text:'The plan subtracts estimated Marketplace premium assistance from costs before Medicare.',
-    source:spending(healthcareSection,'acaAnnualPremium','Review Marketplace premiums')});
+    source:spending(healthcareSection,'acaAnnualPremium','Edit Marketplace premiums')});
   // The annual projection rounds some costs before allocating monthly bills.
   // Show the difference explicitly instead of assigning it to a user entry.
   const adjustment=month.expenses-total(bills);
@@ -146,7 +146,7 @@ export function monthDetail(row,rows,inputs,months,month) {
     if (key==='rent' && c?.properties) {
       for (const property of c.properties) if (property.rent)
         income.push({label:property.name+' · Rent after tax',amount:property.rent/row.schedule.monthsAlive,source:propertySource(plan,property.name)});
-    } else if (key==='rent') income.push({label:'Rent after tax',amount,source:{tab:'property',label:'Review properties'}});
+    } else if (key==='rent') income.push({label:'Rent after tax',amount,source:{tab:'property',label:'Edit properties'}});
     else if (key==='household') {
       if (Math.abs(amount)>1e-7) income.push({label:row.phase==='accumulation' && row.ownerDetails ? 'Household pay available for bills' : 'Household payroll and rounding adjustment',amount});
     } else {

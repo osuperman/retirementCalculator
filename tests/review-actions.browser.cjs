@@ -44,8 +44,12 @@ async function run() {
     assert.match(await actions(page).innerText(),/tax-free/);
     const jump=actions(page).getByRole('button',{name:/HSA payments/});
     await jump.press('Enter');
-    const bills=field(page,'hsaQualifiedExpenses');
-    await bills.waitFor();
+    await field(page,'useHsaPayments').waitFor();
+    const bills=page.locator('[data-review-field=hsaQualifiedExpenses] input');
+    for (const control of [field(page,'useHsaPayments'),bills]) {
+      const {y}=await control.boundingBox();
+      assert.ok(y>54 && y<740,'both the choice and the amount are on screen');
+    }
     assert.deepEqual(await saved(page),original);
     await bills.fill('1200');
     await actions(page).waitFor({state:'detached'});
@@ -60,6 +64,55 @@ async function run() {
     assert.doesNotMatch(await header.innerText(),/HSA payments/);
     await page.close();
 
+    // Someone who won't use their HSA can say so. The alert clears and their amounts survive.
+    const off=await open({...startPlan(ages),...shared,...medical});
+    await edit(off,'Spending');
+    await health(off).locator(':scope > summary').press('Enter');
+    await actions(off).getByRole('button',{name:/HSA payments/}).press('Enter');
+    await field(off,'useHsaPayments').waitFor();
+    const choice=off.getByRole('checkbox',{name:'Pay some healthcare costs from an HSA'});
+    const amount=off.locator('[data-review-field=hsaQualifiedExpenses] input');
+    const premiums=off.locator('[data-review-field=hsaQualifiedPremiums] input');
+    const hsaRow=health(off).locator('summary').filter({hasText:'health savings account'});
+    assert.ok(await choice.isChecked());
+    assert.equal(await health(off).locator('[data-needs-review]').count(),2);
+    await choice.press('Space');
+    await actions(off).waitFor({state:'detached'});
+    assert.equal(await amount.count(),0);
+    assert.equal(await health(off).locator('[data-needs-review]').count(),0);
+    assert.ok(await choice.evaluate(el=>el===document.activeElement));
+    assert.match(await hsaRow.innerText(),/· Off/);
+    assert.match(await health(off).getByRole('status').filter({hasText:'HSA payments are off'}).innerText(),/taxe?s?.*income/);
+    await choice.press('Space');
+    await actions(off).waitFor();
+    await amount.fill('1200');
+    await premiums.fill('-5');
+    await off.locator('#plan-validation').waitFor();
+    await choice.press('Space');
+    await off.locator('#plan-validation').waitFor({state:'hidden'});
+    await off.keyboard.press('Control+k');
+    await off.getByRole('combobox',{name:'Search the planner'}).fill('HSA payments');
+    const found=off.locator('[role=option]').filter({hasText:'Turn HSA payments on or off'});
+    assert.match(await found.innerText(),/Off/);
+    await found.click();
+    await off.locator('[data-review-field=useHsaPayments] input:focus').waitFor();
+    await choice.press('Space');
+    assert.equal(await amount.inputValue(),'1200');
+    await off.locator('#plan-validation').waitFor();
+    await off.locator('#save-current-plan').click();
+    await field(off,'hsaQualifiedPremiums').waitFor();
+    await premiums.fill('');
+    await premiums.press('Tab');
+    await choice.press('Space');
+    await off.locator('#save-current-plan').click();
+    await off.locator('.save-state[data-dirty=false]').waitFor();
+    await off.reload();
+    const kept=await saved(off);
+    assert.deepEqual([kept.useHsaPayments,kept.hsaQualifiedExpenses],[false,1200]);
+    await edit(off,'Spending');
+    assert.doesNotMatch(await health(off).locator(':scope > summary').innerText(),/HSA payments/);
+    await off.close();
+
     const pair=startPlan(ages,ages);
     Object.assign(pair.couple.shared,shared,{useAcaSubsidyEstimate:true,acaEligible:true,acaAnnualPremium:8500,acaBenchmarkPremium:0});
     Object.assign(pair.couple.primary,{name:'Pat',healthcarePre65:11000,healthcarePost65:7600});
@@ -71,8 +124,10 @@ async function run() {
     assert.match(await health(phone).locator(':scope > summary').innerText(),/Must fix.*benchmark premium.*1 more/i);
     assert.equal(await issues.locator('li').count(),2);
     assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    assert.equal(await phone.getByRole('checkbox',{name:'Pay some healthcare costs from an HSA',includeHidden:true}).count(),2);
     await issues.getByRole('button',{name:/HSA payments.*Lee/}).click();
-    await phone.locator('[data-review-owner=spouse] [data-review-field=hsaQualifiedExpenses] input:focus').fill('800');
+    await phone.locator('[data-review-owner=spouse] [data-review-field=useHsaPayments] input:focus').waitFor();
+    await phone.locator('[data-review-owner=spouse] [data-review-field=hsaQualifiedExpenses] input').fill('800');
     await issues.getByRole('button',{name:/benchmark premium/i}).click();
     await field(phone,'acaBenchmarkPremium').fill('9000');
     await issues.waitFor({state:'detached'});

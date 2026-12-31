@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { PAGE_TITLES, SETTINGS_PAGES, YEAR_TABS, YEAR_TABLES, healthcareSection, healthcareHeading } from './navigation.js';
+import { PAGE_TITLES, SETTINGS_PAGES, YEAR_TABS, YEAR_TABLES, reviewTitle, healthcareSection, healthcareHeading } from './navigation.js';
 import { workspaceScrollOffset } from './revealSection.js';
-import { editAccountsTitle } from './accountSections.js';
 import { pageLinks, rothSteps } from './pageLinks.js';
 import { reportSections } from './retirementReport.js';
 import { usePageLocation } from './pageLocation.js';
@@ -9,6 +8,7 @@ import { Direction, RecentPages } from './PlannerPage.jsx';
 import './PlannerTrail.css';
 
 function sectionName(route) {
+  if (route.reviewOpen) return;
   if (route.readingSection !== undefined) return route.readingSection;
   if (route.anchor) return pageLinks[route.activeTab]?.find(link=>link.anchor===route.anchor)?.label;
   if (route.activeTab==='reports') return reportSections[route.reportSection];
@@ -19,13 +19,12 @@ function sectionName(route) {
 
 function label(route) {
   if (route.activeTab==='roth') return rothSteps[route.searchTarget?.mode] || PAGE_TITLES.roth;
-  if (route.reviewOpen) return 'Things to check';
+  if (route.reviewOpen) return reviewTitle;
   if (route.activeTab==='years' && route.showAllYears) return 'All years';
-  if (route.activeTab==='accounts') return 'Review balances';
   if (route.activeTab==='settings') {
     if (route.monthLabel) return route.monthLabel;
     if (route.rowTitle) return route.rowTitle===healthcareSection ? healthcareHeading : route.rowTitle;
-    return route.settingsPage==='savings' ? editAccountsTitle : sectionName(route) || PAGE_TITLES.settings;
+    return sectionName(route) || PAGE_TITLES.settings;
   }
   if (route.activeTab==='years' && route.selectedYear) return 'Year '+(route.selectedYearLabel || route.selectedYear);
   return PAGE_TITLES[route.activeTab];
@@ -44,7 +43,7 @@ function capture(route,reading,last) {
   const readingSection = pageLinks[route.activeTab]?.some(link=>link.anchor) ? section : undefined;
   const toolbar = workspaceScrollOffset();
   let source = document.activeElement || document.body;
-  const navigation = !source.closest('.workspace-content') || source.closest('.overview-heading,.page-navigation');
+  const navigation = !source.closest('.workspace-content') || source.closest('.overview-heading,.page-views');
   // Reaching the heading to use Forward can scroll the previous section
   // offscreen. A round trip should still return to the same result.
   if (source.closest('.trail-heading') && last?.top && window.scrollY<=toolbar &&
@@ -67,7 +66,7 @@ function capture(route,reading,last) {
       monthLabel=opener.dataset.trailLocation;
     } else if (navigation && row) source=toggleFor(row);
   }
-  if (!source?.closest('.workspace-content') || source.closest('.overview-heading,.page-navigation')) source=null;
+  if (!source?.closest('.workspace-content') || source.closest('.overview-heading,.page-views')) source=null;
   return {...route,readingSection,toolbar,rowTitle,openRows,monthLabel,month,
     top:window.scrollY,focus:source && window.WeakRef ? new window.WeakRef(source) : null};
 }
@@ -152,7 +151,7 @@ export function usePlannerTrail(enabled,route,restore,heading) {
   const destination=target=>{
     if (target.activeTab!==route.activeTab || target.reviewOpen) return label(target);
     if (route.activeTab==='settings')
-      return route.settingsPage===target.settingsPage && !target.rowTitle ? label(target)+' overview' : label(target);
+      return !route.reviewOpen && route.settingsPage===target.settingsPage && !target.rowTitle ? label(target)+' overview' : label(target);
     if (route.activeTab==='roth' && target.searchTarget?.mode!==route.searchTarget?.mode) return label(target);
     const section=sectionName(target);
     if (section && section!==currentSection) return section;
@@ -170,7 +169,6 @@ export function usePlannerTrail(enabled,route,restore,heading) {
 
 function restoreLocation(target,heading) {
   requestAnimationFrame(()=>{
-    const review=target.reviewOpen ? document.querySelector('.plan-review') : null;
     const rows=target.openRows ? settingsRows() : [];
     for (const row of rows) {
       const open=target.openRows.includes(row.dataset.settingsTitle);
@@ -181,12 +179,12 @@ function restoreLocation(target,heading) {
       const row=rows.find(el=>el.dataset.settingsTitle===target.rowTitle);
       const month=target.month && row?.querySelector('[data-budget-month="'+target.month+'"]');
       const source=target.focus?.deref();
-      const focus=month || (source?.getClientRects().length ? source : review?.querySelector('.review-close') || toggleFor(row) || heading.current);
+      const focus=month || (source?.getClientRects().length ? source : toggleFor(row) || heading.current);
       focus?.focus({preventScroll:true});
       const toolbar=workspaceScrollOffset();
       const top=target.top ? target.top+toolbar-target.toolbar : 0;
       window.scrollTo({top,behavior:'instant'});
-      if ((row || review) && focus) {
+      if ((row || (target.reviewOpen && focus===source)) && focus) {
         const rect=focus.getBoundingClientRect();
         if (rect.top<toolbar-24 || rect.bottom>window.innerHeight)
           window.scrollBy({top:rect.top-toolbar,behavior:'instant'});

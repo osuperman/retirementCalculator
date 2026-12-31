@@ -72,7 +72,7 @@ export default function ScenarioComparison({ scenarios, inputs, results, real, o
         : base.failed ? `Your money runs short${base.shortAge == null ? '' : ` at age ${base.shortAge}`}. Your plan runs through age ${until}.`
         : `Your money lasts to age ${until}, with ${fmtMoney(value(base))} left.`}</strong>
       {!zero && base.valid && !base.failed && <> At today’s prices, you’d have {status(base)==='close' ? 'less than five' : 'at least five'} years of your everyday budget left. Summary also checks early withdrawals.{' '}
-        <button type="button" className="metric-jump" onClick={()=>onYear(base.endYear,'accounts')}>Review {base.endYear} accounts →</button></>}
+        <button type="button" className="text-action" onClick={()=>onYear(base.endYear,'accounts')}>Review {base.endYear} accounts →</button></>}
     </p>
     {!base.valid && <ProjectionBlocker {...{inputs,results,onSetting,onGo,onYear}}>Complete your projection to compare retirement budgets.</ProjectionBlocker>}
     <h3>{zero ? retired ? 'Your retirement projection' : 'Choose a retirement age to compare' : 'Choose a budget'+(retired?'':' and retirement age')+' to compare with your plan'}</h3>
@@ -80,7 +80,7 @@ export default function ScenarioComparison({ scenarios, inputs, results, real, o
       ? 'Budgets and portfolio values are in today’s dollars.'
       : 'Budgets are in today’s dollars. Portfolio values are in future dollars.'}
       {couple && ` Age ${until} is ${who}’s age when the plan ends.`}
-      {!real && <> <button type="button" onClick={onReal}>Show today’s prices</button></>}
+      {!real && <> <button className="text-action" type="button" onClick={onReal}>Show today’s prices</button></>}
     </p>
     <div className="scenario-custom">
       <form onSubmit={submit} noValidate className="print:hidden" aria-label="Try another amount">
@@ -154,9 +154,9 @@ export default function ScenarioComparison({ scenarios, inputs, results, real, o
       </dl>
     </div>
     <p className="muted">This comparison assumes steady growth. To try years with gains and losses,{' '}
-      <button type="button" className="metric-jump" onClick={()=>onGo({tab:'risk'})}>simulate different markets</button>.
+      <button type="button" className="text-action" onClick={()=>onGo({tab:'risk'})}>simulate different markets</button>.
       To change how long your plan runs,{' '}
-      <button type="button" className="metric-jump" onClick={()=>onSetting({owner:couple?'primary':'individual',fields:['planThroughAge']})}>edit “Plan until age”{couple && ' for '+who}</button>.
+      <button type="button" className="text-action" onClick={()=>onSetting({owner:couple?'primary':'individual',fields:['planThroughAge']})}>edit “Plan until age”{couple && ' for '+who}</button>.
       These estimates are for planning only.</p>
   </section>;
 
@@ -168,11 +168,11 @@ export default function ScenarioComparison({ scenarios, inputs, results, real, o
           scenarioChange(base,s,{value,money:fmtMoneyFull,until})}</p>
         {s.valid && <span>Projected portfolio value at age {until} · {s!==base && base.valid && fmtMoneyFull(value(base))+' → '}{fmtMoneyFull(value(s))} in {real?'today’s':'future'} dollars</span>}
       </div>
-      {s!==base && s.valid && base.valid && s.inputs && onTest && <button type="button" className="scenario-test"
+      {s!==base && s.valid && base.valid && s.inputs && onTest && <button type="button" className="text-action"
         onClick={()=>onTest({inputs:s.inputs,label:'Preview · Age '+s.retirementAge+' · '+perYear(s)})}>Test both in the same markets</button>}
       {s!==base && s.valid && s.inputs && onSave && <button type="button" className="primary-action"
         onClick={()=>onSave(s.inputs,'Retire at '+s.retirementAge+' · '+perYear(s))}>Save as a new plan</button>}
-      {(selected || isCustom) && <button type="button" className="scenario-close" onClick={()=>{
+      {(selected || isCustom) && <button type="button" className="text-action" onClick={()=>{
         if (isCustom) {setDraft(null);entry.current.focus();}
         else selectedButton.current?.focus();
         setPick(null);

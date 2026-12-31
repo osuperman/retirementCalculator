@@ -82,7 +82,7 @@ const assert=require('node:assert/strict');
       await setup('Accounts & contributions');
       const group=page.locator('[data-account-group="individual-'+key+'"]');
       await group.locator('.accounts-toggle').click();
-      await jump(group.locator('.accounts-listed p button.underline'),page.locator(selector+' input').first());
+      await jump(group.locator('.accounts-listed p button.text-action'),page.locator(selector+' input').first());
     }
 
     await setup('Spending');

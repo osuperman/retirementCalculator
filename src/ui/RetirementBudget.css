@@ -3,26 +3,19 @@
 .rb-editor {
   container-type:inline-size;
   font-size:14px;
-  color:var(--ink);
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:14px;
   padding:0 clamp(14px,2vw,26px);
-  font-variant-numeric:tabular-nums;
   overflow-wrap:anywhere;
 }
 .rb-editor section {padding:20px 0}
 .rb-editor section:first-child {padding-top:12px}
-.rb-source,.rb-zero {margin-bottom:12px;padding:10px 14px;background:var(--brand-tint);border-radius:var(--radius-card)}
-.rb-zero {margin:12px 0 0}
+.rb-source {margin-bottom:12px;padding:10px 14px;background:var(--brand-tint);border-radius:var(--radius-card)}
 .rb-source strong {font-size:16px}
 .rb-editor .rb-source p,.rb-editor .rb-heading+p {margin:2px 0 0}
 .rb-disclosure {border-top:1px solid var(--line); min-width:0}
 .rb-disclosure[open]:not(.budget-experiment) {padding-bottom:12px}
-.rb-disclosure > summary {
-  display:flex; align-items:center; gap:6px 10px; flex-wrap:wrap;
-  padding:10px 0; cursor:pointer; list-style:none;
-  font-size:var(--read-size,16px); font-weight:650; color:var(--interactive);
+/* The amount sits at the right, so this label draws its own triangle. */
+.planner-app .rb-editor .rb-disclosure > summary {
+  display:flex; align-items:center; gap:6px 10px; flex-wrap:wrap; width:auto; list-style:none;
 }
 .rb-disclosure > summary::-webkit-details-marker {display:none}
 .rb-disclosure > summary::before {
@@ -30,14 +23,11 @@
   border-block:.34em solid transparent; margin-left:2px;
 }
 .rb-disclosure[open] > summary::before {transform:rotate(90deg)}
-.rb-disclosure > summary:hover {text-decoration:underline;text-underline-offset:3px}
-.rb-disclosure > summary > span {
-  margin-left:auto; font-size:var(--read-size,14px); color:var(--ink-secondary); font-weight:500;
-}
-.rb-disclosure[data-jump=categories] > summary > span {font-weight:650;color:var(--warning-ink)}
+.planner-app .rb-editor .rb-disclosure > summary > span {margin-left:auto}
+.planner-app .rb-editor .rb-disclosure[data-jump=categories] > summary > span {font-weight:650;color:var(--warning-ink)}
 .rb-heading {font-size:var(--read-size,16px); margin-bottom:4px}
 .rb-units {display:inline-grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:100%}
-.rb-units button {text-align:center;text-wrap:balance}
+.rb-units button {text-wrap:balance}
 .rb-disclosure > .rb-coverage,.rb-disclosure > [data-jump=age-budget] {padding-bottom:0}
 .rb-disclosure .rb-coverage h3,.rb-disclosure [data-jump=age-budget] h3 {font-size:var(--read-size,16px)}
 .rb-disclosure .rb-line > label {display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
@@ -50,10 +40,7 @@
 .rb-editor h3 {font-size:18px;font-weight:700}
 .rb-editor p,.rb-editor label,.rb-band,.rb-legend {color:var(--ink-tertiary);font-size:14px;line-height:1.5}
 .rb-editor p,.rb-row,.rb-band,.rb-actions,.rb-pair {margin-top:10px}
-.rb-editor button {color:var(--interactive);font-weight:600;text-align:left}
-.rb-editor button:not(.rb-primary):enabled {text-decoration:underline;text-underline-offset:3px}
-.rb-editor button:hover {text-decoration:underline}
-.rb-editor button:disabled {opacity:.5;cursor:default;text-decoration:none}
+.rb-editor button {text-align:left}
 .rb-line,.rb-legend {display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;justify-content:space-between}
 .rb-pair>div {color:var(--brand-emphasis);background:var(--surface-muted);padding:6px 12px;border-radius:var(--radius-card);font-weight:600;font-size:14px}
 .rb-row {display:grid;align-items:end;gap:10px}
@@ -61,14 +48,10 @@
 .rb-phase + .rb-phase,.rb-band + .rb-band {padding-top:12px;border-top:1px solid var(--line-soft)}
 .rb-row+.rb-line {margin-top:8px}
 .rb-row label {min-width:0}
-.rb-row input,.rb-editor select {
-  background:var(--surface);border:1px solid var(--line-strong);border-radius:7px;
-  padding:8px;color:var(--ink);font-size:14px;max-width:100%;
+.rb-row input,.rb-editor select {max-width:100%;
 }
 .rb-row input,.rb-row select {display:block;width:100%;margin-top:3px}
-.rb-editor p[role=alert] {color:var(--warning-ink);background:var(--warning-bg);border-radius:var(--radius-control);padding:12px 16px}
-.rb-row button {font-size:14px}
-.rb-editor [role=alert],.rb-editor :where(section) [role=status]:not(:empty) {padding:10px 0;font-weight:600}
+.rb-editor :where(section) [role=status]:not(:empty) {padding:10px 0;font-weight:600}
 
 .rb-columns,.rb-category {
   grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr)) minmax(0,1.4fr) var(--touch-target);
@@ -96,7 +79,7 @@
 .rb-caption,.rb-choice select {grid-area:2/1;min-width:0}
 .rb-caption {
   display:flex;align-items:center;justify-content:space-between;gap:6px;
-  border:1px solid var(--line-strong);border-radius:var(--radius-control);background:var(--surface);
+  border:1px solid var(--line-strong);border-radius:var(--radius-notice);background:var(--surface);
   padding:3px 10px;font-size:var(--read-size,16px);line-height:1.2;color:var(--ink);
 }
 .compact-layout .rb-caption {font-size:15px}
@@ -127,7 +110,7 @@
   .rb-feedback[data-level=essential] .rb-baseline {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 .rb-issue {color:var(--warning-ink)}
-.rb-actions button {min-width:0;text-align:center}
+.rb-actions button {min-width:0}
 .rb-actions[data-inline] {position:static}
 /* The phone scroll controls hide during text entry. Use that space for the
    form instead of leaving a gap under its action bar. */
@@ -145,18 +128,17 @@ html:has(.rb-editor :is(section,details):focus-within) {
 @media print {.rb-actions {display:none}}
 .rb-band {display:grid;grid-template-columns:1fr 1.4fr auto;gap:12px;align-items:center}
 .rb-band b {color:var(--ink)}
-.rb-track {height:12px;border-radius:4px;display:flex;background:var(--surface-muted);overflow:hidden}
-.rb-legend i {height:10px;width:10px;border-radius:2px;margin-right:-6px}
+.rb-track {height:12px;border-radius:var(--radius-mark);display:flex;background:var(--surface-muted);overflow:hidden}
+.rb-legend i {height:10px;width:10px;border-radius:var(--radius-mark);margin-right:-6px}
 .rb-track i,.rb-legend i {background:var(--interactive)}
 .rb-track i+i,.rb-legend i+i {background:var(--chart-milestone)}
 .rb-preview {margin-top:14px;background:var(--surface-muted);border-radius:var(--radius-card);font-size:14px}
 .rb-preview .rb-track {margin:14px 0 8px}
 .rb-preview .rb-overview {display:grid;gap:14px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));color:var(--ink-tertiary)}
-.rb-overview strong,.rb-pair strong {display:block;font:600 clamp(20px,2.6cqw,26px)/1.35 var(--display-font);color:var(--brand-header)}
+.rb-overview strong,.rb-pair strong {display:block;font:600 clamp(20px,2.6cqw,24px)/1.35 var(--display-font);color:var(--brand-header)}
 .rb-editor .rb-preview[role=status] {padding:18px 20px;font-weight:400}
 .rb-preview .rb-line > span {font-weight:700;color:var(--ink)}
 .rb-preview p {color:var(--ink-secondary);margin:0}
-.rb-editor input,.rb-editor select {font-size:16px}
 .rb-pair {display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .rb-pair>div {padding:16px}
 @container (max-width:760px) {

@@ -217,7 +217,7 @@ async function test() {
     const action=button(zero,/Enter spending or confirm/);
     await action.waitFor();
     const box=await action.boundingBox();
-    assert.ok(box.y+box.height<phone.height-60);
+    assert.ok(box.y+box.height<phone.height-60,JSON.stringify(box));
     await capture(zero,'phone-missing');
     await action.press('Enter');
     await button(zero,'Confirm $0 a year').press('Enter');

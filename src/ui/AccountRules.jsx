@@ -31,16 +31,16 @@ function AccountFields({person, set, couple, year,inputs,owner}) {
     </div>
     {person.contribRothIra>0 && check('iraRothEligible','I checked that my income lets me add this much to a Roth IRA.')}
     {person.pensionIncome>0 && check('pensionNyExempt','New York does not tax my pension. Clear this box for a private pension with a partial exemption.')}
-    <p className="help-note">Your choice affects workplace contributions, your employer’s match and additional contributions. We assume your salary rises with inflation. To include Roth IRA contributions, confirm that your income allows the contribution. Both IRAs share one annual limit. Your plan counts traditional IRA contributions first.</p>
+    <p className="notice">Your choice affects workplace contributions, your employer’s match and additional contributions. We assume your salary rises with inflation. To include Roth IRA contributions, confirm that your income allows the contribution. Both IRAs share one annual limit. Your plan counts traditional IRA contributions first.</p>
     {couple && <>{check('spouseSoleIra','My spouse is the only person who inherits my traditional IRA.')}
       {check('spouseSole401k','My spouse is the only person who inherits my work plan.')}
-      <p className="help-note">Select only the accounts your spouse would inherit in full. If your spouse is more than 10 years younger, this could lower your required withdrawals.</p></>}
+      <p className="notice">Select only the accounts your spouse would inherit in full. If your spouse is more than 10 years younger, this could lower your required withdrawals.</p></>}
     {person.useSepp && <>{number('seppRateCeiling','Federal rate limit you confirmed (120% of the mid-term rate) (%)',100)}
-      <p className="help-note">This is for early retirement account payments (SEPP). You can use up to 5%, or this limit if it is higher. Use the rate from one of the two months before payments start.</p></>}
-    {person.balanceRoth>0 && !person.rothFirstContributionYear && <p className="help-note">We don’t know when you first put money in a Roth IRA, so we assume {yearLabel(year,inputs)}.{' '}
+      <p className="notice">This is for early retirement account payments (SEPP). You can use up to 5%, or this limit if it is higher. Use the rate from one of the two months before payments start.</p></>}
+    {person.balanceRoth>0 && !person.rothFirstContributionYear && <p className="notice">We don’t know when you first put money in a Roth IRA, so we assume {yearLabel(year,inputs)}.{' '}
       <button className="text-action" type="button" onClick={()=>onSetting({owner,fields:['rothFirstContributionYear']})}>Enter first Roth IRA year</button></p>}
     {(person.rmdOverride || person.rmdStartAge!==defaultRmdStartAge(person.currentAge,year)) &&
-      <button type="button" className="underline text-indigo-700" onClick={()=>set({rmdOverride:false,rmdStartAge:defaultRmdStartAge(person.currentAge,year)})}>Use the age set by law for required withdrawals ({defaultRmdStartAge(person.currentAge,year)})</button>}
+      <button type="button" className="text-action" onClick={()=>set({rmdOverride:false,rmdStartAge:defaultRmdStartAge(person.currentAge,year)})}>Use the age set by law for required withdrawals ({defaultRmdStartAge(person.currentAge,year)})</button>}
   </div>;
 }
 
@@ -51,7 +51,7 @@ export default function AccountRules({inputs,onChange,rows=[]}) {
   const update = (key,changes) => onChange(couple ? {...inputs,couple:{...inputs.couple,[key]:{...inputs.couple[key],...changes}}} : {...inputs,...changes});
   const year=shared.projectionStartYear ?? new Date().getFullYear();
   const deposits = rows.filter(r=>r.additionalSavingsRequested>0);
-  return <details data-settings-title={title} className="col-span-full my-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
+  return <details data-settings-title={title} className="col-span-full my-3 rounded-xl border border-line-soft bg-surface p-4 text-sm text-ink-secondary">
     <SectionRow title={title} description={description} section="additional" {...additionalSummary(inputs)}/>
     <div className="mt-4 space-y-4">
       {(couple ? ['primary','spouse'] : ['individual']).map(key=><fieldset key={key} data-review-owner={key} className="space-y-2">
@@ -67,8 +67,8 @@ export default function AccountRules({inputs,onChange,rows=[]}) {
           {deposits.map(r=><tr key={r.year}><td>{yearLabel(r.year,r)}</td><td>{Math.round(r.additionalSavingsRequested)}</td><td>{Math.round(r.additionalSavings)}</td></tr>)}
         </tbody></table>
       </details>}
-      <p className="help-note">The planner uses rules through 2027 for taxes, contribution limits, Social Security, health insurance and Medicare. Later years are estimates. Your plan uses the standard deduction and New York tax rules unless you’ve included a move to another state.</p>
-      <p className="help-note">We calculate tax on brokerage interest and regular dividends from the income rate in Tax, Roth & HSA settings. The separate reduction in growth covers taxes on trades within the account.</p>
+      <p className="notice">The planner uses rules through 2027 for taxes, contribution limits, Social Security, health insurance and Medicare. Later years are estimates. Your plan uses the standard deduction and New York tax rules unless you’ve included a move to another state.</p>
+      <p className="notice">We calculate tax on brokerage interest and regular dividends from the income rate in Tax, Roth & HSA settings. The separate reduction in growth covers taxes on trades within the account.</p>
     </div>
   </details>;
 }

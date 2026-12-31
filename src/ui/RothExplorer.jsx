@@ -1,13 +1,13 @@
 import { confirmAction } from './confirmAction.js';
 import { ProjectionBlocker } from './ProjectionNotices.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { MoneyYearPanel } from './MoneyYearPanel.jsx';
 import { fieldMoneyRole, moneyRole } from './moneyRoles.js';
 import { homeSaleFor } from './homeSale.js';
 import { SaleNotice, SaleAmount } from './HomeSale.jsx';
-import { saleMarker, inheritanceMarkers } from './saleMarker.jsx';
+import { selectedYearLine, saleMarker, inheritanceMarkers } from './saleMarker.jsx';
 import { InheritanceNotice } from './InheritanceNotice.jsx';
 import { inheritancesFor } from './inheritance.js';
 import { yearLabel, yearTick } from './yearLabels.js';
@@ -55,7 +55,7 @@ function MatchedTest({current, choice}) {
   return <section className="rx-markets">
     <h4>How often were all bills paid?</h4>
     <p>To make this a fair comparison, both plans use the same 500 simulated markets. These tests leave spending unchanged and replace any market drop you’ve set for the first year.</p>
-    <button type="button" className="metric-jump" onClick={()=>{setReport({}); setStart(running?0:start+1);}}>
+    <button type="button" className="text-action" onClick={()=>{setReport({}); setStart(running?0:start+1);}}>
       {running?'Cancel test':report.scores?'Run again':'Run 500 matched simulations'}</button>
     <div role="status">
       {running ? <progress aria-label="Matched tests" value={report.done||0} max={500}/> : null}
@@ -97,12 +97,12 @@ function Annual({current,choice,couple,real,selectedYear,onSelectYear,onYear,hom
         <LineChart data={data} margin={{top:10+gifts.space,right:24,left:0,bottom:0}} accessibilityLayer
           onClick={point=>{if (point?.activeLabel!=null) onSelectYear(Number(point.activeLabel));}}>
           <CartesianGrid vertical={false} stroke="var(--line-soft)"/>
-          <XAxis dataKey="year" tickFormatter={year=>yearTick(year,data)} interval="preserveStartEnd" minTickGap={22} tick={{fontSize:12}}/>
-          <YAxis width={64} tickFormatter={v=>compact.format(v)} tick={{fontSize:12}}/>
+          <XAxis dataKey="year" tickFormatter={year=>yearTick(year,data)} interval="preserveStartEnd" minTickGap={22} tick={{fontSize:12,fill:'var(--ink-muted)'}}/>
+          <YAxis width={64} tickFormatter={v=>compact.format(v)} tick={{fontSize:12,fill:'var(--ink-muted)'}}/>
           <Tooltip content={<ChartTooltip lines deposits={deposits} sales={[sale]}/>} formatter={money} labelFormatter={year=>yearLabel(year,data)+' · '+(real?'Today’s dollars':'Future dollars')} isAnimationActive={false}/>
           <Line dataKey="now" name={baseline} stroke="var(--chart-savings)" dot={data.length===1} strokeWidth={2.5} isAnimationActive={false}/>
           <Line dataKey="proposed" name={choice.label} stroke="var(--chart-comparison)" strokeDasharray="6 4" dot={data.length===1} strokeWidth={2.5} isAnimationActive={false}/>
-          <ReferenceLine x={selected.year} stroke="var(--chart-milestone)" strokeDasharray="4 3" strokeWidth={2} isFront/>
+          {selectedYearLine(selected.year)}
           {saleMarker(sale)}
             {gifts.lines}
         </LineChart>
@@ -171,13 +171,13 @@ function RothResults({choices,goal,onGoal,real,onApply,onSave,onYear,homeSale,ev
     tax:'Total projected income tax and penalties',medical:'Healthcare costs',rmd:'Total required withdrawals',
     surcharge:'Total Medicare surcharges',subsidy:'Total Marketplace premium assistance',spending:'Estimated annual spending limit',
   }[goal];
-  const warning=choice.issues.length ? <p role="status" className="rx-caution">{reviewConcerns(choice)}
+  const warning=choice.issues.length ? <p role="status" className="notice" data-level={choice.unpaid>0?'problem':'warning'}>{reviewConcerns(choice)}
     {choice.unpaid>0 && <> <span data-money="gap">{money(choice.unpaid)}</span> still needed for expenses over the full plan.</>}</p> : null;
   const chosenYear=year ?? choice.series.find(row=>row.conversion>0)?.year ?? current.series.find(row=>row.conversion>0)?.year;
   if(step==='review') {
-    if(!selected?.valid) return <p role="alert" className="rx-caution">
+    if(!selected?.valid) return <p role="alert" className="notice" data-level="warning">
       This preview is out of date. Compare schedules again before saving or applying one.{' '}
-      <button type="button" className="metric-jump" onClick={onBack}>Compare again</button>
+      <button type="button" className="text-action" onClick={onBack}>Compare again</button>
     </p>;
     const actions=<>
       {choice!==current && <button type="button" className="primary-action" onClick={async()=>{
@@ -196,32 +196,32 @@ function RothResults({choices,goal,onGoal,real,onApply,onSave,onYear,homeSale,ev
     <div className="rx-results" ref={picker} tabIndex={-1}>
       <div className="rx-controls">
         <h3>{goalText}</h3>
-        <button type="button" className="metric-jump" onClick={()=>{options.current.open=true;reveal(options.current.querySelector('summary'));}}>See all schedules</button>
+        <button type="button" className="text-action" onClick={()=>{options.current.open=true;reveal(options.current.querySelector('summary'));}}>See all schedules</button>
       </div>
       <p>{spending||real?'Today’s':'Future'} dollars · {spending?'Yearly limit':goal==='wealth'?'End of plan':'Full plan'}
         {goal==='wealth' && <> · Assumes {rate}% tax on the untaxed portion of remaining pre-tax balances</>}</p>
-      <div className="rx-choices" role="group" aria-label="Roth conversion schedules">
-        {entries.map(c=><button key={c.name} type="button" onClick={()=>select(c.name)} aria-pressed={c===choice}>
+      <div className="rx-choices" role="radiogroup" aria-label="Roth conversion schedules">
+        {entries.map(c=><label key={c.name}><input type="radio" name="roth-schedule" checked={c===choice} onChange={()=>select(c.name)}/>
           <span>{c.label}{best===c && c!==current && <b className="rx-match">Best match</b>}</span><strong>{metric(c)}</strong>
           {c.valid && <small>{charts.conversion} · {money(c.conversion)}
             {c.unpaid>0 && <span>Expenses still unpaid · {money(c.unpaid)}</span>}
           </small>}
-        </button>)}
+        </label>)}
       </div>
       <p role="status" className="rx-result-text">{loading ? 'Checking spending limits. This can take a minute.' : failure || (noFunds ?
         <>Every schedule shows $0 moved to Roth. Your plan has no projected pre-tax workplace or traditional IRA balance to convert.{' '}
-          <button type="button" className="metric-jump" onClick={()=>onPage('savings')}>{editAccountsTitle}</button></> : missingBudget ?
+          <button type="button" className="text-action" onClick={()=>onPage('savings')}>{editAccountsTitle}</button></> : missingBudget ?
         'Enter your everyday retirement spending to see which schedules could cover your costs.' :
         !best ? 'No schedule passed all the checks for this goal. Review the concerns before choosing a schedule.' :
         best===current ? 'None of the schedules that passed the checks improved on your current plan for this goal.' :
         <>Best match among the schedules tested for “{goals[goal]}” · <strong>{best.label}</strong>.
-          {choice!==best && <> <button type="button" className="metric-jump" onClick={()=>select(best.name)}>Select best match</button></>}</>)}</p>
+          {choice!==best && <> <button type="button" className="text-action" onClick={()=>select(best.name)}>Select best match</button></>}</>)}</p>
       <div className="rx-controls">
         <label>Schedule to review <select value={choice.name} onChange={event=>select(event.target.value)}>
           {choices.map(c=><option key={c.name} value={c.name}>{c.label}</option>)}
         </select></label>
-        {loading && <button className="metric-jump" onClick={()=>onGoal('wealth')}>Stop spending search</button>}
-        {custom && choice!==custom && <button className="metric-jump" onClick={()=>select(custom.name)}>Return to your amounts</button>}
+        {loading && <button className="text-action" onClick={()=>onGoal('wealth')}>Stop spending search</button>}
+        {custom && choice!==custom && <button className="text-action" onClick={()=>select(custom.name)}>Return to your amounts</button>}
       </div>
       {spending && <p>Annual spending is tested in $500 steps up to $250,000 in today’s dollars, with healthcare counted separately. A “+” means we reached the test limit. Partial results are excluded from the ranking.</p>}
       {warning}
@@ -245,7 +245,7 @@ function RothResults({choices,goal,onGoal,real,onApply,onSave,onYear,homeSale,ev
     <div className="rx-scroll" tabIndex={0} role="region" aria-label="Roth strategy results">
       <table><thead><tr><th>Strategy</th>{spending && <th>Spending limit</th>}<th>{charts.conversion}</th><th>Estimated after-tax portfolio value</th><th>Tax</th><th>Health costs</th><th>Required withdrawals</th><th>Medicare surcharges</th><th>Marketplace premium assistance</th><th>Checks</th></tr></thead>
         <tbody>{choices.map(c=><tr key={c.name} className={c===choice?'rx-selected':''}>
-          <th scope="row"><button type="button" aria-pressed={c===choice} onClick={()=>{select(c.name);options.current.open=false;reveal(picker.current);}}>{c.label}</button></th>
+          <th scope="row"><button className="text-action" type="button" aria-pressed={c===choice} onClick={()=>{select(c.name);options.current.open=false;reveal(picker.current);}}>{c.label}</button></th>
           {spending && <td>{limitText(c)}</td>}
           {['conversion','wealth','tax','medical','rmd','surcharge','subsidy'].map(key=>
             <td key={key} data-money={c.valid ? fieldMoneyRole(key,c[key]) : undefined}>{c.valid?money(c[key]):'—'}</td>)}
@@ -344,11 +344,11 @@ export function RothExplorer({inputs,results,real,onApply,onSave,onPage,onSettin
   };
   return <div className="rx-view print:hidden" data-page-view={step}>
     {applied && schedules.every((s,i)=>s===applied.schedules[i]) && !comparing && !showEditor &&
-      <p role="status" className="rx-outcome">Your plan now uses <strong>{applied.label}</strong>.{' '}
+      <p role="status" className="notice rx-outcome">Your plan now uses <strong>{applied.label}</strong>.{' '}
         {saveAction && <>Choose <strong>{saveAction}</strong> above to keep it. </>}No money moved.</p>}
-    {!ready && <div className="rx-caution"><ProjectionBlocker {...{inputs,results,onSetting,onGo,onYear}}>We need a projection before we can test Roth conversions.</ProjectionBlocker></div>}
-    {ready && comparing && !years.length && <p className="rx-caution">Your projection ends before retirement. <button className="metric-jump" onClick={()=>onPage('basics')}>Review ages</button></p>}
-    {editor && !showEditor && !comparing && <button type="button" className="metric-jump"
+    {!ready && <div className="notice" data-level="warning"><ProjectionBlocker {...{inputs,results,onSetting,onGo,onYear}}>We need a projection before we can test Roth conversions.</ProjectionBlocker></div>}
+    {ready && comparing && !years.length && <p className="notice" data-level="warning">Your projection ends before retirement. <button className="text-action" onClick={()=>onPage('basics')}>Review ages</button></p>}
+    {editor && !showEditor && !comparing && <button type="button" className="text-action"
       onClick={()=>onStep('edit',owner)}>Resume yearly amounts</button>}
     {!showEditor && !comparing && <RothStart {...{inputs,results,onPage,ready,real}}
       onCurrent={()=>begin('Open plan')} onEdit={()=>editor ? onStep('edit',owner) : edit(inputs,initialYear)}
@@ -356,7 +356,7 @@ export function RothExplorer({inputs,results,real,onApply,onSave,onPage,onSettin
     {ready && (showEditor || editor) && <div hidden={!showEditor}>
       {editor?.label && <div className="rx-controls rx-preview">
         <span>Starting schedule · {editor.label}</span>
-        <button type="button" className="metric-jump" onClick={()=>{
+        <button type="button" className="text-action" onClick={()=>{
           setEditor({plan:inputs,year:editor.year,version:editor.version+1});
           setDraft(null);
         }}>Start over from my current plan</button>
@@ -371,12 +371,12 @@ export function RothExplorer({inputs,results,real,onApply,onSave,onPage,onSettin
     {comparing && ready && years.length>0 && <>
       <div className="rx-controls rx-preview">
         <span>Preview only · {real?'Today’s':'Future'} dollars</span>
-        {editor && step==='compare' && <button className="metric-jump" type="button" onClick={()=>onStep('edit',owner)}>Return to my draft</button>}
-        <button className="metric-jump" type="button" onClick={finish}>Back to Roth options</button>
+        {editor && step==='compare' && <button className="text-action" type="button" onClick={()=>onStep('edit',owner)}>Return to my draft</button>}
+        <button className="text-action" type="button" onClick={finish}>Back to Roth options</button>
       </div>
       {display.retirementShockRate!=null && <p>This comparison includes the market drop you set for your first year of retirement.</p>}
       {report?.request !== request ? <p role="status" data-roth-loading>Calculating conversion schedules…</p> :
-        report.error ? <p role="alert" className="rx-caution">{report.error} <button className="metric-jump" onClick={finish}>Return to Roth options</button></p> :
+        report.error ? <p role="alert" className="notice" data-level="warning">{report.error} <button className="text-action" onClick={finish}>Return to Roth options</button></p> :
         <RothResults choices={report.choices} {...{goal,real,onSave,onYear,step,pickYear,missingBudget,rate,onPage}}
           noFunds={!hasRothConversionFunds(display,results) && report.choices.every(c=>c.valid && c.conversion===0)}
           selection={step==='review' ? (reviewed ? review.name : '') : selection}
@@ -404,7 +404,7 @@ export function RothExplorer({inputs,results,real,onApply,onSave,onPage,onSettin
         <label><input type="checkbox" checked={protect} onChange={e=>setProtect(e.target.checked)}/> Protect the cash reserve</label>
       </div>
       <p>This rate estimates tax on remaining pre-tax balances at the end of your plan. Your projected income determines the tax on each conversion. Reserve protection excludes schedules that use additional protected cash compared with no conversions.</p>
-      <button className="metric-jump" onClick={()=>onSetting({owner:inputs.mode==='couple'?'shared':'individual',fields:['useAcaSubsidyEstimate']})}>Review Marketplace premium assistance</button>
+      <button className="text-action" onClick={()=>onSetting({owner:inputs.mode==='couple'?'shared':'individual',fields:['useAcaSubsidyEstimate']})}>Review Marketplace premium assistance</button>
     </details>}
     {!showEditor && step!=='review' && <div className="rx-guide">
       <details>
@@ -416,8 +416,8 @@ export function RothExplorer({inputs,results,real,onApply,onSave,onPage,onSettin
         <p>Optional reading · <a href="https://www.irs.gov/publications/p590a" target="_blank" rel="noreferrer">IRS conversions</a> · <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noreferrer">Roth withdrawals</a> · <a href="https://www.ssa.gov/benefits/medicare/medicare-premiums.html" target="_blank" rel="noreferrer">Medicare premiums</a></p>
       </details>
       <div className="rx-actions">
-        <button type="button" className="metric-jump" onClick={onSettings}>Open Roth conversion settings</button>
-        <button type="button" className="metric-jump" onClick={()=>onPage('savings')}>{editAccountsTitle}</button>
+        <button type="button" className="text-action" onClick={onSettings}>Open Roth conversion settings</button>
+        <button type="button" className="text-action" onClick={()=>onPage('savings')}>{editAccountsTitle}</button>
       </div>
     </div>}
   </div>;

@@ -3,6 +3,7 @@ import {computeShortfallInfo,simulatePlan} from '../finance/engine.js';
 import {propertyDebtPlan,propertyHousehold} from '../finance/propertyDebt.js';
 import {isCommitment,strategies} from '../finance/loanSchedule.js';
 import {yearLabel} from './yearLabels.js';
+import {spendingSections} from './navigation.js';
 import {moneyRole} from './moneyRoles.js';
 
 const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
@@ -60,8 +61,8 @@ export function DebtSummary({projection,display:d,plan,changed,onCost,onGo,valid
     </details>}
     <p>The combined card balance reduces portfolio value. Individual cards follow their own loan schedules outside portfolio value.</p>
     {!changed && <div className="pd-actions">
-      <button onClick={()=>onCost('Your home')}>Review main mortgage</button>
-      <button onClick={()=>onGo({tab:'property'})}>Review other properties</button>
+      <button className="text-action" onClick={()=>onCost(spendingSections.budget)}>Edit main mortgage</button>
+      <button className="text-action" onClick={()=>onGo({tab:'property'})}>Edit other properties</button>
     </div>}
   </div>;
 }
@@ -82,8 +83,8 @@ function MarketTest({options}){
     return ()=>worker?.terminate();
   },[running,options,attempt]);
   if(!running) return <button className="secondary-action pd-add" onClick={()=>start(true)}>Test options in 500 matching markets</button>;
-  if(state.error) return <p role="alert">We couldn’t finish the market tests. Your loan entries are unchanged.{' '}
-    <button type="button" className="underline" onClick={()=>{set({});retry(attempt+1);}}>Retry market tests</button></p>;
+  if(state.error) return <p role="alert" className="notice" data-level="problem">We couldn’t finish the market tests. Your loan entries are unchanged.{' '}
+    <button type="button" className="text-action" onClick={()=>{set({});retry(attempt+1);}}>Retry market tests</button></p>;
   if(!state.scores) return <p role="status">Testing markets · {state.done||0} of 500</p>;
   return <div role="status"><h4>Tests that covered expenses without spending cuts</h4>
     {state.scores.map(({funded,count,unresolved},i)=><p key={i}>{options[i].label} · {funded} of {count-unresolved} completed · {unresolved} unfinished</p>)}</div>;
@@ -122,7 +123,7 @@ export function PayoffOptions({draft,update,plan,display,onSave}){
         {stats?<><td>{flow(stats.interest,'out')}</td><td>{flow(sum(rows,r=>r.fullYearTax??r.tax),'out')}</td>
           <td>{flow(payments(rows[0]),'out')}</td><td>{flow(rows[0].fromCash,'transfer')}</td><td>{flow(sum(['from401k','fromIra','fromRoth','fromInherited'],key=>rows[0][key]),'transfer')}</td>
           <td>{stats.end}</td><td>{stats.gap}</td><td>{money(rows.at(-1).total)}</td>
-          <td>{i>0 && (i<options.length-2?<button onClick={()=>update(data)} aria-label={'Preview '+label}>Preview</button>:<button onClick={()=>onSave(input,label)} aria-label={'Save a copy · '+label}>Save a copy</button>)}</td></>:<td colSpan={9}>
+          <td>{i>0 && (i<options.length-2?<button className="text-action" onClick={()=>update(data)} aria-label={'Preview '+label}>Preview</button>:<button className="text-action" onClick={()=>onSave(input,label)} aria-label={'Save a copy · '+label}>Save a copy</button>)}</td></>:<td colSpan={9}>
             We couldn’t compare this option. {issue || 'Review the balances and payment dates in Your loans.'}
           </td>}</tr>)}</tbody>
     </table></div>

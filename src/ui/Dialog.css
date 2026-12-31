@@ -1,0 +1,25 @@
+/* Every pop-up window. Corners, shadow and backdrop are in base.css. */
+.app-dialog {
+  width:min(var(--dialog-width,640px),calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);
+  margin:auto;padding:0;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;
+  font-size:16px;line-height:1.5;
+}
+.dialog-heading {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  position:sticky;top:0;z-index:2;padding:12px 22px;
+  background:var(--surface);border-bottom:1px solid var(--line-soft);
+}
+.dialog-heading h2 {font-size:22px;line-height:1.2}
+.dialog-heading button {flex:none}
+.dialog-body {padding:20px 22px 24px}
+/* Short questions and plan names. */
+.workspace-dialog {--dialog-width:460px}
+.workspace-dialog p {margin-bottom:16px;font-size:14px;color:var(--ink-muted)}
+.workspace-dialog label {display:block;margin-bottom:6px;font-size:14px}
+.workspace-dialog input:not([type=checkbox]) {width:100%}
+.dialog-body :is(input,button) {scroll-margin-top:90px}
+.dialog-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px 12px;margin-top:24px}
+@media (max-width:540px) {
+  .dialog-heading {padding:10px 14px}
+  .dialog-body {padding:16px 14px 20px}
+}

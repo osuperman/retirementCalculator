@@ -102,7 +102,7 @@ export function PlanSetup({ active, page, onPage, onNavigate, onCost, onSetting,
     </div>
     {guided && current && footer && createPortal(
       <button className="secondary-action" type="button" onClick={()=>nextPage ? visit(nextPage) : onNavigate('plan')}>
-        {unreviewed ? 'Skip review for now' : nextPage ? 'Go to '+nextPage.label : 'See your results'} →
+        {unreviewed ? 'Skip review for now' : nextPage ? nextPage.label : 'See your results'} →
       </button>,footer)}
     {guided && next && !open && <div className="setup-path">
       {steps.map((step,i)=><button key={step.id} onClick={()=>visit(step)} aria-current={step===current?'step':undefined}>
@@ -123,11 +123,11 @@ export function PlanSetup({ active, page, onPage, onNavigate, onCost, onSetting,
       <summary>How complete is my plan? <span>{warnings.length ? warnings.length+' '+(warnings.length===1?'detail':'details')+' to confirm':'Review your estimates'}</span></summary>
       <p>Check the amounts you’ve entered and tell us which ones are estimates. Your answers here don’t change the numbers. {key?'These notes stay with this plan in your browser.':'Save this plan to keep your answers.'}</p>
       <ul>{checks.map(item=><li key={item.id}>
-        <div><button onClick={()=>visit(item)}>{item.name} →</button>
+        <div><button className="text-action" onClick={()=>visit(item)}>{item.name} →</button>
           <strong className={item.attention?'needs-check':''}>{item.status}</strong>
           {item.targets?.length && item.attention ? <div>Enter each missing yearly estimate, or 0 if you expect no costs.
             {item.targets.map(target=><div key={target.owner+target.fields[0]}>
-              <button type="button" onClick={()=>visit(item,target)}>{target.label} →</button>
+              <button className="text-action" type="button" onClick={()=>visit(item,target)}>{target.label} →</button>
             </div>)}
           </div> : <div>{item.detail}</div>}</div>
         <select aria-label={'Review '+item.name} value={!item.optional && review.notes[item.id]==='na'?'':review.notes[item.id] || ''} onChange={e=>mark(item.id,e.target.value)}>

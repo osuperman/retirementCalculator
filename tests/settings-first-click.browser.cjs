@@ -50,10 +50,10 @@ async function run() {
     const initial = await exported.inputValue();
     let count = 0;
     for (const [id,name] of SETTINGS_PAGES) {
-      await visit(name);
+      await visit(id==='savings' ? accounts : name);
       if (id==='savings') {
         count += await checkRows(page.locator('.accounts-view .accounts-toggle'),name);
-        await click(page.getByRole('navigation',{name:'Account views'})
+        await click(page.locator('.page-views')
           .getByRole('button',{name:'Edit balances & contributions'}));
       }
       count += await checkRows(rows,name);

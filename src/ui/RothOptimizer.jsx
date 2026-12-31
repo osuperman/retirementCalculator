@@ -14,26 +14,26 @@ export default function RothOptimizer({inputs,owner='individual',start=inputs.pr
     : manual ? 'Amounts by age' : 'No conversions planned';
   return <div className="col-span-full min-w-0 space-y-3">
     <strong>{person || 'Current plan'} · {status}</strong>
-    <p className="help-note">Compare projected taxes, healthcare costs and the accounts you’d draw from before you edit your plan.</p>
+    <p className="notice">Compare projected taxes, healthcare costs and the accounts you’d draw from before you edit your plan.</p>
     <div className="flex flex-wrap items-center gap-4">
       <button type="button" className="primary-action" onClick={()=>onRoth('compare')}>Compare Roth options</button>
-      <button type="button" className="metric-jump" onClick={()=>onRoth('edit',owner)}>
+      <button type="button" className="text-action" onClick={()=>onRoth('edit',owner)}>
         {person ? 'Edit yearly amounts for '+person : 'Edit yearly amounts'}
       </button>
     </div>
-    {active && <div className="help-note">
+    {active && <div className="notice">
       {!!targets.length && <details><summary>Scheduled transfers in today’s dollars</summary>
         {targets.map(([age,amount])=><p key={age}>{yearLabel(start+Number(age)-inputs.currentAge,{...inputs,projectionStartYear:start})}
           {' '}· <span data-money={moneyRole(amount,'transfer')}>{money(amount)}</span></p>)}
         <p>Other years have no scheduled conversions.</p>
       </details>}
-      <button type="button" className="metric-jump" onClick={async()=>{
+      <button type="button" className="text-action" onClick={async()=>{
         if(await confirmAction('Remove the yearly Roth schedule'+(person?' for '+person:'')+'? Your plan will use the amounts by age below. Other plan settings will stay the same.','Use amounts by age')) apply(null);
       }}>Clear schedule and use amounts by age</button>
     </div>}
     <details>
       <summary>{active ? 'View inactive amounts by age' : 'Edit amounts by age'}</summary>
-      <p className="help-note">These amounts apply each year from retirement until Social Security starts, in today’s dollars.
+      <p className="notice">These amounts apply each year from retirement until Social Security starts, in today’s dollars.
         {active ? ' Your yearly schedule takes priority.' : ' Editing these fields updates your current plan.'}</p>
       <fieldset disabled={!!active} className="grid gap-4 sm:grid-cols-3">{children}</fieldset>
     </details>

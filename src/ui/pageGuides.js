@@ -16,7 +16,7 @@ const pages = {
     'How long could your income and portfolio cover your bills?',
     [
       'Check the plan name. If you see the sample, enter your own numbers before relying on the results.',
-      'Open “Things to check” under “Edit my plan”. Follow the link in a numbered item to review the field or year it describes.',
+      'Open “Things to check” in the menu. Follow the link in a numbered item to review the field or year it describes.',
       'Check whether your income and portfolio cover your expenses each year. Open “Simulate different markets” to see how often your plan covers expenses when returns vary.',
     ],
     ['Funding gap','Withdrawal rate','Today’s dollars'], 'decisions'),
@@ -133,7 +133,7 @@ const pages = {
   property: guide(
     'Could you afford a second home or a rental property?',
     [
-      'Enter your main home under Your home. For an additional property you already own, leave the purchase year blank here.',
+      `Enter your main home under “${spendingSections.budget}”. For an additional property you already own, leave the purchase year blank here.`,
       'For a rental, enter rent after tax and before ownership costs. Keep mortgage payments out of those costs.',
       `Preview the annual schedule. To edit other loans, open ${spendingSections.debts}.`,
     ],

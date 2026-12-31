@@ -153,7 +153,7 @@ export function ScenarioCenter({plans,activeId,real,busy,onOpen,onSave,onCopy,on
       <PlanAction className="primary-action" icon={Copy} disabled={!canCreate} onClick={onSave}
         tip="Save your numbers, including unsaved edits, and make the copy your current plan.">Save current plan as a copy…</PlanAction>
     </div>
-    {pending && <div className="library-draft" role="status">Save a copy to include {previewing?'this forecast':'your current numbers'} in the list below. Duplicating a saved plan uses its last saved amounts.</div>}
+    {pending && <div className="notice" role="status">Save a copy to include {previewing?'this forecast':'your current numbers'} in the list below. Duplicating a saved plan uses its last saved amounts.</div>}
     <div className="library-saved">
       <h3>Saved plans ({visible.length})</h3>
       {plans.length>0 && <label><input type="checkbox" checked={shown==='all'}

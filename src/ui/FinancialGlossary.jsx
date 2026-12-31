@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PAGE_TITLES, SETTINGS_PAGES } from './navigation.js';
 import { financialCategories, financialTerms, searchFinancialTerms } from './financialTerms.js';
+import { Dialog } from './Dialog.jsx';
 import './FinancialGlossary.css';
 
 const byName=new Map(financialTerms.map(item=>[item.term,item]));
@@ -10,7 +11,6 @@ function targetName({tab,page,section,title}) {
 }
 
 export function FinancialGlossary({initialTerm='',onClose,onGo}) {
-  const modal=useRef(null);
   const search=useRef(null);
   const body=useRef(null);
   const previousFocus=useRef(null);
@@ -21,13 +21,7 @@ export function FinancialGlossary({initialTerm='',onClose,onGo}) {
   const entry=trail.at(-1);
   const results=entry ? [] : searchFinancialTerms(query,category);
 
-  useEffect(()=>{
-    const dialog=modal.current;
-    dialog.showModal();
-    if (dialog.querySelector('article')) dialog.querySelector('article h3').focus();
-    else search.current.focus();
-    return ()=>dialog.close();
-  },[]);
+  useEffect(()=>{search.current?.focus();},[]);
 
   useLayoutEffect(()=>{
     body.current.scrollTop=0;
@@ -40,10 +34,6 @@ export function FinancialGlossary({initialTerm='',onClose,onGo}) {
     }
   },[entry,query,category]);
 
-  function close() {
-    modal.current.close();
-    onClose();
-  }
   function open(item,index) {
     previousFocus.current={index,top:body.current.scrollTop};
     setTrail([item]);
@@ -67,16 +57,11 @@ export function FinancialGlossary({initialTerm='',onClose,onGo}) {
     else buttons[next]?.focus();
   }
 
-  return createPortal(<dialog ref={modal} className="financial-glossary" aria-label="Financial glossary"
-    onCancel={event=>{event.preventDefault();close();}} onClick={event=>{if (event.target===modal.current) close();}}>
+  return createPortal(<Dialog dismissible className="financial-glossary" title="Financial glossary" onClose={onClose}>
     <div className="fg-shell">
-      <div className="fg-title">
-        <h2>Financial glossary</h2>
-        <button type="button" aria-label="Close glossary" onClick={close}>Close ×</button>
-      </div>
       {entry ? <div className="fg-tools">
-        {trail.length>1 && <button type="button" onClick={()=>setTrail(trail.slice(0,-1))}>← {trail.at(-2).term}</button>}
-        <button type="button" onClick={browse}>{trail.length===1?'← ':''}{query || category?'Search results':'Browse all terms'}</button>
+        {trail.length>1 && <button className="text-action" type="button" onClick={()=>setTrail(trail.slice(0,-1))}>← {trail.at(-2).term}</button>}
+        <button className="text-action" type="button" onClick={browse}>{trail.length===1?'← ':''}{query || category?'Search results':'Browse all terms'}</button>
       </div> : <>
         <div className="fg-filters">
           <input type="search" ref={search} maxLength={90} autoComplete="off"
@@ -93,7 +78,7 @@ export function FinancialGlossary({initialTerm='',onClose,onGo}) {
           </select>
         </div>
         <div className="fg-count"><span role="status">{results.length} {results.length===1?'term':'terms'}</span>
-          {(query || category) && <button type="button" onClick={reset}>Clear filters</button>}
+          {(query || category) && <button className="text-action" type="button" onClick={reset}>Clear filters</button>}
         </div>
       </>}
       <div ref={body} className="fg-body">
@@ -102,12 +87,12 @@ export function FinancialGlossary({initialTerm='',onClose,onGo}) {
           <h3 tabIndex={-1}>{entry.term}</h3>
           <p>{entry.definition}</p>
           <div className="fg-example"><strong>Example</strong><p>{entry.example}</p></div>
-          <button type="button" className="fg-open" onClick={()=>{close();onGo(entry.route);}}>
+          <button type="button" className="primary-action" onClick={()=>{onClose();onGo(entry.route);}}>
             Open {targetName(entry.route)} →
           </button>
           <h4>Related terms</h4>
           <div className="fg-related">{entry.related.map(term=>
-            <button key={term} type="button" onClick={()=>setTrail([...trail,byName.get(term)])}>{term}</button>
+            <button className="secondary-action" key={term} type="button" onClick={()=>setTrail([...trail,byName.get(term)])}>{term}</button>
           )}</div>
         </article> : results.length ? <ul aria-label="Financial terms" onKeyDown={moveResult}>
           {results.map((item,i)=><li key={item.term}>
@@ -119,5 +104,5 @@ export function FinancialGlossary({initialTerm='',onClose,onGo}) {
         </ul> : <p className="fg-empty">We couldn’t find that term. Try a shorter phrase or clear the topic filter.</p>}
       </div>
     </div>
-  </dialog>,document.body);
+  </Dialog>,document.body);
 }

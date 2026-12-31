@@ -1,5 +1,5 @@
-.roth-side {container-type:inline-size;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);margin-top:12px;font-size:15px;font-variant-numeric:tabular-nums}
-.roth-caption {padding:9px 14px;background:var(--surface-muted);color:var(--ink-secondary);border-radius:9px 9px 0 0;font-size:14px}
+.roth-side {container-type:inline-size;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:var(--control-corner);background:var(--surface);color:var(--ink);margin-top:12px;font-size:15px;font-variant-numeric:tabular-nums}
+.roth-caption {padding:9px 14px;background:var(--surface-muted);color:var(--ink-secondary);border-radius:var(--control-corner) var(--control-corner) 0 0;font-size:14px}
 .roth-head,.roth-pair {display:grid;align-items:center;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);padding:10px 14px;gap:8px 14px;border-top:1px solid var(--line-soft);text-align:right}
 .roth-head {color:var(--brand-header);font-weight:650}
 .roth-pair > span,.roth-head span {text-align:left}

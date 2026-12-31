@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef } from 'react';
-import { Area, Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { yearLabel, yearTick } from './yearLabels.js';
 import { reportHeading, reportInsight, reportSeries } from './reportView.js';
 import { ChartTooltip, SeriesMark } from './ChartTooltip.jsx';
-import { saleMarker, inheritanceMarkers } from './saleMarker.jsx';
+import { selectedYearLine, saleMarker, inheritanceMarkers } from './saleMarker.jsx';
 import { saleColumn, saleColor, saleDash } from './homeSale.js';
 import { moneyRole } from './moneyRoles.js';
 
@@ -42,7 +42,7 @@ export function ReportTable({block,onYear,year,yearRows}) {
     <table className={text?'rr-text':''}>
       <thead><tr>{[0,...fields].map(j=><th scope="col" key={j}>{reportHeading(block.columns[j],yearRows)}</th>)}</tr></thead>
       <tbody>{block.data.map((row,i)=><tr key={i} className={dates && year===Number(row[0])?'rr-current':''} data-sale={dates && block.sale?.year===Number(row[0]) || undefined}>
-        <th scope="row">{dates && onYear?<button onClick={()=>onYear(Number(row[0]))}>{yearLabel(row[0],yearRows)} →</button>:
+        <th scope="row">{dates && onYear?<button className="text-action" onClick={()=>onYear(Number(row[0]))}>{yearLabel(row[0],yearRows)} →</button>:
           dates?yearLabel(row[0],yearRows):display(row[0])}
           {dates && block.sale?.year===Number(row[0]) && !block.columns.includes(saleColumn) &&
             <span className="sale-amount">Home sale · <span data-money={moneyRole(block.sale.amount,'in')}>{format(block.sale.amount)}</span> added to cash</span>}
@@ -83,9 +83,8 @@ function Plot({model,selected,pick,print,yearRows,real}) {
         strokeWidth={3} strokeDasharray={dashed?'7 4':undefined}/>;
       return <Bar key={field} {...props} fill={color} stroke="var(--surface)" strokeWidth={.45} stackId="amounts"/>;
     })}
-    {selected && <ReferenceLine x={selected.Year} stroke="var(--focus)" strokeWidth={2.5} isFront
-      label={{value:yearTick(selected.Year,yearRows),position:'top',offset:12,dx:(.5-index/(data.length-1))*145,
-        fill:'var(--ink)',fontSize:14,fontWeight:700,stroke:'var(--surface)',strokeWidth:4,paintOrder:'stroke'}}/>}
+    {selected && selectedYearLine(selected.Year,{label:{value:yearTick(selected.Year,yearRows),position:'top',offset:12,dx:(.5-index/(data.length-1))*145,
+        fill:'var(--ink)',fontSize:14,fontWeight:700,stroke:'var(--surface)',strokeWidth:4,paintOrder:'stroke'}})}
     {saleMarker(sale,String(sale?.year))}
     {gifts.lines}
   </ComposedChart>;
@@ -125,7 +124,7 @@ function Metrics({block,onYear,yearRows}) {
   return <dl className="rr-metrics">
     {[block.data.at(-1),...block.data.slice(0,-1)].map(([label,value])=>
       <div key={label}><dt>{reportHeading(label,yearRows)}</dt><dd data-money={reportRole(label,value)}>{typeof value==='string' && /^\d{4}$/.test(value)?
-        <button aria-label={'See how to cover expenses in '+yearLabel(value,yearRows)} onClick={()=>onYear(Number(value))}>{yearLabel(value,yearRows)} →</button>:format(value)}</dd></div>)}
+        <button className="text-action" aria-label={'See how to cover expenses in '+yearLabel(value,yearRows)} onClick={()=>onYear(Number(value))}>{yearLabel(value,yearRows)} →</button>:format(value)}</dd></div>)}
   </dl>;
 }
 
@@ -154,7 +153,7 @@ function YearPanel({model,selected,yearRows,pick,onYear,section,milestones}) {
         </div>;
       })}</dl>
     </div>
-    <button onClick={()=>onYear(year,sectionLink)}>Explore {yearLabel(year,yearRows)} →</button>
+    <button className="text-action" onClick={()=>onYear(year,sectionLink)}>See {yearLabel(year,yearRows)} →</button>
   </div>;
 }
 
@@ -175,7 +174,7 @@ export function SectionVisual({block,report,year,pick,onYear,onGo}) {
   if (key==='assumptions') return <>
     <dl className="rr-settings">{data.map(([label,value])=><div key={label}>
       <dt>{label}</dt><dd data-money={reportRole(label,value)}>{format(value)}</dd></div>)}</dl>
-    <button onClick={()=>onGo({tab:'settings',page:'basics'})}>Review my assumptions →</button>
+    <button className="text-action" onClick={()=>onGo({tab:'settings',page:'basics'})}>Open Basics →</button>
   </>;
   if (key==='timeline') return <ol className="rr-events">{data.map(([date,label],i)=>
     <li key={i}><button onClick={()=>onYear(Number(date))}><strong>{yearLabel(date,yearRows)}</strong> {label} →</button></li>)}</ol>;
@@ -184,7 +183,7 @@ export function SectionVisual({block,report,year,pick,onYear,onGo}) {
     return <>
       <div className="rr-line rr-progress">
         <label>{done} of {data.length} complete in {yearLabel(report.from,yearRows)} <progress value={done} max={data.length}/></label>
-        <button onClick={()=>onGo({tab:'annual',actionYear:report.from})}>Update my checklist for {yearLabel(report.from,yearRows)} →</button>
+        <button className="text-action" onClick={()=>onGo({tab:'annual',actionYear:report.from})}>Update my checklist for {yearLabel(report.from,yearRows)} →</button>
       </div>
       <ul className="rr-tasks">{data.map(([status,title,detail],i)=><li key={i}>
         <span>{status==='Done'?'✓ Done':'Open'}</span><div><b>{title}</b><p>{detail}</p></div>

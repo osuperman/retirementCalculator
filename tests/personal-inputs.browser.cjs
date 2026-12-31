@@ -23,7 +23,7 @@ const assert=require('node:assert/strict');
   }
   async function editBalances(page) {
     await openPlannerPage(page,'Accounts & contributions','Edit my plan');
-    await page.getByRole('navigation',{name:'Account views'}).getByRole('button',{name:'Edit balances & contributions'}).click();
+    await page.locator('.page-views').getByRole('button',{name:'Edit balances & contributions'}).click();
   }
   const more=async(page,name)=>{
     await page.locator('.scenario-menu summary').click();
@@ -132,7 +132,7 @@ const assert=require('node:assert/strict');
       assert.equal(await money.inputValue(),'');
       assert.ok(await money.evaluate(el=>el.validity.valueMissing));
     }
-    await tools.getByRole('button',{name:'Test a range',exact:true}).click();
+    await tools.getByRole('tab',{name:'Test a range',exact:true}).click();
     for (const id of ['care','expense']) {
       await tools.getByLabel('What should vary?').selectOption(id);
       const form=tools.locator('form.stress-extra');

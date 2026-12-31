@@ -48,12 +48,12 @@ export function RothStart({inputs,results,onCompare,onEdit,onCurrent,onPage,read
       <strong>{!ready ? 'Projection unavailable' : conversions.length ?
         money(total)+' projected in '+(real?'today’s':'future')+' dollars · '+yearSpan(conversions[0].year,conversions.at(-1).year,inputs)
         : configured ? 'No projected conversions' : 'No conversions planned'}</strong>
-      {ready && years.length>0 && (configured || conversions.length>0) && <button type="button" className="metric-jump" onClick={onCurrent}>See my yearly conversions</button>}
+      {ready && years.length>0 && (configured || conversions.length>0) && <button type="button" className="text-action" onClick={onCurrent}>See my yearly conversions</button>}
     </div>
     {owners.map(owner=><Milestones key={owner} person={person(owner)} {...{owner,inputs,start}}/>)}
-    {!years.length ? <p className="rx-caution">Extend your plan through retirement to compare conversions. <button className="metric-jump" onClick={()=>onPage('basics')}>Review ages</button></p> :
+    {!years.length ? <p className="notice" data-level="warning">Extend your plan through retirement to compare conversions. <button className="text-action" onClick={()=>onPage('basics')}>Review ages</button></p> :
       <p>The planner can test conversions {owners.length===2?'from each person’s retirement year. The first available year is ':'starting in '}{yearInText(years[0].year,inputs)}.</p>}
-    {!funds && ready && <p className="rx-caution">The plan shows no pre-tax retirement funds. Check your balances and future contributions before comparing schedules. <button className="metric-jump" onClick={()=>onPage('savings')}>{editAccountsTitle}</button></p>}
+    {!funds && ready && <p className="notice" data-level="warning">The plan shows no pre-tax retirement funds. Check your balances and future contributions before comparing schedules. <button className="text-action" onClick={()=>onPage('savings')}>{editAccountsTitle}</button></p>}
     {ready && years.length>0 && <form onSubmit={e=>{e.preventDefault();if(manual) onEdit(); else onCompare();}}>
       <fieldset className="rx-paths">
         <legend>How would you like to start?</legend>

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
-import { Area, CartesianGrid, Line, ReferenceDot, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, CartesianGrid, Line, ReferenceDot, Tooltip, XAxis, YAxis } from 'recharts';
+import { selectedYearLine } from './saleMarker.jsx';
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { SaleNotice } from './HomeSale.jsx';
 import { InheritanceNotice, InheritanceAmount } from './InheritanceNotice.jsx';
@@ -101,19 +102,21 @@ export function ProjectionExplorer({rows,raw,selectedYear,onSelect,onYear,onGo,r
         <h3>How could my portfolio change over time?</h3>
         <p className="pv-intro">See how much you could have in cash and investments across all your accounts, after subtracting any remaining credit card debt.</p>
       </div>
-      <div className="control-switch pv-selector" role="group" aria-label="Portfolio view">
-        <button aria-pressed={!table} onClick={()=>setTable(false)}>Chart</button>
-        <button aria-pressed={table} onClick={()=>setTable(true)}>Table</button>
-        <button aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?'Standard size':'Expand'}</button>
+      <div className="pv-display">
+        <button className="secondary-action" onClick={()=>expand(!expanded)}>{expanded?'Close':'Expand'} {table?'table':'chart'}</button>
+        <div className="control-switch pv-selector" role="group" aria-label="Portfolio view">
+          <button aria-pressed={!table} onClick={()=>setTable(false)}>Chart</button>
+          <button aria-pressed={table} onClick={()=>setTable(true)}>Table</button>
+        </div>
       </div>
     </div>
     <div className="pv-toolbar">
       <div className="pv-period">
         <label>From <select aria-label="Portfolio from year" value={from} onChange={e=>changeWindow(+e.target.value,Math.max(to,+e.target.value))}>{options}</select></label>
         <label>Through <select aria-label="Portfolio through year" value={to} onChange={e=>changeWindow(Math.min(from,+e.target.value),+e.target.value)}>{options}</select></label>
-        <button onClick={()=>{onRange(null);onSelect(rows.find(r=>r.phase!=='accumulation')?.year ?? rows[0].year);}}>Reset to full plan</button>
+        <button className="text-action" onClick={()=>{onRange(null);onSelect(rows.find(r=>r.phase!=='accumulation')?.year ?? rows[0].year);}}>Reset to full plan</button>
       </div>
-      <button onClick={()=>onGo({tab:'reports',reportRange:{from,to,year,section:'spending'}})}>Open these years in Reports</button>
+      <button className="text-action" onClick={()=>onGo({tab:'reports',reportRange:{from,to,year,section:'spending'}})}>Open these years in Reports</button>
     </div>
     <div className={'pv-content'+(expanded?' pv-large':'')}>
       <div>
@@ -121,7 +124,7 @@ export function ProjectionExplorer({rows,raw,selectedYear,onSelect,onYear,onGo,r
         {table?<div ref={tableBox} className="pv-table" role="region" tabIndex={0} aria-label="Projected portfolio values">
           <table><thead><tr><th>Year</th><th>Age{selected.spouseAge!=null?'s':''}</th>{sale && <th>{saleColumn}</th>}<th>Year-end portfolio value</th>{compare && <th>Starting point</th>}</tr></thead>
             <tbody>{data.map(r=><tr key={r.year} className={r===selected?'pv-chosen':''}>
-              <th><button aria-pressed={r===selected} onClick={()=>onSelect(r.year)}>{r.year}</button><InheritanceAmount deposit={r.inheritanceDeposit}/></th>
+              <th><button className="text-action" aria-pressed={r===selected} onClick={()=>onSelect(r.year)}>{r.year}</button><InheritanceAmount deposit={r.inheritanceDeposit}/></th>
               <td>{r.age}{r.spouseAge!=null?' / '+r.spouseAge:''}</td>
               {sale && <td>{r.homeSale?<strong data-money={moneyRole(sale.amount,'in')}>{money(sale.amount)}</strong>:'—'}</td>}
               <td>{money(r.total)}</td>{compare && <td>{money(r.Baseline)}</td>}
@@ -137,7 +140,7 @@ export function ProjectionExplorer({rows,raw,selectedYear,onSelect,onYear,onGo,r
               <Tooltip content={<ChartTooltip lines sales={[sale]} deposits={deposits}/>} isAnimationActive={false} formatter={money} labelFormatter={value=>(value===year?'Selected':'Preview')+' · '+yearLabel(value,data)+' · '+basis}/>
               <Area dataKey="total" name="Year-end portfolio value" fill="var(--chart-fill)" fillOpacity={1} type="linear" stroke="var(--chart-savings)" strokeWidth={3} isAnimationActive={false}/>
               {compare && <Line type="linear" dataKey="Baseline" name="Starting point" stroke="var(--chart-comparison)" strokeDasharray="6 4" dot={false} strokeWidth={2} isAnimationActive={false}/>}
-              <ReferenceLine className="selected-year-line" x={year} stroke="var(--marker)" strokeWidth={2.5} isFront/>
+              {selectedYearLine(year)}
               <ReferenceDot x={year} y={selected.total} r={7} stroke="var(--paper)" strokeWidth={3} fill="var(--marker)" isFront/>
           </MilestoneChart>
         }
@@ -151,8 +154,8 @@ export function ProjectionExplorer({rows,raw,selectedYear,onSelect,onYear,onGo,r
             </button>;
           })}
         </div>
-        <button type="button" className="metric-jump" onClick={()=>onGo({tab:'portfolio'})}>
-          View portfolio by account <span aria-hidden="true">→</span>
+        <button type="button" className="text-action" onClick={()=>onGo({tab:'portfolio'})}>
+          Open Portfolio over time <span aria-hidden="true">→</span>
         </button>
       </div>
       <div className="pv-panel">
@@ -169,7 +172,7 @@ export function ProjectionExplorer({rows,raw,selectedYear,onSelect,onYear,onGo,r
         </div>
         <p>Annual figures in {basis}. Income reflects payroll deductions. Taxes here exclude payroll tax.</p>
         <MoneyKey/>
-        <button onClick={()=>onYear(year)}>Review {yearWithAge(year,selected)}</button>
+        <button className="text-action" onClick={()=>onYear(year)}>See {yearWithAge(year,selected)}</button>
       </div>
     </div>
     {children}

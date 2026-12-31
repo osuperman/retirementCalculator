@@ -57,7 +57,7 @@ export function FundingExplanation({ row, rows, onSelect, real, inflation, first
       </select></label>}
     </header>
     {row.schedule?.proceeds>0 && <p className="funding-method">Your home sale added {amount(row.schedule.proceeds,'in')} to cash in January. The amounts below show how much you draw from your accounts to cover expenses.</p>}
-    {(provisional || model.provisional) && <p className="funding-notice">These figures could change. Please check your plan details{row.calculationNotice ? `: ${row.calculationNotice}` : '.'}</p>}
+    {(provisional || model.provisional) && <p className="notice" data-level="warning">These figures could change. Please check your plan details{row.calculationNotice ? `: ${row.calculationNotice}` : '.'}</p>}
     <div className="funding-ledger">
       <section><h4>Costs to fund</h4><dl>
         <div><dt>Lifestyle and other spending</dt><dd>{amount(trace.spending-trace.healthcare,'out')}</dd></div>
@@ -73,8 +73,8 @@ export function FundingExplanation({ row, rows, onSelect, real, inflation, first
       </dl></section>
     </div>
     {model.surplus > 0 && <p className="funding-outcome">After spending and taxes, your plan would add <strong>{amount(model.surplus,'transfer')}</strong> to {model.surplusDestination === 'brokerage' ? 'your brokerage account' : 'Cash'}.</p>}
-    {model.shortfall > 0 && <p className="funding-notice">After income and all withdrawals your plan allows, <strong>you’d still need {amount(model.shortfall,'gap')}</strong> to cover this year’s costs.</p>}
-    {Math.abs(model.reconciliation) > 2 && <p className="funding-notice">The amounts available and the costs differ by {money(Math.abs(model.reconciliation))}, more than rounding can explain. Check the figures for this year.</p>}
+    {model.shortfall > 0 && <p className="notice" data-level="warning">After income and all withdrawals your plan allows, <strong>you’d still need {amount(model.shortfall,'gap')}</strong> to cover this year’s costs.</p>}
+    {Math.abs(model.reconciliation) > 2 && <p className="notice" data-level="warning">The amounts available and the costs differ by {money(Math.abs(model.reconciliation))}, more than rounding can explain. Check the figures for this year.</p>}
     <section className="funding-priority">
       <h4>{trace.strategy === 'proportional' ? 'How your plan splits withdrawals' : 'Your plan’s withdrawal order'}</h4>
       <p>{model.phase} {(trace.strategy === 'cashFirst' || trace.strategy === 'preserveReserve') && !trace.preSs && 'Your plan now uses tax-deferred accounts before brokerage funds and cash. '}After counting {accountList.format(['income', ...counted.map(([label]) => label)])}, the planner applies your withdrawal settings to <strong>{amount(model.gap,'out')}</strong> in projected costs.</p>
@@ -87,7 +87,7 @@ export function FundingExplanation({ row, rows, onSelect, real, inflation, first
         ? `This withdrawal order sets no cash aside.${trace.configuredReserve > 0 ? ` Your cash reserve of ${money(trace.configuredReserve)} after inflation is inactive.` : ''}`
         : trace.reserve > 0 ? `${money(trace.reserve)} is the inflation-adjusted reserve target. ${money(Math.min(trace.cashBefore,trace.reserve))} of cash is protected before withdrawals. ${trace.reserveAllowed ? 'Your plan can use the cash reserve as a last resort.' : 'Your plan protects the cash reserve even if your other funds can’t cover all your expenses.'}` : 'You haven’t set a cash reserve.'}</p>
       {(row.reserveUsed || 0) > 0 && <p><strong>{amount(row.reserveUsed,'transfer')} of the reserve was used this year.</strong></p>}
-      <button type="button" onClick={onSettings}>{accountSections.reserve.action}</button>
+      <button className="text-action" type="button" onClick={onSettings}>{accountSections.reserve.action}</button>
       </section>
       <section>
       <h4>Withdrawals already included</h4>
@@ -117,6 +117,6 @@ export function FundingExplanation({ row, rows, onSelect, real, inflation, first
       <p className="funding-table-note">{basis}. “Available” shows the balance after Roth conversions and before withdrawals and growth, excluding your protected cash reserve. “Projected withdrawal” includes any required withdrawal or scheduled payment. We round each amount separately.</p>
     </section>
     {(row.conversion || 0) > 0 && <p className="funding-transfer"><strong>{amount(row.conversion,'transfer')} converted to Roth.</strong> The money moves between accounts, so it doesn’t pay any bills. We’ve included the effect on your taxes.</p>}
-    {(row.earlyPenalty || 0) > 0 && <p className="funding-notice">With this withdrawal order, you could pay {amount(row.earlyPenalty,'out')} in early-withdrawal penalties. We’ve included them in taxes above. Your withdrawal order stays the same.</p>}
+    {(row.earlyPenalty || 0) > 0 && <p className="notice" data-level="warning">With this withdrawal order, you could pay {amount(row.earlyPenalty,'out')} in early-withdrawal penalties. We’ve included them in taxes above. Your withdrawal order stays the same.</p>}
   </section>;
 }

@@ -21,7 +21,7 @@ export function PlanStartYear({inputs, update}) {
       <NumericField className={inputClass} value={start} min={2025} max={2150} step={1}
         aria-describedby={hint} onValue={update('projectionStartYear')} />
     </label>
-    <p id={hint} className="help-note">
+    <p id={hint} className="notice">
       The planner starts projecting income and spending in {yearInText(start, inputs)}, even if you’re still working.
       Use your January 1 balances and the age {couple ? 'each of you turns' : 'you turn'} that year.
       If you choose next year, estimate your January 1 balances.{' '}
@@ -55,14 +55,14 @@ export default function WorkingBudget({inputs, results, update, onApply, onTest}
     <h3>{beforeRetirement ? 'Before retirement' : 'While one of you still works'}</h3>
     <details data-review-owner={owner} data-settings-title={title} className="my-4 text-sm space-y-2">
     <SectionRow title={title} section="working" owner={owner} {...workingSummary(plan, beforeRetirement)}/>
-    {legacy && <div data-review-field="workingBudgetVersion" className="rounded bg-amber-50 p-3 text-amber-950 space-y-2">
+    {legacy && <div data-review-field="workingBudgetVersion" className="notice space-y-2" data-level="warning">
       <strong>This plan needs one quick update</strong>
       <p>An earlier version handled leftover pay differently. Updating counts your planned contributions each year you work and uses pay to cover bills first. Your results may change.</p>
       {preview?.yearlyData.length>0 && <p>Money left at age {results.yearlyData.at(-1)?.age}, when your plan ends: {fmtMoneyFull(results.summary.portfolioAtEnd)} with the old rule, {fmtMoneyFull(preview.summary.portfolioAtEnd)} with the new rule.</p>}
       <button type="button" className="primary-action" onClick={()=>{ update('workingBudgetVersion')(2); setUpdated(true); }}>Update my working budget</button>
     </div>}
-    {updated && !legacy && <div ref={done} tabIndex={-1} role="status" className="rounded border border-emerald-200 bg-emerald-50 p-3 text-emerald-950">
-      <strong>Your working budget is updated.</strong> Check the numbers below, then save your plan. <button type="button" className="font-semibold underline" onClick={onTest}>Go to the market test</button>
+    {updated && !legacy && <div ref={done} tabIndex={-1} role="status" className="notice">
+      <strong>Your working budget is updated.</strong> Check the numbers below, then save your plan. <button type="button" className="text-action" onClick={onTest}>Go to the market test</button>
     </div>}
     {!legacy && <div>
       {beforeRetirement ? <AnnualExpenses {...{inputs,onApply}} field="workingExpenses"/> :

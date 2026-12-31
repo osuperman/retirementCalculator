@@ -1,5 +1,5 @@
 import { yearLabel } from './yearLabels.js';
-import { ChartNoAxesColumn, FileText, Folder, HeartPulse, House, Menu, Pencil, SlidersHorizontal, UsersRound, X } from 'lucide-react';
+import { ChartNoAxesColumn, FileText, Folder, HeartPulse, House, ListChecks, Menu, Pencil, SlidersHorizontal, UsersRound, X, Zap } from 'lucide-react';
 import { useHeaderMenu } from './useHeaderMenu.js';
 import { finishFieldEdit } from './finishFieldEdit.js';
 import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -8,16 +8,19 @@ import { fieldLabel, personName } from '../finance/fieldLabels.js';
 import { fieldLabels } from './searchFields.js';
 import { ReviewActions } from './ReviewActions.jsx';
 import { reviewTopics } from './sectionSummaries.js';
-import { PAGE_TITLES, SETTINGS_PAGES, PLANNER_MENU, YEAR_TABS, SettingsPageContext, healthcareSection } from './navigation.js';
+import { PAGE_TITLES, SETTINGS_PAGES, PLANNER_MENU, YEAR_TABS, SettingsPageContext, healthcareSection, reviewTitle } from './navigation.js';
 import { ReviewContext, ReviewLinkContext } from './ReviewContext.js';
 import { navigationYears } from './yearNavigation.js';
 import { YearList } from './YearList.jsx';
+import { PageTabs } from './PageTabs.jsx';
+import { YearControls } from './ProjectionExplorer.jsx';
 import { roundingNote, yearAnswer } from './yearAnswer.js';
 import { withdrawalLabel } from './accountPalette.js';
 import { yearFigures } from './projectionView.js';
 import { fieldMoneyRole, moneyRole } from './moneyRoles.js';
 import { MoneyKey } from './MoneyKey.jsx';
-import { findSection, revealSection, scrollToWorkspaceElement, workspaceScrollOffset } from './revealSection.js';
+import { findSection, revealSection } from './revealSection.js';
+import { Dialog } from './Dialog.jsx';
 import './PlannerNavigation.css';
 
 export function NumericField({ value, onValue, nullable = false, emptyZero = false, wholeRange, ...props }) {
@@ -52,7 +55,7 @@ export function NumericField({ value, onValue, nullable = false, emptyZero = fal
         else setDraft(display);
       });
     }} />
-    {rejected && <span className="block text-xs text-amber-800 mt-1" role="status">
+    {rejected && <span className="block text-xs text-warning-ink mt-1" role="status">
         Please enter a whole number from {min} to {max}. {value == null ? 'We’ve kept the default for now.' : 'We’ve kept '+value+' for now.'}
     </span>}
   </>;
@@ -60,7 +63,7 @@ export function NumericField({ value, onValue, nullable = false, emptyZero = fal
 
 const groupTitles = PLANNER_MENU.filter(([,items]) => items.length > 1).map(([title]) => title);
 const menuIcons = {
-  Summary:House, 'Edit my plan':Pencil, 'Timeline & results':ChartNoAxesColumn,
+  Summary:House, 'Quick edits':Zap, [reviewTitle]:ListChecks, 'Edit my plan':Pencil, 'Timeline & results':ChartNoAxesColumn,
   [PAGE_TITLES.estate]:UsersRound,
   'What if?':SlidersHorizontal, 'Tax & healthcare projections':HeartPulse,
   'Saved plans':Folder, Reports:FileText,
@@ -85,7 +88,7 @@ function NavGroup({title, open, current, onToggle, children}) {
   </div>;
 }
 
-function NavPage({item, current, onOpen, reviewCount, reviewHint, changesOpen}) {
+function NavPage({item, current, onOpen, reviewCount, mustFix, reviewHint, changesOpen}) {
   const {tab, label, hint} = item;
   const id = useId();
   const reviews = tab === 'history';
@@ -95,7 +98,7 @@ function NavPage({item, current, onOpen, reviewCount, reviewHint, changesOpen}) 
       id={changes ? 'try-changes-button' : undefined} aria-expanded={changes ? changesOpen : undefined}
       aria-label={reviews ? label+' '+reviewCount : label} aria-describedby={id}
       aria-current={current ? 'page' : undefined} disabled={reviews && !reviewCount}>
-      <span><MenuLabel title={label}/>{reviews && <span className="workspace-nav-badge">{reviewCount}</span>}</span>
+      <span><MenuLabel title={label}/>{reviews && <span className="workspace-nav-badge" data-must-fix={mustFix}>{reviewCount}</span>}</span>
       <small id={id}>{reviews ? reviewHint || 'Nothing needs a second look.' : hint}</small>
     </button>
   </div>;
@@ -123,7 +126,7 @@ function followMenuLocation(panel) {
   }
 }
 
-export function WorkspaceNav({beginner, active, onNavigate, location, reviews = [], page, onPage, onSection, onChanges, changesOpen}) {
+export function WorkspaceNav({beginner, active, onNavigate, location, reviews = [], page, reviewing, onPage, onSection, onChanges, changesOpen}) {
   const [media] = useState(() => window.matchMedia('(max-width:760px)'));
   const [mobile, setMobile] = useState(media.matches);
   const [expanded, setExpanded] = useState(false);
@@ -133,6 +136,7 @@ export function WorkspaceNav({beginner, active, onNavigate, location, reviews = 
   const atHealthcare = useSyncExternalStore(location.reading.subscribe, () =>
     active === 'settings' && page === 'spending' && location.reading.getSnapshot().section === healthcareSection);
   const current = item => {
+    if (reviewing) return item.tab === 'history';
     if (active !== 'settings') return item.tab === active;
     return atHealthcare ? item.section === healthcareSection : item.page === page;
   };
@@ -152,10 +156,10 @@ export function WorkspaceNav({beginner, active, onNavigate, location, reviews = 
     return () => media.removeEventListener('change', change);
   }, [media]);
 
-  // Start each new page with its own group open. Respect an explicit choice
-  // to see all groups. Section changes on the same page leave the menu alone.
+  // Open the group that holds the page. Leave the others as the person set
+  // them, so menu rows don't move under the pointer.
   useLayoutEffect(() => {
-    setOpenGroups(old => old.length === groupTitles.length ? old : selected ? [selected] : []);
+    setOpenGroups(old => selected && !old.includes(selected) ? [...old, selected] : old);
   }, [selected, active, page, location.visit]);
   useLayoutEffect(() => {
     const element = panel.current;
@@ -202,7 +206,7 @@ export function WorkspaceNav({beginner, active, onNavigate, location, reviews = 
     }
   };
   const renderPage = item => <NavPage key={item.section || item.page || item.tab} item={item} current={current(item)}
-    onOpen={() => open(item)} reviewCount={reviews.length} reviewHint={reviewTopics(reviews)} changesOpen={changesOpen}/>;
+    onOpen={() => open(item)} reviewCount={reviews.length} mustFix={reviews.some(item => item.blocking)} reviewHint={reviewTopics(reviews)} changesOpen={changesOpen}/>;
   const Panel = mobile ? 'dialog' : 'div';
   return <nav className="workspace-nav planner-navigation" aria-label="Planner pages"
     data-show-questions={beginner || undefined} onKeyDown={keyDown}>
@@ -238,18 +242,11 @@ export function WorkspaceNav({beginner, active, onNavigate, location, reviews = 
 }
 
 export function ScenarioDialog({ request, onSubmit, onClose, error, fromSample, children }) {
-  const ref = useRef(null);
   const id = useId();
   const [name, setName] = useState(request.initial || '');
-  useEffect(() => {
-    const previous = document.activeElement;
-    ref.current.showModal();
-    return () => previous?.focus();
-  }, []);
-  return <dialog ref={ref} className="workspace-dialog" aria-labelledby={id}
-    onCancel={event => { event.preventDefault(); onClose(); }}>
+  return <Dialog form className="workspace-dialog" onClose={onClose}
+    title={request.kind === 'delete' ? 'Delete this plan?' : request.kind === 'rename' ? 'Rename plan' : 'Save a new plan'}>
     <form onSubmit={event => { event.preventDefault(); if (name.trim()) onSubmit(name.trim()); }}>
-      <h2 id={id}>{request.kind === 'delete' ? 'Delete this plan?' : request.kind === 'rename' ? 'Rename plan' : 'Save a new plan'}</h2>
       <p>{request.kind === 'delete' ? `Delete “${request.initial}” and its action plans, snapshots and balance history from this browser? This cannot be undone. A plan export does not include these records.` : 'Your plan is saved in this browser only.'}</p>
       {fromSample && ['new','snapshot'].includes(request.kind) && <p>This copy keeps all sample amounts you haven’t changed. To start with blank amounts, choose Plan actions → New blank plan.</p>}
       {request.kind === 'snapshot' && <p>This saves a separate copy. Your current plan stays open.</p>}
@@ -257,13 +254,13 @@ export function ScenarioDialog({ request, onSubmit, onClose, error, fromSample, 
         ? <>After saving, you’ll open “{request.openAfterSave}”.</>
         : 'The new plan will open. Your other saved plans stay unchanged.'}</p>}
       {children}
-      {error && <p role="alert" className="save-error">{error}</p>}
+      {error && <p role="alert" className="notice save-error" data-level="problem">{error}</p>}
       {request.kind !== 'delete' && <><label htmlFor={`${id}-name`}>Plan name</label>
       <input id={`${id}-name`} autoFocus value={name} maxLength={100} onChange={event => setName(event.target.value)} /></>}
       <div className="dialog-actions"><button className="secondary-action" autoFocus={request.kind === 'delete'} type="button" onClick={onClose}>Cancel</button>
         <button className="primary-action" disabled={!name.trim()}>{request.kind === 'delete' ? 'Delete plan' : request.edited ? 'Apply rates and save copy' : 'Save plan'}</button></div>
     </form>
-  </dialog>;
+  </Dialog>;
 }
 
 export { ChangeReview as BaselineControls } from './ChangeReview.jsx';
@@ -303,18 +300,17 @@ export function SettingsPage({ id, children }) {
   return <div data-settings-page={id} hidden={useContext(SettingsPageContext) !== id}>{children}</div>;
 }
 
-export function ReviewPrompt({reviews,triggerRef,onOpen}) {
+export function ReviewPrompt({reviews,triggerRef,onOpen,hidden}) {
   const single=reviews.length===1;
-  return <button type="button" className="panel-review-link" ref={triggerRef} onClick={onOpen} aria-controls="plan-review">
+  return <button type="button" className="panel-review-link" data-must-fix={Boolean(reviews[0].blocking)} ref={triggerRef} hidden={hidden} onClick={onOpen} aria-controls="plan-review">
     <strong>{single ? '1 item to review' : reviews.length+' items to review'}</strong>
     <span>{reviews[0].blocking && 'Must fix · '}{reviewTopics(reviews)}</span>
     <span className="review-cta">{single ? 'Review item' : 'Review items'} →</span>
   </button>;
 }
 
-export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeReview, guided, setSetupFooter, reviewRequest, setReviewRequest, reviewTrigger, reviewPrompt, sectionRequest, onSections, reviews = [], inputs, active = true, onYear }) {
+export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeReview, guided, setSetupFooter, reviewRequest, setReviewRequest, onCloseReview, reviewPrompt, sectionRequest, onSections, reviews = [], inputs, active = true, onYear }) {
   const root = useRef(null);
-  const reviewList = useRef(null);
   const [reveal, setReveal] = useState(null);
   const show = useCallback((element, focusInput = false) => {
     if (!element) return;
@@ -331,26 +327,8 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
     const destination = local && targetElement(local, target, couple);
     show(...(destination?.[0] ? destination : targetElement(root.current, target, couple)));
   }, [inputs.mode, onBeforeReview, show]);
-  const closeReview=()=>{
-    setReviewRequest(0);
-    requestAnimationFrame(()=>{
-      const trigger=reviewTrigger.current;
-      if (trigger && root.current?.contains(trigger)) scrollToWorkspaceElement(trigger);
-      (trigger || root.current)?.focus();
-    });
-  };
   // Runs after the page holding the element is visible, so it can be scrolled to.
   useEffect(() => { if (reveal) revealSection(reveal.element, reveal.focusInput); }, [reveal]);
-  useEffect(() => {
-    if (!active || !reviewRequest) return;
-    const frame = requestAnimationFrame(() => {
-      if (reviewList.current.contains(document.activeElement)) return;
-      const top=reviewList.current.getBoundingClientRect().top;
-      if (top<workspaceScrollOffset() || top>window.innerHeight/3) scrollToWorkspaceElement(reviewList.current);
-      reviewList.current.querySelector('.review-close').focus({ preventScroll: true });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [active, reviewRequest]);
   useEffect(() => {
     if (!active || !sectionRequest) return;
     if (sectionRequest.element && root.current.contains(sectionRequest.element)) show(sectionRequest.element,true);
@@ -374,14 +352,13 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
     <div className="settings-heading"><p><strong>{guided ? 'Step' : 'Page'} {step + 1} of {SETTINGS_PAGES.length}</strong></p><p>{description}</p></div>
     <div ref={root} className="settings-editor" tabIndex={-1}>
       {reviewPrompt}
-      <section id="plan-review" hidden={!reviewRequest} ref={reviewList} className="plan-review" aria-labelledby="review-heading"
-        onKeyDown={event=>{if(event.key==='Escape') {event.stopPropagation(); closeReview();}}}>
+      <section id="plan-review" hidden={!reviewRequest} className="plan-review" aria-labelledby="review-heading">
         <div className="review-heading">
-          <h2 id="review-heading" aria-live="polite">{reviews.length ? 'Things to check ('+reviews.length+')' : 'Nothing left to check'}</h2>
-          <button type="button" className="review-close" onClick={closeReview} aria-describedby="review-heading"><X size={17} aria-hidden="true"/>Close</button>
+          <h2 id="review-heading" aria-live="polite">{reviews.length===1 ? '1 item to review' : reviews.length ? reviews.length+' items to review' : 'Nothing left to check'}</h2>
+          <button type="button" className="review-close" onClick={onCloseReview} aria-describedby="review-heading"><X size={17} aria-hidden="true"/>Close</button>
         </div>
         {reviews.length>0 && <ol className="review-list">{reviews.map((item,index) => <li className="review-item" key={item.message}>
-          <span className="review-number">{index+1}</span>
+          <span className="review-number" data-must-fix={Boolean(item.blocking)}>{index+1}</span>
           <div className="review-topic"><h3>{item.topic || item.action}</h3>
             <span className={item.blocking ? 'review-must' : ''}>{item.blocking ? 'Must fix' : item.informational ? 'For information' : 'Optional'}</span>
           </div>
@@ -395,7 +372,7 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
       <nav className="settings-steps" aria-label="Move between pages">
         {previous ? <button type="button" className="secondary-action" onClick={()=>onPage(previous[0])}>← {previous[1]}</button> : <span />}
         {guided ? <div ref={setSetupFooter}/> : next
-          ? <button type="button" className="secondary-action" onClick={()=>onPage(next[0])}>Go to {next[1]} →</button>
+          ? <button type="button" className="secondary-action" onClick={()=>onPage(next[0])}>{next[1]} →</button>
           : <button type="button" className="secondary-action" onClick={()=>onPage(null)}>See your results →</button>}
       </nav>
     </div>
@@ -513,14 +490,6 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
     </section>;
   };
   const zeroToggle = <label className="year-zero-toggle"><input type="checkbox" checked={showZeros} onChange={event => setShowZeros(event.target.checked)} />Show zero values</label>;
-  const moveTab = event => {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const index = yearTabs.findIndex(([key]) => key === tab);
-    const next = {ArrowRight:index+1, ArrowLeft:index-1, Home:0, End:yearTabs.length-1}[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    setTab(yearTabs[(next + yearTabs.length) % yearTabs.length][0]);
-  };
   const panel = (key, content) => <div role="tabpanel" id={`${id}-${key}-panel`} aria-labelledby={`${id}-${key}`}
     tabIndex={0} className={`year-tab-panel${tab === key ? '' : ' is-closed'}`}>
     {content}
@@ -528,7 +497,7 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
       {key !== 'summary' && <button type="button" className="secondary-action year-show-all year-return" onClick={() => setTab('summary')}>
         Back to {YEAR_TABS.summary}
       </button>}
-      <button type="button" className="text-action" onClick={()=>onReport(row.year)}>Review {yearLabel(row.year,row)} in Reports →</button>
+      <button type="button" className="text-action" onClick={()=>onReport(row.year)}>See {yearLabel(row.year,row)} in Reports →</button>
     </div>
   </div>;
   return <section className={`year-inspector${hidden ? ' is-closed' : ''}`} aria-label="Selected year breakdown">
@@ -538,18 +507,11 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
         <div className="year-inspector-heading">
           <div aria-live="polite"><strong>{choice.phase}</strong><h2 tabIndex={-1}>{choice.age} in {row.year}</h2>
             <p>{real ? "Today's dollars" : 'Future dollars'}</p></div>
-          <div className="year-tools">
-            <button type="button" className="secondary-action year-show-all" disabled={!index} onClick={() => onSelect(rows[index-1].year)}>Previous</button>
-            <button type="button" className="secondary-action year-show-all" disabled={index === rows.length-1} onClick={() => onSelect(rows[index+1].year)}>Next year</button>
-          </div>
+          <YearControls rows={rows} index={index} onSelect={onSelect}/>
         </div>
-        <div className="control-switch year-tabs" role="tablist" aria-label="Year details" onKeyDown={moveTab}>
-          {yearTabs.map(([key, label]) =>
-            <button type="button" role="tab" key={key} id={`${id}-${key}`} aria-controls={`${id}-${key}-panel`}
-              aria-selected={tab === key} tabIndex={tab === key ? 0 : -1} onClick={() => setTab(key)}>{label}</button>)}
-        </div>
+        <PageTabs id={id} label="Year details" className="year-tabs" tabs={yearTabs} value={tab} onChange={setTab} panel={key=>`${id}-${key}-panel`}/>
       </div>
-      {choice.events.length > 0 && <div className="year-notes">{choice.events.map(({tag,text}) =>
+      {choice.events.length > 0 && <div className="notice">{choice.events.map(({tag,text}) =>
         <p key={tag}>{text}</p>)}</div>}
       <dl className="year-balance">
         <div><dt>Year-end portfolio value</dt><dd>{fmtMoneyFull(balance)}</dd></div>
@@ -566,7 +528,7 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
         <div className="year-answer" aria-live="polite"><p>{answer.parts.map((part,i)=>typeof part==='string' ? part :
           <span key={i} data-money={moneyRole(part.value/factor,part.role)}>{part.amount}</span>)}</p>
           {reviewCosts && <button type="button" className="text-action print:hidden" onClick={onSpending}>
-            {missingBudget ? 'Review everyday costs in retirement' : 'Review spending by age'} →
+            {missingBudget ? 'Review everyday costs in retirement' : 'Edit spending by age'} →
           </button>}
         </div>
         <dl className="year-figures">{yearFigures(row,firstYear,inflation,real).map(([label,value,role],i)=>{
@@ -583,7 +545,7 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
           </FlowBar>
           <FlowBar title={gap.length ? 'Bills and taxes due' : 'Where the money goes'} amount={costs} role="out" items={out} {...flowProps} />
           {saved && <FlowBar title="Kept in your portfolio" amount={saved.amount} role="transfer" items={[saved]} {...flowProps} />}
-          {rounding && <p className="help-note">{rounding}</p>}
+          {rounding && <p className="notice">{rounding}</p>}
         </>}
         <div className="year-flow"><h3>Year-end portfolio value <strong>{fmtMoneyFull(row.total/closingFactor)}</strong></h3>{composition}</div>
       </>)}
@@ -608,10 +570,10 @@ export function CompactMetric({ label, value, detail, tone, basis, onOpen, actio
     {basis && <small className="metric-basis">{basis}</small>}
     <details className="metric-detail"><summary title="How to read this"><span aria-hidden="true">i</span><span className="sr-only">How to read this for {label}</span></summary>
       <p>{detail}</p>
-      {onExplain && <button type="button" className="metric-jump print:hidden" aria-haspopup="dialog" onClick={onExplain}>
+      {onExplain && <button type="button" className="text-action print:hidden" aria-haspopup="dialog" onClick={onExplain}>
         Show the numbers<span className="sr-only"> for {label}</span> →
       </button>}
     </details>
-    {onOpen && action && <button type="button" className="metric-jump print:hidden" onClick={onOpen}>{action}</button>}
+    {onOpen && action && <button type="button" className="text-action print:hidden" onClick={onOpen}>{action}</button>}
   </div>;
 }

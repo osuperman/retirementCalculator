@@ -33,6 +33,10 @@ export const POLICY_DEFAULTS = {
   irmaaSingleYears: {},
   irmaaApprovedSingleYears: {},
   hsaPayroll: false,
+  useHsaPayments: true,
+  pastPlanPenaltyChecked: false,
+  evenPayChecked: false,
+  rmdAgeChecked: false,
   hsaQualifiedExpenses: 0,
   hsaQualifiedPremiums: 0,
   hsaPremiumType: 'none',
@@ -109,6 +113,8 @@ export function validateFinancialFacts(raw) {
         if (!Array.isArray(amounts) || (key==='ssMonthlyEarnings' && amounts.length!==12) || amounts.some(n=>typeof n!=='number' || !Number.isFinite(n) || n<0)) throw key==='ssMonthlyEarnings'
           ? problem(key,'Enter 12 monthly pay amounts for each year you add. Use 0 for months with no pay.') : amount(key);
       }
+    } else if (raw.useHsaPayments===false && key.startsWith('hsaQualified') && Number.isFinite(value)) {
+      // Hidden and not counted, so a bad amount must not block the plan. It is checked again when turned on.
     } else if (typeof value !== typeof fallback || (typeof value==='number' && (!Number.isFinite(value) || value<0))) throw typeof fallback==='number'
       ? amount(key) : problem(key,'Choose a valid option for “'+fieldLabel(key)+'”.');
   }
@@ -201,6 +207,33 @@ export function healthcareAmount(person, key) {
   return amount === 0 && !person[key+'Zero'] ? null : amount;
 }
 
+// When this assumption applies, the form shows the box that confirms it.
+export const countsPastPlanPenalty = p => p.currentEmployerPlan===false && p.balance401k>0 && p.currentAge<60;
+
+export function fullRetirementAgeForBirthYear(birthYear) {
+  if (birthYear >= 1960) return 67;
+  if (birthYear >= 1955) return 66 + (birthYear - 1954) * (2 / 12);
+  return 66;
+}
+
+// Pay can lower benefits only in months before full retirement age. Use the projection's
+// dates. It spreads part-time pay over the whole of its last year.
+function paidWhileOnBenefits(p,other,startYear) {
+  const month = (year,m) => year*12+m-1;
+  const birth = startYear-p.currentAge;
+  const died = q => q?.deathYear == null ? Infinity : month(q.deathYear,q.deathMonth ?? 12);
+  const birthday = month(birth,p.ssBirthMonth || 1);
+  const claim = month(birth+Math.max(62,Math.min(70,p.ssAge ?? 67)),firstClaimMonth(p));
+  const survivor = other?.ssIncome>0 || p.survivorSsAnnual>0
+    ? Math.max(died(other),birthday+60*12,month(birth+(p.survivorSsAge ?? 60),p.survivorSsMonth ?? 1)) : Infinity;
+  const first = Math.max(month(startYear,1),Math.min(claim,survivor));
+  const end = Math.min(birthday+Math.round(fullRetirementAgeForBirthYear(birth)*12),died(p));
+  const retires = month(birth+p.retirementAge,p.retirementMonth || 1);
+  const partTimeEnds = Math.ceil((retires+12*(p.partTimeYears || 0))/12)*12;
+  return (p.salaryIncome>0 && first<Math.min(retires,end)) ||
+    (p.partTimeIncome>0 && p.partTimeYears>0 && Math.max(retires,first)<Math.min(partTimeEnds,end));
+}
+
 export function financialNotices(inputs,rows=[],includeAdvisories=true) {
   const couple = inputs.mode === 'couple';
   const people = couple ? [inputs.couple.primary,inputs.couple.spouse] : [inputs];
@@ -212,7 +245,7 @@ export function financialNotices(inputs,rows=[],includeAdvisories=true) {
   const add = message => {if(!notices.includes(message))notices.push(message);};
   for (const [i,p] of people.entries()) {
     const owner = couple ? `${p.name || (i===0?'Primary':'Spouse')}: ` : '';
-    if (p.currentEmployerPlan===false && p.balance401k>0 && p.currentAge<60) add(owner+'Money in a past employer’s plan may be free of the 10% early-withdrawal penalty. To be safe, we assume the penalty applies.');
+    if (countsPastPlanPenalty(p) && !p.pastPlanPenaltyChecked) add(owner+'Money in a past employer’s plan may be free of the 10% early-withdrawal penalty. To be safe, we assume the penalty applies.');
     if (includeAdvisories && p.balanceRoth>0 && p.rothFirstContributionYear == null) add(owner+'The year you first put money in a Roth IRA is missing. We assume it is the first year of this plan.');
     if (p.useSepp && p.seppAnnualPayment == null && ((p.seppRate ?? .05)>Math.max(.05,p.seppRateCeiling || 0) || (p.seppRate ?? .05)<0))
       add(owner+'The interest rate for your early payments (SEPP) is outside the allowed range, so we can’t work out your plan. Use 5% or less, or enter a higher federal limit you have confirmed.');
@@ -223,13 +256,13 @@ export function financialNotices(inputs,rows=[],includeAdvisories=true) {
     if (includeAdvisories && p.contribRothIra>0 && !p.iraRothEligible) add(owner+'Your yearly Roth IRA contributions are not counted yet. Under “Additional contributions and account rules”, confirm that your income lets you add to a Roth IRA.');
     if (includeAdvisories && p.balanceInherited>0 && p.inheritedRelationship!=='spouse' && p.inheritedPayoutRule==='lifeExpectancy' && p.inheritedDeathYear>=2020 && !p.inheritedEligibleBeneficiary)
       add(owner+'Check that you can take lifetime payments from your inherited account. Most people who are not the husband or wife must empty it within 10 years.');
-    if (includeAdvisories && p.rmdOverride) add(owner+'You changed the age when required withdrawals start. Check that it is right for your accounts.');
+    if (includeAdvisories && p.rmdOverride && !p.rmdAgeChecked) add(owner+'You changed the age when required withdrawals start. Check that it is right for your accounts.');
     if (p.balanceRoth401k>0 && p.roth401kFirstYear == null) add(owner+'The year you first put Roth money in your work plan is missing. Some withdrawals may be taxed.');
     if (includeAdvisories && p.currentAge < p.retirementAge && !(p.salaryIncome > 0) && (p.contrib401k > 0 || p.contribMatch > 0 || p.contribHsa > 0))
       add(owner+'Your salary is missing or zero. Without it, we can’t count your workplace contributions, employer match or HSA contributions.');
     if (p.contrib401k>24500 && p.currentAge>=50 && p.priorEmployerWages == null) add(owner+'What this employer paid you last year is missing. We need it to know if your catch-up contributions after age 50 must be Roth.');
     if (p.contribHsa>0 && p.hsaCoverage==='unknown') add(owner+'Your HSA health plan is not entered. New HSA contributions are not counted yet.');
-    if (p.balanceHsa>0 && (p.healthcarePre65>0 || p.healthcarePost65>0) && !(p.hsaQualifiedExpenses>0 || p.hsaQualifiedPremiums>0)) add(owner+'The health costs your HSA can pay are not entered. We assume your HSA pays none of them tax-free.');
+    if (p.useHsaPayments!==false && p.balanceHsa>0 && (p.healthcarePre65>0 || p.healthcarePost65>0) && !(p.hsaQualifiedExpenses>0 || p.hsaQualifiedPremiums>0)) add(owner+'The health costs your HSA can pay are not entered. We assume your HSA pays none of them tax-free.');
     if (p.useSepp && (!p.birthDate || !p.seppStartDate || !(p.seppAccountAmount>0))) add(owner+'Early payments (SEPP) need a date of birth, a first payment date and an account amount. We can’t work out your plan until you enter them.');
     if (p.useSepp && p.seppStartDate && Number(p.seppStartDate.slice(0,4))<startYear && p.seppAnnualPayment == null) add(owner+'Your early payments (SEPP) have already started, so we need the yearly amount. Check that you have followed the payment schedule.');
     if (p.seppModificationYear != null && (p.seppRecaptureTax == null || p.seppRecaptureInterest == null)) add(owner+'The tax or interest you owe for changing your early payments (SEPP) is missing. We can’t work out your plan until you enter it.');
@@ -244,7 +277,7 @@ export function financialNotices(inputs,rows=[],includeAdvisories=true) {
     if (death(other)<death(p) && other.deathYear<=through && p.survivorSsAnnual==null && other.ssIncome>0)
       add(owner+'The survivor benefit from Social Security is our estimate. Ask Social Security for your real amount and enter it.');
     if (p.deathYear != null && p.deathYear<startYear+p.retirementAge-p.currentAge) add(owner+'This person dies before they retire in this plan. Check what your household would spend, and if the pension would pay the surviving spouse.');
-    if (p.currentAge<=66 && p.ssIncome>0 && (p.salaryIncome>0 || p.partTimeIncome>0) && !Object.keys(p.ssMonthlyEarnings || {}).length) add(owner+'Working while you get Social Security can lower your benefit. We spread your pay evenly over the year. Enter pay by month for a closer estimate.');
+    if (!p.evenPayChecked && p.currentAge<=66 && p.ssIncome>0 && !Object.keys(p.ssMonthlyEarnings || {}).length && paidWhileOnBenefits(p,other,startYear)) add(owner+'Working while you get Social Security can lower your benefit. We spread your pay evenly over the year. Enter pay by month for a closer estimate.');
     const enrollment = p.medicareStartYear ?? startYear + 65 - p.currentAge;
     const needsHistory = [startYear,startYear+1].some(year => year <= through && year >= enrollment &&
       year*12 + (year===enrollment ? p.medicareStartMonth || 1 : 1) <= death(p) &&

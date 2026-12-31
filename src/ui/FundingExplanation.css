@@ -9,8 +9,7 @@
 .funding-account small,.funding-account dt { color:var(--ink-muted); }
 .funding-method { margin-top:6px; max-width:70ch; }
 .funding-year { display:flex; gap:10px; align-items:center; flex:none; font-size:15px; }
-.funding-year select { font-weight:600; min-width:0; }
-.planner-app .funding-year select { font-size:15px; }
+.funding-year select { min-width:0; }
 .funding-explanation h3 { font-size:20px; }
 .funding-explanation h4 { font-size:1.125em; line-height:1.3; margin-bottom:6px; font-weight:700; }
 .funding-ledger,.funding-policy {
@@ -26,10 +25,9 @@
 .funding-ledger .funding-total {
   border-top:2px solid var(--ink); font-size:1.125em; font-weight:700; padding:12px 0;
 }
-.funding-outcome,.funding-transfer,.funding-notice {
-  padding:16px 20px; background:var(--brand-tint); border-radius:var(--radius-control); margin-top:24px;
+.funding-outcome,.funding-transfer {
+  padding:16px 20px; background:var(--brand-tint); border-radius:var(--radius-notice); margin-top:24px;
 }
-.funding-notice { background:var(--warning-bg); color:var(--warning-ink); }
 .funding-order { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 12px; list-style:none; }
 .funding-order li {
   max-width:100%; padding:9px 16px; border-radius:999px; font-weight:600;
@@ -38,9 +36,7 @@
 ol.funding-order li:first-child { background:var(--primary); color:var(--ink-inverse); }
 .funding-policy,.funding-order-tail,.funding-accounts-heading label { font-size:.9375em; }
 .funding-policy h4 { font-size:1.2em; }
-.funding-policy button {
-  color:var(--interactive); text-decoration:underline; text-underline-offset:3px;
-  font-weight:600; text-align:left; padding:6px 0;
+.funding-policy button { padding:6px 0;
 }
 .funding-deadline { margin-top:8px; }
 .funding-accounts {
@@ -76,7 +72,7 @@ html[data-contrast] :is(.funding-order li,.funding-accounts) { border:1px solid 
   .funding-account dl { grid-template-columns:minmax(0,1fr); }
   .funding-account dl > div,.funding-ledger dl > div { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px; }
   .funding-account dd { margin-left:auto; }
-  .funding-order li { border-radius:24px; }
+  .funding-order li { border-radius:var(--radius-panel); }
 }
 @media print {
   .dashboard-charts .funding-explanation,.funding-year,.funding-accounts-heading label,.funding-policy button { display:none!important; }

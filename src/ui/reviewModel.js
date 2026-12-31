@@ -1,4 +1,4 @@
-import { personName } from '../finance/fieldLabels.js';
+import { fieldLabel, personName } from '../finance/fieldLabels.js';
 
 // These mappings route existing engine notices; they do not decide validity or
 // reproduce eligibility rules. Unrecognized notices remain visible and actionable.
@@ -20,7 +20,7 @@ export const rules = [
   ['Early payments (SEPP) follow different rules', ['seppStartDate', 'deathYear'], 'withdrawals in the year of death', 'Review early payment dates'],
   ['The survivor benefit from Social Security', ['survivorSsAnnual'], 'income for the surviving spouse', 'Enter survivor benefit'],
   ['This person dies before they retire', ['deathYear'], 'the years before retirement', 'Check the year of death'],
-  ['Working while you get Social Security', ['ssMonthlyEarnings'], 'your Social Security payments', 'Enter pay by month'],
+  ['Working while you get Social Security', ['ssMonthlyEarnings'], 'your Social Security payments', 'Review pay by month'],
   ['Your salary is missing', ['salaryIncome'], 'your workplace contributions', 'Enter your salary'],
   ['Your yearly Roth IRA contributions are not counted', ['iraRothEligible', 'contribRothIra'], 'your Roth IRA contributions', 'Check Roth IRA eligibility'],
   ['The interest rate for your early payments (SEPP)', ['seppRateCeiling'], 'your early payments', 'Check the early payment rate limit'],
@@ -92,7 +92,7 @@ function missingFields(fields, values) {
 function guidance(key, fields) {
   switch (key) {
     case 'currentEmployerPlan':
-      return 'Your plan assumes a 10% early-withdrawal penalty on this 401(k), even if an exception may apply. Leave the box clear for a previous employer. Select it only for your current employer.';
+      return 'Your plan counts a 10% early-withdrawal penalty on this 401(k), even if an exception may apply. For a previous employer, leave the employer box clear and select “'+fieldLabel('pastPlanPenaltyChecked')+'” to keep the penalty.';
     case 'rothFirstContributionYear':
       return 'Your first Roth IRA contribution year is missing. We use the first year of your plan to estimate taxes on withdrawals. Enter the actual year if you know it.';
     case 'roth401kFirstYear':
@@ -102,7 +102,7 @@ function guidance(key, fields) {
     case 'hsaCoverage':
       return 'Your health plan is missing, so we leave out new HSA contributions. Choose your coverage or select “None” if you can’t contribute.';
     case 'hsaQualifiedExpenses':
-      return 'Your plan assumes no tax-free HSA payments. Enter the yearly bills or eligible premiums your HSA can pay, or leave both at $0 if you won’t use it.';
+      return 'Your plan assumes no tax-free HSA payments. Enter the yearly bills or eligible premiums your HSA can pay, or clear “'+fieldLabel('useHsaPayments')+'” if you won’t use it.';
     case 'acaEligible':
       return fields.length > 1 ? 'Your plan can’t estimate Marketplace assistance yet. Complete the missing coverage and premium details or turn off the estimate.'
         : ({
@@ -125,7 +125,7 @@ function guidance(key, fields) {
     case 'deathYear':
       return 'The year of death you entered comes before retirement. Check the year. If it’s intentional, review the survivor’s spending and pension income.';
     case 'ssMonthlyEarnings':
-      return 'Pay while you receive Social Security can affect your benefit. We spread your pay evenly over the year. Add monthly amounts only if your pay varies.';
+      return 'Pay while you receive Social Security can affect your benefit. We spread your pay evenly over the year. If that’s right, select “'+fieldLabel('evenPayChecked')+'”. If your pay varies, add monthly amounts.';
     case 'salaryIncome':
       return 'Your salary is blank or $0, so the plan leaves out workplace contributions, employer matches and HSA contributions. Enter your yearly salary if you expect pay.';
     case 'iraRothEligible':
@@ -141,7 +141,7 @@ function guidance(key, fields) {
     case 'debtAnnualPayment':
       return 'Your card balance may grow because the yearly payment may not cover interest. Check your payment and interest rate.';
     case 'rmdStartAge':
-      return 'Your plan uses the age you chose for required withdrawals. Keep it if it applies to your accounts, or choose “Use the age set by law”.';
+      return 'Your plan uses the age you chose for required withdrawals. To keep it, select “'+fieldLabel('rmdAgeChecked')+'”. Otherwise, choose “Use the age set by law”.';
     case 'inheritedEligibleBeneficiary':
       return 'You selected lifetime payments from this inherited account. Confirm eligibility only if you qualify, or review the payment schedule with the plan administrator.';
     case 'ssIncludesSpousal':
@@ -197,6 +197,8 @@ export function buildReviewItems(notices = [], inputs = {}, blockers = [], rows 
       const values = couple ? inputs.couple?.[owner] : inputs;
       const target = {owner, fields:narrow ? missingFields(fields, values ?? {}) : fields};
       if (couple) target.name = owner === 'shared' ? 'Household' : people.find(p=>p.owner===owner).label;
+      // Start at the choice, so someone who won't use an HSA sees how to turn it off.
+      if (fields[0]==='hsaQualifiedExpenses') target.links = [{field:'useHsaPayments',action}];
       if (narrow) {
         target.links = target.fields.map(field=>({field, action:missingActions[field]}));
         // These links focus existing controls. They never change a choice.

@@ -233,7 +233,7 @@ export const financialTerms=[
     'What your home is worth minus what you still owe on it. Selling costs can reduce the cash you’d receive.',
     'A $300,000 home with a $100,000 mortgage has $200,000 in equity.',['Mortgage','Net worth']),
   property('Mortgage',['Home loan'],cost(0),
-    'A loan secured by real estate. In Spending, use Your home for your main residence and Additional properties for a second home or rental.',
+    `A loan secured by real estate. In Spending, use “${COST_SECTIONS[0]}” for your main residence and “Additional properties” for a second home or rental.`,
     'A monthly mortgage bill may include property taxes and insurance. Check the breakdown to avoid counting those twice.',['Amortization','Home equity']),
   property('Amortization',['Loan schedule','Installment debt'],'property',
     'How you pay off a loan over time. Part of each payment can cover interest while the rest reduces what you owe.',

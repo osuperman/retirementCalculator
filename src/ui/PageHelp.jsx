@@ -39,19 +39,19 @@ export function PageHelp({tab,page,beginner,expanded,onToggle,onGlossary,onGo,te
   }
   return <section aria-label="Page guide" className="page-help print:hidden">
     {temporary && <p role="status">This browser could not save your view preference. It will apply during this visit.</p>}
-    {collapsible && (!open || inline) && <button type="button" id="summary-guide-button" className="metric-jump" aria-expanded={open}
+    {collapsible && (!open || inline) && <button type="button" id="summary-guide-button" className="text-action" aria-expanded={open}
       onClick={()=>onToggle(open ? false : 'inline')}>{open ? 'Hide Summary guide' : 'Show Summary guide'}</button>}
     {open && <div className="help-guide">
       <div className="guide-title">
         <h3 id="page-guide-heading" tabIndex={-1}>{guide.purpose}</h3>
-        {!inline && <button type="button" onClick={closeGuide}>Close guide</button>}
+        {!inline && <button className="text-action" type="button" onClick={closeGuide}>Close guide</button>}
       </div>
       <ol>{guide.steps.map((step,i)=><li key={step}><span aria-hidden="true">{i+1}</span>{step}</li>)}</ol>
       <div className="help-links">
         <div><span>Terms</span>{guide.terms.map(term=>
-          <button type="button" key={term} aria-haspopup="dialog" onClick={()=>onGlossary(term)}>{term}</button>)}</div>
+          <button className="text-action" type="button" key={term} aria-haspopup="dialog" onClick={()=>onGlossary(term)}>{term}</button>)}</div>
         {!(guided && ['settings','budget'].includes(tab)) &&
-          <button type="button" onClick={()=>onGo(guide.next.route)}>{guide.next.label} →</button>}
+          <button className="text-action" type="button" onClick={()=>onGo(guide.next.route)}>{guide.next.label} →</button>}
       </div>
     </div>}
   </section>;

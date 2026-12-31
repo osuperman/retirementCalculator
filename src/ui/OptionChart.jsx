@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, Line, LineChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { SaleNotice, SaleAmount } from './HomeSale.jsx';
-import { saleMarkers, inheritanceMarkers } from './saleMarker.jsx';
+import { selectedYearLine, saleMarkers, inheritanceMarkers } from './saleMarker.jsx';
 import { InheritanceNotice, InheritanceAmount } from './InheritanceNotice.jsx';
+import './Dialog.css';
 import './OptionChart.css';
 import { yearLabel, yearTick } from './yearLabels.js';
 import { fieldMoneyRole } from './moneyRoles.js';
@@ -39,7 +40,7 @@ export function OptionChart({title,real,rows,series,moneyField,initialYear,detai
   const content=inDialog=><>
     <div className="option-chart-head">
       <div><strong>{title}</strong> · {real?'Today’s dollars':'Future dollars'}</div>
-      <button type="button" className="print:hidden" onClick={()=>{
+      <button type="button" className="secondary-action print:hidden" onClick={()=>{
         if (inDialog) dialog.current.close();
         else expand(true);
       }}>{inDialog?'Close chart':'Expand chart'}</button>
@@ -55,7 +56,7 @@ export function OptionChart({title,real,rows,series,moneyField,initialYear,detai
               tickLine={false} axisLine={false} tick={{fontSize:13,fill:'var(--ink-tertiary)'}}/>
             <YAxis width={74} tickFormatter={value=>compact.format(value)} tickLine={false} axisLine={false} tick={{fontSize:13,fill:'var(--ink-tertiary)'}}/>
             <Tooltip content={<ChartTooltip lines sales={sales} deposits={visible}/>} formatter={format} labelFormatter={year=>label(year)+' · '+(real?'Today’s dollars':'Future dollars')} isAnimationActive={false}/>
-            <ReferenceLine x={selected.year} stroke="var(--chart-milestone)" strokeWidth={2}/>
+            {selectedYearLine(selected.year)}
             {saleMarkers(sales)}
             {gifts.lines}
             {series.map(([key,label],index)=><Line key={key} dataKey={key} name={label} type="linear"
@@ -84,7 +85,7 @@ export function OptionChart({title,real,rows,series,moneyField,initialYear,detai
           {visible.filter(d=>d.year===selected.year).map(d=><InheritanceAmount key={d.plan || d.year} deposit={d}/>)}
           {details?.(selected)}
         </div>
-        {onYear && selected.open!=null && <button className="print:hidden" type="button" onClick={()=>{
+        {onYear && selected.open!=null && <button className="text-action print:hidden" type="button" onClick={()=>{
           if (expanded) dialog.current.close();
           onYear(selected.year);
         }}>See {label(selected.year)} in my current plan →</button>}
@@ -92,12 +93,12 @@ export function OptionChart({title,real,rows,series,moneyField,initialYear,detai
     </div>
     <div className="option-jumps print:hidden">
       <small>Select a year on the chart or use the arrows.</small>
-      {markers.map(([yr,name])=><button type="button" key={name} onClick={()=>setYear(yr)}>{name} · {label(yr)}</button>)}
-      {year!=null && <button type="button" onClick={()=>setYear(null)}>Reset year</button>}
+      {markers.map(([yr,name])=><button className="text-action" type="button" key={name} onClick={()=>setYear(yr)}>{name} · {label(yr)}</button>)}
+      {year!=null && <button className="text-action" type="button" onClick={()=>setYear(null)}>Reset year</button>}
     </div>
   </>;
   return <div className="option-chart">
     {content(false)}
-    <dialog ref={dialog} aria-label={title} onClose={()=>expand(false)}>{expanded && content(true)}</dialog>
+    <dialog className="app-dialog" ref={dialog} aria-label={title} onClose={()=>expand(false)}>{expanded && content(true)}</dialog>
   </div>;
 }

@@ -68,8 +68,8 @@ async function run() {
       await row.press('Enter');
       assert.ok(await row.evaluate(el => !el.parentNode.open));
     }
-    await openPageSection(page, 'Your home');
-    await form.locator('[data-settings-title="Your home"][open] > summary:focus').waitFor();
+    await openPageSection(page, 'Home, mortgage and rent');
+    await form.locator('[data-settings-title="Home, mortgage and rent"][open] > summary:focus').waitFor();
     await page.locator('.panel-review-link').press('Enter');
     const action = page.locator('.plan-review').getByRole('button', { name: /Enter what you spend/ });
     await action.press('Enter');

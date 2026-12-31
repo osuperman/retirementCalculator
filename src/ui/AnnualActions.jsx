@@ -58,9 +58,9 @@ function Checklist({tasks,record,year,date,save,onGo,onYear}) {
         <input type="checkbox" aria-label={task.title} value={task.id} checked={task.done} onChange={()=>toggle(task.id)}/>
         <span><strong>{task.title}</strong>{task.detail && (!task.custom || task.done) && <small>{task.detail}</small>}</span>
       </label>
-      {task.id==='snapshot' && <button onClick={()=>onGo({tab:'snapshots',anchor:'.balance-review'})}>Update balances manually →</button>}
-      {task.custom ? <button className="track-remove" aria-label={'Remove '+task.title} onClick={()=>remove(task)}>Remove</button> :
-        <button onClick={()=>task.target.yearTab ? onYear(year,task.target.yearTab) : onGo(task.target)}>{task.link} →</button>}
+      {task.id==='snapshot' && <button className="text-action" onClick={()=>onGo({tab:'snapshots',anchor:'.balance-review'})}>Plan history → Update balances manually</button>}
+      {task.custom ? <button className="text-action destructive-action track-remove" aria-label={'Remove '+task.title} onClick={()=>remove(task)}>Remove</button> :
+        <button className="text-action" onClick={()=>task.target.yearTab ? onYear(year,task.target.yearTab) : onGo(task.target)}>{task.link} →</button>}
     </li>)}</ul>;
   }
   return <>
@@ -86,12 +86,12 @@ function Checklist({tasks,record,year,date,save,onGo,onYear}) {
         </select></label>
         <button className="primary-action">Add action</button>
       </form>
-      {issue && <p role="alert">{issue}</p>}
-      {newItem && <p role="status">Added “{newItem.title}”. <button onClick={()=>reveal(newItem.id)}>View action →</button></p>}
+      {issue && <p role="alert" className="notice" data-level="problem">{issue}</p>}
+      {newItem && <p role="status">Added “{newItem.title}”. <button className="text-action" onClick={()=>reveal(newItem.id)}>View action →</button></p>}
     </section>
     <section className="track-section track-notes">
       <label>Private notes for {date}<textarea rows={3} maxLength={2000} value={note} onChange={e=>edit(e.target.value)}/></label>
-      <button disabled={note===record.note} onClick={()=>save({note},'Notes saved for '+date+'.')}>Save notes</button>
+      <button className="text-action" disabled={note===record.note} onClick={()=>save({note},'Notes saved for '+date+'.')}>Save notes</button>
       {note!==record.note && <small> Save edits before leaving this year.</small>}
     </section>
   </>;
@@ -115,14 +115,16 @@ function Actions({inputs,results,real,onYear,onGo,onSetting,group,update,initial
     {!results.summary.calculationValid && <ProjectionBlocker {...{inputs,results,onSetting,onGo,onYear}}>Complete the projection before relying on this checklist.</ProjectionBlocker>}
     <div className="track-row track-checklist">
       <div><h3>Your checklist for {date}</h3><p>Check off what you’ve done and add reminders for later.</p>
-        <button onClick={()=>onGo({tab:'timeline'})}>See what’s coming up on my timeline →</button>
-        <button onClick={()=>onGo({tab:'reports',reportRange:{decision:true,year}})}>Preview decision summary →</button></div>
+        <div className="review-actions">
+          <button className="text-action" onClick={()=>onGo({tab:'timeline'})}>Open Financial timeline →</button>
+          <button className="text-action" onClick={()=>onGo({tab:'reports',reportRange:{decision:true,year}})}>Open decision summary in Reports →</button>
+        </div></div>
       <YearControls rows={rows} index={index} onSelect={choose} label="Action year"/>
     </div>
     <div className="track-progress">
       <strong aria-live="polite">{count} of {tasks.length} completed</strong>
       <progress max={tasks.length} value={count} aria-label="Checklist progress"/>
-      <button onClick={()=>onYear(year)}>See the numbers for {date} →</button>
+      <button className="text-action" onClick={()=>onYear(year)}>See the numbers for {date} →</button>
     </div>
     <p>Amounts use {real?'today’s':'future'} dollars. Checking a box won’t change your plan. If you edit your numbers, take another look at the items you’ve already checked.</p>
     <Checklist key={year} {...{year,date,tasks,record,save,onGo,onYear}}/>

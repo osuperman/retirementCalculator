@@ -65,7 +65,7 @@ function TestResult({preview,data,editor}) {
       {search?.unresolved>0 && <p>Some tests could not finish.</p>}
     </details>
     <div className="budget-actions">
-      <button type="button" className="budget-link print:hidden" onClick={()=>preview.onBudgetEdit('try')}>Try another amount</button>
+      <button type="button" className="text-action budget-link print:hidden" onClick={()=>preview.onBudgetEdit('try')}>Try another amount</button>
       <EventPreviewButton preview={preview} travel/>
     </div>
   </>;
@@ -85,7 +85,7 @@ export function BudgetTest({preview}) {
 export function EverydayComparison({preview,summary=false,editor=false}) {
   const {inputs,results,spendingResult:search}=preview;
   const data=spendingLevels(inputs,results,search);
-  if (!data) return summary || editor ? null : <details className="budget-test help-note" data-budget-test="">
+  if (!data) return summary || editor ? null : <details className="budget-test notice" data-budget-test="">
     <summary>How the spending test works</summary>
     <p>Enter everyday costs in Spending. The planner tests different amounts in $500 steps before automatic cuts, leaving your current budget unchanged.</p>
   </details>;
@@ -105,7 +105,7 @@ export function EverydayComparison({preview,summary=false,editor=false}) {
   </div>;
 
   const other=extras>0 ? levels[only ? 1 : 0] : null;
-  const link=(label,part)=><button type="button" className="budget-link print:hidden" onClick={()=>preview.onBudgetEdit(part)}>{label}</button>;
+  const link=(label,part)=><button type="button" className="text-action budget-link print:hidden" onClick={()=>preview.onBudgetEdit(part)}>{label}</button>;
   function line(level,active,essential) {
     return <tr className={active?'current-budget':undefined}>
       <th scope="row">
@@ -165,7 +165,7 @@ function PreviewResult({trial,draft,inputs,results,real,propertyPending,canApply
       </tbody>
     </table>
     <p>Through {yearInText(after.end,inputs)} in {real?'today’s':'future'} dollars, using the returns in this plan.</p>
-    {propertyPending && <p className="event-warning">This preview and any copy exclude the property draft in Spending.
+    {propertyPending && <p className="notice" data-level="warning">This preview and any copy exclude the property draft in Spending.
       {kind==='property' && ' Apply or discard that draft before adding another property to the current plan.'}</p>}
     <p>Changes not applied. {canApply && 'Apply to edit your current plan, then save it separately. '}Saving a copy leaves your current plan open.</p>
   </div>;
@@ -215,8 +215,8 @@ function EventDialog({preview,travel,onClose,onUse}) {
           {current.lifestyleBudget?.enabled
             ? <p>This adds to existing travel. Spending phases still apply. {current.lifestyleBudget.level==='essential' && 'Your plan uses essentials only, so this travel is protected from automatic cuts.'}</p>
             : <p>We’ll keep your previous annual budget as one category and add Travel. Both amounts can be reduced by your spending rule.</p>}
-          {inactive && <p role="alert">You still have an older category list. Save a copy to try travel without replacing the list in this plan.</p>}
-          {budgetPending && <p role="alert">This uses the applied budget. Apply or discard your draft in Spending before adding travel to the current plan.</p>}
+          {inactive && <p role="alert" className="notice" data-level="problem">You still have an older category list. Save a copy to try travel without replacing the list in this plan.</p>}
+          {budgetPending && <p role="alert" className="notice" data-level="problem">This uses the applied budget. Apply or discard your draft in Spending before adding travel to the current plan.</p>}
         </> : purchase ? <p>Include a new purchase, loan, annual bills and optional sale. Existing properties and debts stay in your plan.</p> : <>
           <div className="event-fields">
             <label>Year<select value={draft.year} onChange={event=>changed({year:Number(event.target.value)})}>
@@ -227,7 +227,7 @@ function EventDialog({preview,travel,onClose,onUse}) {
             </select></label>
           </div>
           {kind==='gift' && <p>The gift counts as a one-time cost. This preview does not estimate gift taxes.</p>}
-          {showConflict && <label className="event-warning">
+          {showConflict && <label className="notice" data-level="warning">
             <input type="checkbox" required checked={draft.replace} onChange={event=>changed({replace:event.target.checked})}/>
             Replace the existing one-time cost {current.expenseAmount!=null && 'of '+money(current.expenseAmount)+' '}
             {current.expenseYear!=null && 'in '+months[(current.expenseMonth ?? 1)-1]+' '+yearInText(current.expenseYear,inputs)+' '}
@@ -242,18 +242,18 @@ function EventDialog({preview,travel,onClose,onUse}) {
           {purchase ? <button type="button" className={trial?'':'primary-action'} onClick={()=>showProperty(true)}>
             {property?'Edit property details':'Enter property details'}</button> :
             !trial && <button type="submit" className="primary-action">Preview effect</button>}
-          {!trial && <button type="button" onClick={onClose}>Cancel</button>}
+          {!trial && <button className="text-action" type="button" onClick={onClose}>Cancel</button>}
         </div>
       </form>
       <div ref={answer} tabIndex={-1}>
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert" className="notice" data-level="problem">{error}</p>}
         {trial && <PreviewResult {...{trial,draft,inputs,results,real,propertyPending,canApply}}/>}
       </div>
       {trial && <div className="event-actions event-use">
         {canApply && <button className="primary-action" onClick={()=>onUse(trial,kind,false)}>Apply to current plan</button>}
         {purchase && propertyPending && <button className="primary-action" onClick={()=>{onClose();preview.onPropertyDraft();}}>Review property draft</button>}
-        <button onClick={()=>onUse(trial,kind,true)}>Save a copy</button>
-        <button onClick={onClose}>Cancel</button>
+        <button className="text-action" onClick={()=>onUse(trial,kind,true)}>Save a copy</button>
+        <button className="text-action" onClick={onClose}>Cancel</button>
       </div>}
     </div>
     {editingProperty && createPortal(<EntryDialog list="properties" index={existing.properties.length}
@@ -283,7 +283,7 @@ export function EventPreviewButton({preview,travel=false}) {
     }
   }
   return <div className="event-launch print:hidden">
-    <button type="button" aria-haspopup="dialog" onClick={()=>{announce(null);open(inputs);}}>
+    <button className="text-action" type="button" aria-haspopup="dialog" onClick={()=>{announce(null);open(inputs);}}>
       {travel?'Preview extra travel':'Preview a cost, gift, property or travel'}
     </button>
     {message?.plan===inputs && <span role="status">{message.text}</span>}

@@ -27,23 +27,23 @@ export function CoupleOwnerDetailGrid({ ownerDetails, iraConversion, activeOnly 
   if (!activeRows.length) return null;
 
   return (
-    <div className="grid grid-cols-[1.2fr_1fr_1fr] gap-x-3 gap-y-1 rounded border border-slate-200 bg-white p-3 text-[12px]">
-      <div className="font-semibold text-slate-500">By person</div>
-      <div className="text-right font-semibold text-slate-700">{primaryName}</div>
-      <div className="text-right font-semibold text-slate-700">{spouseName}</div>
+    <div className="grid grid-cols-[1.2fr_1fr_1fr] gap-x-3 gap-y-1 rounded-md border border-line-soft bg-surface p-3 text-[12px]">
+      <div className="font-semibold text-ink-muted">By person</div>
+      <div className="text-right font-semibold text-ink-secondary">{primaryName}</div>
+      <div className="text-right font-semibold text-ink-secondary">{spouseName}</div>
       {(activeOnly ? activeRows : rows).map(([label, field]) => (
         <Fragment key={label}>
-          <div className="text-slate-500">{label}</div>
-          <div className="text-right font-mono text-slate-800" data-money={fieldMoneyRole(field,primary[field])}>
+          <div className="text-ink-muted">{label}</div>
+          <div className="text-right font-mono text-primary" data-money={fieldMoneyRole(field,primary[field])}>
             {primary[field] > 0 ? fmtMoney(primary[field]) : "-"}
           </div>
-          <div className="text-right font-mono text-slate-800" data-money={fieldMoneyRole(field,spouse[field])}>
+          <div className="text-right font-mono text-primary" data-money={fieldMoneyRole(field,spouse[field])}>
             {spouse[field] > 0 ? fmtMoney(spouse[field]) : "-"}
           </div>
         </Fragment>
       ))}
       {(primary.conversion || spouse.conversion) > 0 && (
-        <div className="col-span-3 mt-1 text-slate-600">
+        <div className="col-span-3 mt-1 text-ink-tertiary">
           {primary.conversion > 0 && <>{primaryName} · {conversionSource(primary.conversion, iraConversion?.primary, primaryPlan)} → Roth IRA{' '}
             <span data-money={fieldMoneyRole('conversion',primary.conversion)}>{fmtMoney(primary.conversion)}</span></>}
           {primary.conversion > 0 && spouse.conversion > 0 ? " | " : ""}

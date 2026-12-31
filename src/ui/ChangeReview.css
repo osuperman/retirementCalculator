@@ -4,18 +4,8 @@
 .baseline-controls select {
   display:block;
   width:100%;
-  min-width:0;
-  font-size:16px;
-  line-height:1.4;
-  color:var(--ink);
   margin-top:6px;
-  padding:8px;
-  border-radius:6px;
-  border:1px solid var(--line-strong);
-  background:var(--surface);
 }
 .baseline-controls .baseline-impact {font-variant-numeric:tabular-nums}
 .baseline-controls .single-change {margin-top:12px;border-block:1px solid var(--line);padding-block:4px}
 .baseline-controls .baseline-actions {gap:4px 12px}
-.baseline-controls .baseline-actions button,.baseline-controls summary {text-align:left}
-.baseline-controls summary {font-weight:600;color:var(--interactive);padding-block:6px}

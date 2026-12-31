@@ -14,8 +14,8 @@ const cents=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 const exact=n=>cents.format(Math.abs(n)<.005 ? 0 : n);
 const columns=[['income','Income','in'],['expenses','Bills','out'],['tax','Set aside for tax','out'],
   ['need','Withdrawal needed'],['running','Total so far']];
-const reviewDates={tab:'settings',page:'income',label:'Review income dates'};
-const reviewTaxes={tab:'taxReport',label:'Review tax estimate'};
+const reviewDates={tab:'settings',page:'income',label:'Edit income dates'};
+const reviewTaxes={tab:'taxReport',label:'Open Projected taxes'};
 const withholding={tab:'budget',section:COST_SECTIONS[2],field:'withholding',label:'Edit withholding'};
 
 function Amount({value,role}) {
@@ -23,7 +23,7 @@ function Amount({value,role}) {
 }
 
 function Source({source,onOpen}) {
-  return <button type="button" className="mc-source" onClick={()=>onOpen(source)}>{source.label}</button>;
+  return <button type="button" className="text-action" onClick={()=>onOpen(source)}>{source.label}</button>;
 }
 
 function Items({items,role,onOpen}) {

@@ -3,7 +3,7 @@
 export function confirmAction(message, label='Continue') {
   return new Promise(resolve=>{
     const dialog=document.createElement('dialog');
-    dialog.className='workspace-dialog save-question';
+    dialog.className='app-dialog workspace-dialog';
     dialog.setAttribute('aria-label','Confirm change');
     const detail=document.createElement('p');
     detail.id='planner-confirm-detail';
@@ -16,11 +16,14 @@ export function confirmAction(message, label='Continue') {
       const button=document.createElement('button');
       button.type='button';
       button.textContent=text;
-      if (value==='accept') button.className='primary-action';
+      button.className=value==='accept' ? 'primary-action' : 'secondary-action';
       button.onclick=()=>dialog.close(value);
       actions.append(button);
     }
-    dialog.append(detail,actions);
+    const body=document.createElement('div');
+    body.className='dialog-body';
+    body.append(detail,actions);
+    dialog.append(body);
     dialog.onclose=()=>{
       dialog.remove();
       resolve(dialog.returnValue==='accept');

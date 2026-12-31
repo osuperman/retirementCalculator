@@ -51,7 +51,7 @@ export function ForecastStrip({inputs, custom, real, onOpen, value}) {
   return <section className="forecast-strip print:hidden" aria-label="Three economic forecasts">
     <div className="forecast-heading">
       <h3>Ending portfolio value under different assumptions</h3>
-      <button className="metric-jump" onClick={onOpen}>Compare forecasts</button>
+      <button className="text-action" onClick={onOpen}>Compare forecasts</button>
     </div>
     <p>Projected returns, {real ? 'today’s dollars' : 'future dollars'}.
       {allCovered && ` All three forecasts cover your expenses through ${through}.`}
@@ -178,10 +178,10 @@ function RateEditor({inputs, row, custom, onCustom, onSave,expected,real,draft,s
       {editorFields.map(args => input(...args))}
     </div>
     {valid ? <ForecastImpact expected={expected} preview={preview} real={real} dirty={dirty}/> :
-      <div className="forecast-warning" role="status">
+      <div className="notice" data-level="warning" role="status">
         Finish entering a valid rate or home value before saving a copy.
         {errors.map(([field,title,min=-100])=><div key={field}>
-          <button type="button" className="metric-jump" aria-describedby={errorId+field}
+          <button type="button" className="text-action" aria-describedby={errorId+field}
             onClick={event=>event.currentTarget.form.elements.namedItem(field).focus()}>{title}</button>{' · '}
           <span id={errorId+field}>{field==='homeValue' ? 'Enter $0 to $1 trillion, or leave it blank.' :
             <>Enter {String(min).replace('-','−')}% to 100%{field==='ssCola' || field==='healthInflation' ? ', or leave it blank to use inflation.' : '.'}</>}</span>
@@ -195,8 +195,8 @@ function RateEditor({inputs, row, custom, onCustom, onSave,expected,real,draft,s
     </> : 'Home appreciation only affects proceeds when you enter a home value and schedule a sale after the first year within this plan.'}</p>
     <div className="forecast-actions">
       <button className="primary-action" disabled={!dirty || !valid}>Apply rates</button>
-      <button className="metric-jump" type="button" disabled={!dirty && !Object.keys(overrides).length} onClick={reset}>Reset {forecastNames[key].toLowerCase()} rates</button>
-      <button type="button" className="metric-jump" disabled={!valid || !!preview.result.issue}
+      <button className="text-action" type="button" disabled={!dirty && !Object.keys(overrides).length} onClick={reset}>Reset {forecastNames[key].toLowerCase()} rates</button>
+      <button type="button" className="text-action" disabled={!valid || !!preview.result.issue}
         onClick={onSave}>Save forecast as a new plan →</button>
       {dirty && valid && <span role="status">Saving here includes your edited rates and keeps your current plan open. Choose Apply rates to use them in other previews.</span>}
     </div>
@@ -230,12 +230,12 @@ export function Forecasts({inputs, real, value, onChange, custom, onCustom, onSa
     </div>
     <p>Ending portfolio value in {real ? 'today’s dollars using each forecast’s inflation rate' : 'future dollars'}.
       {inputs.mode === 'couple' && ' Ages are shown for the primary person first, then the spouse.'} Spending is always in today’s dollars before healthcare. The search uses $500 steps up to $250,000. A plus sign marks the search limit. If you see “partial,” we left out amounts we couldn’t calculate.</p>
-    {rows.some(row => row.result.missingBudget) && <p className="forecast-warning">To see a spending limit, enter everyday costs that apply during retirement or confirm $0.{' '}
-      <button type="button" className="metric-jump" onClick={()=>onGo({tab:'lifestyle'})}>Review everyday costs</button></p>}
+    {rows.some(row => row.result.missingBudget) && <p className="notice" data-level="warning">To see a spending limit, enter everyday costs that apply during retirement or confirm $0.{' '}
+      <button type="button" className="text-action" onClick={()=>onGo({tab:'lifestyle'})}>Review everyday costs</button></p>}
     {original.result.blockers?.length ? <ProjectionBlocker {...{inputs,onSetting,onGo}}
       results={{summary:{modelNotices:original.result.notices,blockers:original.result.blockers}}}>Complete your plan before comparing forecasts.</ProjectionBlocker> : <>
-      {issues.map(issue => <p key={issue} className="forecast-warning" role="alert">{issue}</p>)}
-      <ProjectionNotices className="forecast-warning" {...{inputs,notices,onSetting,onGo}} currentNotices={original.result.notices}/>
+      {issues.map(issue => <p key={issue} className="notice" data-level="warning" role="alert">{issue}</p>)}
+      <ProjectionNotices {...{inputs,notices,onSetting,onGo}} currentNotices={original.result.notices}/>
     </>}
     <details>
       <summary>How the starting rates differ</summary>

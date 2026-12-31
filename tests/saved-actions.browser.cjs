@@ -37,7 +37,7 @@ async function check() {
   try {
     const phone=await fresh({},390);
     await button(phone,/Import a plan/).click();
-    const dialog=phone.getByRole('dialog',{name:'Load settings from text'});
+    const dialog=phone.getByRole('dialog',{name:'Import a plan'});
     const settings=dialog.getByLabel('Settings to import');
     const load=button(dialog,'Load Settings');
     await settings.fill('Mode: Married Couple\nCurrent age: 48');
@@ -75,7 +75,7 @@ async function check() {
     };
     const state=()=>p.evaluate(key=>localStorage.getItem(key),STORE_KEY);
     const tools=p.locator('.backup-center');
-    const importPlan=p.getByRole('dialog',{name:'Load settings from text'});
+    const importPlan=p.getByRole('dialog',{name:'Import a plan'});
     await menu('Back up or restore everything');
     await tools.getByLabel('Protect this file with a password').check();
     await tools.getByLabel('New backup password').fill('fictional-password');

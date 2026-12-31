@@ -24,11 +24,13 @@ export function MarketOutlook(props) {
       {result.invalidRunCount > 0 && ' The range includes unfinished tests.'}
       {result.isEstimate && ' Some inputs are estimates.'}
     </> : messages[state]}</p>
-    <button className="metric-jump print:hidden" onClick={review ? onReview : onRisk}>
-      {review ? 'Open Things to check' : state === 'idle' ? 'Explore 500 market tests' : 'Open market test'}
-    </button>
-    {!review && props.onCompare && <button className="metric-jump print:hidden" onClick={props.onCompare}>
-      Compare plans in the same markets →
-    </button>}
+    <div className="review-actions print:hidden">
+      <button className="text-action" onClick={review ? onReview : onRisk}>
+        {review ? 'Open Things to check' : 'Open Simulate different markets'}
+      </button>
+      {!review && props.onCompare && <button className="text-action" onClick={props.onCompare}>
+        {props.compareLabel} →
+      </button>}
+    </div>
   </section>;
 }

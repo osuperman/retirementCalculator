@@ -102,6 +102,8 @@ async function check() {
       await p.locator('[data-balance="'+owner+'-balanceTaxable"] :focus').waitFor();
       await p.getByRole('button',{name:/Back to Year 2027/}).click();
       await detail.getByRole('heading',{name:/in 2027/}).waitFor();
+      // Back returns focus to the page title a moment later. A key pressed before then would land there.
+      await p.locator('.overview-heading h2:focus').waitFor();
       await detail.getByRole('tab',{name:'Year summary'}).press('ArrowRight');
       const activity=detail.getByRole('tabpanel',{name:'Account activity'});
       await activity.getByText('Brokerage account sales',{exact:true}).waitFor();

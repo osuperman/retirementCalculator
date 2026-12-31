@@ -51,7 +51,7 @@ async function check() {
     await amount.fill('850');
     await openPlannerPage(page,'Find changes to try','What if?');
     const panel=page.locator('.dc-panel');
-    await button(panel,'Scenario ideas').click();
+    await panel.getByRole('tab',{name:'Scenario ideas',exact:true}).click();
     await button(panel,'Spend 5% less').click();
     const apply=button(panel,'Apply to current plan');
     await apply.click();

@@ -25,9 +25,9 @@ export function SpendingEstimate({search, rows, summary, age, onSpending, onRevi
       <p>This estimate assumes {hasShock ? 'steady returns after the first retirement year' : 'steady growth'} and may leave little or no cushion.</p>
     </>}
     {!review && <EverydayComparison preview={preview} summary/>}
-    {summary.calculationValid===false && <p className="mt-1 text-amber-800">Check this detail before relying on the estimate. {summary.modelNotices?.[0]}</p>}
+    {summary.calculationValid===false && <p className="mt-1 text-warning-ink">Check this detail before relying on the estimate. {summary.modelNotices?.[0]}</p>}
     {summary.fullRetirementYear && <p className="mt-1 text-xs">{summary.fullWithdrawalRate==null ? `Your plan shows no portfolio value at the start of ${yearLabel(summary.fullRetirementYear,rows)}, your first full year of retirement.` : `In ${yearLabel(summary.fullRetirementYear,rows)}, your first full year of retirement, you’d withdraw ${percent(summary.fullWithdrawalRate)} of your starting portfolio.`}</p>}
-    <button className="metric-jump print:hidden" onClick={review ? onReview : onSpending}>
+    <button className="text-action print:hidden" onClick={review ? onReview : onSpending}>
       {review ? 'Open Things to check' : 'Edit spending'}
     </button>
   </section>;
@@ -35,20 +35,20 @@ export function SpendingEstimate({search, rows, summary, age, onSpending, onRevi
 
 // Replaces results that hold no information because runs were rejected.
 export function RiskBlocked({blockers, partial = false, onSetting, onReview}) {
-  return <div role="status" className="mb-4 rounded border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+  return <div role="status" className="notice" data-level="warning">
     <h3 className="text-base font-bold">{partial ? 'Some market tests could not be completed' : 'We can’t test this plan yet'}</h3>
     {blockers.length ? <>
       <p className="mt-1">{blockers.length === 1 ? 'One setting needs' : `${blockers.length} settings need`} your attention first. We need a complete result to tell how your plan holds up.</p>
       <ul className="mt-3 space-y-3">{blockers.map(item => <li key={item.owner+item.fields[0]}>
         <p>{item.message}</p>
-            <button type="button" className="font-semibold text-indigo-700 underline" onClick={() => onSetting(item)}>
+            <button type="button" className="text-action" onClick={() => onSetting(item)}>
           {item.fields[0] === 'workingBudgetVersion' ? 'Review working budget update' : 'Review “'+fieldLabel(item.fields[0])+'”'}
         </button>
       </li>)}</ul>
       <p className="mt-2">Then come back here and run the test again.</p>
     </> : <>
       <p className="mt-1">We couldn’t finish calculating taxes in any of these market tests. We need a complete result to tell how your plan holds up.</p>
-          <button type="button" className="font-semibold text-indigo-700 underline" onClick={onReview}>Open Things to check</button>
+          <button type="button" className="text-action" onClick={onReview}>Open Things to check</button>
     </>}
   </div>;
 }
@@ -59,14 +59,14 @@ const share = b => rateLabel(b).replace(/\.0(?=%)/g, '');
 export function RiskSummary({result, flexible, age, stale, onGuardrails}) {
   const rate = result.successRate;
   const known = Number.isFinite(rate);
-  const tone = !known ? 'text-amber-700' : rate >= .85 ? 'text-emerald-700' : rate >= .75 ? 'text-amber-700' : 'text-rose-700';
+  const tone = !known ? 'text-warning-ink' : rate >= .85 ? 'text-positive' : rate >= .75 ? 'text-warning-ink' : 'text-negative-ink';
   const chosen = flexible ? result.flexible : result.fixed;
   if (stale) return <div className="risk-summary" aria-live="polite">Run the market test again to compare spending rules for this plan.</div>;
-  return <div className="risk-summary rounded-lg border border-slate-200 p-4" aria-live="polite">
+  return <div className="risk-summary rounded-lg border border-line-soft p-4" aria-live="polite">
     <p className={`font-bold ${tone}`}>Your plan covered your bills through age {age} in {known ? `${Math.round(rate*result.numSims)} of ${result.numSims}` : share(chosen) + ' of'} tests{known && ` (${share(chosen)})`} {flexible?'with cuts allowed':'without cuts'}</p>
     <SpendingCutResults count={result.numSims} fixed={result.fixed} flexible={result.flexible} selected={flexible}
       cuts={{cutCount:result.cutCount,avgCutYears:result.avgCutYears,avgCutDollars:result.avgCutDollars,invalidRunCount:result.flexibleInvalidRunCount}}/>
-    <button type="button" className="metric-jump" onClick={()=>onGuardrails()}>Review spending cuts in a separate yearly preview →</button>
+    <button type="button" className="text-action" onClick={()=>onGuardrails()}>Open When to cut spending →</button>
     <p className="mt-1 text-xs">{chosen?.sampling ? `With other random markets, the result would usually be ${chosen.sampling.map(percent).join(' to ')}. ` : 'This is a range because some tests could not be finished. '}Your actual experience could be different.</p>
   </div>;
 }
@@ -76,7 +76,7 @@ export function RiskFixes({fixes, age, stale}) {
   if (!fixes) return <p role="status" className="mb-5 text-sm">Now testing what would help. This can take about 15 seconds…</p>;
   const [now, ...choices] = fixes;
   if (!choices.length) return null;
-  return <section className="mb-5 rounded-lg border border-slate-200 p-4 text-sm">
+  return <section className="mb-5 rounded-lg border border-line-soft p-4 text-sm">
     <h3 className="font-bold">How much would each change help?</h3>
     <p>We ran the same markets again for each change. A “point” is 1 more test out of every 100 where your money lasts to age {age}.</p>
     <ul className="mt-3 space-y-3">{fixes.map(fix => {
@@ -84,10 +84,10 @@ export function RiskFixes({fixes, age, stale}) {
       return <li key={fix.label}>
         <div className="flex flex-wrap justify-between gap-x-4"><strong>{fix.label}</strong>
           <span>{fix.rate == null ? 'We couldn’t finish these tests' : `Lasted to age ${age} in ${Math.round(fix.rate*100)}% of tests`}{gain != null && ` · ${gain === 0 ? 'about the same' : `${Math.abs(gain)} ${Math.abs(gain) === 1 ? 'point' : 'points'} ${gain > 0 ? 'better' : 'worse'}`}`}</span></div>
-        <div className="mt-1 h-2 rounded bg-slate-200" aria-hidden="true"><div className={`h-2 rounded ${fix === now ? 'bg-slate-500' : 'bg-indigo-600'}`} style={{width:`${(fix.rate ?? 0)*100}%`}} /></div>
+        <div className="mt-1 h-2 rounded-sm bg-line-soft" aria-hidden="true"><div className={`h-2 rounded-sm ${fix === now ? 'bg-ink-muted' : 'bg-primary'}`} style={{width:`${(fix.rate ?? 0)*100}%`}} /></div>
       </li>;
     })}</ul>
-    <p className="mt-3">Your plan is unchanged. To make an adjustment, open Edit my plan and choose Quick edits.</p>
+    <p className="mt-3">Your plan is unchanged. To make an adjustment, choose Quick edits in the menu.</p>
   </section>;
 }
 
@@ -97,14 +97,14 @@ export function RiskRules({inputs,onChange}) {
     ? {...inputs,couple:{...inputs.couple,shared:{...plan,...changes}}} : {...inputs,...changes});
   return <details data-settings-title="Possible spending and Social Security cuts" className="text-sm space-y-2">
     <SectionRow title="Possible spending and Social Security cuts" {...cutsSummary(inputs)}/>
-    <p className="help-note">If your portfolio value drops a lot in one year, the plan can cut your everyday spending the next year. Money you take out counts as part of the drop. Health costs, debt payments and one-time costs are never cut. “Simulate different markets” uses this if “Spend less after a bad year” is selected.</p>
+    <p className="notice">If your portfolio value drops a lot in one year, the plan can cut your everyday spending the next year. Money you take out counts as part of the drop. Health costs, debt payments and one-time costs are never cut. “Simulate different markets” uses this if “Spend less after a bad year” is selected.</p>
     <div className="grid gap-3 sm:grid-cols-2">
       {[['flexibleTriggerRate','How big a drop starts the cut',.15],['flexibleCutRate','How much to cut spending',.1],['ssReductionRate','Cut to Social Security',0]].map(([key,label,value])=>
         <label key={key}>{label} (%)<input className="block w-full" type="number" min="0" max="100" step="any" value={+((plan[key]??value)*100).toFixed(6)}
           onChange={e=>set({[key]:Number(e.target.value)/100})}/></label>)}
       <label>Year the Social Security cut starts {ageLabel(plan.ssReductionYear,inputs)}<input type="number" className="block w-full" placeholder="No cut" value={plan.ssReductionYear??''} onChange={e=>set({ssReductionYear:e.target.value?Number(e.target.value):null})}/></label>
     </div>
-    {plan.ssReductionRate>0 && !plan.ssReductionYear && <p role="alert" className="help-note">Enter the year the cut starts, or it won’t be used.</p>}
-    <p className="help-note">What if your Social Security benefit were smaller than expected? Enter the percentage you’d like to test, or leave it at 0 for full benefits.</p>
+    {plan.ssReductionRate>0 && !plan.ssReductionYear && <p role="alert" className="notice">Enter the year the cut starts, or it won’t be used.</p>}
+    <p className="notice">What if your Social Security benefit were smaller than expected? Enter the percentage you’d like to test, or leave it at 0 for full benefits.</p>
   </details>;
 }

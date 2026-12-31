@@ -1,3 +1,11 @@
+/* Every page panel, on screen and in print. Page files only arrange what is
+   inside one. */
+:is(.accounts-view,.cp-view,.dc-panel,.estate-view,.forecast-strip,.forecast-view,.pd-panel,.rb-editor,
+  .rr-panel,.rr-document,.scenario-library,.scenario-grid-panel,.sg-view,.tracking-panel) {
+  padding:clamp(14px,2vw,26px); border:1px solid var(--line); border-radius:var(--radius-panel);
+  background:var(--surface); color:var(--ink); font-variant-numeric:tabular-nums;
+}
+
 /* Shared section frame, including native disclosures and fixed tool panels. */
 @media screen {
   .planner-workspace {
@@ -7,8 +15,8 @@
   /* Match the white Summary panels, with quieter insets for selected years. */
   .planner-workspace :is(
     .accounts-view,.cp-view,.dc-panel,.estate-view,.forecast-view,.rx-view,.rr-panel,.rr-document,
-    .scenario-library,.scenario-grid-panel,.sg-view,.tracking-panel,.stress-results,.stress-lab form,
-    section.planning-study,.cost-report,section.risk-analysis,div.risk-analysis > .bg-white
+    .scenario-library,.scenario-grid-panel,.sg-view,.tracking-panel,.stress-lab,
+    section.planning-study,.cost-report,section.risk-analysis,div.risk-analysis > .bg-surface
   ) {
     border:0;
     border-radius:var(--radius-panel);
@@ -16,7 +24,7 @@
   }
   .workspace-content :is(
     .accounts-view,.cp-view,.dc-panel,.forecast-view,.rx-view,.rr-panel,.scenario-library,
-    .scenario-grid-panel,.tracking-panel,section.planning-study,.stress-results,.estate-view,div.risk-analysis > .bg-white
+    .scenario-grid-panel,.tracking-panel,section.planning-study,.stress-lab,.estate-view,div.risk-analysis > .bg-surface
   ) { padding:var(--panel-pad,clamp(18px,3.1cqw,32px)) }
   .planner-workspace :is(
     .accounts-view > .accounts-line:first-child,.library-heading,.dc-head,.rx-guide,
@@ -26,7 +34,7 @@
   .planner-workspace :is(.planning-study,.scenario-grid-panel,.risk-heading) > h2:first-child,
   .planner-workspace .estate-view > section:first-child > h3:first-child,
   .planner-workspace .tracking-panel .track-snapshots {
-    font:600 var(--panel-title,clamp(23px,3cqw,28px))/1.2 var(--display-font);
+    font:600 var(--panel-title,clamp(24px,3cqw,28px))/1.2 var(--display-font);
     letter-spacing:-.02em;
     color:var(--ink);
   }
@@ -42,20 +50,16 @@
   .planner-workspace :is(.myp-amount,.rr-inspect dl div,.option-chart .option-value) {
     border-bottom:1px solid var(--line); padding-block:8px;
   }
-  .planner-workspace :is(.dc-link,.dc-head button,.decision-jump,.myp-jump,
-    .option-jumps button,.rr-inspect > button,.track-list li button,.track-progress button,
-    .accounts-view button:not(.primary-action,.accounts-toggle),.sg-actions button:not(.primary-action)) {
-    text-decoration:underline;
-    text-underline-offset:3px;
-  }
+  .planner-workspace :is(.stress-lab form,.stress-lab .stress-empty) { border:0; background:var(--surface-muted); border-radius:var(--radius-panel) }
+  .planner-workspace .stress-results { border:0; padding:0 }
   .planner-workspace .stress-choices { border-radius:var(--radius-panel) var(--radius-panel) 0 0; overflow:clip }
   .planner-workspace :is(.rr-metrics,.rr-settings) div {
-    border:0; padding:12px 14px; background:var(--surface-muted); border-radius:var(--radius-control);
+    border:0; padding:12px 14px; background:var(--surface-muted); border-radius:var(--radius-notice);
   }
-  .planner-workspace :is(.rr-insight,.rr-empty,.rr-notes,.forecast-impact,.scenario-focus,.rx-example) {
-    border:0; background:var(--brand-tint); border-radius:var(--radius-control);
+  .planner-workspace :is(.rr-insight,.rr-empty,.rr-notes,.forecast-impact,.scenario-focus) {
+    border:0; background:var(--brand-tint); border-radius:var(--radius-notice);
   }
-  .planner-workspace :is(.track-privacy,.track-progress,.sg-numbers > div) { border-radius:var(--radius-control) }
+  .planner-workspace :is(.track-progress,.sg-numbers > div) { border-radius:var(--radius-notice) }
   .settings-section, :is(.settings-editor,.cost-sections) [data-settings-title],
   .accounts-view .accounts-owner,
   :is(.rx-view,.pd-panel,.dc-panel) > section:has(> h3:first-child) {
@@ -143,23 +147,26 @@
   .section-row .section-label { gap:4px 8px }
   .section-row .section-label > span { min-width:0; text-wrap:pretty }
   .section-check {
-    padding:2px 8px; border-radius:6px;
-    background:var(--warning-bg); color:var(--warning-ink);
+    padding:2px 8px; border-radius:var(--control-corner);
+    background:var(--brand-tint); color:var(--brand-emphasis);
     font-size:var(--read-size,.875rem); font-weight:700;
   }
   .settings-editor .section-issues {
-    list-style:none; margin:0 0 12px; padding:0 12px; border-radius:var(--radius-control);
-    background:var(--warning-bg); color:var(--warning-ink);
+    list-style:none; margin:0 0 12px; padding:0 12px; border-radius:var(--radius-notice);
+    background:var(--brand-tint); color:var(--brand-emphasis);
     font-size:var(--read-size,.9375rem); line-height:1.45; overflow-wrap:anywhere;
   }
   .section-issues li {
     display:flex; flex-wrap:wrap; align-items:center; gap:0 16px; padding-block:8px;
   }
-  .section-issues li + li {border-top:1px solid var(--warning-border)}
+  .section-issues li + li {border-top:1px solid var(--brand-border)}
+  /* Most reminders are optional and stay pale green. The warning color is
+     left for the entries that stop the projection. */
+  .planner-app [data-must-fix=true] {background:var(--warning-bg); color:var(--warning-ink); border-color:var(--warning-border)}
   .section-issues li > :first-child {flex:1 1 22em}
   .section-issue-actions {display:flex; flex-wrap:wrap; gap:0 16px; max-width:100%}
-  .section-issue-actions .text-action, .save-state > .text-action, .settings-editor .help-note .text-action {
-    margin:0; text-align:left; overflow-wrap:anywhere; text-decoration:underline; text-underline-offset:3px;
+  .section-issue-actions .text-action, .save-state > .text-action {
+    margin:0; text-align:left; overflow-wrap:anywhere;
   }
   .section-value {
     min-width:0; text-align:right; text-wrap:pretty;
@@ -186,7 +193,7 @@
   :is(.rx-view,.pd-panel,.dc-panel) > section > h3:first-child {
     margin:calc(-1 * var(--section-pad,20px)) calc(-1 * var(--section-pad,20px)) 16px;
   }
-  .rr-document > section > h3:first-child { margin-bottom:16px; border-radius:8px }
+  .rr-document > section > h3:first-child { margin-bottom:16px; border-radius:var(--control-corner) }
   @media (max-width:600px) {
     .settings-section > [data-section-toggle], :is(.settings-editor,.cost-sections) details[data-settings-title] > summary {
       padding:14px 12px; font-size:1rem;

@@ -10,17 +10,16 @@
 }
 .rf-review .rf-line { align-items:center; }
 .rf-review .rf-line h3, .rf-review h4 {
-  font:650 clamp(21px,2.5cqw,26px)/1.2 var(--display-font);
+  font:650 clamp(20px,2.5cqw,24px)/1.2 var(--display-font);
   color:var(--ink); letter-spacing:-.02em;
 }
-.rf-review .rf-line h3 { font-size:clamp(25px,3.4cqw,34px); color:var(--primary); }
+.rf-review .rf-line h3 { font-size:clamp(24px,3.4cqw,34px); color:var(--primary); }
 .rf-review .rf-picker {
   margin:12px 0 20px; padding-block:12px; border-block:1px solid var(--line);
 }
 .rf-review .rf-picker label { min-width:0; font-weight:600; align-items:center; gap:8px; }
 .rf-review .rf-picker select {
   min-width:0; max-width:100%; padding:8px;
-  color:var(--ink); border:1px solid var(--line-strong); border-radius:var(--radius-control); background:var(--surface);
 }
 .rf-review .rf-sources { padding-inline-start:1.3em; list-style:disc; }
 .rf-review .rf-sources li { margin-block:4px; }
@@ -44,7 +43,6 @@
   border-top:2px solid var(--ink); font-weight:700; padding-top:12px; font-size:1.06em;
 }
 .rf-review details { margin:8px 0; }
-.rf-review summary { color:var(--interactive); font-weight:650; cursor:pointer; padding-block:10px; }
 .rf-review details:last-of-type { border-block:1px solid var(--line); margin-block:20px; }
 .rf-review .rf-actions { margin-top:20px; }
 .rf-review .rf-ledger { width:100%; margin-block:10px 14px; line-height:1.3; }

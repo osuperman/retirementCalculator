@@ -26,7 +26,7 @@ function Preview({inputs,results,preview,onSave,onApply,cancel}) {
   return <section className="br-preview" aria-label="Updated projection preview">
     <h4>Preview · Starting balances on January 1, {yearLabel(first,inputs)}</h4>
     <p>This tests the new amounts at the start of your plan. The review date doesn’t move your projection forward. Review tax basis, withdrawal rules and reserves separately.{inherited}</p>
-    {preview.basisWarning && <p className="br-notice">{preview.basisWarning}</p>}
+    {preview.basisWarning && <p className="notice" data-level="warning">{preview.basisWarning}</p>}
     <div className="br-comparison">
       <div><b>Future dollars</b><b>Current plan</b><b>Preview</b></div>
       <div><span>Starting portfolio value</span><span>{asMoney(current?.opening)}</span><span>{asMoney(next.opening)}</span></div>
@@ -37,11 +37,11 @@ function Preview({inputs,results,preview,onSave,onApply,cancel}) {
       <p>Applying changes your current plan. Save it separately to keep those changes. A copy keeps the original plan and its history separate.</p>
       <div className="track-buttons">
         <button type="button" className="primary-action" onClick={()=>onSave(preview.inputs,'Updated balances · '+preview.date)}>Save a copy</button>
-        <button type="button" onClick={()=>onApply(preview.inputs,inherited+(preview.basisWarning?' '+preview.basisWarning:''))}>Apply to current plan</button>
-        <button type="button" onClick={cancel}>Cancel preview</button>
+        <button className="text-action" type="button" onClick={()=>onApply(preview.inputs,inherited+(preview.basisWarning?' '+preview.basisWarning:''))}>Apply to current plan</button>
+        <button className="text-action" type="button" onClick={cancel}>Cancel preview</button>
       </div>
     </> : <><p>These amounts match your opening balances. Your projection stays the same.</p>
-      <button type="button" onClick={cancel}>Cancel preview</button></>}
+      <button className="text-action" type="button" onClick={cancel}>Cancel preview</button></>}
   </section>;
 }
 
@@ -118,12 +118,12 @@ function ReviewForm({inventory,inputs,results,onSave,onApply,update,balances,tem
       <label>Review date<input ref={dateInput} type="date" max={localDate()} value={date}
         aria-invalid={invalidDate} aria-describedby={uid+'-date'}
         onChange={e=>{clearFeedback();setDate(e.target.value);}}/></label>
-      <button type="button" onClick={()=>{
+      <button className="text-action" type="button" onClick={()=>{
         clearFeedback();
         setValues(review.rows.map((r,i)=>values[i]?.trim()?values[i]:String(r.previous)));
       }}>Fill blanks with previous balances</button>
     </div>
-    <p id={uid+'-date'} className={invalidDate || duplicate?'br-notice':''}>
+    <p id={uid+'-date'} className={invalidDate || duplicate?'notice':undefined} data-level="warning">
       {invalidDate?'Enter a valid review date through today.':duplicate?'This date already has a balance. Choose another date to record a new entry. You can still preview these amounts.':
         'Enter each balance on the review date, including 0 for an empty account.'}
     </p>
@@ -162,13 +162,13 @@ function ReviewForm({inventory,inputs,results,onSave,onApply,update,balances,tem
     <p>{missing>0?missing+' '+(missing===1?'balance needs':'balances need')+' an entry. ':''}Recording keeps these account details in Plan history. Previewing tests new opening amounts. Neither changes your plan.</p>
     <div className="track-buttons">
       <button type="button" className="primary-action" onClick={()=>act(true)}>Record in Plan history</button>
-      <button type="button" ref={previewButton} onClick={()=>act(false)}>Preview updated projection</button>
-      <button type="button" onClick={startOver}>Discard entries</button>
+      <button className="text-action" type="button" ref={previewButton} onClick={()=>act(false)}>Preview updated projection</button>
+      <button className="text-action" type="button" onClick={startOver}>Discard entries</button>
     </div>
     <div ref={output} tabIndex={-1}>
       {status && <div role="status">{status}</div>}
-      {error && <div role="alert">{error}</div>}
-      {preview && !openPreview && <p className="br-notice">Your plan changed. Preview these balances again.</p>}
+      {error && <div role="alert" className="notice" data-level="problem">{error}</div>}
+      {preview && !openPreview && <p className="notice" data-level="warning">Your plan changed. Preview these balances again.</p>}
       {openPreview && <Preview {...{inputs,results,preview,onSave}} onApply={apply} cancel={cancelPreview}/>}
     </div>
   </div>;
@@ -193,6 +193,6 @@ export function BalanceReview(props) {
     {applied && <div role="status" ref={confirmation} tabIndex={-1}>Applied the {applied} balances to the current plan. Saving the plan is a separate step.</div>}
     {inventory?.length ? <ReviewForm key={JSON.stringify(inventory.map(r=>r.id))} {...props} onApply={apply} inventory={inventory}/> :
       <><p>{issue || 'Add an opening balance or a named account to your plan first.'}</p>
-        <button type="button" onClick={()=>props.onGo({tab:'accounts'})}>Review Accounts &amp; contributions →</button></>}
+        <button className="text-action" type="button" onClick={()=>props.onGo({tab:'accounts'})}>Open Accounts &amp; contributions →</button></>}
   </details>;
 }

@@ -12,7 +12,7 @@ export function debtConflict(plan, data=plan.propertyDebt) {
     const name=entryName(property.name);
     if (names.has(name)) return 'Use a different name for each property.';
     if (/^(main|primary)(home|house|residence)$/.test(name))
-      return 'Enter your main home in Your home. Use this list for additional properties.';
+      return 'Enter your main home under “Home, mortgage and rent”. Use this list for additional properties.';
     names.add(name);
   }
   const loans=new Set();
@@ -26,7 +26,7 @@ export function debtConflict(plan, data=plan.propertyDebt) {
       if (categoryName(loan.name) || /^(healthcare|insurance|healthinsurance|medicare|longtermcare|propertytax(es)?|homeinsurance|hoa(fees)?|onetime(cost|expense))$/.test(name))
         return 'Use the matching section in Spending for “'+loan.name+'”. Other loan is only for a debt with a balance to repay.';
       if (/^(monthly|apartment|home|house)?rent(payment)?$/.test(name))
-        return 'Enter rent under Your home. It already has its own payment schedule.';
+        return 'Enter rent under “Home, mortgage and rent”. It already has its own payment schedule.';
       if (/^(mortgage|mortgagepayment|(primary|main)(home|house)?mortgage)$/.test(name))
         return 'Enter the mortgage with the property it belongs to.';
     }
@@ -35,7 +35,7 @@ export function debtConflict(plan, data=plan.propertyDebt) {
       (apr || 0)===loan.apr && months===loan.months && start===(year ?? plan.projectionStartYear);
     const mortgage=!loan.kind || ['Other','Adjustable-rate mortgage'].includes(loan.kind);
     if (mortgage && sameLoan(plan.mortgageBalance,plan.mortgageApr,plan.mortgageMonths))
-      return '“'+loan.name+'” matches the mortgage in Your home. Keep the mortgage with your home.';
+      return '“'+loan.name+'” matches the mortgage under “Home, mortgage and rent”. Keep the mortgage with your home.';
     for (const property of data.properties) {
       const key=entryName(property.name);
       if (property.balance>0 && ((mortgage && name===key) || name===key+'mortgage' || name==='mortgage'+key ||

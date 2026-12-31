@@ -1,4 +1,4 @@
-.planner-tool:has(.budget-source .rb-editor) {width:min(930px,calc(100% - 24px))}
+.planner-tool:has(.budget-source .rb-editor) {--dialog-width:930px}
 .budget-source {line-height:1.5;overflow-wrap:anywhere}
 .budget-source p {margin-bottom:12px}
 .budget-source .source-origin {color:var(--ink-secondary);font-size:15px}
@@ -6,13 +6,10 @@
 .budget-source label,.budget-source fieldset {min-width:0;font-size:16px;flex:1 1 230px}
 .budget-source :is(input,select) {scroll-margin:105px 0}
 .budget-source input[type=checkbox] {vertical-align:middle;accent-color:var(--primary)}
-.budget-source [role=alert] {color:var(--warning-ink);background:var(--warning-bg);padding:8px}
 .budget-source .source-actions {
   position:sticky;bottom:-1px;z-index:2;display:flex;align-items:center;gap:8px 16px;
   border-top:1px solid var(--line);background:var(--paper);padding:12px 0 6px;margin-top:16px;flex-wrap:wrap
 }
-.budget-source .source-actions .primary-action:disabled {opacity:.55}
-.budget-source .source-actions [role=alert] {width:100%}
 .budget-source .rb-editor {padding-bottom:0}
 .budget-source .rb-editor .rb-row input {margin-bottom:0}
 /* Leave room for the sticky actions when the Apply label wraps in larger text. */
@@ -24,7 +21,6 @@
 .budget-source .rb-editor .rb-columns {grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr)) minmax(0,1.4fr)}
 .budget-source .rb-editor section {padding-bottom:6px}
 .budget-source .rb-editor .source-actions {margin-top:6px}
-.budget-source .rb-editor button.primary-action {text-decoration:none}
 @container (width < 600px) {
   .budget-source .rb-editor .rb-category:not(:has(.rb-remove)) {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .budget-source .rb-editor .rb-category:not(:has(.rb-remove)) > label {grid-column:auto}
@@ -40,5 +36,5 @@
 .month-return span {color:var(--warning-ink)}
 .mc-detail [role=status]:not(:empty) {padding:10px 12px;background:var(--brand-tint);color:var(--ink);font-weight:600}
 @media (max-height:540px) {
-  .budget-source .source-actions,.planner-tool:has(.budget-source) .tool-heading {position:static}
+  .budget-source .source-actions,.planner-tool:has(.budget-source) .dialog-heading {position:static}
 }

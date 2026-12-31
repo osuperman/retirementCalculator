@@ -212,6 +212,25 @@ test('HA15 Medicare premiums count only in covered months and depend on HSA owne
   assert.equal(coupleQualifiedHsa(5000, 0, med, {}, 63, 66, 1, 4000).total, 0);
 });
 
+test('HA23 turning off HSA payments leaves the HSA alone and keeps the entered amounts', () => {
+  const p = { currentAge: 65, retirementAge: 65, planThroughAge: 65, balanceHsa: 10000,
+    hsaQualifiedExpenses: 2000, healthcarePost65: 6000 };
+  const cash = { balanceCash: 30000 };
+  const years = (person, spouse = {}) => simulateCouple(couple(person, spouse, cash)).yearlyData;
+  // $6,000 of bills. On, the HSA pays $2,000 and cash pays $4,000. Off, cash pays it all.
+  for (const [choice, paid, hsa, left] of [[{}, 2000, 8000, 26000], [{ useHsaPayments: true }, 2000, 8000, 26000],
+    [{ useHsaPayments: false }, 0, 10000, 24000]]) {
+    for (const [row] of [forecast({ ...p, ...cash, ...choice }), years({ ...p, ...choice })])
+      assert.deepEqual([row.hsaWithdrawal, row.hsa, row.cash], [paid, hsa, left]);
+  }
+  // The choice covers one person's bills. The other's $3,000 can still come from the shared HSA money.
+  const [row] = years({ ...p, useHsaPayments: false }, { ...p, balanceHsa: 0, hsaQualifiedExpenses: 3000 });
+  assert.deepEqual([row.hsaWithdrawal, row.hsa], [3000, 7000]);
+  // With no amounts entered, the choice changes no figures.
+  const blank = { ...p, ...cash, hsaQualifiedExpenses: 0 };
+  assert.deepEqual(forecast({ ...blank, useHsaPayments: false }), forecast(blank));
+});
+
 test('HA16 Medicare in year two flags only missing lookback income and respects a recorded zero', () => {
   const p = { ...zero, currentAge: 64, retirementAge: 64, planThroughAge: 65,
     pensionStartAge: 64, pensionIncome: 160000, filingStatus: 'single', householdSize: 1 };

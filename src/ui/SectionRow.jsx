@@ -33,6 +33,7 @@ export function SectionRow({
   const onSetting = useContext(ReviewLinkContext);
   const issues = section ? sectionReviews(reviews, section, owner) : [];
   const review = reviewCaption(issues);
+  const mustFix = issues.some(item => item.blocking);
   const labels = [check, !checkAsValue && review].filter(Boolean);
   const value = checkAsValue ? review || 'Nothing to check' : answer;
   const descriptions = [shared && 'shared', description && 'description', labels.length && 'check', value && 'value']
@@ -44,17 +45,17 @@ export function SectionRow({
     <span className="section-label">
       <span id={id}>{title}</span>
       {shared && <span id={id+'-shared'} className="section-badge">Shared</span>}
-      {labels.length > 0 && <span id={id+'-check'} className="section-check">{labels.join(' · ')}</span>}
+      {labels.length > 0 && <span id={id+'-check'} className="section-check" data-must-fix={mustFix}>{labels.join(' · ')}</span>}
       {description && <span id={id+'-description'} className="section-description">{description}</span>}
     </span>
     {value && <span id={id+'-value'} className="section-value" data-muted={muted}>
-      {checkAsValue && review ? <span className="section-check">{value}</span>
+      {checkAsValue && review ? <span className="section-check" data-must-fix={mustFix}>{value}</span>
         : <ValueLine text={value} amount={amount} role={role}/>}
       {detail && <span className="section-detail"><ValueLine text={detail} amount={detailAmount} role={role}/></span>}
     </span>}
   </Control>
   {issues.length > 0 && onSetting && props['aria-expanded'] !== false &&
-    <ul className="section-issues" aria-label={'Check entries in '+title}>
+    <ul className="section-issues" data-must-fix={mustFix} aria-label={'Check entries in '+title}>
       {issues.map(item=><li key={item.id}>
         <span id={id+'-'+item.id}>{item.hint || item.message}</span>
         <span className="section-issue-actions">

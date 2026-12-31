@@ -9,23 +9,23 @@
 body { margin:0 }
 button, summary, select { -webkit-tap-highlight-color:transparent }
 button, summary { cursor:pointer }
-button:disabled { cursor:default; opacity:.45 }
+button:disabled { cursor:default }
 button, a, input, select, summary, textarea { scroll-margin-top:80px }
 :focus-visible { outline:3px solid var(--focus); outline-offset:3px }
 @media screen {
-  :is(.planner-app,.start-page,dialog,[role=dialog]) :is(h1,h2,h3,h4), .featured-figure {
+  :is(.planner-app,.start-page,dialog,[role=dialog]) :is(h1,h2,h3,h4) {
     font-family:var(--display-font);
     font-weight:600;
     letter-spacing:-.02em;
   }
   :is(.planner-app,.start-page,dialog,[role=dialog]) :is(.text-xs,.text-\[10px\],.text-\[11px\],.text-\[12px\],.text-\[13px\]) { font-size:14px }
   /* Form fields can use these same color and corner utilities. Only flatten cards. */
-  :is(.planner-app,.start-page,dialog,[role=dialog]) :where(div,section,details).bg-white:is(.rounded-lg,.rounded-xl) {
+  :is(.planner-app,.start-page,dialog,[role=dialog]) :where(div,section,details).bg-surface:is(.rounded-lg,.rounded-xl) {
     border:0; border-radius:var(--radius-card); background:var(--surface);
   }
   :is(.planner-app,.start-page,dialog,[role=dialog]) :is(.shadow,.shadow-sm,.shadow-md,.shadow-lg) { box-shadow:none }
-  .planner-app :is(.help-note,.preview-note,.copy-notice,.save-error,.pv-update,.edit-result,.inheritance-notice,.sale-notice,.cash-deposit) {
-    border:0; border-radius:var(--radius-control); font-size:14px;
+  .planner-app :is(.pv-update,.inheritance-notice,.sale-notice,.cash-deposit) {
+    border:0; border-radius:var(--radius-notice); font-size:14px;
   }
   .planner-app table { font-variant-numeric:tabular-nums }
   .planner-app table th { font-weight:600 }
@@ -38,7 +38,7 @@ button, a, input, select, summary, textarea { scroll-margin-top:80px }
   :root dialog::backdrop { background:var(--backdrop) }
   .planner-app .recharts-tooltip-wrapper > div {
     background:var(--surface); color:var(--ink); font:14px/1.4 var(--body-font);
-    border:1px solid var(--line-strong); border-radius:var(--radius-control); box-shadow:none;
+    border:1px solid var(--line-strong); border-radius:var(--radius-notice); box-shadow:none;
   }
 }
 

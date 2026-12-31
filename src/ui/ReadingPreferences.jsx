@@ -22,7 +22,7 @@ export function ReadingPreferences({value,change,temporary,onClose}) {
     </label>)}
     <p role="status">{temporary?'This browser couldn’t save your choices. They’ll last until you reload.':'Your preferences stay in this browser.'}</p>
     <div className="reading-actions">
-      <button onClick={()=>change(defaultReading)}>Restore original settings</button>
+      <button className="text-action" onClick={()=>change(defaultReading)}>Restore original settings</button>
       <button className="primary-action" onClick={onClose}>Done</button>
     </div>
   </ToolDialog>;

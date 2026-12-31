@@ -5,15 +5,16 @@ import { healthcareAmount } from '../finance/policy.js';
 import { healthcareCaptions, healthcareDates, monthNames } from './healthcareDates.js';
 import { healthcareHeading, healthcareSection } from './navigation.js';
 import { SectionRow } from './SectionRow.jsx';
+import './EditSummary.css';
 import { healthcareSummary, personName } from './sectionSummaries.js';
 
 function MedicareStart(props) {
   const {person, dates, change, NumberInput} = props;
   const monthHint = useId();
   return <details className="medicare-date">
-    <summary>
+    <summary className="edit-summary">
       <span aria-live="polite">{dates ? <>In your plan, Medicare starts in <strong>{dates.enrollment}</strong></> : 'Check your ages and Medicare start date.'}</span>
-      <span className="medicare-edit">Change date</span><span className="medicare-close">Close date settings</span>
+      <span className="edit-action"><span>Change date</span><span>Close date settings</span></span>
     </summary>
     <div className="healthcare-fields">
       <div data-review-field="medicareStartYear">
@@ -62,7 +63,7 @@ export function HealthcareCosts({person, inputs, change, owner, NumberInput}) {
           </>}/>
       </div>
     </div>
-    {split && <p className="help-note">In {split.year}, we count {months(split.before)} before Medicare and {months(split.withMedicare)} with Medicare.</p>}
+    {split && <p className="notice">In {split.year}, we count {months(split.before)} before Medicare and {months(split.withMedicare)} with Medicare.</p>}
     <HsaPayments values={person} onChange={change} owner={owner}/>
   </fieldset>;
 }
@@ -75,7 +76,7 @@ export function RetirementHealthcare({inputs, update, updateCouple, household, N
     <p>For each period in retirement, enter <strong>a full year of premiums and out-of-pocket costs</strong> in today’s dollars.
       {' '}Enter 0 if you expect no costs. A blank amount counts as $0 in the projection until you enter an estimate.
       {couple && ' Split shared premiums between you so you count them once.'}</p>
-    {shared.useAcaSubsidyEstimate && <p className="help-note">Include the full Marketplace premium before Medicare. We subtract estimated premium assistance separately.</p>}
+    {shared.useAcaSubsidyEstimate && <p className="notice">Include the full Marketplace premium before Medicare. We subtract estimated premium assistance separately.</p>}
     {(couple ? ['primary','spouse'] : ['individual']).map(owner=>
       <HealthcareCosts key={owner} {...{inputs,owner,NumberInput}} person={couple ? inputs.couple[owner] : inputs}
         change={couple ? key=>updateCouple(owner,key) : update}/>)}

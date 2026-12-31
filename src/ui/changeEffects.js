@@ -7,7 +7,8 @@ import { hasRetirementSpending } from './planStories.js';
 // A setting can have a companion value, such as the flag recording whether
 // salary was confirmed. Keep whole lists together so rows never lose a field.
 const linked = [
-  ['salaryIncome','salaryConfirmed'], ['rmdStartAge','rmdOverride'],
+  ['salaryIncome','salaryConfirmed'], ['rmdStartAge','rmdOverride','rmdAgeChecked'],
+  ['currentEmployerPlan','pastPlanPenaltyChecked'], ['ssMonthlyEarnings','evenPayChecked'],
   ['healthcarePre65','healthcarePre65Zero'], ['healthcarePost65','healthcarePost65Zero'],
   ['baseExpenses','lifestyleBudget','retirementSpendingZeroConfirmed'],
   ['workingExpenses','workingExpensesItems'], ['survivorBaseExpenses','survivorBaseExpensesItems'],

@@ -108,7 +108,7 @@ async function check() {
       const field = start.getByRole('spinbutton',{name:'Year for your starting account balances'});
       await field.waitFor();
       assert.equal(await yearRow.locator('.section-value').innerText(), await field.inputValue());
-      assert.match(await start.locator('.help-note').innerText(),/January 1.*retirement age/);
+      assert.match(await start.locator('.notice').innerText(),/January 1.*retirement age/);
       await page.mouse.move(0,0);
       assert.ok(await field.evaluate(el=>parseFloat(getComputedStyle(el).borderTopWidth)>=1));
       // Capture just the right edge so focus, caret and year text cannot affect the comparison.

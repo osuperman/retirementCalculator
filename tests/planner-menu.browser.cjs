@@ -57,12 +57,12 @@ async function check(viewport) {
       ['Edit my plan','Timeline & results','What if?','Tax & healthcare projections','Saved plans']);
     assert.equal(await sidebar.locator('.workspace-nav-title[aria-expanded=true]').count(),0);
     assert.deepEqual(await sidebar.locator('.planner-destination:visible').evaluateAll(nodes=>nodes.map(node=>node.ariaLabel)),
-      ['Summary','Estate & beneficiaries','Reports']);
+      ['Summary','Quick edits','Things to check 5','Estate & beneficiaries','Reports']);
     assert.equal(await sidebar.locator('.planner-destination').count(),29);
     assert.equal(await sidebar.locator('.workspace-nav-pages .workspace-nav-pages').count(),0);
     assert.ok(await button('Reports').isVisible());
     await button('Edit my plan').press('Enter');
-    await button('Quick edits').waitFor();
+    await button('Spending').waitFor();
     await button('Spending').press('Escape');
     assert.equal(await button('Edit my plan').getAttribute('aria-expanded'),'false');
     assert.ok(await button('Edit my plan').evaluate(el=>el===document.activeElement));
@@ -95,7 +95,7 @@ async function check(viewport) {
 
     // The local section list leaves the global menu intact.
     await parts.click();
-    assert.equal(await local.locator('li button').count(),13);
+    assert.equal(await local.locator('li button:visible').count(),13);
     assert.equal(await local.getByRole('button',{name:'Portfolio over time',exact:true}).count(),0);
     assert.equal(await local.locator('[aria-current=location]').count(),1);
     assert.ok(await local.locator('[aria-current=location]').getAttribute('aria-describedby'));
@@ -103,6 +103,10 @@ async function check(viewport) {
     assert.ok(await parts.evaluate(el=>el===document.activeElement));
     await scroll('.annual-flow-chart');
     await p.locator('.return-current span').filter({hasText:'Annual cash flow'}).waitFor();
+    assert.equal(await parts.getAttribute('aria-expanded'),'false');
+    // Pressing anywhere else closes the list, on every size.
+    await parts.click();
+    await p.locator('.overview-heading h2').click();
     assert.equal(await parts.getAttribute('aria-expanded'),'false');
     await openPageSection(p,'Annual cash flow');
     await expectLocation('Summary · Annual cash flow');
@@ -137,8 +141,8 @@ async function check(viewport) {
     await expectLocation('Tax, Roth & HSA settings · Roth conversion settings');
     assert.equal((await p.locator('.planner-header .search-launch').boundingBox()).x,searchX);
     await button('Spending').click();
-    await scroll('[data-settings-title="Your home"]');
-    await expectLocation('Spending · Your home');
+    await scroll('[data-settings-title="Home, mortgage and rent"]');
+    await expectLocation('Spending · Home, mortgage and rent');
     await p.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
     await expectLocation('Spending · Your budget month by month');
     await openPageSection(p,'Your budget month by month');
@@ -176,6 +180,8 @@ async function check(viewport) {
       assert.ok(await close.evaluate(el=>el===document.activeElement));
       await button('What if?').press('Space');
       assert.ok(await button('Market crash & other setbacks').isVisible());
+      // The arrow is wider than its space for a moment while it turns.
+      await p.evaluate(()=>Promise.all(document.getAnimations().map(turn=>turn.finished)));
       assert.ok(await dialog.locator('button:visible').evaluateAll(controls=>controls.every(el=>
         el.offsetHeight>=44 && el.offsetWidth>=44 && el.scrollWidth<=el.clientWidth+1)));
       await button('What if?').press('Space');
@@ -206,7 +212,11 @@ async function check(viewport) {
     assert.equal(await toggle.locator('span').last().innerText(),'Estate & beneficiaries');
     await p.locator('.return-back').click();
     await toggle.filter({hasText:'Summary'}).waitFor();
+    // On a phone Quick edits would cover the form, so opening a setup page closes it.
+    await openPlannerPage(p,'Quick edits');
+    await p.locator('.changes-panel').waitFor();
     await openPlannerPage(p,'Spending','Edit my plan');
+    await p.locator('.changes-panel').waitFor({state:'hidden'});
     await toggle.filter({hasText:'Spending'}).waitFor();
     await openPageSection(p,'Everyday costs in retirement');
     await p.locator('.spending-editor details[open] > summary:focus').waitFor();

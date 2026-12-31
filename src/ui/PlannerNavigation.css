@@ -10,12 +10,9 @@
   justify-content:space-between;
   gap:8px;
   width:100%;
-  padding:10px 12px;
   margin:0;
   border:0;
-  border-radius:var(--radius-control);
-  color:var(--ink);
-  background:transparent;
+  border-radius:var(--radius-notice);
   font:600 16px/1.35 var(--body-font);
   text-align:left;
   overflow-wrap:anywhere;
@@ -38,9 +35,7 @@
 }
 .planner-navigation .planner-menu-controls button {
   width:auto;
-  padding:8px 10px;
   color:var(--interactive);
-  font-size:14px;
 }
 .planner-navigation .menu-groups-toggle:hover {text-decoration:underline;text-underline-offset:3px}
 .planner-navigation .workspace-nav-group {
@@ -82,15 +77,15 @@
   flex:none;
   min-width:24px;
   min-height:24px;
-  border-radius:12px;
+  border-radius:var(--radius-notice);
   padding:0 5px;
   font-size:14px;
   font-weight:700;
-  background:var(--warning-bg);
-  border:1px solid var(--warning-border);
-  color:var(--warning-ink);
+  background:var(--brand-tint);
+  border:1px solid var(--brand-border);
+  color:var(--brand-emphasis);
 }
-.planner-navigation .planner-destination:disabled {color:var(--ink-muted);opacity:1}
+.planner-navigation .planner-destination:disabled {color:var(--ink-muted)}
 .planner-navigation .planner-destination:disabled .workspace-nav-badge {color:inherit;background:var(--surface);border-color:var(--line)}
 .planner-navigation .planner-destination[aria-expanded=true] {background:var(--brand-tint)}
 .planner-navigation .planner-menu-pages > .workspace-nav-row .planner-destination[aria-current=page] {font-weight:700}
@@ -107,7 +102,7 @@
 
 .panel-review-link {
   display:grid; gap:3px; width:100%; padding:10px 14px; text-align:left;
-  background:var(--warning-bg); color:var(--warning-ink); border-radius:var(--radius-card);
+  background:var(--brand-tint); color:var(--brand-emphasis); border-radius:var(--radius-card);
   font-size:var(--read-size); line-height:1.4; overflow-wrap:anywhere;
 }
 .panel-review-link:focus-visible {outline-offset:-4px}
@@ -117,7 +112,7 @@
 .plan-review {container:review / inline-size; background:var(--surface); border-radius:var(--radius-card); font-size:var(--read-size)}
 .plan-review[hidden] {display:none}
 .review-heading,.review-topic,.review-close {display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px}
-.review-heading {justify-content:space-between; padding:6px 16px; color:var(--warning-ink); background:var(--warning-bg); border-radius:var(--radius-card) var(--radius-card) 0 0}
+.review-heading {justify-content:space-between; padding:6px 16px; color:var(--brand-emphasis); background:var(--brand-tint); border-radius:var(--radius-card) var(--radius-card) 0 0}
 .review-heading:only-child {background:var(--surface-muted); color:var(--ink); border-radius:var(--radius-card)}
 .review-heading h2 {font-size:1.1em; font-weight:700}
 .review-close {gap:5px; font-weight:600; text-decoration:underline; text-underline-offset:3px}
@@ -128,12 +123,12 @@
 }
 .review-number {
   align-self:start; display:grid; place-items:center; min-width:1.9em; height:1.9em; padding-inline:.4em;
-  border-radius:999px; color:var(--warning-ink); background:var(--warning-bg); font-weight:700;
+  border-radius:999px; color:var(--brand-emphasis); background:var(--brand-tint); font-weight:700;
   font-variant-numeric:tabular-nums;
 }
 .review-topic h3 {font-size:1em; color:var(--ink); font-weight:700}
 .review-topic span {font-size:max(14px,.9em); font-weight:600; color:var(--ink-muted)}
-.review-topic .review-must {padding:1px 7px; border-radius:4px; background:var(--negative); color:var(--surface)}
+.review-topic .review-must {padding:1px 7px; border-radius:var(--radius-mark); background:var(--negative); color:var(--surface)}
 .plan-review .review-item p {grid-column:1/-1; line-height:1.45; color:var(--ink-secondary)}
 .plan-review .review-actions {grid-column:1/-1; margin:0; align-self:center; gap:4px 12px}
 .plan-review .review-actions button {margin:0; text-align:left}
@@ -177,6 +172,8 @@
     font-weight:500;
     font-size:.94em;
   }
+  /* The title below shows the full name. A second line here would move the page header. */
+  html:not([data-reading]) .planner-navigation .planner-menu-toggle span + span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   html:has(.planner-menu-pages[open]) {overflow:hidden}
   .planner-navigation dialog.planner-menu-pages[open] {
     position:fixed;

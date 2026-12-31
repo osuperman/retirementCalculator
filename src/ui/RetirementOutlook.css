@@ -1,23 +1,21 @@
-.preview-note.spending-needed {
-  justify-content:space-between; background:var(--surface); border:0;
-  padding:24px; border-radius:var(--radius-card); color:var(--ink);
+.spending-needed {
+  justify-content:space-between; padding:24px; border-radius:var(--radius-card);
+  background:var(--surface); color:var(--ink); font-size:14px;
 }
 .spending-needed > div {flex:1 1 460px; max-width:70ch; line-height:1.5}
 .spending-needed strong {display:block; margin-bottom:6px; font-size:1.25em}
-.spending-needed .primary-action { text-decoration:none}
 .phone-answer {
   flex:1 0 100%; min-width:0; padding:12px 16px;
   background:var(--brand-tint); color:var(--ink);
-  border-radius:var(--radius-control); overflow-wrap:anywhere;
+  border-radius:var(--radius-notice); overflow-wrap:anywhere;
 }
 .phone-answer[data-tone=caution] {background:var(--warning-bg)}
 .phone-answer[data-tone=danger] {background:var(--negative-bg)}
-.phone-answer strong {display:block; font:650 19px/1.3 var(--body-font)}
+.phone-answer strong {display:block; font:650 18px/1.3 var(--body-font)}
 .phone-answer button, #summary-guide-button {
-  padding-block:7px; text-align:left; color:var(--interactive); font-weight:600;
-  text-decoration:underline; text-underline-offset:3px;
+  padding-block:7px;
 }
-.phone-answer > div:not(:empty) {border-top:1px solid var(--line-strong)}
+.phone-answer > div:not(:empty) {border-top:1px solid var(--line-strong);padding-top:8px}
 .phone-answer .phone-outlook-actions {display:flex;flex-wrap:wrap;gap:0 16px;margin-top:8px}
 .phone-answer p {margin-top:4px}
 .phone-answer .phone-outlook-actions button {max-width:100%;white-space:normal}
@@ -30,40 +28,22 @@
 .outlook-status {display:flex;align-items:center;gap:10px;font-weight:600}
 .outlook-status svg {flex:none}
 .outlook-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-.outlook-notices {
-  display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;
-  padding:12px 24px;font-size:14px;color:var(--warning-ink);background:var(--warning-bg);
-  border-radius:var(--radius-card);margin-top:16px;
-}
-.outlook-notices details {flex:1 1 240px}
-.outlook-notices button,.outlook-notices summary {font-weight:600;padding:10px 0}
-.projection-view .outlook-notices {padding:4px 18px;font-size:16px;border-radius:var(--radius-control)}
-.projection-view .outlook-notices button {color:inherit}
-.projection-view .outlook-notices summary {font-weight:500}
+.outlook-notices {margin-top:16px}
 .outlook-notices ul {list-style:disc;padding:8px 18px;line-height:1.7}
 .summary-name::before {content:'/';margin:0 8px 0 4px;color:var(--line-strong)}
-.metric-jump {color:var(--interactive);font-size:15px;font-weight:600;text-align:left}
-.metric-jump,.outlook-notices button {text-decoration:underline;text-underline-offset:3px}
-.metric-jump:hover,.outlook-notices button:hover {text-decoration-thickness:2px}
 @media screen {
   .workspace-content {container:workspace / inline-size}
   /* Keep the same checklist mounted on Summary and the entry pages. */
   .workspace-content > .dashboard-overview.is-secondary {display:contents}
   .dashboard-overview.is-secondary > :not(.setup-panel) {display:none}
   .dashboard-overview:not(.is-secondary) {display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
-  .dashboard-overview .overview-heading {flex-wrap:wrap;gap:8px 14px;margin:0}
-  .planner-app .dashboard-overview .overview-heading h2 {
-    font:600 15px/1.4 var(--body-font);color:var(--ink);letter-spacing:0;margin-right:auto;overflow-wrap:anywhere;min-width:0;
-  }
-  .dashboard-overview .summary-name {font-size:15px}
   .dashboard-overview .page-help {margin-bottom:0}
-  .dashboard-overview .dollar-switch {flex-wrap:wrap;max-width:100%}
-  .dashboard-overview .overview-heading .dollar-switch button {--switch-pad-x:10px;flex:auto}
   .dashboard-overview .preview-note {margin:0}
   .dashboard-overview .pv-update {margin:0;padding:12px 20px}
   .outlook-hero {
     --result-bg:var(--brand-header);
     --result-link:var(--accent);
+    --link-ink:var(--result-link);
     --result-pad:clamp(22px,3.85cqw,40px);
     border-radius:var(--radius-panel);background:var(--result-bg);color:var(--hero-ink);
     overflow-wrap:anywhere;font-variant-numeric:tabular-nums;
@@ -93,16 +73,14 @@
     grid-column:2;grid-row:1 / span 6;display:flex;flex-direction:column;gap:10px;
     align-self:end;min-width:200px;max-width:28cqw;
   }
-  .outlook-actions button {
-    display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 4px;
-    color:var(--hero-ink);font-size:16px;font-weight:600;text-align:center;
+  .outlook-actions button {padding:8px 4px;--link-ink:var(--hero-ink)}
+  /* The first action is the one filled button on the dark result. */
+  .planner-app .outlook-hero .outlook-actions button:first-child {
+    padding:var(--button-pad-y) var(--button-pad-x);text-align:center;text-decoration:none;
+    background:var(--accent);
+    &:hover {text-decoration:underline}
   }
-  .outlook-actions button:first-child {
-    padding:var(--button-pad-y) var(--button-pad-x);background:var(--accent);color:var(--accent-ink);
-    font:600 var(--control-font-size)/1.35 var(--body-font);
-  }
-  .danger .outlook-actions button:first-child {background:var(--hero-ink);color:var(--result-bg)}
-  .outlook-actions button:hover {text-decoration:underline;text-underline-offset:3px}
+  .planner-app .outlook-hero.danger .outlook-actions button:first-child {background:var(--hero-ink);color:var(--result-bg)}
   .outlook-metrics {border-top:1px solid var(--hero-line)}
   .outlook-metrics .compact-metric {
     padding:22px clamp(14px,1.85cqw,24px) 14px;border:0;display:flex;flex-direction:column;align-items:flex-start;min-width:0;
@@ -114,7 +92,7 @@
     font:600 clamp(26px,3.35cqw,36px)/1.25 var(--display-font);letter-spacing:-.02em;color:var(--hero-ink);
   }
   .outlook-metrics .metric-basis {color:var(--hero-ink-soft);margin:0}
-  .outlook-metrics .metric-jump {color:var(--result-link);margin-top:auto}
+  .outlook-metrics .text-action {margin-top:auto}
   .outlook-metrics .metric-detail {width:100%}
   .metric-detail summary {
     display:grid;place-items:center;position:absolute;top:10px;right:4px;min-width:var(--control-height);
@@ -131,7 +109,7 @@
   .summary-review:empty {display:none}
   .summary-review .retirement-brief {padding:0;border:0}
   .summary-review .retirement-brief h3 {font:600 clamp(23px,3cqw,28px)/1.15 var(--display-font);color:var(--ink)}
-  .summary-review .retirement-brief p {font-size:19px;line-height:1.55;margin:14px 0 18px}
+  .summary-review .retirement-brief p {font-size:20px;line-height:1.55;margin:14px 0 18px}
   .dashboard-tests {display:grid;gap:20px;color:var(--ink-tertiary);font-size:15px}
   .dashboard-tests:first-child {grid-column:1/-1}
   .dashboard-tests section + section {padding-top:20px;border-top:1px solid var(--line)}
@@ -152,14 +130,12 @@
   }
   @container workspace (max-width:590px) {
     .dashboard-overview:not(.is-secondary) {gap:16px}
-    .dashboard-overview .dollar-switch {width:100%}
     .outlook-actions {flex-direction:column;gap:4px}
     .outlook-description {font-size:16px}
     .outlook-metrics .compact-metric:nth-child(n) {padding:16px 14px 10px}
     .outlook-metrics .compact-metric > span {font-size:14px;line-height:1.3}
     .metric-detail summary {top:4px;right:0}
     .outlook-hero .compact-metric > strong {font-size:24px}
-    .outlook-metrics .metric-jump {font-size:14px}
   }
   @container workspace (max-width:330px) {
     .outlook-metrics {grid-template-columns:minmax(0,1fr)}

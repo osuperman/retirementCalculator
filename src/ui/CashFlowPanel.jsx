@@ -21,6 +21,7 @@ export function CostFields({fields,inputs,update}) {
   const plan=getDisplayInputs(inputs);
   return <div className="flex flex-wrap gap-4">{fields.map(field => {
     if (typeof field === 'string') return <h3 key={field} className="w-full font-semibold">{field}</h3>;
+    if (field.note) return <p key={field.note} className="w-full m-0!">{field.note}</p>;
     const [key, label, max] = field;
     if (inputs.mode!=='couple' && key === 'spouseQcd') return null;
     const scale = max === 100 ? 100 : 1;
@@ -88,43 +89,43 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
     {sections.map(([title, summarize, description, fields],index) => <Fragment key={title}>
       {index===1 && children}
       {index===2 && <h3>Moving, giving and investment fees</h3>}
-      <details data-settings-title={title} className="planning-study my-3 rounded-lg border border-slate-200">
+      <details data-settings-title={title} className="planning-study my-3 rounded-lg border border-line-soft">
       <SectionRow title={title} {...summarize(inputs)}/>
       <p>{description}</p>
       <CostFields {...{fields,inputs,update}}/>
-      {title==='Your home' && <>
+      {title===COST_SECTIONS[0] && <>
         {plan.monthlyRent>0 && <p role="status">Rent is separate from your working and retirement budgets. {homeBills+mortgage>0 && (!plan.saleYear || (plan.rentStartYear||first?.year)<plan.saleYear) && 'You also entered ownership costs. Both apply during overlapping years.'}</p>}
         <SaleNotice sale={sale} onSelect={onYear}/>
         {sale && <p>We add the money you keep to cash once. The balance at year end also reflects withdrawals, transfers and returns.</p>}
         {first && plan.saleYear>=1900 && (plan.saleYear<first.year || plan.saleYear>rows.at(-1).year) && <p role="status">The sale falls outside your projection. These years include no deposit from the sale.{' '}
-          <button type="button" className="underline" onClick={()=>edit('saleYear')}>Review sale year</button></p>}
-        {!plan.saleYear && plan.netProceeds>0 && <p role="status"><button type="button" className="underline" onClick={()=>edit('saleYear')}>Choose a sale year</button> to include this money in your portfolio.</p>}
+          <button type="button" className="text-action" onClick={()=>edit('saleYear')}>Edit sale year</button></p>}
+        {!plan.saleYear && plan.netProceeds>0 && <p role="status"><button type="button" className="text-action" onClick={()=>edit('saleYear')}>Choose a sale year</button> to include this money in your portfolio.</p>}
       </>}
-      {title === 'Your home' && !alreadySold && salaryMissing && homeBills + mortgage > 0 && <p role="alert" className="rounded border border-amber-300 bg-amber-50 p-3 text-amber-950">
+      {title === COST_SECTIONS[0] && !alreadySold && salaryMissing && homeBills + mortgage > 0 && <p role="alert" className="notice" data-level="warning">
         <strong>No salary is included before retirement.</strong> The plan uses your accounts to cover home costs. If you expect pay, add your yearly salary.{' '}
         {owners.map((owner,index)=>people[index].currentAge < people[index].retirementAge &&
-          <button type="button" key={owner} className="underline mr-3" onClick={()=>onSetting({owner,fields:['salaryIncome']})}>
+          <button type="button" key={owner} className="text-action mr-3" onClick={()=>onSetting({owner,fields:['salaryIncome']})}>
             {couple ? 'Enter salary for '+personName(inputs,owner) : 'Enter your salary'}
           </button>)}
       </p>}
-      {title === 'Your home' && <div className="help-note" role="status">
+      {title === COST_SECTIONS[0] && <div className="notice" role="status">
         {!alreadySold && homeBills + mortgage > 0 && <p><strong>Your home costs {amountText(homeBills + mortgage,'out')} in the first year:</strong> {amountText(homeBills,'out')} in bills and {amountText(mortgage,'out')} in mortgage payments.</p>}
         <p>The yearly bills rise with inflation and continue after the mortgage is paid off. Mortgage payments stay the same. Both stop at the start of the year you sell. For the sale, enter what you keep after taxes, paying off the loan and buying your next home. If you plan to rent after selling, enter your monthly rent and first rental year above. We don’t lower your income tax for property taxes or mortgage interest.</p>
         <p>We calculate principal and interest from your loan terms. Enter taxes and insurance in yearly bills even if you pay them through escrow.</p>
       </div>}
     </details></Fragment>)}
     {!!dates.length && <div className="cost-dates">
-      {dates.map(({label,year,field,amount,basis})=><button key={field} onClick={()=>edit(field)}>
+      {dates.map(({label,year,field,amount,basis})=><button className="text-action" key={field} onClick={()=>edit(field)}>
         <strong>{yearLabel(year,inputs)}</strong>{label}{amount!=null && <small>{amountText(amount,dateRoles[field])} {basis}</small>}
         <span className="block underline underline-offset-4">{field==='mortgageMonths'?'Edit months left':'Edit year'} →</span>
       </button>)}
     </div>}
-    <p className="cost-links"><button onClick={()=>onGo({tab:'timeline'})}>See your timeline →</button></p>
+    <p className="cost-links"><button className="text-action" onClick={()=>onGo({tab:'timeline'})}>Open Financial timeline →</button></p>
     {first && <>
       <h3>Check the numbers</h3>
       <p>These show what we calculated. There’s nothing to enter.</p>
     </>}
-    {first && <details data-settings-title={COST_SECTIONS[4]} className="planning-study my-3 rounded-lg border border-slate-200">
+    {first && <details data-settings-title={COST_SECTIONS[4]} className="planning-study my-3 rounded-lg border border-line-soft">
       <SectionRow title={COST_SECTIONS[4]} {...valid && contributionsSummary(entries)}/>
       <p>Some accounts have contribution limits. Compare what you entered with the amounts the planner counted for {yearLabel(first.year,first)}.</p>
       <div className="planning-scroll"><table>
@@ -135,7 +136,7 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
         )}</tbody>
       </table></div>
     </details>}
-    {row && <details data-settings-title={COST_SECTIONS[5]} className="planning-study my-3 rounded-lg border border-slate-200">
+    {row && <details data-settings-title={COST_SECTIONS[5]} className="planning-study my-3 rounded-lg border border-line-soft">
       <SectionRow title={COST_SECTIONS[5]} {...valid && budgetSummary(row)}/>
       <div className="flex flex-wrap items-center gap-3 mt-3">
         <strong>Year</strong>
@@ -151,7 +152,7 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
       <p>The calendar stays in future dollars when you change the dollar setting. A negative amount under “Withdrawal needed” means income left over.</p>
       <MonthlyCalendar {...{inputs,plan,row,rows,sale,selectedMonth,onSelectMonth,onMonthlySource,monthlyFeedback}}/>
       {row.grossSalary>0 && <details className="my-3">
-        <summary className="cursor-pointer font-semibold">Your pay for the year</summary>
+        <summary>Your pay for the year</summary>
         <p>Take-home pay is what’s left after taxes and any contributions deducted from your paycheck.</p>
         <dl className="grid grid-cols-2 gap-1">{[
           ['Salary before tax',row.grossSalary,'in'], ['Social Security and Medicare tax',row.ficaTax,'out'],

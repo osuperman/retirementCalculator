@@ -1,9 +1,10 @@
 import { yearLabel } from './yearLabels.js';
 import { homeSaleFor, saleDetail } from './homeSale.js';
 import { hasRetirementSpending } from './planStories.js';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { defaultTopic, explainNumbers, milestones, topics } from './explainNumbers.js';
+import { Dialog } from './Dialog.jsx';
 import './ExplainNumbers.css';
 
 export function ExplainNumbers(props) {
@@ -11,17 +12,6 @@ export function ExplainNumbers(props) {
   const {summary,yearlyData}=results;
   const [topic,chooseTopic]=useState(initialTopic ?? defaultTopic(activeTab));
   const [pickedYear,chooseYear]=useState(initialYear);
-  const modal=useRef(null);
-  const heading=useId();
-  useEffect(()=>{
-    const dialog=modal.current;
-    dialog.showModal();
-    return ()=>dialog.close();
-  },[]);
-  function close() {
-    modal.current.close();
-    onClose();
-  }
   const {year,label,value,note,steps,action,yearTab,detail}=explainNumbers(props,topic,pickedYear);
   const dates=milestones(results);
   const available=yearlyData.length>0 && summary.calculationValid && !summary.blocked;
@@ -35,12 +25,7 @@ export function ExplainNumbers(props) {
   ].filter(([,date])=>date!=null);
   const noSpending=available && !hasRetirementSpending(props.inputs,results);
   return createPortal(
-    <dialog className="explain-numbers" ref={modal} aria-labelledby={heading}
-      onCancel={e=>{e.preventDefault();close();}}>
-      <div className="explain-title">
-        <h2 id={heading}>Explain my numbers</h2>
-        <button type="button" onClick={close}>Close ×</button>
-      </div>
+    <Dialog className="explain-numbers" title="Explain my numbers" onClose={onClose}>
       <div className="explain-body">
         {available && <div className="explain-choose">
           <label>Result
@@ -73,13 +58,13 @@ export function ExplainNumbers(props) {
           Current plan · {topic==='market'?'Full projection':yearLabel(year,yearlyData)+' · '+(real?'Today’s':'Future')+' dollars, rounded. Parts may differ slightly from totals.'}
           {summary.modelNotices?.length>0?' Some of these figures depend on estimates.':''}
         </p>}
-        {noSpending && <p className="explain-flag">How much do you expect to spend in retirement? Add that amount to see how long your portfolio could last.</p>}
+        {noSpending && <p className="notice" data-level="warning">How much do you expect to spend in retirement? Add that amount to see how long your portfolio could last.</p>}
         <div className="explain-links">
-          {yearTab && <button type="button" onClick={()=>{close();onYear(year,yearTab);}}>Review {yearLabel(year,yearlyData)} →</button>}
+          {yearTab && <button className="secondary-action" type="button" onClick={()=>{onClose();onYear(year,yearTab);}}>See {yearLabel(year,yearlyData)} →</button>}
           {(action.route.tab!==activeTab || action.route.page) &&
-            <button type="button" onClick={()=>{close();onGo(action.route);}}>{action.label} →</button>}
+            <button className="secondary-action" type="button" onClick={()=>{onClose();onGo(action.route);}}>{action.label} →</button>}
         </div>
       </div>
-    </dialog>,document.body,
+    </Dialog>,document.body,
   );
 }

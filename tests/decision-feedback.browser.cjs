@@ -6,7 +6,7 @@ const {openPlannerPage}=require('./menu-helpers.cjs');
 async function checkChanges(page) {
   await openPlannerPage(page,'Find changes to try','What if?');
   const panel=page.locator('.dc-panel');
-  await panel.getByRole('button',{name:'Find the smallest changes',exact:true}).click();
+  await panel.getByRole('tab',{name:'Find the smallest changes',exact:true}).click();
   const target=panel.getByLabel(/Target ending portfolio value.*today’s dollars/);
   await target.fill('700000');
   await panel.getByRole('button',{name:'Find changes',exact:true}).press('Enter');

@@ -34,17 +34,17 @@ function fixture(couple=false) {
       {page:'taxes',owner,key:'ssClaimMonth',label:'Month your Social Security starts'},
     ]);
     for (const key of ['medicareStartYear','medicareStartMonth','healthcarePre65','healthcarePost65',
-      'hsaQualifiedExpenses','hsaQualifiedPremiums']) healthField(key,owner);
+      'useHsaPayments','hsaQualifiedExpenses','hsaQualifiedPremiums']) healthField(key,owner);
   }
   for (const key of ['useAcaSubsidyEstimate','acaAnnualPremium','acaBenchmarkPremium','acaCoverageMonths',
     'acaCoverageYear']) healthField(key,couple?'shared':'individual');
   labels.set('Healthcare in retirement',medical);
   labels.set(projectionStartSection,[{page:'basics',owner:couple?'shared':'individual',
     key:'projectionStartYear',label:fieldLabel('projectionStartYear')}]);
-  labels.set('Your home',[{page:'spending',key:'mortgageBalance',label:'What you still owe'}]);
+  labels.set('Home, mortgage and rent',[{page:'spending',key:'mortgageBalance',label:'What you still owe'}]);
   const catalog=[...searchCatalog({couple,inputs}),...questionCatalog(couple)];
   const index=searchIndex(catalog,labels,inputs);
-  return query=>predict(index,query);
+  return (query,rows)=>predict(index,query,rows);
 }
 
 test('the new menu names and previous labels lead to the matching destinations',()=>{
@@ -81,6 +81,9 @@ test('the new menu names and previous labels lead to the matching destinations',
     assert.equal(find('Edit balances & contributions').results[0].page,'savings');
     assert.equal(find('Debts and loans').results[0].tab,'debts');
     assert.equal(find('Review balances').results[0].tab,'accounts');
+    assert.equal(find('update balance').results[0].page,'savings');
+    assert.equal(find('balances').results[0].tab,'accounts');
+    assert.equal(find('mortgage balance').results[0].key,'mortgageBalance');
     assert.equal(find('Will my money last?').results[0].tab,'plan');
     assert.equal(find('All years · Full detail').results[0].table,'full');
     assert.equal(find('All years · Compact view').results[0].table,'compact');
@@ -208,7 +211,7 @@ test('recognize comparison, glossary, tax, stress and navigation requests',()=>{
   assert.equal(find('Working budget').results[0].page,'spending');
   assert.equal(find('inheritance').results[0].section,'Inheritances');
   assert.equal(find('Compare plans').results[0].tab,'savedCompare');
-  assert.equal(find('Your home').results[0].section,'Your home');
+  assert.equal(find('Home, mortgage and rent').results[0].section,'Home, mortgage and rent');
   const matches=find('Social Security').results;
   const groups=groupResults(matches);
   assert.equal(groups[0].items[0].key,'ssYear');
@@ -253,6 +256,7 @@ test('distinguish retired months before and with Medicare, working costs and pro
     useAcaSubsidyEstimate:['help paying for Marketplace insurance','Marketplace premium assistance before Medicare','ACA subsidy'],
     acaAnnualPremium:['ACA premium','Yearly price of your health plan'],
     acaBenchmarkPremium:['second cheapest Silver plan','Marketplace benchmark premium'],
+    useHsaPayments:['turn off HSA payments','disable HSA payments'],
     hsaQualifiedExpenses:['HSA payments','HSA medical bills'],
     hsaQualifiedPremiums:['HSA insurance premiums'],
   })) {
@@ -318,6 +322,13 @@ test('calendar years open only existing projections and never set a date implici
   assert.equal(result.projectedYear,2032);
   assert.match(result.title,/2032.*65.*64/);
   assert.deepEqual(predict([],'2031',rows).results,[]);
+  const search=fixture();
+  const inYear=query=>search(query,rows).results;
+  assert.deepEqual([inYear('taxes in 2032')[0].projectedYear,inYear('taxes in 2032')[0].yearTab],[2032,'taxes']);
+  assert.equal(inYear('withdrawals 2032')[0].yearTab,'accounts');
+  assert.equal(inYear('Social Security 2032')[0].key,'ssYear');
+  assert.equal(inYear('Social Security 2032').at(-1).projectedYear,2032);
+  assert.ok(!inYear('taxes in 2031').some(item=>item.projectedYear));
   const find=fixture();
   assert.match(find('SS 2027').results[0].note,/2029 to 2037/);
 });

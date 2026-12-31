@@ -1,6 +1,6 @@
 .year-detail-table {
   --gutter:clamp(14px,2vw,24px);
-  border-radius:14px;
+  border-radius:var(--radius-card);
   overflow:clip;
   container:all-years / inline-size;
   color:var(--ink);
@@ -10,15 +10,13 @@
   padding-inline:var(--gutter);
 }
 .all-years-heading { padding-top:20px; justify-content:space-between; gap:12px }
-.all-years-heading h2 { font:700 26px/1.2 var(--display-font); color:var(--brand-header) }
+.all-years-heading h2 { font:700 24px/1.2 var(--display-font); color:var(--brand-header) }
 .all-years-heading p { color:var(--ink-tertiary); margin-top:4px; font-size:15px }
 .all-years-links { padding-block:4px 8px }
-.all-years-links > button,.all-years-links summary {
-  padding:10px 0; font-size:15px; font-weight:600; text-align:left;
-  color:var(--interactive); text-decoration:underline; text-underline-offset:3px;
+.all-years-links > button {
+  padding:10px 0; text-align:left;
 }
 .all-years-links details[open] { flex:1 0 100%; min-width:0 }
-.all-years-links summary { width:fit-content }
 .all-years-links details > div { max-width:78ch; font-size:15px; line-height:1.55 }
 .all-years-links p { margin-bottom:10px }
 .all-years-notices { padding-inline:var(--gutter) }
@@ -42,7 +40,7 @@
 .year-table-scroll:focus-visible { outline-offset:-3px }
 .projection {
   width:100%; border-collapse:separate; border-spacing:0; text-align:right;
-  font-size:clamp(15px,1.25cqi,17px); line-height:1.4; font-variant-numeric:tabular-nums;
+  font-size:clamp(15px,1.25cqi,18px); line-height:1.4; font-variant-numeric:tabular-nums;
 }
 .projection :is(td,th) { padding:10px clamp(8px,1cqi,20px); vertical-align:middle; }
 .projection thead { position:sticky; top:var(--workspace-header-height,0px); z-index:3 }
@@ -69,13 +67,12 @@
 .projection tbody + tbody[data-milestone=true] [data-year-row] > * { border-top:2px solid var(--line) }
 .projection .year-identity button {
   display:flex; flex-direction:column; justify-content:center; align-items:flex-start;
-  min-width:var(--control-height); color:var(--interactive); font-size:1.08em;
 }
 .projection .year-identity button span { text-decoration:underline; text-underline-offset:3px }
 .projection .year-identity small { color:var(--ink-tertiary); font-weight:400; font-size:max(14px,.86em); white-space:nowrap }
 .projection [data-phase] {
   display:inline-block; font-size:max(14px,.91em); font-weight:600; line-height:1.25;
-  padding:4px 8px; border-radius:5px; color:var(--brand-emphasis); background:var(--brand-tint);
+  padding:4px 8px; border-radius:var(--control-corner); color:var(--brand-emphasis); background:var(--brand-tint);
 }
 .projection [data-phase=bridge] { color:var(--warning-ink); background:var(--warning-bg) }
 .projection [data-phase=mid] { color:var(--positive-ink); background:var(--positive-band) }
@@ -98,7 +95,7 @@
   display:flex; align-items:baseline; font-size:max(14px,.93em); gap:7px;
   text-align:left; color:var(--ink-tertiary); text-wrap:pretty;
 }
-.projection dt i { width:10px; height:10px; flex:none; border-radius:2px }
+.projection dt i { width:10px; height:10px; flex:none; border-radius:var(--radius-mark) }
 .projection dd { margin-left:auto }
 .projection-events td { text-align:left; padding:0 var(--gutter) 12px }
 .projection-events ul { display:flex; align-items:center; flex-wrap:wrap; gap:6px 20px; font-size:max(14px,.93em) }
@@ -121,7 +118,7 @@
   .print-only-owners { display:none }
   .planner-app .year-workspace .year-detail-table { border-radius:var(--radius-panel); --gutter:clamp(16px,3cqw,32px) }
   .all-years-heading { padding-top:var(--gutter) }
-  .all-years-heading h2 { font:600 clamp(23px,3cqw,28px)/1.15 var(--display-font); color:var(--ink); letter-spacing:-.02em }
+  .all-years-heading h2 { font:600 clamp(24px,3cqw,28px)/1.15 var(--display-font); color:var(--ink); letter-spacing:-.02em }
   .compact-year-view > p { padding-inline:var(--gutter); font-size:15px }
   .projection [data-phase] { padding-inline:10px; border-radius:999px }
   /* Keep the selected year and shortfalls visible when hovering over any part of the row. */

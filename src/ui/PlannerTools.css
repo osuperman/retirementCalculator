@@ -1,34 +1,17 @@
-.planner-tool {
-  width:min(660px,calc(100% - 24px)); max-height:90dvh; margin:auto; overflow:auto;
-  background:var(--paper); color:var(--ink); border:1px solid var(--line-strong);
-  border-radius:12px; font-size:16px; line-height:1.5;
-}
-.planner-tool::backdrop { background:var(--backdrop) }
-.tool-heading,.reading-actions,.reading-options {
+.reading-actions,.reading-options {
   display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px;
 }
-.tool-heading {
-  justify-content:space-between; position:sticky; top:0; padding:12px 20px;
-  background:var(--brand-header); color:var(--ink-inverse); z-index:1;
+.tool-content button:not(.primary-action) { text-align:left;
 }
-.tool-heading h2 { font:700 24px/1.2 var(--display-font); flex:1 }
-.tool-content { padding:20px }
-.tool-content button:not(.primary-action) {
-  color:var(--interactive); text-align:left; font-weight:600;
-}
-.tool-content button:hover,.next-steps button:hover { text-decoration:underline }
 .tool-content label { display:block; font-weight:600 }
 .tool-content input:not([type=checkbox]) {
-  display:block; padding:10px 12px; font-weight:400; width:100%; margin:6px 0 12px;
-  background:var(--surface); border:1px solid var(--ink-muted); border-radius:6px;
+  display:block; padding:10px 12px; width:100%; margin:6px 0 12px;
 }
 .question-links button { display:block; width:100%; padding:10px 0; border-top:1px solid var(--line) }
 .question-answer h3 { font:700 22px/1.25 var(--display-font); color:var(--brand-header); margin-bottom:6px }
 .question-answer h3 { margin-top:12px }
-.question-open { margin-top:12px; text-decoration:underline; text-underline-offset:3px }
 .question-test { padding:16px; margin-top:12px; background:var(--surface); border:1px solid var(--line) }
 .question-test p,.question-test small { margin-block:10px; display:block }
-.question-test [role=alert] { color:var(--negative-ink) }
 .reading-options { padding-block:6px 16px; margin-top:18px }
 .reading-options legend { font-weight:650 }
 .reading-options { min-width:0 }
@@ -44,21 +27,18 @@
     padding:clamp(20px,3cqw,32px) clamp(18px,3.85cqw,40px); overflow-wrap:anywhere;
   }
   .workspace-content > .next-steps { margin-top:24px }
-  .next-steps h3 { font:600 clamp(23px,3cqw,28px)/1.15 var(--display-font) }
-  .next-steps summary { font-weight:600; align-content:center }
+  .next-steps h3 { font:600 clamp(24px,3cqw,28px)/1.15 var(--display-font) }
+  .planner-app .workspace-content > .next-steps summary { color:inherit }
   .next-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,192px),1fr)); gap:10px; margin-top:18px }
   .next-actions button {
-    font-weight:600; padding:14px 18px; text-align:left;
-    background:color-mix(in srgb,var(--brand-header),var(--hero-ink) 9%);
+    font-weight:600; padding:13px 17px; text-align:left;
+    background:color-mix(in srgb,var(--brand-header),var(--hero-ink) 9%); border:1px solid var(--brand-border-onfill);
   }
-  .next-actions button:first-child { background:var(--accent); color:var(--accent-ink) }
+  .next-actions button:first-child { background:var(--accent); color:var(--accent-ink); border-color:var(--accent) }
   .next-steps :focus-visible,.settings-export-toggle:focus-visible { outline-color:var(--focus-inverse) }
   .settings-export-toggle { text-align:left; margin-top:18px; color:var(--hero-ink-soft); padding:8px 0 }
   .settings-export-toggle strong { color:var(--hero-ink); text-decoration:underline; text-underline-offset:3px }
   .settings-export-toggle:hover strong { text-decoration-thickness:2px }
   #settings-export > div { margin-top:12px }
   html[data-contrast] .next-actions button { border:2px solid currentColor }
-}
-@media(max-width:540px) {
-  .tool-heading,.tool-content { padding:14px }
 }

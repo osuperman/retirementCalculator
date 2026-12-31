@@ -1,8 +1,7 @@
 .cost-sections .cost-dates {display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
-.cost-sections .cost-dates button {flex:1 1 175px;text-align:left;padding:10px 14px;border-radius:6px;border:1px solid var(--line);border-top:3px solid var(--chart-milestone);background:var(--surface-muted);color:var(--interactive);font-weight:650;overflow-wrap:anywhere}
+.cost-sections .cost-dates button {flex:1 1 175px;text-align:left;padding:10px 14px;border-radius:var(--control-corner);border:1px solid var(--line);border-top:3px solid var(--chart-milestone);background:var(--surface-muted);color:var(--interactive);font-weight:650;overflow-wrap:anywhere}
 .cost-dates strong {display:block;font:700 22px var(--display-font);color:var(--brand-header)}
 .cost-dates small {display:block;font-size:14px;font-weight:400;color:var(--ink-secondary)}
-.cost-sections .cost-links button {color:var(--interactive);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .cost-sections .cost-dates button:hover {border-color:var(--interactive)}
 .year-figures {display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
 .year-figures > div {flex:1 1 100px;border-left:2px solid var(--line-strong);padding:4px 9px;overflow-wrap:anywhere}

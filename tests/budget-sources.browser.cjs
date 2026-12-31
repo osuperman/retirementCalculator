@@ -155,7 +155,7 @@ async function run() {
     await detail.getByText(/Applied to your current plan/).waitFor();
     assert.match(await detail.innerText(),/\$5,766.67/);
     assert.equal((await read()).baseExpenses,68000);
-    await button(detail,'Review tax estimate').click();
+    await button(detail,'Open Projected taxes').click();
     await button(page,'← Return to January 2027').click();
     await page.locator('[data-budget-month="1"]:focus').waitFor();
     await detail.waitFor();

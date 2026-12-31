@@ -191,7 +191,7 @@ const hints = {
     'Adjust market assumptions':'What returns and risks are being tested?',
   },
   budget: {
-    'Your home':'How much will I pay in rent or home costs?',
+    [spendingSections.budget]:'What will my home, mortgage or rent cost?',
     'Care and one-time costs':'When will I need extra money?',
     'Moving, state taxes and giving':'What if I move or give money away?',
     'Investment fees and share in stocks':'What do I pay in fees and how much is in stocks?',

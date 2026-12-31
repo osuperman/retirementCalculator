@@ -1,17 +1,19 @@
 import { useState } from 'react';
-import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { selectedYearLine } from './saleMarker.jsx';
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { getDisplayInputs } from '../finance/engine.js';
 import { personName } from '../finance/fieldLabels.js';
 import { conversionLinks } from './editSources.js';
 import { marketplaceStatus } from '../finance/marketplaceStatus.js';
-import { COST_SECTIONS, healthcareSection, PAGE_TITLES } from './navigation.js';
+import { COST_SECTIONS, healthcareSection, PAGE_TITLES, taxSettingsTitle } from './navigation.js';
 import { costRows, costSeries, costSummary, periodRows } from './costModel.js';
 import { MoneyYearPanel } from './MoneyYearPanel.jsx';
 import { fieldMoneyRole, moneyRole } from './moneyRoles.js';
 import { healthcareCoverage } from './planCoverage.js';
 import { ProjectionBlocker, ProjectionNotices } from './ProjectionNotices.jsx';
 import { yearLabel, yearSpan, yearTick } from './yearLabels.js';
+import { PageTabs, TabPanel } from './PageTabs.jsx';
 import './CostDashboards.css';
 
 const dollar = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
@@ -81,14 +83,14 @@ function History({rows,view,onYear,real,selectedYear,onSelectYear}) {
           onMouseDown={(_,event)=>event.preventDefault()}
           onClick={point=>{ if (point?.activeLabel != null) pick(Number(point.activeLabel)); }}>
           <CartesianGrid vertical={false} strokeDasharray="3 4" stroke="var(--line)"/>
-          <XAxis dataKey="year" tickFormatter={year=>yearTick(year,rows)} minTickGap={22} interval="preserveStartEnd" tickLine={false} axisLine={false} tick={{fontSize:12}}/>
-          <YAxis width={62} tickFormatter={n=>compact.format(n)} tickLine={false} axisLine={false} tick={{fontSize:12}}/>
+          <XAxis dataKey="year" tickFormatter={year=>yearTick(year,rows)} minTickGap={22} interval="preserveStartEnd" tickLine={false} axisLine={false} tick={{fontSize:12,fill:'var(--ink-muted)'}}/>
+          <YAxis width={62} tickFormatter={n=>compact.format(n)} tickLine={false} axisLine={false} tick={{fontSize:12,fill:'var(--ink-muted)'}}/>
           <Tooltip content={<ChartTooltip lines={view.lines}/>} labelFormatter={year=>(year===selected.year?'Selected':'Preview')+' · '+yearLabel(year,rows)+' · '+(real?'Today’s dollars':'Future dollars')} isAnimationActive={false} formatter={money} cursor={view.lines?{stroke:'var(--ink-secondary)'}:{fill:'var(--brand-tint)'}}/>
           {visible.map(({key,label,index,hasAmount})=>view.lines?
             <Line key={key} name={label} dataKey={key} type="linear" stroke={palette[index]} strokeDasharray={strokes[index]} strokeWidth={3}
               strokeOpacity={hasAmount?1:0} activeDot={hasAmount?{r:5}:false} dot={false} isAnimationActive={false}/>:
             <Bar key={key} name={label} dataKey={key} fill={palette[index]} stackId="total" isAnimationActive={false}/>)}
-          {rows.length>1 && <ReferenceLine x={selected.year} stroke="var(--ink)" strokeDasharray="4 3" strokeWidth={2} isFront/>}
+          {rows.length>1 && selectedYearLine(selected.year)}
           {view.lines && visible.map(({key,index,hasAmount})=>hasAmount && <ReferenceDot key={key} x={selected.year}
             y={selected[key]} r={5} stroke="var(--surface)" strokeWidth={2} fill={palette[index]} isFront/>)}
         </Chart>
@@ -103,7 +105,7 @@ function History({rows,view,onYear,real,selectedYear,onSelectYear}) {
           <thead><tr><th scope="col">Year and {rows[0].spouseAge != null ? 'ages' : 'age'}</th>
             {fields.map(([key,label])=><th scope="col" key={key}>{label}</th>)}</tr></thead>
           <tbody>{rows.map(row=><tr key={row.year} aria-current={selected.year===row.year?'true':undefined}>
-            <th scope="row"><button type="button" onClick={()=>onYear(row.year)}>{yearLabel(row.year,row)} →</button></th>
+            <th scope="row"><button className="text-action" type="button" onClick={()=>onYear(row.year)}>{yearLabel(row.year,row)} →</button></th>
             {fields.map(([key])=><td key={key} data-money={costRole(key,row[key])}>{money(row[key])}</td>)}
           </tr>)}</tbody>
           <tfoot><tr><th scope="row">Total</th>
@@ -127,16 +129,16 @@ function ReviewCosts({health,plan,couple,rows,totals,onYear,onSetting,onPage,onC
       <h3>Income that can affect taxes</h3>
       <p>Roth conversions total <strong data-money={costRole('conversion',totals.conversion)}>{money(totals.conversion)}</strong>.{' '}
         {conversions} The taxable portion depends on your plan’s account details.</p>
-      <p>{required ? <>Projected required withdrawals total <strong data-money={moneyRole(totals.rmd + totals.inheritedRmd,'transfer')}>{money(totals.rmd + totals.inheritedRmd)}</strong>, including <span data-money={costRole('inheritedRmd',totals.inheritedRmd)}>{money(totals.inheritedRmd)}</span> from inherited accounts. <button onClick={()=>onYear(required.year)}>Review {yearLabel(required.year,rows)} →</button></> : 'No required withdrawals appear in this period.'}</p>
+      <p>{required ? <>Projected required withdrawals total <strong data-money={moneyRole(totals.rmd + totals.inheritedRmd,'transfer')}>{money(totals.rmd + totals.inheritedRmd)}</strong>, including <span data-money={costRole('inheritedRmd',totals.inheritedRmd)}>{money(totals.inheritedRmd)}</span> from inherited accounts. <button className="text-action" onClick={()=>onYear(required.year)}>See {yearLabel(required.year,rows)} →</button></> : 'No required withdrawals appear in this period.'}</p>
     </>}
     <p>Medicare surcharges (IRMAA) total <strong data-money={costRole('surcharge',totals.surcharge)}>{money(totals.surcharge)}</strong> across {surcharges.length} {surcharges.length===1?'year':'years'}.
-        {surcharges.length>0 && <> The plan normally uses income from two years earlier. Approved amounts or missing history can change the income used. <button onClick={()=>onYear(surcharges[0].year,'taxes')}>See {yearLabel(surcharges[0].year,rows)} →</button></>}
+        {surcharges.length>0 && <> The plan normally uses income from two years earlier. Approved amounts or missing history can change the income used. <button className="text-action" onClick={()=>onYear(surcharges[0].year,'taxes')}>See {yearLabel(surcharges[0].year,rows)} →</button></>}
     </p>
     <div className="cost-links">
-      <button onClick={()=>health ? onCost(healthcareSection) : onPage('taxes')}>{health?'Edit healthcare costs and Medicare start date':'Review tax settings'} →</button>
-      {health && <button onClick={()=>target('useAcaSubsidyEstimate')}>Marketplace coverage →</button>}
-      <button onClick={()=>target('historicalMagi')}>Medicare income history →</button>
-      <button onClick={()=>onCost(COST_SECTIONS[health?1:2])}>{health?'Health inflation and care':'State taxes and giving'} →</button>
+      <button className="text-action" onClick={()=>health ? onCost(healthcareSection) : onPage('taxes')}>{health?'Edit healthcare costs and Medicare start date':'Edit '+taxSettingsTitle} →</button>
+      {health && <button className="text-action" onClick={()=>target('useAcaSubsidyEstimate')}>Edit Marketplace coverage →</button>}
+      <button className="text-action" onClick={()=>target('historicalMagi')}>Edit Medicare income history →</button>
+      <button className="text-action" onClick={()=>onCost(COST_SECTIONS[health?1:2])}>{health?'Edit health inflation and care':'Edit state taxes and giving'} →</button>
     </div>
   </section>;
 }
@@ -164,6 +166,13 @@ function CostDashboard({health=false,inputs,results,real,onPage,onYear,onSetting
     : [['combinedTax','Total taxes'],['tax','Income tax and penalties'],['payroll','Employee payroll tax']];
   return <div className="cost-report">
     <section>
+      <PageTabs id={health?'health-costs':'tax-costs'} label="Breakdown" view={views.indexOf(view)} value={views.indexOf(view)}
+        tabs={views.map((v,i)=>[i,v.label,v.retired && !rows.some(row=>row.retired)])}
+        onChange={i=>{
+          if (views[i].retired && !retirementOnly) setPeriod('retirement');
+          setViewIndex(i);
+        }}/>
+      <TabPanel id={health?'health-costs':'tax-costs'} value={views.indexOf(view)}>
       <div className="cost-toolbar">
         <h3>{health?PAGE_TITLES.healthReport:PAGE_TITLES.taxReport}</h3>
         <select aria-label="Projection period" value={active} onChange={e=>{
@@ -173,31 +182,25 @@ function CostDashboard({health=false,inputs,results,real,onPage,onYear,onSetting
           {Object.entries(periods).map(([key,label])=><option key={key} value={key} disabled={!periodRows(all,key).length}>{label}</option>)}
         </select>
       </div>
-      {gaps.length > 0 && <div className="cost-missing">
+      {gaps.length > 0 && <div className="notice cost-missing" data-level="warning">
         <strong>Some healthcare estimates are missing.</strong> The plan counts each blank amount as $0. Enter a yearly estimate or enter 0 if you expect no costs.
         {gaps.map(target=><div key={target.owner+target.fields[0]}>
-          <button type="button" onClick={()=>onSetting(target)}>{target.label} →</button>
+          <button className="text-action" type="button" onClick={()=>onSetting(target)}>{target.label} →</button>
         </div>)}
       </div>}
       <dl className="cost-metrics">
         {metrics.map(([key,label])=><div key={key}><dt>{label}</dt><dd data-money={costRole(key,totals[key])}>{money(totals[key])}</dd></div>)}
         <div><dt>Highest year</dt><dd>{peak ? <button onClick={()=>inspect(peak.year)}><b data-money={costRole(totalKey,peak[totalKey])}>{money(peak[totalKey])}</b> <span>in {yearLabel(peak.year,rows)} →</span></button> : 'None'}</dd></div>
       </dl>
-      <div role="group" data-page-view={views.indexOf(view)} className="control-switch cost-switch" aria-label="Breakdown">
-        {views.map((v,i)=><button type="button" key={v.label} disabled={v.retired && !rows.some(row=>row.retired)}
-          aria-pressed={view===v} onClick={()=>{
-            if (v.retired && !retirementOnly) setPeriod('retirement');
-            setViewIndex(i);
-          }}>{v.label}</button>)}
-      </div>
       <History key={view.label} rows={rows} view={view} real={real} onYear={inspect} selectedYear={selectedYear} onSelectYear={onSelectYear}/>
       <ProjectionNotices className="cost-notices" shown={gaps} {...{inputs,results,notices,onSetting,onGo,onYear}}/>
+      </TabPanel>
     </section>
     <ReviewCosts health={health} plan={plan} couple={inputs.mode==='couple'} rows={rows} totals={totals}
       conversions={!health && <span className="cost-conversions print:hidden">
         {conversionLinks(inputs,results.yearlyData,rows,selectedYear).map(({owner,year})=>
-          <button type="button" key={owner} onClick={()=>onGo({tab:'roth',mode:'edit',view:owner,actionYear:year})}>
-            Review yearly conversions{owner!=='individual' && ' for '+personName(inputs,owner)} · {yearLabel(year,rows)} →
+          <button className="text-action" type="button" key={owner} onClick={()=>onGo({tab:'roth',mode:'edit',view:owner,actionYear:year})}>
+            Edit yearly Roth conversions{owner!=='individual' && ' for '+personName(inputs,owner)} · {yearLabel(year,rows)} →
           </button>)}
       </span>}
       onYear={inspect} onPage={onPage} onCost={onCost} onSetting={onSetting}/>

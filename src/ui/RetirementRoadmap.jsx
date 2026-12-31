@@ -28,15 +28,15 @@ export function RetirementRoadmap({inputs,results,real,onGo,scenarioId,draftKey}
       </div>
     </div>
     <p>See what’s coming up in the next year, three years or five years. Open a checklist for tasks and reminders. Some events have only a year, so check the month before making arrangements.</p>
-    {journal.error && <p role="alert">{journal.error}</p>}
-    {!items.length && <p>Your plan doesn’t cover these dates. It starts in {yearLabel(first,results)} and ends in {yearLabel(results.yearlyData.at(-1)?.year,results)}. <button onClick={()=>onGo({tab:'settings',page:'basics'})}>Check my dates →</button></p>}
+    {journal.error && <p role="alert" className="notice" data-level="problem">{journal.error}</p>}
+    {!items.length && <p>Your plan doesn’t cover these dates. It starts in {yearLabel(first,results)} and ends in {yearLabel(results.yearlyData.at(-1)?.year,results)}. <button className="text-action" onClick={()=>onGo({tab:'settings',page:'basics'})}>Check my dates →</button></p>}
     {items.map(group=><div className="roadmap-year" key={group.year}>
       <div><strong>{group.year}</strong> {group.period}<p>{group.spouseAge==null?'Age '+group.age:'Ages '+group.age+' and '+group.spouseAge}</p></div>
       <div>
         {group.dates.map((date,i)=><p key={i}><b>{date.label}</b> · {date.detail}</p>)}
         {group.nextTask && <p><b>{group.nextTask.title}</b> · {group.nextTask.detail}</p>}
         {group.reminders.map(task=><p key={task.id}><b>{task.detail || 'Reminder'}</b> · {task.title}</p>)}
-        {!journal.error && <button onClick={()=>onGo({tab:'annual',actionYear:group.year})}>
+        {!journal.error && <button className="text-action" onClick={()=>onGo({tab:'annual',actionYear:group.year})}>
           Open checklist · {yearLabel(group.year,group)} →</button>}
         {!journal.error && group.remaining>0 && <span> · {group.remaining} {group.remaining===1?'item':'items'} left</span>}
         {!journal.error && !group.remaining && <span> All caught up for this period.</span>}

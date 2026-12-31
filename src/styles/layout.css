@@ -3,7 +3,7 @@
   .planner-app { background:var(--canvas); }
   .planner-app :is(.overview-heading, .workspace-heading) h2 {
     font-family:var(--display-font);
-    font-size:clamp(26px,2.2vw,36px);
+    font-size:clamp(24px,2.2vw,36px);
     color:var(--brand-header);
   }
   .planner-app .summary-name { font-size:.72em; color:var(--ink-muted); font-weight:400; }
@@ -24,7 +24,7 @@
   color:var(--brand-header);
   background:var(--surface);
   padding:12px 16px;
-  border-radius:6px;
+  border-radius:var(--control-corner);
   font-weight:650;
 }
 .skip-planner:focus { transform:translate(-50%,0); }
@@ -33,11 +33,11 @@
 }
 .planner-app .overview-heading h2:focus-visible {outline:2px solid var(--focus);outline-offset:4px}
 .workspace-status { display:flex; flex-wrap:wrap; align-items:center; gap:10px 20px; max-width:1800px; margin:auto; padding:18px 28px; color:var(--ink-secondary); font-size:14px; }
-.workspace-status button { color:var(--interactive); text-decoration:underline; text-underline-offset:3px; }
 .workspace-status .danger { color:var(--negative); }
 .workspace-status .caution { color:var(--warning-ink); }
 .workspace-heading { display:block; max-width:1800px; margin:0 auto; padding:24px 28px 20px; }
-.workspace-heading .workspace-status { padding:12px 0 0; margin:0; border-top:1px solid var(--line); }
+.workspace-heading .workspace-status { padding:12px 0 0; margin:0; }
+.workspace-status button { text-align:left; }
 .workspace-heading h2 { font-size:24px; font-weight:700; }
 .planner-app .quick-sidebar { top:calc(var(--workspace-header-height,0px) + 24px); }
 .workspace-heading p { max-width:78ch; margin-top:6px; color:var(--ink-muted); }
@@ -46,7 +46,7 @@
   color:var(--ink); background:var(--surface); border-bottom:1px solid var(--line-soft);
 }
 .planner-app .planner-header h1 {
-  font:600 21px/1.2 var(--display-font); letter-spacing:-.02em; color:var(--brand-header);
+  font:600 20px/1.2 var(--display-font); letter-spacing:-.02em; color:var(--brand-header);
 }
 .planner-header .scenario-menu summary {display:flex; align-items:center; gap:6px; color:var(--primary); font-weight:600}
 .planner-header .scenario-menu summary:hover {background:var(--surface-muted)}
@@ -57,9 +57,8 @@
 .forecast-toolbar button, .active-plan-label { color:var(--ink-tertiary); font-size:14px; font-weight:500; }
 .forecast-toolbar button {text-decoration:underline;text-underline-offset:3px}
 .forecast-toolbar button:hover {color:var(--interactive)}
-.preview-note, .copy-notice { background:var(--brand-tint); color:var(--brand-emphasis); padding:10px 14px; display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; font-size:14px; }
-.preview-note { margin-bottom:14px; border-left:3px solid var(--primary); }
-.preview-note button, .copy-notice button { font-weight:650; text-decoration:underline; }
+.preview-note, .copy-notice { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; }
+.preview-note { margin-bottom:14px; }
 .scenario-toolbar { display:flex; gap:12px; align-items:center; }
 .workspace-status strong { overflow-wrap:anywhere; }
 @media screen and (min-height:650px) and (min-width:761px) {
@@ -92,14 +91,14 @@
   .planner-header .forecast-toolbar button {display:none}
   .planner-header .plan-selectors label {display:block;grid-row:1;font-size:14px;color:var(--ink-secondary);overflow-wrap:anywhere}
   .planner-header .active-plan-label {grid-column:2}
-  .planner-app .planner-header select {font-size:14px; padding-inline:3px; min-width:0;grid-row:2;width:100%;max-width:none}
+  .planner-app .planner-header select { padding-inline:3px; min-width:0;grid-row:2;width:100%;max-width:none}
   .planner-app .scenario-toolbar select {grid-column:2}
   .planner-app .scenario-menu {grid-column:3;grid-row:1/3;align-self:end;justify-self:end}
   .planner-app .scenario-menu summary {padding-inline:4px;line-height:1.2}
   .planner-app .scenario-menu > div {width:min(280px,90vw)}
 }
 @media (max-width:380px) {
-  .planner-app .planner-header h1 { font-size:17px; }
+  .planner-app .planner-header h1 { font-size:18px; }
 }
 @media (max-width:360px) {
   .planner-app .planner-header {padding-inline:10px}
@@ -110,10 +109,9 @@
 .scenario-menu { position:relative; }
 .scenario-menu[open] > div { max-height: min(64dvh,540px); overflow-y:auto; overscroll-behavior:contain; }
 .scenario-menu summary { padding:8px; list-style:none; }
-.scenario-menu > div { position:absolute; right:0; top:100%; width:210px; z-index:60; padding:7px; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:8px; box-shadow:0 8px 24px var(--shadow-menu); }
-.scenario-menu button { font-size:14px; display:block; width:100%; padding:9px 12px; text-align:left; border-radius:4px; }
+.scenario-menu > div { position:absolute; right:0; top:100%; width:210px; z-index:60; padding:7px; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:var(--control-corner); box-shadow:0 8px 24px var(--shadow-menu); }
+.scenario-menu button { font-size:14px; display:block; width:100%; padding:9px 12px; text-align:left; border-radius:var(--radius-mark); }
 .scenario-menu button:hover { background:var(--surface-muted); }
-.assistant-launch { padding:7px 12px; border:1px solid var(--brand-border-soft); border-radius:5px; color:var(--interactive); font-size:14px; white-space:nowrap; }
 .planner-workspace { max-width:var(--workspace-max-width); margin:auto; display:grid; grid-template-columns:var(--sidebar-width,196px) 16px minmax(0,1fr); gap:8px; padding:24px 72px 40px 20px; align-items:start; }
 .sidebar-resize-controls { align-self:stretch; position:relative; min-height:180px; }
 .sidebar-resize-controls::before {content:'';position:absolute;inset:0 auto 0 -8px;border-left:1px solid var(--line)}
@@ -121,7 +119,7 @@
   position:sticky; top:calc(var(--workspace-header-height,0px) + 31vh); z-index:3;
   display:grid; place-items:center; width:26px; margin-left:-8px;
   background:var(--surface); color:var(--interactive); border:1px solid var(--brand-border);
-  border-left:2px solid var(--interactive); border-radius:0 8px 8px 0;
+  border-left:2px solid var(--interactive); border-radius:0 var(--control-corner) var(--control-corner) 0;
 }
 .sidebar-collapse:hover {background:var(--brand-tint)}
 .sidebar-divider { position:absolute; top:44px; bottom:0; width:24px; margin-left:-4px; cursor:col-resize; touch-action:none; }
@@ -132,28 +130,24 @@
 .workspace-content { min-width:0; }
 .planner-workspace.has-changes { grid-template-columns:var(--sidebar-width,196px) 16px minmax(0,1fr) 300px; }
 .planner-workspace.sidebar-collapsed.has-changes { grid-template-columns:16px minmax(0,1fr) 300px; }
-.changes-panel { position:sticky; top:calc(var(--workspace-header-height,0px) + 24px); max-height:calc(100vh - var(--workspace-header-height,0px) - 44px); overflow-y:auto; padding:16px; border:1px solid var(--line-strong); border-radius:10px; background:var(--surface); }
+.changes-panel { position:sticky; top:calc(var(--workspace-header-height,0px) + 24px); max-height:calc(100vh - var(--workspace-header-height,0px) - 44px); overflow-y:auto; padding:16px; border:1px solid var(--line-strong); border-radius:var(--radius-notice); background:var(--surface); }
 .changes-heading { display:flex; align-items:center; justify-content:space-between; }
 .changes-heading h2 { font-size:18px; font-weight:700; }
-.changes-panel > .help-note { margin-bottom:0; }
+.changes-panel > .notice { margin-bottom:0; }
 .changes-panel > .text-action { margin-top:4px; text-align:left; text-wrap:balance; }
 .changes-panel > .muted { line-height:1.35; }
-.workspace-content > .dashboard-overview,.workspace-content > .workspace-heading { padding:0 0 20px; }
+.workspace-content > .dashboard-overview { padding:0 0 20px; }
+.workspace-content > .workspace-heading { padding:0 0 14px; }
 .workspace-main > .plan-report > .dashboard-charts > div { box-shadow:none; }
 .workspace-settings .workspace-main { display:none; }
+@media screen {
+  /* Things to check has the page to itself. The forms stay mounted to keep drafts. */
+  .is-reviewing :is(.settings-heading,.settings-editor > :not(.plan-review),.workspace-content > .dashboard-overview) { display:none!important; }
+}
 
 .workspace-years .dashboard-charts,.workspace-years .plan-explanation,.workspace-years .report-notes { display:none; }
 .workspace-plan .report-notes { margin-top:24px; }
 .workspace-plan .report-notes > div { box-shadow:none; }
-.workspace-dialog { border:1px solid var(--line); padding:28px; border-radius:10px; width:min(460px,calc(100vw - 32px)); margin:auto; background:var(--surface); color:var(--ink); }
-.workspace-dialog::backdrop { background:var(--backdrop); }
-.workspace-dialog h2 { font-size:21px; font-weight:700; }
-.workspace-dialog p { margin:8px 0 22px; font-size:14px; color:var(--ink-muted); }
-.workspace-dialog label { display:block; margin-bottom:6px; font-size:14px; }
-.workspace-dialog input { width:100%; border:1px solid var(--line-strong); border-radius:5px; padding:10px; }
-.dialog-actions { display:flex; justify-content:flex-end; gap:20px; margin-top:24px; }
-.save-error { padding:12px 28px; background:var(--negative-bg); color:var(--negative-ink); }
-.planner-app .settings-view input[aria-invalid=true] {border-color:var(--negative-ink)}
 .settings-view .field-error {margin-top:6px;font-weight:600;color:var(--negative-ink)}
 @media (max-width:1100px) {
   .planner-workspace { padding-inline:14px 72px; }
@@ -163,15 +157,13 @@
 }
 @media (max-width:760px) {
   .planner-header { padding:16px; flex-wrap:wrap; gap:12px; }
-  .planner-header h1 { font-size:21px; }
-  .workspace-settings .workspace-heading .summary-name { display:block; margin-top:4px; }
-  .workspace-settings .workspace-heading .summary-name::before { content:none; }
+  .planner-header h1 { font-size:20px; }
   .scenario-toolbar { width:100%; gap:8px; }
   .scenario-toolbar select { min-width:0; flex:1; width:100%; }
   .scenario-toolbar button { font-size:14px; padding:9px; }
   .scenario-menu summary { font-size:14px; }
   .planner-workspace.has-changes { padding-bottom:62vh; }
-  .changes-panel { inset:auto 0 0; width:100%; max-height:55vh; border-radius:12px 12px 0 0; }
+  .changes-panel { inset:auto 0 0; width:100%; max-height:55vh; border-radius:var(--radius-notice) var(--radius-notice) 0 0; }
   .planner-workspace { display:flex; flex-direction:column; padding:18px 16px 24px; gap:18px; }
   .workspace-content { width:100%; }
   .planner-workspace > .quick-sidebar { order:0; }

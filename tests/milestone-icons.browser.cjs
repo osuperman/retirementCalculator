@@ -104,7 +104,7 @@ async function check() {
         await page.setViewportSize({width,height:900});
         await savings.locator('.pv-marks').getByRole('button',{name:/Retirement/}).click();
         await checkChart(savings,events,2029);
-        await savings.getByRole('button',{name:'View portfolio by account'}).click();
+        await savings.getByRole('button',{name:'Open Portfolio over time'}).click();
         await checkChart(accounts,events,2029);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
         await openPlannerPage(page,'Summary');

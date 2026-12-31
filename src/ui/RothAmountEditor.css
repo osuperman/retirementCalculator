@@ -32,13 +32,13 @@
 .roth-amount-editor > .ra-field { margin-top: 16px; max-width: 28rem }
 .ra-field, .ra-frequency { min-width: 0; font-weight: 650 }
 .ra-field, .ra-field > label { display: grid; gap: 6px }
-.ra-field select { width: 100%; min-width: 0; font-weight: 500 }
+.ra-field select { width: 100%; min-width: 0 }
 .ra-currency {
   display: flex;
   align-items: center;
   background: var(--surface);
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-notice);
   padding-left: 12px;
   gap: 6px;
   font-weight: 500;

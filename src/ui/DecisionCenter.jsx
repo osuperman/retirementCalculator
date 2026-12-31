@@ -9,6 +9,7 @@ import { fmtMoneyFull, getDisplayInputs, simulatePlan } from '../finance/engine.
 import { decisionLimits, decisionMetrics } from '../finance/decisionSearch.js';
 import { decisionNotes, decisionOwners, ownerName, scenarioIdeas } from './decisionModel.js';
 import { ProjectionBlocker, ProjectionNotices } from './ProjectionNotices.jsx';
+import { PageTabs, TabPanel } from './PageTabs.jsx';
 import './DecisionCenter.css';
 
 const modes={review:'Your priorities',optimize:'Find the smallest changes',ideas:'Scenario ideas'};
@@ -64,14 +65,14 @@ function Comparison({report,options,onApply,onSave,budgetPending,...props}) {
         {baseline.meets ? ' Changes are optional.' : best.meets ? ' The first alternative ranks highest for your priority.' :
           best.funded ? ' Try wider limits or a smaller target.' : ' Try widening your limits.'}</p>
     </div>}
-    {!!invalid && <p role="alert">We couldn’t finish {invalid} {invalid===1?'projection':'projections'}, so we left {invalid===1?'it':'them'} out.</p>}
+    {!!invalid && <p role="alert" className="notice" data-level="problem">We couldn’t finish {invalid} {invalid===1?'projection':'projections'}, so we left {invalid===1?'it':'them'} out.</p>}
     {!choice ? <p>Try allowing a larger change in one of the settings to see more options.</p> :
       <div className="dc-highlight">
         <div className="dc-preview-title">
           <h3>{title(choice)}</h3>
           <div className="dc-line">
             <button className="primary-action" onClick={()=>onSave(choice.plan,title(choice))}>Save as new plan</button>
-            <button className="dc-link" onClick={async()=>{
+            <button className="text-action" onClick={async()=>{
               const draft=budgetPending?' Your unapplied budget draft will stay in Spending.':'';
               if (await confirmAction('Apply “'+title(choice)+'” to your current plan? Your saved copies will stay as they are.'+draft)) onApply(choice.plan);
             }}>Apply to current plan</button>
@@ -89,7 +90,7 @@ function Comparison({report,options,onApply,onSave,budgetPending,...props}) {
         <th>Bills covered?</th><th>First shortfall</th><th>Uncovered bills</th><th>Income taxes</th><th>Ending portfolio value</th>
       </tr></thead>
         <tbody>{[baseline,...choices].map((row,i)=><tr key={i} className={row===choice?'dc-active':''}>
-          <th scope="row">{i===0?'Current plan':<button aria-pressed={row===choice} onClick={()=>select(i-1)}>{title(row)}</button>}</th>
+          <th scope="row">{i===0?'Current plan':<button className="text-action" aria-pressed={row===choice} onClick={()=>select(i-1)}>{title(row)}</button>}</th>
           <td>{row.funded?'Yes':'No'}</td><td>{row.firstGap ? yearLabel(row.firstGap,row.plan) : 'None'}</td><td>{money(row.unpaid)}</td>
           <td>{money(row.tax)}</td><td>{money(row.ending)}
             {target>0 && <span className="dc-basis">{targetDistance(row.ending,target)}</span>}
@@ -159,12 +160,12 @@ function SearchForm({owner,inputs,job,setJob,onSetting}) {
     <div className="dc-line">
       <button className="primary-action" disabled={job?.running}>Find changes</button>
       {job?.running && <><span role="status">{job.total ? job.tested+' of '+job.total+' tested':'Testing combinations…'}</span>
-        <button className="dc-link" type="button" onClick={reset}>Cancel</button></>}
+        <button className="text-action" type="button" onClick={reset}>Cancel</button></>}
     </div>
     {shared.lifestyleBudget?.enabled && <p>We only trim optional spending, before applying age limits and changes in spending over time. Any separate amount for a surviving spouse stays the same.</p>}
     {!!limits.delay && !p.salaryIncome && !p.salaryConfirmed && <p>You haven’t confirmed a salary for the extra years of work.
       Enter yearly pay or confirm $0 if you expect no pay.{' '}
-      <button type="button" className="metric-jump" onClick={()=>onSetting({owner,fields:['salaryIncome']})}>
+      <button type="button" className="text-action" onClick={()=>onSetting({owner,fields:['salaryIncome']})}>
         Review salary{owner!=='individual' && ' for '+ownerName(inputs,owner)}
       </button></p>}
     <details><summary>How changes are ranked</summary>
@@ -191,7 +192,7 @@ function Optimizer(props) {
       <SearchForm key={owner} owner={owner} inputs={props.inputs} onSetting={props.onSetting} job={job} setJob={setJob}/>
     </div>
     {!job && <p className="dc-empty">Your results will appear here. Set your limits, then choose Find changes.</p>}
-    {job?.error && <p role="alert">{job.error}</p>}
+    {job?.error && <p role="alert" className="notice" data-level="problem">{job.error}</p>}
     {job?.report && <Comparison {...props} report={job.report} options={job.options}/>}
   </section>;
 }
@@ -219,15 +220,15 @@ function Center({initialMode='review',onGo,onYear,...props}) {
   if (!facts) return <div className="dc-panel">
     <ProjectionBlocker {...props} onGo={onGo} onYear={onYear}>We need a projection before we can compare changes.</ProjectionBlocker></div>;
   return <div className="dc-panel">
+    <PageTabs id="decisions" label="Decision tools" view={mode} tabs={Object.entries(modes)} value={mode} onChange={setMode}/>
+    <TabPanel id="decisions" value={mode}>
     <div className="dc-head">
       <div><span>Current projection · today’s dollars</span>
         <h3>{facts.funded?'Your plan could cover your bills through '+yearLabel(end,results):facts.firstGap?'Your first shortfall could come in '+yearLabel(facts.firstGap,results):'You may have trouble covering all your bills'}</h3>
         <p>{facts.unpaid>0 && <>You’d need {money(facts.unpaid)} more to cover expenses across the plan. </>}You could have {money(facts.ending)} left at the end.</p>
       </div>
-      <button onClick={()=>onYear(facts.firstGap ?? end)}>See what happens in {yearLabel(facts.firstGap ?? end,results)} →</button>
+      <button className="text-action" onClick={()=>onYear(facts.firstGap ?? end)}>See what happens in {yearLabel(facts.firstGap ?? end,results)} →</button>
     </div>
-    <div className="control-switch dc-switch" data-page-view={mode} role="group" aria-label="Decision tools">{Object.entries(modes).map(([id,label])=>
-      <button key={id} onClick={()=>setMode(id)} aria-pressed={id===mode}>{label}</button>)}</div>
     {mode==='review' && <section>
       <h3>Where should I start?</h3>
       <p>These suggestions use your dates, income and expenses, along with the forecast you chose and any first-year market change you set. Your actual returns may differ.</p>
@@ -239,12 +240,13 @@ function Center({initialMode='review',onGo,onYear,...props}) {
       <ol>{notes.slice(1).map(({title,detail,link,target},i)=><li key={title}>
         <span>{i+1}</span>
         <div><b>{title}</b><p>{detail}</p></div>
-        <button className="dc-link" onClick={()=>target.tab||target.page?onGo({...target,tab:target.tab || 'settings'}):setMode(target.mode)}>{link} →</button>
+        <button className="text-action" onClick={()=>target.tab||target.page?onGo({...target,tab:target.tab || 'settings'}):setMode(target.mode)}>{link} →</button>
       </li>)}</ol>
     </section>}
     {mode==='optimize' && <Optimizer {...props} onYear={onYear}/>}
     {mode==='ideas' && <Ideas {...props} onYear={onYear}/>}
-    <ProjectionNotices className="dc-notices" {...{inputs,results,notices,onGo,onYear}} onSetting={props.onSetting}/>
+    <ProjectionNotices {...{inputs,results,notices,onGo,onYear}} onSetting={props.onSetting}/>
+    </TabPanel>
   </div>;
 }
 

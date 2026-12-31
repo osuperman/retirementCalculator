@@ -25,7 +25,7 @@ const assert=require('node:assert/strict');
     const dialog=page.getByRole('dialog',{name:'Revert changes?'});
     const confirm=dialog.getByRole('button',{name:'Revert changes'});
     const edit=async value=>{
-      if (!await rent.isVisible()) await page.locator('details[data-settings-title="Your home"] > summary').click();
+      if (!await rent.isVisible()) await page.locator('details[data-settings-title="Home, mortgage and rent"] > summary').click();
       await rent.fill(value);await rent.blur();await revert.waitFor();
     };
     const original=await rent.inputValue();

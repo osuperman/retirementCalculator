@@ -8,7 +8,11 @@ function houseLabel({viewBox},above=false) {
   </g>;
 }
 
-// Recharts inspects direct chart children, so return a ReferenceLine element.
+// Every chart marks the selected year this way. Recharts inspects direct chart
+// children, so these helpers return a ReferenceLine element.
+export const selectedYearLine = (x,props) => <ReferenceLine key="selected-year" className="selected-year-line" x={x}
+  stroke="var(--marker)" strokeWidth={2.5} isFront {...props}/>;
+
 export function saleMarker(sale,x=sale?.year,above=false) {
   return sale && <ReferenceLine key={'sale-'+x} x={x} ifOverflow={above?'visible':'discard'} stroke={saleColor} strokeWidth={2}
     strokeDasharray={saleDash} label={props=>houseLabel(props,above)} isFront pointerEvents="none"/>;

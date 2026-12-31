@@ -5,6 +5,7 @@ import { browserStorage } from './scenarioStore.js';
 import { localDate } from './trackingStore.js';
 import { encodeBackup, MAX_FILE_BYTES, readEnvelope, unlockBackup } from './backupFile.js';
 import { backupCounts, captureBackup, reminderDue, REMINDER_KEY, restoreWorkspace, validateBackup } from './workspaceBackup.js';
+import { Dialog } from './Dialog.jsx';
 import './BackupCenter.css';
 
 const reminderEvent = 'planner-backup-reminder';
@@ -34,8 +35,8 @@ export function BackupReminder({onOpen}) {
   if (!due || dismissed) return null;
   return <aside className="backup-reminder print:hidden" aria-label="Backup reminder">
     <span>Keep a copy of your saved plans and history outside this browser.</span>
-    <button onClick={onOpen}>Make a backup</button>
-    <button onClick={()=>setDismissed(true)}>Skip for now</button>
+    <button className="text-action" onClick={onOpen}>Make a backup</button>
+    <button className="text-action" onClick={()=>setDismissed(true)}>Skip for now</button>
   </aside>;
 }
 
@@ -75,7 +76,7 @@ function DownloadBackup({busy,run,clearError}) {
         form.current.elements.namedItem('confirm').value = '';
       }
       setDownload({filename:link.download, time:Date.now()});
-    },short || mismatch ? <button type="button" className="underline" onClick={()=>{
+    },short || mismatch ? <button type="button" className="text-action" onClick={()=>{
       const input = form.current.elements.namedItem(short ? 'password' : 'confirm');
       input.focus();
       input.select();
@@ -90,19 +91,19 @@ function DownloadBackup({busy,run,clearError}) {
         <p>Use at least 12 characters. Keep your password somewhere safe. The planner can’t recover it.</p>
         <label>New backup password<input type="password" name="password" minLength={12} required autoComplete="new-password"/></label>
         <label>Type it again<input type="password" name="confirm" minLength={12} required autoComplete="new-password"/></label>
-      </> : <p className="backup-warning">Anyone who opens this file can read your financial details and notes. Keep it somewhere private.</p>}
+      </> : <p className="notice" data-level="warning">Anyone who opens this file can read your financial details and notes. Keep it somewhere private.</p>}
       <button className="primary-action" disabled={busy}>Download complete backup</button>
     </form>
-    {download && <div className="backup-confirm" role="status">
+    {download && <div className="notice backup-confirm" role="status">
       <p>Check your downloads for <strong>{download.filename}</strong>. Once you have it, confirm below to update your reminder.</p>
-      <button onClick={()=>{remember({...reminder,confirmedAt:download.time});setDownload(null);}}>I have my backup</button>
+      <button className="text-action" onClick={()=>{remember({...reminder,confirmedAt:download.time});setDownload(null);}}>I have my backup</button>
     </div>}
     <div className="backup-preference">
       <label className="backup-check"><input type="checkbox" checked={reminder.enabled} disabled={busy}
         onChange={e=>remember({...reminder,enabled:e.target.checked})}/>Remind me in the planner every 30 days</label>
       <p role="status">{reminder.confirmedAt ? 'You last confirmed a backup on '+new Date(reminder.confirmedAt).toLocaleDateString()+'.' :
         'You haven’t confirmed a backup yet.'} {reminder.enabled && 'The reminder appears when you use the planner.'}</p>
-      {warning && <p role="alert">{warning}</p>}
+      {warning && <p role="alert" className="notice" data-level="problem">{warning}</p>}
     </div>
   </>;
 }
@@ -114,7 +115,7 @@ function RestoreBackup({busy,run,dirty,clearError,onImport}) {
   const [confirmed,setConfirmed] = useState(false);
   const fileField = useRef(null);
   const passwordField = useRef(null);
-  const chooseFile = <button type="button" className="underline" onClick={()=>fileField.current.click()}>Choose another backup</button>;
+  const chooseFile = <button type="button" className="text-action" onClick={()=>fileField.current.click()}>Choose another backup</button>;
   const counts = preview && backupCounts(preview);
   function choose(event) {
     const file = event.target.files[0];
@@ -127,7 +128,7 @@ function RestoreBackup({busy,run,dirty,clearError,onImport}) {
       const {locked,value} = readEnvelope(await file.text());
       if (locked) setLocked(value);
       else setPreview(validateBackup(value));
-    },<>{chooseFile}<button type="button" className="underline" onClick={onImport}>Import a single plan →</button></>);
+    },<>{chooseFile}<button type="button" className="text-action" onClick={onImport}>Import a single plan →</button></>);
   }
   function unlock(event) {
     event.preventDefault();
@@ -135,7 +136,7 @@ function RestoreBackup({busy,run,dirty,clearError,onImport}) {
     run(async()=>{
       setPreview(validateBackup(await unlockBackup(locked,password)));
       setLocked(null);
-    },<><button type="button" className="underline" onClick={()=>{
+    },<><button type="button" className="text-action" onClick={()=>{
       passwordField.current.focus();
       passwordField.current.select();
     }}>Re-enter backup password</button>{chooseFile}</>);
@@ -161,7 +162,7 @@ function RestoreBackup({busy,run,dirty,clearError,onImport}) {
       <p>Your current plans stay here. You’ll find the new copies in Manage plans. We’ll label duplicate names “restored” and keep your current base plan if you have one.</p>
       <label className="backup-check"><input type="checkbox" checked={prefs} disabled={busy} onChange={e=>setPrefs(e.target.checked)}/>
         Use the display, report and reminder preferences from the backup</label>
-      <p className="backup-warning">Restoring will reload the planner. {dirty?'You have changes or a preview open. Save anything you want to keep before continuing.':'Any unsaved work will be lost.'} Close other planner tabs first.</p>
+      <p className="notice" data-level="warning">Restoring will reload the planner. {dirty?'You have changes or a preview open. Save anything you want to keep before continuing.':'Any unsaved work will be lost.'} Close other planner tabs first.</p>
       <label className="backup-check"><input type="checkbox" checked={confirmed} disabled={busy}
         onChange={e=>setConfirmed(e.target.checked)}/>I’m ready to add these plans and reload</label>
       <button className="primary-action" onClick={restore} disabled={!confirmed || busy}>Restore and reload</button>
@@ -170,21 +171,10 @@ function RestoreBackup({busy,run,dirty,clearError,onImport}) {
 }
 
 export function BackupCenter({onClose,dirty,saving,initialRestore=false,onImport}) {
-  const dialog = useRef(null);
   const [restore,setRestore] = useState(initialRestore);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const disabled = busy || saving;
-  useEffect(()=>{
-    const el = dialog.current;
-    el.showModal();
-    return ()=>el.close();
-  },[]);
-  function close() {
-    if (busy) return;
-    dialog.current.close();
-    onClose();
-  }
   const clearError = ()=>setError('');
   async function run(action,fix) {
     setError('');
@@ -195,23 +185,18 @@ export function BackupCenter({onClose,dirty,saving,initialRestore=false,onImport
       setError(<>{message} {fix}</>);
     } finally { setBusy(false); }
   }
-  return createPortal(<dialog ref={dialog} className="backup-center print:hidden" aria-labelledby="backup-heading"
-    onCancel={event=>{event.preventDefault();close();}}>
-    <div className="backup-heading">
-      <h2 id="backup-heading">Back up or restore everything</h2>
-        <button className="inverse-action" onClick={close} disabled={busy}>Close</button>
-    </div>
+  return createPortal(<Dialog className="backup-center" title="Back up or restore everything" busy={busy} onClose={onClose}>
     <div className="backup-content">
       <div className="control-switch backup-options">
         {['Make a backup','Restore from a file'].map((label,i)=><button key={label} aria-pressed={restore===!!i}
           onClick={()=>{setRestore(!!i);setError('');}} disabled={disabled}>{label}</button>)}
       </div>
-      {restore ? <RestoreBackup busy={disabled} run={run} dirty={dirty} clearError={clearError} onImport={()=>{close();onImport();}}/> : <>
-        {dirty && <p className="backup-warning">This copy won’t include unsaved changes, temporary checklists or forecast previews. To include edits, save your plan first. <button type="button" className="underline" disabled={disabled} onClick={close}>Return to your plan</button></p>}
+      {restore ? <RestoreBackup busy={disabled} run={run} dirty={dirty} clearError={clearError} onImport={()=>{onClose();onImport();}}/> : <>
+        {dirty && <p className="notice" data-level="warning">This copy won’t include unsaved changes, temporary checklists or forecast previews. To include edits, save your plan first. <button type="button" className="text-action" disabled={disabled} onClick={onClose}>Return to your plan</button></p>}
         <DownloadBackup busy={disabled} run={run} clearError={clearError}/>
       </>}
       {disabled && <p role="status">{saving ? 'Waiting for your plan to finish saving…' : 'Preparing your backup…'}</p>}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" className="notice" data-level="problem">{error}</p>}
     </div>
-  </dialog>,document.body);
+  </Dialog>,document.body);
 }

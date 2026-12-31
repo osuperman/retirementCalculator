@@ -1,6 +1,6 @@
-import { SETTINGS_PAGES } from './navigation.js';
+import { PAGE_TITLES, SETTINGS_PAGES } from './navigation.js';
 
-export const steps = SETTINGS_PAGES.map(([id, label, detail]) => ({ id, label, detail }));
+export const steps = SETTINGS_PAGES.map(([id, label, detail]) => ({ id, label:id==='savings' ? PAGE_TITLES.accounts : label, detail }));
 
 // Store only the IDs the user has checked, separate from simulation inputs.
 export function setupKey(scenarioId, mode) {

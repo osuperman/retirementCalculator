@@ -9,7 +9,7 @@ import { irmaaStatus, eligibleExpenses, marriedBenefits, partTimePay, pensionPay
 import { accountDivisor, basisSold, iraRecovery, contributionScale, extraSaving, creditExtraSaving } from './accountRules.js';
 import { annualSchedule, accountReturns, medicalSchedule, acaCoverage, charitableGift } from './schedule.js';
 import { chatPath } from './chatFields.js';
-import { benefitClaimAge, POLICY_DEFAULTS, initialRothLayers, rothQualified, historicalMagi, distributionYears, annualReturn, hsaEligibleFraction, qualifiedHsaExpenses, socialSecurityPaid, catchupSplit, planRothEarnings, aliveFraction, transferSpousalAccounts, seppSchedule, financialNotices, employerPlanRmd, coupleQualifiedHsa, coupleHsaRooms } from "./policy.js";
+import { benefitClaimAge, fullRetirementAgeForBirthYear, POLICY_DEFAULTS, initialRothLayers, rothQualified, historicalMagi, distributionYears, annualReturn, hsaEligibleFraction, qualifiedHsaExpenses, socialSecurityPaid, catchupSplit, planRothEarnings, aliveFraction, transferSpousalAccounts, seppSchedule, financialNotices, employerPlanRmd, coupleQualifiedHsa, coupleHsaRooms } from "./policy.js";
 import { solveTaxClosure, provisionalRothLayers, commitRothConversion } from './numerics.js';
 import { fundingAccount, fundingOrder } from './fundingTrace.js';
 import { marketGenerator, withHorizon } from './risk.js';
@@ -240,12 +240,6 @@ function employeeFica(coveredWages, year, inflation = 0.03) {
   const wageBase = year >= 2027 ? 192300 * (1 + inflation) ** (year - 2027) :
     year === 2025 ? 176100 : SS_WAGE_BASE_2026;
   return 0.062 * Math.min(coveredWages, wageBase) + 0.0145 * coveredWages;
-}
-
-function fullRetirementAgeForBirthYear(birthYear) {
-  if (birthYear >= 1960) return 67;
-  if (birthYear >= 1955) return 66 + (birthYear - 1954) * (2 / 12);
-  return 66;
 }
 
 function adjustedSocialSecurityBenefit(fraBenefit, claimAge, fullRetirementAge = 67) {
@@ -7593,6 +7587,9 @@ export function updatePerson(person, edits, year) {
     result[key] = edits[key] ?? 0;
   }
   if (Object.hasOwn(edits,'rmdStartAge')) result.rmdOverride = edits.rmdStartAge != null;
+  // A confirmation covers the entry it was given for, so a new entry asks again.
+  for (const [key,box] of [['currentEmployerPlan','pastPlanPenaltyChecked'],['ssMonthlyEarnings','evenPayChecked'],
+    ['rmdStartAge','rmdAgeChecked'],['currentAge','rmdAgeChecked']]) if (result[box] && Object.hasOwn(edits,key)) result[box] = false;
   if (!result.rmdOverride && result.currentAge!=null) {
     result.rmdStartAge=defaultRmdStartAge(result.currentAge,year ?? result.projectionStartYear ?? PROJECTION_START_YEAR);
   }
@@ -8089,7 +8086,7 @@ function parseSettingsText(text, currentInputs = null) {
     const person=updatePerson(currentInputs || {},updates);
     const error=inputError(person);
     if (error) return invalid(error);
-    for (const key of ['rmdStartAge','rmdOverride','salaryConfirmed','healthcarePre65Zero','healthcarePost65Zero']) {
+    for (const key of ['rmdStartAge','rmdOverride','rmdAgeChecked','salaryConfirmed','healthcarePre65Zero','healthcarePost65Zero']) {
       if (person[key]!==undefined && person[key]!==currentInputs?.[key]) updates[key]=person[key];
     }
     updates.mode = "single";

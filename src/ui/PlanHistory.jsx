@@ -1,9 +1,9 @@
 import { confirmAction } from './confirmAction.js';
 import { useId, useRef, useState } from 'react';
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { SaleNotice, SaleAmount } from './HomeSale.jsx';
-import { saleMarkers, inheritanceMarkers } from './saleMarker.jsx';
+import { selectedYearLine, saleMarkers, inheritanceMarkers } from './saleMarker.jsx';
 import { InheritanceNotice } from './InheritanceNotice.jsx';
 import { baselineChanges } from './baselineChanges.js';
 import { localDate } from './trackingStore.js';
@@ -74,8 +74,8 @@ function BalanceChart({balances,open,snapshot}) {
         <LineChart data={rows} accessibilityLayer margin={{top:12,right:16,bottom:0,left:0}}>
           <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="var(--line)"/>
           <XAxis dataKey="time" type="number" domain={rows.length===1?[rows[0].time-1,rows[0].time+1]:['dataMin','dataMax']} ticks={rows.map(row=>row.time)}
-            tickFormatter={dateTick} minTickGap={22} interval="preserveEnd" tick={{fontSize:12}} tickLine={false}/>
-          <YAxis width={68} axisLine={false} tickLine={false} tickFormatter={n=>compact.format(n)} tick={{fontSize:12}}/>
+            tickFormatter={dateTick} minTickGap={22} interval="preserveEnd" tick={{fontSize:12,fill:'var(--ink-muted)'}} tickLine={false}/>
+          <YAxis width={68} axisLine={false} tickLine={false} tickFormatter={n=>compact.format(n)} tick={{fontSize:12,fill:'var(--ink-muted)'}}/>
           <Tooltip content={<ChartTooltip lines/>} isAnimationActive={false} labelFormatter={chartDate} formatter={projectedValue}/>
           {series.map(([key,name,color,dash])=><Line key={key} name={name} dataKey={key}
             stroke={color} strokeDasharray={dash} strokeWidth={2} connectNulls isAnimationActive={false}
@@ -137,9 +137,9 @@ function Balances({group,update,open,snapshot,inputs}) {
       </div>
       <div className="track-buttons">
         <button className="primary-action">{active?'Update balance':'Record balance'}</button>
-        {active && <button type="button" onClick={()=>{setEdit(null);warn('');}}>Cancel edit</button>}
+        {active && <button className="text-action" type="button" onClick={()=>{setEdit(null);warn('');}}>Cancel edit</button>}
       </div>
-      {error && <p role="alert">{error.message}{' '}
+      {error && <p role="alert" className="notice" data-level="problem">{error.message}{' '}
         <button type="button" className="text-action" onClick={e=>e.currentTarget.form.elements.namedItem('date').focus()}>Edit balance date</button>
         {!active?.accounts && !error.duplicate && <button type="button" className="text-action"
           onClick={e=>e.currentTarget.form.elements.namedItem('amount').focus()}>Edit portfolio value</button>}
@@ -154,7 +154,7 @@ function Balances({group,update,open,snapshot,inputs}) {
           <tbody>{balances.map((row,i)=><tr key={row.date}>
             <th>{row.date}{row.note && <small>{row.note}</small>}
               {row.separateCards && <small>Individual cards excluded</small>}
-              {row.accounts && <button className="br-show" aria-controls={detailId} aria-expanded={shown===row.date}
+              {row.accounts && <button className="text-action br-show" aria-controls={detailId} aria-expanded={shown===row.date}
                 aria-label={'View balances for '+row.date} onClick={event=>{
                   if (shown===row.date) return show(null);
                   opener.current=event.currentTarget;
@@ -168,8 +168,8 @@ function Balances({group,update,open,snapshot,inputs}) {
             <td>{actual.format(row.amount)}</td><td>{balances[i+1] ? change.format(row.amount-balances[i+1].amount) : '—'}</td>
             <ForecastBalance plan={open} date={row.date}/>
             {snapshot && <ForecastBalance plan={snapshot} date={row.date}/>}
-            <td><button aria-label={'Edit balance '+row.date} onClick={()=>{setEdit(row.date);warn('');}}>Edit</button>{' '}
-              <button className="track-remove" aria-label={'Delete balance '+row.date} onClick={()=>remove(row.date)}>Delete</button></td>
+            <td><button className="text-action" aria-label={'Edit balance '+row.date} onClick={()=>{setEdit(row.date);warn('');}}>Edit</button>{' '}
+              <button className="text-action destructive-action track-remove" aria-label={'Delete balance '+row.date} onClick={()=>remove(row.date)}>Delete</button></td>
           </tr>)}</tbody>
         </table>
       </div>
@@ -181,7 +181,7 @@ function Balances({group,update,open,snapshot,inputs}) {
             {recorded.accounts.map(a=><div key={a.id}><dt>{a.debt?'Less ':''}{a.label}</dt><dd>{actual.format(a.amount)}</dd></div>)}
             <div><dt>Portfolio value</dt><dd>{actual.format(recorded.amount)}</dd></div>
           </dl>
-          <button onClick={()=>{show(null);opener.current?.focus();}}>Close balances</button>
+          <button className="text-action" onClick={()=>{show(null);opener.current?.focus();}}>Close balances</button>
         </>}
       </div>
       <p>Your balance is for the day you chose. The estimate is for December 31, so a midyear statement covers a different period. Deposits and withdrawals also affect the change. A dash means there’s no figure to compare.</p>
@@ -217,8 +217,8 @@ function SnapshotComparison({first,second,onYear}) {
       <div className="track-progress">
         {Math.abs(largest.difference)<.5 ? <strong>{largest.difference===0?'Year-end portfolio values match in every shared year.':'Balances differ by less than $1 in every shared year.'}</strong> :
           <><strong>Biggest difference in {describe(largest.year)} · {signed(largest.difference)}</strong>
-            {current!==largest && <button onClick={()=>pick(largest.year)}>Show {describe(largest.year)} →</button>}</>}
-        {current!==last && <button onClick={()=>pick(last.year)}>End of {describe(last.year)} · {signed(last.difference)} →</button>}
+            {current!==largest && <button className="text-action" onClick={()=>pick(largest.year)}>Show {describe(largest.year)} →</button>}</>}
+        {current!==last && <button className="text-action" onClick={()=>pick(last.year)}>End of {describe(last.year)} · {signed(last.difference)} →</button>}
       </div>
       <div className="track-row">
         <strong>Year-end portfolio values in future dollars</strong>
@@ -234,7 +234,7 @@ function SnapshotComparison({first,second,onYear}) {
       <InheritanceNotice deposit={deposits} onSelect={pick}/>
       <div className="track-row">
         <div className="track-key"><span>– – {first.title} · {ageLabel(current.year,first.inputs)}</span><strong>━━ {second.title} · {ageLabel(current.year,second.inputs)}</strong></div>
-        {!second.id && <button onClick={()=>onYear(current.year)}>Open {yearLabel(current.year,second.inputs)} in your current plan →</button>}
+        {!second.id && <button className="text-action" onClick={()=>onYear(current.year)}>See {yearLabel(current.year,second.inputs)} in your current plan →</button>}
       </div>
       {differentAges && <p>The chart axis uses ages from {first.title}. Choose a year to see both plans’ ages.</p>}
       <div className="track-chart" aria-label="Projected portfolio value by year. Values follow the chart." role="group">
@@ -242,12 +242,12 @@ function SnapshotComparison({first,second,onYear}) {
           <LineChart data={rows} accessibilityLayer margin={{top:8+gifts.space,bottom:0,right:12,left:0}}
             onClick={point=>{if (point?.activeLabel!=null) pick(+point.activeLabel);}}>
             <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="var(--line)"/>
-            <XAxis dataKey="year" tickFormatter={value=>yearTick(value,first.inputs)} tickLine={false} minTickGap={22} interval="preserveEnd" tick={{fontSize:12}}/>
-            <YAxis width={68} axisLine={false} tickLine={false} tickFormatter={n=>compact.format(n)} tick={{fontSize:12}}/>
+            <XAxis dataKey="year" tickFormatter={value=>yearTick(value,first.inputs)} tickLine={false} minTickGap={22} interval="preserveEnd" tick={{fontSize:12,fill:'var(--ink-muted)'}}/>
+            <YAxis width={68} axisLine={false} tickLine={false} tickFormatter={n=>compact.format(n)} tick={{fontSize:12,fill:'var(--ink-muted)'}}/>
             {saleMarkers(sales)}
             {gifts.lines}
             <Tooltip content={<ChartTooltip lines sales={sales} deposits={deposits}/>} isAnimationActive={false} formatter={datedValue} labelFormatter={year=>'End of '+year+' · Future dollars'}/>
-            <ReferenceLine x={current.year} stroke="var(--chart-milestone)" strokeDasharray="5 3"/>
+            {selectedYearLine(current.year)}
             <Line dataKey="before" strokeDasharray="5 4" stroke="var(--chart-savings)" strokeWidth={2} name={first.title} isAnimationActive={false} dot={rows.length===1}/>
             <Line dataKey="after" stroke="var(--chart-comparison)" strokeWidth={2.5} name={second.title} isAnimationActive={false} dot={rows.length===1}/>
           </LineChart>
@@ -258,7 +258,7 @@ function SnapshotComparison({first,second,onYear}) {
         <div className="track-scroll" role="region" tabIndex={0} aria-label="Annual comparisons"><table>
           <thead><tr><th>Year</th><th>{first.title}</th><th>{second.title}</th><th>Difference</th></tr></thead>
           <tbody>{rows.map(({year,before,after,difference})=><tr key={year} aria-current={current.year===year?'true':undefined}>
-            <th>{second.id ? <button onClick={()=>pick(year)}>{describe(year)}</button> : <button aria-label={'See '+yearLabel(year,second.inputs)+' in your current plan'} onClick={()=>onYear(year)}>{describe(year)} →</button>}</th>
+            <th>{second.id ? <button className="text-action" onClick={()=>pick(year)}>{describe(year)}</button> : <button className="text-action" aria-label={'See '+yearLabel(year,second.inputs)+' in your current plan'} onClick={()=>onYear(year)}>{describe(year)} →</button>}</th>
             <td>{money(before)}{sales.filter(s=>s.year===year && s.plan===first.title).map(s=><SaleAmount key={s.plan} sale={s}/>)}</td>
             <td>{money(after)}{sales.filter(s=>s.year===year && s.plan===second.title).map(s=><SaleAmount key={s.plan} sale={s}/>)}</td><td>{signed(difference)}</td>
           </tr>)}</tbody>
@@ -322,11 +322,11 @@ function History({inputs,results,onSave,onApply,onYear,onGo,onSetting,group,upda
         <label>Snapshot note (optional)<input name="note" maxLength={400} placeholder="What changed?"/></label>
         <button className="primary-action" disabled={!open}>Capture snapshot</button>
       </div>
-      {error && <p role="alert">{error}{' '}
+      {error && <p role="alert" className="notice" data-level="problem">{error}{' '}
         <button type="button" className="text-action" onClick={()=>nameField.current.focus()}>Edit snapshot name</button>
       </p>}
     </form>
-    {!open && <p role="alert">
+    {!open && <p role="alert" className="notice" data-level="problem">
       A snapshot needs a complete projection. {blocker?.message || results.summary.modelNotices?.[0]}{' '}
       {blocker?.fields?.length && blocker.owner ?
         <button type="button" className="text-action" onClick={()=>onSetting(blocker)}>Review the entry →</button> :
@@ -345,14 +345,14 @@ function History({inputs,results,onSave,onApply,onYear,onGo,onSetting,group,upda
       <p>Captured {new Date(snapshot.time).toLocaleString()} · Opening balance {money(snapshot.opening)} · {yearSpan(snapshot.years[0].year,snapshot.years.at(-1).year,snapshot.inputs)}</p>
       {snapshot.note && <p>{snapshot.note}</p>}
       <div className="track-buttons">
-        <button onClick={()=>onSave(structuredClone(snapshot.inputs),'Copy of '+snapshot.title,'history')}>Save snapshot as new plan</button>
-        <button className="track-remove" onClick={remove}>Delete snapshot</button>
+        <button className="text-action" onClick={()=>onSave(structuredClone(snapshot.inputs),'Copy of '+snapshot.title,'history')}>Save snapshot as new plan</button>
+        <button className="text-action destructive-action track-remove" onClick={remove}>Delete snapshot</button>
       </div>
       {second && <SnapshotComparison key={snapshot.id+second.id} first={snapshot} second={second} onYear={onYear}/>}
     </>}
     <BalanceReview {...{inputs,results,onSave,onApply,onGo,update}} balances={group.balances} temporary={scenarioId==null}/>
     <Balances {...{group,update,open,snapshot,inputs}}/>
-    <div className="track-buttons"><button onClick={()=>onGo({tab:'annual'})}>Review annual actions →</button></div>
+    <div className="track-buttons"><button className="text-action" onClick={()=>onGo({tab:'annual'})}>Open This year’s checklist →</button></div>
   </>;
 }
 

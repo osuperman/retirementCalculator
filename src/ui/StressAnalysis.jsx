@@ -47,7 +47,7 @@ function MatchedMarkets({inputs,trial}) {
   return <div className="stress-matched">
     <h4>How often are all bills paid?</h4>
     <p>We test both plans against the same 500 sets of market swings. Each plan keeps its own expected returns and any first-year drop you set. We turn off automatic spending cuts. A longer plan has more years of bills to cover.</p>
-    <button type="button" onClick={()=>running ? cancel() : run({inputs,trial:trial.plan})}>
+    <button className="text-action" type="button" onClick={()=>running ? cancel() : run({inputs,trial:trial.plan})}>
       {running?'Cancel market test':'Run 500 matched markets'}</button>
     <div role="status">
       {running && 'Testing '+(done || 0)+' of 500 markets…'}
@@ -59,7 +59,7 @@ function MatchedMarkets({inputs,trial}) {
         <p>Running the same test again uses the same simulated markets. If you see a range, the high end assumes every unfinished test covered all bills.</p>
       </>}
     </div>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert" className="notice" data-level="problem">{error}</p>}
   </div>;
 }
 
@@ -94,7 +94,7 @@ export function Impact({open,trial,real,onYear,matched=true,children}) {
         <table>
           <thead><tr>{['Year','Current portfolio value','Test portfolio value','Change','Current shortfall','Test shortfall'].map(k=><th key={k} scope="col">{k}</th>)}</tr></thead>
           <tbody>{rows.map(row=><tr key={row.year}>
-            <th scope="row">{row.open==null ? yearLabel(row.year,trial.results) : <button type="button" onClick={()=>onYear(row.year)}>{yearLabel(row.year,trial.results)} →</button>}{sale?.year===row.year && <SaleAmount sale={sale}/>}</th>
+            <th scope="row">{row.open==null ? yearLabel(row.year,trial.results) : <button className="text-action" type="button" onClick={()=>onYear(row.year)}>{yearLabel(row.year,trial.results)} →</button>}{sale?.year===row.year && <SaleAmount sale={sale}/>}</th>
             {['open','total','difference','openUnpaid','unpaid'].map(key=><td key={key}>{money(row[key])}</td>)}
           </tr>)}</tbody>
         </table>
@@ -154,13 +154,13 @@ function SweepForm({choice,inputs,results,real,onYear,onSave,onIncome,values,cha
       </div>
       <div className="stress-actions">
         <button className="primary-action" disabled={task.running}>Test range</button>
-        {task.running && <button type="button" onClick={task.cancel}>Cancel</button>}
+        {task.running && <button className="text-action" type="button" onClick={task.cancel}>Cancel</button>}
       </div>
     </form>
-    {task.error && <p role="alert">{task.error}</p>}
+    {task.error && <p role="alert" className="notice" data-level="problem">{task.error}</p>}
     {task.report && <section className="stress-results">
       <h3 role="status">{notice?.title ?? (worstFunded ? 'Largest setback your plan covered in this test · '+caption(worstFunded.value) : 'None of these tests showed that you could cover every bill')}</h3>
-      {notice ? <p>{notice.detail} {notice.income && <button type="button" onClick={onIncome}>Review income →</button>}</p> : <>
+      {notice ? <p>{notice.detail} {notice.income && <button className="text-action" type="button" onClick={onIncome}>Review income →</button>}</p> : <>
         {id==='benefits' && first && last && <p>For cuts starting in {yearInText(firstYear,inputs)}, your projected ending portfolio value is <strong>{money(first.total)}</strong> with a {caption(from)} cut and <strong>{money(last.total)}</strong> with a {caption(to)} cut in {basis}.</p>}
         <p>Your plan covered every bill in {funded.length} of {task.report.length} tests. Amounts between the ones we tried could give different results. Check each row for warnings or incomplete results.</p>
       </>}
@@ -172,14 +172,14 @@ function SweepForm({choice,inputs,results,real,onYear,onSave,onIncome,values,cha
             {row.error ? <td colSpan={5}>Couldn’t finish · {row.error}</td> : <>
               <td className={row[price].firstGap?'stress-gap':''}>{row[price].firstGap ? yearLabel(row[price].firstGap,inputs) : 'None'}</td>
               <td>{money(row[price].unpaid)}</td><td>{yearLabel(row[price].end,inputs)}</td><td>{money(row[price].total)}</td>
-              <td><button type="button" aria-label={'See details for '+caption(row.value)} onClick={()=>inspect(row)}>{pick?.name===label(row.value)?'Selected':'See details'}</button></td>
+              <td><button className="text-action" type="button" aria-label={'See details for '+caption(row.value)} onClick={()=>inspect(row)}>{pick?.name===label(row.value)?'Selected':'See details'}</button></td>
             </>}
           </tr>)}</tbody>
         </table>
       </div>
       {pick && <div className="stress-inspected" key={pick.name}>
         <h4 role="status" tabIndex={-1} ref={focusResult}>{pick.name}</h4>
-        <button type="button" onClick={()=>onSave(pick.plan,pick.name)}>Save selected test as a new plan</button>
+        <button className="text-action" type="button" onClick={()=>onSave(pick.plan,pick.name)}>Save selected test as a new plan</button>
         <Impact open={{plan:inputs,results}} trial={pick} real={real} onYear={onYear} matched={!notice}/>
       </div>}
     </section>}
@@ -227,12 +227,12 @@ export function ReturnOrder({inputs,results,real,onYear}) {
         </label>)}
       </div>
       <div className="stress-actions">
-        <button type="button" disabled={values.length>=max} onClick={()=>edit([...values,0])}>+ Add year</button>
-        <button type="button" disabled={values.length<=2} onClick={()=>edit(values.slice(0,-1))}>Remove last year</button>
+        <button className="text-action" type="button" disabled={values.length>=max} onClick={()=>edit([...values,0])}>+ Add year</button>
+        <button className="text-action" type="button" disabled={values.length<=2} onClick={()=>edit(values.slice(0,-1))}>Remove last year</button>
         <button className="primary-action">Compare return order</button>
       </div>
     </form>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert" className="notice" data-level="problem">{error}</p>}
     {trials && <section className="stress-results">
       <h3 role="status">How did timing affect your plan?</h3>
       <p>Preview only. Your saved plan uses a single long-term return. Automatic spending cuts are off for both sequences.</p>
@@ -241,7 +241,7 @@ export function ReturnOrder({inputs,results,real,onYear}) {
           <tbody>{trials.map((trial,i)=>{
             const figures=stressFigures(trial.results,trial.plan,real);
             return <tr key={trial.name} aria-selected={pick===i}>
-              <th scope="row"><button type="button" aria-pressed={pick===i} onClick={()=>select(i)}>{trial.name}</button></th>
+              <th scope="row"><button className="text-action" type="button" aria-pressed={pick===i} onClick={()=>select(i)}>{trial.name}</button></th>
               <td>{trial.returns.map(rate=>(rate*100).toLocaleString('en-US')+'%').join(' → ')}</td>
               <td>{figures.firstGap ? yearLabel(figures.firstGap,trial.results) : 'None'}</td><td>{money(figures.unpaid)}</td><td>{money(figures.total)}</td>
             </tr>;

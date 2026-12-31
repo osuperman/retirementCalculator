@@ -4,6 +4,7 @@ import { fmtMoneyFull, getDisplayInputs } from '../finance/engine.js';
 import { clearShock, stressEffect, stressFigures, stressNotice, stressOptions, stressTrial } from './stressModel.js';
 import { Impact, StressRange, ReturnOrder } from './StressAnalysis.jsx';
 import { ProjectionBlocker, ProjectionNotices } from './ProjectionNotices.jsx';
+import { PageTabs, TabPanel } from './PageTabs.jsx';
 import './StressLab.css';
 
 function TrialResults({inputs,results,report,real,onSave,onYear,onIncome,onGo,onSetting}) {
@@ -22,7 +23,7 @@ function TrialResults({inputs,results,report,real,onSave,onYear,onIncome,onGo,on
       <h3>{detail.notice?.title ?? 'When could you first come up short?'}</h3>
       <button type="button" className="primary-action" onClick={() => onSave(tested.plan,tested.name)}>Save {report.length > 1 ? 'combined test' : 'test'} as a new plan</button>
     </div>
-    {detail.notice && <p>{detail.notice.detail} {detail.notice.income && <button type="button" onClick={onIncome}>Review income →</button>}</p>}
+    {detail.notice && <p>{detail.notice.detail} {detail.notice.income && <button className="text-action" type="button" onClick={onIncome}>Review income →</button>}</p>}
     <div className="stress-first" role="status">
       <div>Current plan<strong>{outlook(0)}</strong></div>
       <div>{detail.name}<strong>{detail.unchanged ? 'Same as current plan' : outlook(index+1)}</strong></div>
@@ -35,7 +36,7 @@ function TrialResults({inputs,results,report,real,onSave,onYear,onIncome,onGo,on
         <tbody>{trials.map(({name},index) => {
           const {firstGap,unpaid,end,total} = figures[index];
           return <tr key={name} aria-selected={trials[index]===detail}><th scope="row">{index===0?name:
-            <button type="button" aria-pressed={trials[index]===detail} onClick={()=>select(index-1)}>{name}</button>}</th>
+            <button className="text-action" type="button" aria-pressed={trials[index]===detail} onClick={()=>select(index-1)}>{name}</button>}</th>
             <td className={firstGap ? 'stress-gap' : ''}>{firstGap ? yearLabel(firstGap,trials[index].results) : 'None'}</td><td>{cash(unpaid)}</td>
             <td>{yearLabel(end,trials[index].results)}</td><td>{cash(total)}</td>
           </tr>;
@@ -48,13 +49,13 @@ function TrialResults({inputs,results,report,real,onSave,onYear,onIncome,onGo,on
           {report.map((trial,i)=><option key={trial.name} value={i}>{trial.name}</option>)}
         </select>
       </label>
-      {detail!==tested && <button type="button" onClick={()=>onSave(detail.plan,detail.name)}>Save selected test as a new plan</button>}
+      {detail!==tested && <button className="text-action" type="button" onClick={()=>onSave(detail.plan,detail.name)}>Save selected test as a new plan</button>}
     </div>}
     <Impact key={detail.name} open={trials[0]} trial={detail} real={real} onYear={onYear} matched={!detail.unchanged}>
       <p>Each row tests one change to your current plan. {report.length > 1 && 'The last row combines all selected changes.'} These tests show what could happen under those conditions. They can’t tell you how likely each setback is.</p>
       <p>{real ? 'Today’s dollars, using each row’s inflation rate.' : 'Future dollars.'} {figures.some(item => item.end !== figures[0].end) && 'Longer plans cover more years. Compare end dates before using the totals.'}</p>
       <ProjectionNotices {...{inputs,results,onSetting,onGo,onYear}} notices={warnings}/>
-      {figures[0].firstGap && <button type="button" onClick={() => onYear(figures[0].firstGap)}>See {yearLabel(figures[0].firstGap,results)} in your current plan →</button>}
+      {figures[0].firstGap && <button className="text-action" type="button" onClick={() => onYear(figures[0].firstGap)}>See {yearLabel(figures[0].firstGap,results)} in your current plan →</button>}
     </Impact>
   </section>;
 }
@@ -87,13 +88,12 @@ export function StressLab({inputs,results,real,onApply,onSave,onYear,onIncome,on
     } catch (err) {update({error:err.message});}
   }
   return <div className="stress-lab">
-    <div role="group" data-page-view={mode} className="control-switch stress-modes" aria-label="Test type">
-      {[['setbacks','Setbacks'],['limits','Test a range'],['sequence','Return order']].map(([id,label])=>
-        <button key={id} type="button" aria-pressed={mode===id} onClick={()=>setMode(id)}>{label}</button>)}
-    </div>
-    {shock != null && <div className="stress-current">
+    <PageTabs id="stress" label="Test type" view={mode} value={mode} onChange={setMode}
+      tabs={[['setbacks','Setbacks'],['limits','Test a range'],['sequence','Return order']]}/>
+    <TabPanel id="stress" value={mode}>
+    {shock != null && <div className="notice" data-level="warning">
       <span>Your plan already uses a {(shock*100).toLocaleString('en-US')}% first-year investment return in retirement. We’ll use that return in the other tests unless you change it below.</span>
-      <button type="button" onClick={() => onApply(clearShock(inputs))}>Remove first-year override</button>
+      <button className="text-action" type="button" onClick={() => onApply(clearShock(inputs))}>Remove first-year override</button>
     </div>}
     {blocked && <ProjectionBlocker {...{inputs,results,onSetting,onGo,onYear}}>We need a projection before we can test a setback.</ProjectionBlocker>}
     {!blocked && mode==='limits' && <StressRange initialStress={first} inputs={inputs} results={results} real={real} onSave={onSave} onYear={onYear} onIncome={onIncome}/>}
@@ -127,15 +127,16 @@ export function StressLab({inputs,results,real,onApply,onSave,onYear,onIncome,on
           </div>
           <div className="stress-actions">
             <button className="primary-action" disabled={!selected.length || blocked}>Run {selected.length > 1 ? 'combined tests' : 'stress test'}</button>
-            <button type="button" onClick={() => update({selected:[],values:{}})}>Clear selections</button>
+            <button className="text-action" type="button" onClick={() => update({selected:[],values:{}})}>Clear selections</button>
             <span role="status">{report ? report.at(-1).notice?.title ?? (report.at(-1).name+' · '+(stressFigures(report.at(-1).results,report.at(-1).plan,real).firstGap
               ? 'You may need more to cover expenses.' : 'Your plan covers expenses in this test.')) : selected.length + ' selected'}</span>
           </div>
         </form>
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert" className="notice" data-level="problem">{error}</p>}
         {!error && !blocked && !report && <p className="stress-empty">Your results will appear here. Choose one or more setbacks, then run the test.</p>}
         {report && <TrialResults {...{inputs,results,report,real,onSave,onYear,onIncome,onGo,onSetting}}/>}
       </div>
     </>}
+    </TabPanel>
   </div>;
 }

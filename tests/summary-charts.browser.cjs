@@ -139,13 +139,15 @@ async function check(height) {
       assert.notEqual(chosen,previous);
       await verify(Number(chosen));
     }
-    await page.locator('.dashboard-overview .dollar-switch button').last().click();
+    await page.locator('.workspace-heading .dollar-switch button').last().click();
     await verify(Number(await funding.inputValue()));
     await page.locator('.pv-selector').getByText('Table',{exact:true}).click();
     await page.locator('.pv-table .pv-chosen').waitFor();
-    await page.locator('.pv-selector').getByText('Expand',{exact:true}).click();
+    await page.locator('.pv-display').getByRole('button',{name:'Expand table',exact:true}).click();
     await page.locator('.pv-large .pv-table').waitFor();
     await page.locator('.pv-selector').getByText('Chart',{exact:true}).click();
+    await page.locator('.pv-display').getByRole('button',{name:'Close chart',exact:true}).click();
+    assert.equal(await page.locator('.pv-large').count(),0);
     for (const width of [1440,1024,768,390,320]) {
       await page.setViewportSize({width,height:900});
       await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1);

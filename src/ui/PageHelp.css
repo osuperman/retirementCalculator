@@ -8,8 +8,6 @@
   gap:6px;
   padding:6px 8px;
   color:var(--primary);
-  font-weight:600;
-  line-height:1.25;
 }
 .planner-header :is(#planner-help-trigger,#plan-actions-trigger):is(:hover,[aria-expanded=true]) {
   background:var(--brand-tint);
@@ -39,7 +37,7 @@
   background:var(--surface);
   color:var(--ink);
   border:1px solid var(--line);
-  border-radius:var(--radius-control);
+  border-radius:var(--radius-notice);
   font-size:15px;
   text-align:left;
   box-shadow:0 8px 24px var(--shadow-menu);
@@ -82,15 +80,8 @@
   align-items:center;
   flex-wrap:wrap;
 }
-.page-help button {
-  color:var(--interactive);
-  font-size:14px;
-  font-weight:600;
-  border-radius:6px;
-}
 .help-guide {padding:12px 18px 8px;background:var(--surface);border-radius:var(--radius-card)}
 .guide-title {gap:0 16px;justify-content:space-between}
-.guide-title button {text-decoration:underline;text-underline-offset:3px}
 .help-guide h3 {font-size:18px;font-weight:650;line-height:1.4;flex:1 1 220px}
 .help-guide h3:focus-visible {outline:3px solid var(--focus);outline-offset:3px}
 .help-guide ol {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;margin:14px 0}
@@ -98,17 +89,14 @@
 .help-guide li span {
   display:grid;place-items:center;
   width:23px;height:23px;flex:none;
-  font-size:13px;font-weight:700;
+  font-size:14px;font-weight:700;
   color:var(--brand-emphasis);background:var(--brand-tint);
   border-radius:50%;
 }
 .help-links {border-top:1px solid var(--line);padding-top:6px;justify-content:space-between;gap:0 18px}
 .help-links div {gap:0 16px}
-.help-links span {color:var(--ink-tertiary);font-size:13px}
-.help-links button {text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--brand-border)}
-.help-links button:hover {text-decoration-color:currentColor}
-.help-links>button {font-size:14px}
-.workspace-heading .page-help + .workspace-status {border-top:0;padding-top:0}
+.help-links span {color:var(--ink-tertiary);font-size:14px}
+.workspace-heading .page-help + .workspace-status {padding-top:0}
 @container(max-width:765px) {
   .help-guide ol {grid-template-columns:1fr;gap:9px}
   .help-guide {padding-inline:12px}
@@ -117,9 +105,8 @@
 @media print {.page-help {display:none!important}}
 @media(max-width:760px) {
   .page-help {margin-bottom:12px}
-  .planner-help-menu > button,.planner-header #plan-actions-trigger {font-size:14px;padding-inline:4px}
-  .planner-app .workspace-heading .overview-heading,.planner-app .dashboard-overview .overview-heading {margin-bottom:6px;gap:6px;flex-direction:row;flex-wrap:wrap;align-items:center}
-  .planner-app .workspace-heading .workspace-status {font-size:13px;gap:2px 14px;line-height:1.35}
+  .planner-help-menu > button,.planner-header #plan-actions-trigger {padding-inline:4px}
+  .planner-app .workspace-heading .workspace-status {font-size:14px;gap:2px 14px;line-height:1.35}
   .workspace-heading .workspace-status button {padding-block:5px}
   .planner-app .workspace-heading {padding-bottom:8px}
 }

@@ -65,7 +65,7 @@ export function annualTasks(inputs,results,year,real=false) {
     : 'Estimate your everyday expenses, then check any housing or care costs you pay separately.',
     'Review spending',page('spending'));
   add('snapshot','Record a balance and save a snapshot','Use statements to track your portfolio and preserve the assumptions behind this year’s forecast.',
-    'Open history',{tab:'snapshots'});
+    'Open Plan history',{tab:'snapshots'});
   return tasks;
 }
 

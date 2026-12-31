@@ -10,7 +10,7 @@ async function check() {
   const inputs={...zero,retirementAge:65,planThroughAge:95,balanceCash:40000,balanceTaxable:140000,
     balance401k:490000,balanceRoth:80000,baseExpenses:51000,preReturn:.06,postReturn:.05,cashReturn:.025,
     inflation:.025,healthcarePre65:12000,healthcarePost65:6000,ssIncome:27000,ssAge:67,salaryIncome:95000,
-    salaryConfirmed:true,workingExpenses:50000,contrib401k:10000};
+    salaryConfirmed:true,workingExpenses:50000,contrib401k:10000,rmdOverride:true};
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
     const viewport={width:1536,height:780};
@@ -31,24 +31,29 @@ async function check() {
     const button=name=>page.getByRole('button',{name,exact:typeof name==='string'});
     assert.match(await page.locator('.outlook-description').innerText(),/2031.*5\.7%.*3\.5%/);
     await page.setViewportSize({width:390,height:844});
+    const phone=page.locator('.phone-answer');
+    const review=phone.getByRole('button',{name:/^Review 1 item\b.*Required withdrawal age/});
+    const loss=phone.getByRole('button',{name:'Try a first-year market loss',exact:true});
+    const fits=async(...actions)=>{
+      await phone.waitFor();
+      await page.evaluate(()=>document.fonts.ready);
+      for (const action of actions) {
+        const box=await action.boundingBox();
+        assert.ok(box.y>=0 && box.y+box.height<784,JSON.stringify(box));
+      }
+    };
+    await fits(review,loss);
+    // The shared page controls come first, so at the largest text only the first action fits above the fold.
     await page.evaluate(key=>localStorage.setItem(key,JSON.stringify({size:'extra',space:true,contrast:true})),readingKey);
     await page.reload();
-    const phone=page.locator('.phone-answer');
-    await phone.waitFor();
-    await page.evaluate(()=>document.fonts.ready);
+    await fits(review);
     assert.match(await phone.innerText(),/High early withdrawal/);
-    const review=phone.getByRole('button',{name:/^Review 1 item\b.*Pay while receiving Social Security/});
-    const loss=phone.getByRole('button',{name:'Try a first-year market loss',exact:true});
-    for (const action of [review,loss]) {
-      const box=await action.boundingBox();
-      assert.ok(box.y>=0 && box.y+box.height<784,JSON.stringify(box));
-    }
     assert.equal(await page.locator('.outlook-story:visible').count(),0);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await review.press('Enter');
-    const panel=page.getByRole('region',{name:'Things to check (1)',exact:true});
-    await panel.getByRole('heading',{name:'Pay while receiving Social Security',exact:true}).waitFor();
-    await panel.getByRole('button',{name:/^Enter pay by month\b/}).waitFor();
+    const panel=page.getByRole('region',{name:'1 item to review',exact:true});
+    await panel.getByRole('heading',{name:'Required withdrawal age',exact:true}).waitFor();
+    await panel.getByRole('button',{name:/^Review withdrawal start age\b/}).waitFor();
     await page.evaluate(key=>localStorage.removeItem(key),readingKey);
     await page.setViewportSize(viewport);
     await page.reload();

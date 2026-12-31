@@ -6,31 +6,22 @@
   font-variant-numeric:tabular-nums;
   overflow-wrap:anywhere;
 }
-.rr-page button {max-width:100%;font-weight:600}
-.rr-page button:not(.primary-action) {color:var(--interactive)}
-.rr-page button:enabled:hover {text-decoration:underline;text-underline-offset:3px}
+.rr-page button {max-width:100%}
 .rr-page :is(select,input:not([type=checkbox])) {
-  background:var(--surface);
-  border:1px solid var(--line-strong);
-  border-radius:7px;
-  font-size:16px;
-  font-weight:500;
-  color:var(--ink);
   max-width:100%;
-  padding:7px 9px;
   min-width:0;
 }
 .rr-line,.rr-buttons,.rr-progress label,.rr-key {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
 .rr-line {justify-content:space-between}
 .rr-line>*,.rr-split>*,.rr-estate>*,.rr-controls>* {min-width:0}
-.rr-editor {scroll-margin-top:calc(var(--workspace-header-height,75px) + var(--workspace-save-height,0px) + 12px)}
+.rr-editor {margin-bottom:12px;scroll-margin-top:calc(var(--workspace-header-height,75px) + var(--workspace-save-height,0px) + 12px)}
 .rr-controls {display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px}
 .rr-controls label,.rr-edit label,.rr-jump {font-size:14px;font-weight:600}
 .rr-controls label {flex:1 0 185px;max-width:215px}
 .rr-controls label:first-child {flex-basis:170px;max-width:240px}
 .rr-controls select {margin-top:4px;display:block;width:100%}
 .rr-controls button {flex:1 1 auto}
-.rr-edit {padding:12px 16px;background:var(--surface-muted);border-radius:8px;margin-top:12px}
+.rr-edit {padding:12px 16px;background:var(--surface-muted);border-radius:var(--control-corner);margin-top:12px}
 .rr-edit .rr-line label {display:flex;gap:10px;align-items:center;flex:1 1 290px}
 .rr-edit input[type=text],.rr-edit input:not([type]) {flex:1}
 .rr-edit fieldset {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(178px,100%),1fr));gap:0 12px;margin-top:10px}
@@ -38,38 +29,30 @@
 .rr-edit fieldset label {cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:500;min-height:var(--control-height)}
 .rr-edit input[type=checkbox] {accent-color:var(--primary);flex-shrink:0}
 .rr-tools {margin:14px 0 4px}
-.rr-feedback {background:var(--surface-muted);color:var(--ink-secondary);font-size:15px;padding:7px 13px;flex:1 1 260px;border-radius:5px;min-height:40px}
+.rr-feedback {flex:1 1 260px;min-height:40px}
 .rr-feedback:has(button) {background:var(--positive-bg);color:var(--positive-ink);border-left:4px solid var(--positive)}
-.rr-tools button,.rr-buttons button {font-size:15px}
 .rr-privacy,.rr-hint,.rr-note,.rr-basis,.rr-document>p,.rr-document section>p,.rr-tasks p {font-size:14px;color:var(--ink-tertiary);line-height:1.55}
-.rr-tabs {display:flex;flex-wrap:wrap;align-items:center;margin:12px 0 16px}
 .rr-jump {display:none}
 .rr-page [role=tabpanel] {scroll-margin-top:calc(var(--workspace-header-height,75px) + 86px)}
 .rr-panel,.rr-document {
-  padding:clamp(14px,2.2vw,26px);
-  border:1px solid var(--line);
-  border-radius:13px;
-  background:var(--surface);
   min-width:0;
 }
-.rr-panel h3,.rr-document h2 {font:bold 27px/1.24 var(--display-font);color:var(--brand-header)}
+.rr-panel h3,.rr-document h2 {font:bold 28px/1.24 var(--display-font);color:var(--brand-header)}
 .rr-panel h4,.rr-document h3,.rr-page .rr-notes h3 {font-size:18px;font-weight:700}
 .rr-document h2 {margin:5px 0}
 .rr-switch {display:flex}
 .rr-basis {margin:5px 0 15px}
 .rr-insight {margin-bottom:14px;background:var(--surface-muted);border-inline-start:4px solid var(--chart-milestone);padding:12px 16px;color:var(--ink);font-weight:600;line-height:1.5}
 .rr-panel .rr-note {border-top:1px solid var(--line-soft);padding-top:14px;margin-top:18px}
-.rr-empty,.rr-notes {margin-top:15px;padding:14px 20px;background:var(--surface-muted);border-radius:6px}
+.rr-notes {margin-top:15px;padding:14px 20px;background:var(--surface-muted);border-radius:var(--control-corner)}
 .rr-notes ul {list-style:disc;margin-left:22px}
 .rr-notes li {margin-top:6px;font-size:14px}
-.rr-next {margin:4px 0}
-.rr-next button {text-align:left}
-.rr-next button:last-child {text-align:right}
+.rr-next {margin-top:12px}
 .rr-split,.rr-estate {display:grid;grid-template-columns:minmax(0,1.85fr) minmax(315px,1fr);gap:24px}
-.rr-inspect {background:var(--surface-muted);padding:12px 18px;border-top:3px solid var(--chart-milestone);border-radius:6px;font-size:15px}
+.rr-inspect {background:var(--surface-muted);padding:12px 18px;border-top:3px solid var(--chart-milestone);border-radius:var(--control-corner);font-size:15px}
 .rr-inspect .rr-pick {gap:6px}
 .rr-inspect button {padding:4px 0}
-.rr-inspect .rr-pick select {text-align:center;flex:1}
+.rr-inspect .rr-pick select {flex:1}
 .rr-inspect h4 {text-align:center}
 .rr-inspect .rr-event {font-weight:600;color:var(--chart-milestone);text-align:center;margin-bottom:6px}
 .rr-inspect dl div {border-bottom:1px solid var(--line);padding:7px 0}
@@ -86,7 +69,7 @@
 .rr-expanded .rr-inspect .rr-pick {justify-content:center}
 .rr-bars>div {display:flex;position:relative;gap:6px 10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:12px 0;padding-bottom:14px;font-size:15px}
 .rr-bars dd {font-weight:650}
-.rr-track {position:absolute;bottom:0;left:0;height:8px;border-radius:3px;background:var(--surface-muted);width:100%}
+.rr-track {position:absolute;bottom:0;left:0;height:8px;border-radius:var(--radius-mark);background:var(--surface-muted);width:100%}
 .rr-track i {display:block;height:100%;border-radius:inherit;background:var(--chart-savings)}
 .rr-track .rr-cost {background:var(--chart-milestone)}
 .rr-estate .rr-inspect p {margin-top:16px}
@@ -95,12 +78,12 @@
 .rr-metrics div,.rr-settings div {border-left:2px solid var(--line);padding-left:10px;display:flex;justify-content:space-between;flex-direction:column;gap:6px}
 .rr-metrics div:first-child {border-color:var(--chart-milestone)}
 .rr-metrics dd {font:bold 22px var(--display-font);color:var(--brand-header)}
-.rr-metrics dd button {margin:-6px 0;text-decoration:underline;text-underline-offset:4px}
+.rr-metrics dd button {margin:-6px 0}
 .rr-metrics dt,.rr-settings dt {font-size:14px;color:var(--ink-tertiary)}
 .rr-settings {grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr))}
 .rr-settings dd {font-size:20px;font-weight:600}
 .rr-tasks li {display:grid;grid-template-columns:auto 1fr;align-items:start;gap:12px;border-top:1px solid var(--line);padding:12px 0}
-.rr-tasks li>span {background:var(--surface-muted);padding:3px 7px;border-radius:5px;color:var(--ink);font-size:14px}
+.rr-tasks li>span {background:var(--surface-muted);padding:3px 7px;border-radius:var(--control-corner);color:var(--ink);font-size:14px}
 .rr-progress {margin:12px 0}
 .rr-progress progress {accent-color:var(--positive);max-width:100%}
 .rr-events {border-left:2px solid var(--line);margin-left:6px}
@@ -108,7 +91,7 @@
 .rr-events li:before {content:"";position:absolute;top:14px;left:-7px;width:12px;height:12px;background:var(--chart-milestone);border-radius:50%}
 .rr-events button {text-align:left}
 .rr-events strong {margin-right:10px;color:var(--ink)}
-.rr-document {margin-top:18px;font-variant-numeric:tabular-nums}
+.rr-document {margin-top:18px}
 .rr-document .rr-kicker {color:var(--brand-emphasis);font-weight:650}
 .rr-document>section {margin-top:24px}
 .rr-scroll {position:relative;margin:12px 0;overflow:auto;max-height:420px}

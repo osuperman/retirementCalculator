@@ -49,7 +49,7 @@ async function run() {
       const report=()=>openPlannerPage(page,'Projected healthcare costs','Tax & healthcare projections');
       await report();
       const warning=page.locator('.cost-missing');
-      await page.getByRole('button',{name:'Before and after Medicare',exact:true}).click();
+      await page.getByRole('tab',{name:'Before and after Medicare',exact:true}).click();
       assert.match(await warning.innerText(),/blank amount as \$0/);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       await warning.getByRole('button',{name:gap}).click();

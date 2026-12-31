@@ -1,43 +1,12 @@
-.backup-center {
-  position:fixed;
-  inset:0;
-  margin:auto;
-  width:min(660px,calc(100% - 24px));
-  max-width:none;
-  max-height:92dvh;
-  padding:0;
-  background:var(--paper);
-  color:var(--ink);
-  border:1px solid var(--line-strong);
-  border-radius:12px;
-  font-size:16px;
-  line-height:1.5;
-  overflow-wrap:anywhere;
-  overscroll-behavior:contain;
-}
-.backup-center::backdrop {background:var(--backdrop)}
-.backup-heading,.backup-options,.backup-reminder {
+.backup-options,.backup-reminder {
   display:flex;
   align-items:center;
   justify-content:space-between;
   gap:8px;
 }
-.backup-heading {
-  position:sticky;
-  top:0;
-  padding:12px 20px;
-  color:var(--paper);
-  background:var(--brand-header);
-}
-.backup-heading h2 {font:700 23px/1.2 var(--display-font)}
-.backup-center button:not(.primary-action),.backup-reminder button {
-  color:var(--interactive);
-  font-weight:600;
+.backup-content button:not(.primary-action),.backup-reminder button {
   padding:7px 12px;
-  border-radius:6px;
 }
-.backup-content {padding:18px 22px 24px}
-.backup-content :is(input,button) {scroll-margin-top:120px}
 .backup-options {margin-bottom:16px}
 .backup-options button {flex:1}
 .backup-content p,.backup-review ul {margin:10px 0}
@@ -50,25 +19,13 @@
   margin:6px 0;
 }
 .backup-content .primary-action {margin:12px 0 0}
-.backup-content .backup-warning,.backup-content [role=alert],.backup-confirm {
-  background:var(--warning-bg);
-  border-left:3px solid var(--warning);
-  padding:10px 14px;
-  color:var(--warning-ink);
-}
-.backup-content [role=alert] {color:var(--negative-ink);background:var(--negative-bg);border-color:var(--negative)}
-.backup-confirm {background:var(--positive-bg);color:var(--positive-ink);border-color:var(--positive);margin-top:12px}
-.backup-confirm button,.backup-reminder button {text-decoration:underline;text-underline-offset:3px}
 .backup-preference,.backup-review {margin-top:18px;border-top:1px solid var(--line)}
 .backup-preference p {font-size:14px;color:var(--ink-tertiary)}
 .backup-review h3 {margin-top:15px;font:700 20px var(--display-font)}
 .backup-review ul {list-style:disc;padding-left:26px}
 .backup-reminder {justify-content:center;flex-wrap:wrap;background:var(--brand-tint);color:var(--ink);padding:4px 14px}
 @media(max-width:520px){
-  .backup-heading {padding:12px 14px}
-  .backup-heading h2 {font-size:20px}
-  .backup-content {padding:14px}
   .backup-content .primary-action {width:100%}
   .backup-reminder {padding-top:10px}
 }
-@media print {.backup-center,.backup-reminder{display:none!important}}
+@media print {.backup-reminder{display:none!important}}

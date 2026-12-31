@@ -47,7 +47,7 @@ function retirementTiming(inputs) {
 export function retirementBrief({ inputs, rows, shortfall, results, real }) {
   const last = rows.at(-1);
   if (!last || !results.summary.calculationValid || results.summary.blocked) {
-    return { text:'Let’s check the missing details before relying on this estimate.', page:'history', action:'See what needs attention' };
+    return { text:'Let’s check the missing details before relying on this estimate.', page:'history', action:'Open Things to check' };
   }
   if (!hasRetirementSpending(inputs, results)) {
     return { text:'How much do you expect to spend in retirement? Add a budget to see how long your portfolio could last.', page:'lifestyle', action:'Review my budget' };
@@ -62,10 +62,10 @@ export function retirementBrief({ inputs, rows, shortfall, results, real }) {
       ? ' Part of your cash is set aside as a reserve. Check the withdrawal rules for that year.'
       : gap.total > 0 ? ' The plan still shows a positive portfolio value at year end. Look at which accounts can pay those bills.' : '';
     return { text:intro + ' The first year your plan can’t cover all your expenses is ' + yearInText(gap.year,gap) + '.' + missing + why,
-      year:gap.year, page:'decisions', action:'Explore ways to close the gap' };
+      year:gap.year, page:'decisions', action:'Open Find changes to try' };
   }
   if (shortfall.status === 'danger' || !Number.isFinite(last.total)) {
-    return { text:intro + ' Take a closer look at the yearly figures before deciding how much you can spend.', page:'years', action:'Review the yearly figures' };
+    return { text:intro + ' Take a closer look at the yearly figures before deciding how much you can spend.', page:'years', action:'Open Year by year' };
   }
   const outcome = ' Under these assumptions, you could cover your expenses through ' + yearInText(last.year,last) +
     ' and finish with about ' + fmtMoneyFull(last.total) + ' in ' + basis + '.';
@@ -84,7 +84,7 @@ export function retirementBrief({ inputs, rows, shortfall, results, real }) {
     return { text:intro + outcome + ' In ' + yearInText(first.year,first) + ', you’d withdraw about ' + fmtMoneyFull(first.grossWithdrawal) +
       ' from your accounts in ' + basis + '.', year:first.year, page:'stress', stress:'expense', action:'Try an unexpected expense' };
   }
-  return { text:intro + outcome, year:last.year, page:'risk', action:'See how different markets could affect me' };
+  return { text:intro + outcome, year:last.year, page:'risk', action:'Open Simulate different markets' };
 }
 
 function timingDifferences(a, b, label) {

@@ -14,6 +14,7 @@ import {
   reviewSections, reviewTopics, contributionEntries, contributionsSummary, budgetSummary,
   householdSummary, agesSummary, growthSummary, incomeSummary, pensionSummary,
 } from '../src/ui/sectionSummaries.js';
+import { costGroup, sections } from '../src/ui/costFields.js';
 
 const ages = { currentAge: 45, retirementAge: 60, planThroughAge: 95 };
 const blank = startPlan(ages);
@@ -160,6 +161,30 @@ test('home costs distinguish blank rent, zero rent and both renting and owning',
   assert.equal(both.value, '$2,100 a month rent');
   assert.match(both.detail, /mortgage.*home bills/);
   assert.equal(homeSummary({ mortgageBalance: 9000, mortgageMonths: 3 }).amount, 3000);
+});
+
+test('rent that starts later names its first year, and rent already being paid does not', () => {
+  const inputs = { currentAge: 51, projectionStartYear: 2026, monthlyRent: 2000 };
+  const value = year => homeSummary({ ...inputs, rentStartYear: year }).value;
+  assert.equal(value(2056), '$2,000 a month rent from 2056 (age 81)');
+  assert.equal(value(2027), '$2,000 a month rent from 2027 (age 52)');
+  for (const year of [undefined, null, 2020, 2026]) assert.equal(value(year), '$2,000 a month rent');
+  const shared = { projectionStartYear: 2026, monthlyRent: 2000, rentStartYear: 2040, saleYear: 2040 };
+  const couple = homeSummary({ mode: 'couple', couple: { shared, primary: { currentAge: 45 }, spouse: { currentAge: 42 } } });
+  assert.equal(couple.value, '$2,000 a month rent from 2040 (ages 59 / 56)');
+  assert.equal(couple.detail, 'Home sale in 2040 (ages 59 / 56)');
+});
+
+test('the home section lists its groups in the order its title names them', () => {
+  const [title, , , fields] = sections[0];
+  assert.equal(title, 'Home, mortgage and rent');
+  const at = key => fields.findIndex(field => field[0] === key);
+  assert.ok(at('homeInsurance') < at('mortgageBalance') && at('mortgageBalance') < at('saleYear') && at('saleYear') < at('monthlyRent'));
+  // The rent instructions stay with the rent fields, including in the monthly budget editor.
+  const rent = costGroup('monthlyRent');
+  assert.match(rent[1].note, /Leave both years blank/);
+  assert.deepEqual(rent.slice(2).map(([key]) => key), ['monthlyRent', 'rentGrowth', 'rentStartYear', 'rentEndYear']);
+  assert.match(homeSummary({ saleYear: 2056, projectionStartYear: 2026, currentAge: 51 }).value, /^Home sale in 2056/);
 });
 
 test('loan summaries use the payment schedule and omit it for an invalid projection', () => {

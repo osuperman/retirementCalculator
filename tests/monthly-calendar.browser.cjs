@@ -89,7 +89,7 @@ async function run() {
     await dialog.locator('[data-cost-field="withholding"] input').waitFor();
     await page.keyboard.press('Escape');
     await returned();
-    await button(detail,'Review income dates').click();
+    await button(detail,'Edit income dates').click();
     await dialog.getByText('Yearly salary before tax',{exact:false}).first().waitFor();
     await button(dialog,'Cancel').click();
     await returned();

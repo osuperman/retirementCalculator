@@ -8,7 +8,7 @@
     --surface:var(--print-paper); --paper:var(--surface); --canvas:var(--surface);
     --line:var(--contrast-line); --line-strong:var(--ink); --line-soft:var(--line);
     --chart-savings:var(--contrast-primary); --chart-milestone:var(--ink); --marker:var(--contrast-marker);
-    --focus:var(--contrast-focus); --positive:var(--contrast-primary); --warning-ink:var(--contrast-warning);
+    --focus:var(--contrast-focus); --positive:var(--contrast-primary); --warning:var(--contrast-warning); --warning-ink:var(--warning);
     --negative:var(--contrast-danger); --negative-ink:var(--negative); --hero-ink-soft:var(--hero-ink);
   }
   html[data-contrast] :is(.recharts-cartesian-axis text,.recharts-cartesian-axis-tick-value) { fill:var(--ink) }
@@ -21,13 +21,13 @@
   html[data-reading] :is(.planner-app,.start-page,dialog) :is(h3,h4):not(.outlook-story h3) { font-size:var(--read-heading) }
   html[data-reading] .recharts-wrapper text { font-size:var(--read-chart) }
   html[data-reading] .outlook-chart { height:260px }
-  html[data-reading] .planner-app :is(.forecast-toolbar,.scenario-toolbar,.help-row,.help-actions,.setup-bar,.overview-heading,.outlook-actions,.track-row) { flex-wrap:wrap; min-width:0 }
+  html[data-reading] .planner-app :is(.forecast-toolbar,.scenario-toolbar,.setup-bar,.outlook-actions,.track-row) { flex-wrap:wrap; min-width:0 }
   html[data-reading] .planner-app .scenario-toolbar { max-width:100% }
   html[data-reading] .planner-app .scenario-toolbar select { min-width:0; max-width:min(100%,240px) }
-  html[data-reading] .planner-app :is(.workspace-nav button,.planner-menu-toggle,.search-launch,.dollar-switch button,.setup-toggle,.help-actions button,.assistant-launch) { white-space:normal; height:auto; min-width:0 }
+  html[data-reading] .planner-app :is(.workspace-nav button,.planner-menu-toggle,.search-launch,.dollar-switch button,.setup-toggle) { white-space:normal; height:auto; min-width:0 }
   html[data-reading] .planner-app .setup-toggle { flex-wrap:wrap; gap:6px }
   html[data-reading] :is(.page-help,.planner-app,.planner-tool) .dollar-switch { flex-shrink:1; min-width:0 }
-  html[data-space] :is(.workspace-nav-row,.settings-field,.help-row,.outlook-metrics,.question-links button) { margin-block:6px }
+  html[data-space] :is(.workspace-nav-row,.outlook-metrics,.question-links button) { margin-block:6px }
   html[data-space] :is(.planner-app,.planner-tool) :is(td,th) { padding-block:12px }
   html:is([data-space],[data-reading]) .planner-app .scenario-menu > div { width:min(300px,85vw) }
   html[data-reading] .planner-app .compact-metric > span {padding-right:38px}
@@ -52,7 +52,6 @@
   }
   @container year-workspace (max-width:900px) {
     html[data-reading] .year-inspector-heading { flex-direction:column; align-items:stretch }
-    html[data-reading] .year-tools { gap:8px; justify-content:space-between }
   }
   @container (max-width:900px) {
     html[data-reading] .year-groups { grid-template-columns:minmax(0,1fr) }
@@ -74,7 +73,7 @@
     html[data-reading] .compact-year-table td::before { content:attr(data-label); text-align:left; font-weight:400; color:var(--ink-secondary) }
   }
   @media(max-width:760px) {
-    html[data-reading] .planner-app :is(.overview-heading,.setup-bar,.scenario-toolbar,.forecast-toolbar,.scenario-menu) { width:100% }
+    html[data-reading] .planner-app :is(.setup-bar,.scenario-toolbar,.forecast-toolbar,.scenario-menu) { width:100% }
     html[data-reading] .planner-app .planner-header {grid-template-columns:minmax(0,1fr) auto}
     html[data-reading] .planner-app .planner-header h1 {grid-column:1/-1;grid-row:1}
     html[data-reading] .planner-app .planner-header .search-launch {grid-column:1;grid-row:2;justify-self:stretch}
@@ -95,7 +94,6 @@
     html[data-reading] .planner-app .outlook-metrics { grid-template-columns:1fr }
     html[data-reading] .planner-app .outlook-metrics .compact-metric {padding:20px;border:0;border-top:1px solid var(--hero-line)}
     html[data-reading] .planner-app .outlook-chart { height:210px }
-    html[data-reading] .planner-app .help-actions { flex-wrap:wrap }
   }
   @media(max-width:375px) {
     html[data-reading] .planner-app .planner-header .plan-selectors {grid-template-columns:auto minmax(0,1fr);align-items:center}

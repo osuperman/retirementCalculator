@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DEFAULT_INPUTS, normalizeInputs, simulatePlan } from '../src/finance/engine.js';
-import { hasFieldLabel } from '../src/finance/fieldLabels.js';
+import { isDeepStrictEqual } from 'node:util';
+import { DEFAULT_INPUTS, normalizeInputs, parseSettingsText, simulatePlan, updatePerson } from '../src/finance/engine.js';
+import { fieldLabel, hasFieldLabel } from '../src/finance/fieldLabels.js';
 import { inputError, inputProblem } from '../src/finance/inputValidation.js';
 import { newInheritance } from '../src/finance/inheritances.js';
 import { zero, couple } from './fixtures.mjs';
 import { buildReviewItems, fieldReviews, rules } from '../src/ui/reviewModel.js';
+import { baselineChanges } from '../src/ui/baselineChanges.js';
+import { changeGroups } from '../src/ui/changeEffects.js';
 
 test('notice routing retains exact fallback and highlights only requested fields', () => {
   const message = 'The year you first put money in a Roth IRA is missing. We assume it is the first year of this plan.';
@@ -99,6 +102,12 @@ test('healthcare notices distinguish HSA payments from the yearly costs and inco
   assert.match(hsa.action,/HSA payments/);
   assert.match(hsa.hint,/tax-free/);
   assert.equal(fieldReviews(reviews({...plan,hsaQualifiedExpenses:300}),'individual','hsaQualifiedExpenses').length,0);
+  assert.ok(hsa.hint.includes(fieldLabel('useHsaPayments')));
+  assert.equal(fieldReviews(reviews({...plan,useHsaPayments:false}),'individual','hsaQualifiedExpenses').length,0);
+  assert.match(inputError({...plan,useHsaPayments:'no'}),/Pay some healthcare costs from an HSA/);
+  assert.equal(inputProblem({...plan,hsaQualifiedPremiums:-5}).field,'hsaQualifiedPremiums');
+  assert.equal(inputProblem({...plan,hsaQualifiedPremiums:-5,useHsaPayments:false}),null);
+  assert.equal(inputProblem({...plan,hsaQualifiedPremiums:'5',useHsaPayments:false}).field,'hsaQualifiedPremiums');
   const marketplace = {...plan,useAcaSubsidyEstimate:true,acaEligible:true,acaAnnualPremium:8000,acaBenchmarkPremium:0};
   const [premium] = fieldReviews(reviews(marketplace),'individual','acaBenchmarkPremium');
   assert.equal(premium.targets[0].fields[0],'acaBenchmarkPremium');
@@ -228,4 +237,105 @@ test('review guidance respects the affected owner and offers the opt-out control
   assert.match(work.hint,/^Lee/);
   assert.equal(work.targets[0].owner,'spouse');
   assert.equal(work.blocking,false);
+});
+
+// The alert's field, the box that confirms it, a plan that raises it, and an edit that needs a new answer.
+const confirmations = [
+  ['currentEmployerPlan','pastPlanPenaltyChecked',{currentAge:56,retirementAge:56,planThroughAge:60,balance401k:100000,
+    baseExpenses:10000,currentEmployerPlan:false},{currentEmployerPlan:false}],
+  ['ssMonthlyEarnings','evenPayChecked',{currentAge:63,retirementAge:63,planThroughAge:66,ssAge:62,ssIncome:24000,
+    partTimeIncome:40000,partTimeYears:3},{ssMonthlyEarnings:{2027:Array(12).fill(0)}}],
+  ['rmdStartAge','rmdAgeChecked',{currentAge:71,retirementAge:71,planThroughAge:76,balanceTradIra:200000,
+    rmdStartAge:72,rmdOverride:true},{rmdStartAge:74}],
+];
+const alerts = (inputs,owner,field) => fieldReviews(buildReviewItems(simulatePlan(inputs).summary.modelNotices,inputs),owner,field);
+
+test('confirming an assumption clears its alert without changing the plan', () => {
+  for (const [field,box,facts] of confirmations) {
+    const plan = {...zero,...facts};
+    const [item] = alerts(plan,'individual',field);
+    assert.ok(item.hint.includes('“'+fieldLabel(box)+'”'),field+' names the box that clears it');
+    const confirmed = {...plan,[box]:true};
+    assert.equal(inputError(confirmed),null);
+    assert.equal(alerts(confirmed,'individual',field).length,0,field);
+    assert.deepEqual(simulatePlan(confirmed).yearlyData,simulatePlan(plan).yearlyData);
+    assert.ok(inputError({...plan,[box]:'yes'}).includes(fieldLabel(box)));
+    // An older saved plan has no answer yet, so it still asks.
+    const older = {...plan}; delete older[box];
+    assert.equal(alerts(normalizeInputs(older),'individual',field).length,1);
+  }
+});
+
+test('one person’s confirmation leaves the other person’s alert open', () => {
+  for (const [field,box,facts] of confirmations) {
+    const plan = {mode:'couple',couple:couple({...facts,name:'Pat',[box]:true},{...facts,name:'Lee'})};
+    assert.equal(alerts(plan,'primary',field).length,0,field);
+    assert.equal(alerts(plan,'spouse',field).length,1,field);
+  }
+});
+
+test('a new entry needs a new confirmation, and undo restores both', () => {
+  for (const [field,box,facts,edit] of confirmations) {
+    const plan = {...zero,...facts,[box]:true};
+    assert.equal(updatePerson(plan,{baseExpenses:12000})[box],true);
+    const edited = updatePerson(plan,edit);
+    assert.equal(edited[box],false,field);
+    const group = changeGroups([...baselineChanges(plan,edited)]).find(g=>g.fields.includes(box));
+    assert.ok(group.fields.includes(field),field+' and its answer are undone together');
+  }
+  const manual = {...zero,...confirmations[2][2],rmdAgeChecked:true};
+  assert.equal(updatePerson(manual,{currentAge:60}).rmdAgeChecked,false);
+  assert.equal(parseSettingsText('RMD Start Age: 74',manual).updates.rmdAgeChecked,false);
+});
+
+const working = {currentAge:58,planThroughAge:72,balanceCash:900000,ssIncome:24000,salaryConfirmed:true,projectionStartYear:2026};
+const payAlert = (inputs,owner='individual') => alerts(inputs,owner,'ssMonthlyEarnings').length;
+
+test('the Social Security pay alert appears only when pay and benefits overlap before full retirement age', () => {
+  const salary = {salaryIncome:60000};
+  const partTime = {partTimeIncome:60000};
+  for (const [expected,why,facts] of [
+    [0,'stops work at 62, benefits at 67',{...salary,retirementAge:62,ssAge:67}],
+    [1,'stops work at 65, benefits at 62',{...salary,retirementAge:65,ssAge:62}],
+    [0,'both change in July',{...salary,retirementAge:64,retirementMonth:7,ssAge:64,ssClaimMonth:7}],
+    [1,'benefits start one month before work stops',{...salary,retirementAge:64,retirementMonth:7,ssAge:64,ssClaimMonth:6}],
+    [0,'works past full retirement age, benefits from 67',{...salary,retirementAge:70,ssAge:67}],
+    [1,'benefits start in January and the 67th birthday is in June',{...salary,retirementAge:70,ssAge:67,ssBirthMonth:6}],
+    [0,'part-time work ends as benefits start',{...partTime,retirementAge:62,partTimeYears:2,ssAge:64}],
+    [1,'part-time work continues for a year',{...partTime,retirementAge:62,partTimeYears:3,ssAge:64}],
+    [1,'part-time pay ends in June, but the plan spreads it past a September start',
+      {...partTime,retirementAge:62,retirementMonth:7,partTimeYears:2,ssAge:64,ssClaimMonth:9}],
+    [0,'part-time pay with no years of work',{...partTime,retirementAge:62,partTimeYears:0,ssAge:62}],
+  ]) assert.equal(payAlert({...zero,...working,...facts}),expected,why);
+});
+
+test('the Social Security pay alert matches whether pay can change the projected benefit', () => {
+  const benefits = plan => simulatePlan(plan).yearlyData.map(row=>row.ss);
+  let shown = 0, hidden = 0;
+  for (const currentAge of [58,64]) for (const retirementAge of [62,64,66,68]) for (const retirementMonth of [1,7])
+    for (const ssAge of [62,64,66,67]) for (const ssClaimMonth of [1,9]) for (const ssBirthMonth of [1,6]) for (const job of ['salaryIncome','partTimeIncome']) {
+      const facts = {currentAge,retirementAge,retirementMonth,ssAge,ssClaimMonth,ssBirthMonth,partTimeYears:2};
+      const plan = pay => ({...zero,...working,...facts,[job]:pay});
+      // $1 is always under the limit. $5 million is over it even for one month.
+      const changes = !isDeepStrictEqual(benefits(plan(1)),benefits(plan(5e6)));
+      assert.equal(payAlert(plan(5e6)),Number(changes),JSON.stringify({...facts,job}));
+      if (changes) shown++; else hidden++;
+    }
+  assert.ok(shown>50 && hidden>50);
+});
+
+test('the Social Security pay alert covers survivor benefits and stays with the person who works', () => {
+  const plan = (primary,spouse={}) => ({mode:'couple',couple:couple(
+    {...working,name:'Pat',retirementAge:65,ssAge:67,salaryIncome:60000,...primary},
+    {...working,name:'Lee',retirementAge:58,ssAge:62,...spouse},{balanceCash:900000})});
+  assert.equal(payAlert(plan({}),'primary'),0);
+  assert.equal(payAlert(plan({}),'spouse'),0);
+  assert.equal(payAlert(plan({ssAge:62}),'primary'),1);
+  assert.equal(payAlert(plan({ssAge:62}),'spouse'),0);
+  // Pat turns 60 in 2028 and can get a survivor benefit from then, long before their own at 67.
+  const widowed = plan({},{deathYear:2027,spouseInheritance:'own'});
+  assert.equal(payAlert(widowed,'primary'),1);
+  assert.equal(payAlert(plan({survivorSsAge:66},{deathYear:2027,spouseInheritance:'own'}),'primary'),0);
+  // A person who dies before their benefits start never has both.
+  assert.equal(payAlert(plan({ssAge:62,deathYear:2029,spouseInheritance:'own'}),'primary'),0);
 });

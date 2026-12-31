@@ -125,7 +125,7 @@ export default function PlanningPanel({ inputs, results, initialKind='retirement
   return (
     <section className="planning-study" data-page-view={kind} aria-label="Compare strategies">
       <h2>Pick one thing to compare</h2>
-      {kind==='roth' && <div className="help-note">
+      {kind==='roth' && <div className="notice">
         <button type="button" className="primary-action" onClick={()=>onRoth('compare')}>Compare Roth options</button>
         <p>See yearly transfers and how you’d pay the taxes. Use the form below to test a specific annual limit.</p>
       </div>}
@@ -172,7 +172,7 @@ export default function PlanningPanel({ inputs, results, initialKind='retirement
       <p>{descriptions[kind]} Your current plan stays the same.</p>
       {best && <p role="status"><b>{best}</b></p>}
       {blocked && <ProjectionBlocker {...{inputs,results,onSetting,onGo}}>Complete your plan to compare it with these options.</ProjectionBlocker>}
-      {active && output?.error && !blocked && <p role="alert">{output.error}</p>}
+      {active && output?.error && !blocked && <p role="alert" className="notice" data-level="problem">{output.error}</p>}
       {active && output?.rows && kind === 'harvest' && <LossSchedule rows={output.rows} inputs={inputs}/>}
       {active && output?.rows && kind !== 'harvest' && <>
         <ChoicePreview rows={output.rows} kind={kind} age={display.planThroughAge} index={choiceIndex} select={setChoiceIndex}/>
@@ -189,7 +189,7 @@ export default function PlanningPanel({ inputs, results, initialKind='retirement
           </table>
         </div>
         <ProjectionNotices {...{inputs,results,notices,onSetting,onGo}}/>
-        <p className="help-note">“Money left at age {display.planThroughAge}” is at today’s prices{kind === 'roth' ? ', after estimated taxes on your remaining 401(k) and IRA balances' : '. Tax may still be due when it is taken out of a 401(k) or IRA'}. The other amounts are totals for all years combined in future dollars. Taxes include Social Security and Medicare tax taken from pay. This page never changes your plan.</p>
+        <p className="notice">“Money left at age {display.planThroughAge}” is at today’s prices{kind === 'roth' ? ', after estimated taxes on your remaining 401(k) and IRA balances' : '. Tax may still be due when it is taken out of a 401(k) or IRA'}. The other amounts are totals for all years combined in future dollars. Taxes include Social Security and Medicare tax taken from pay. This page never changes your plan.</p>
       </>}
     </section>
   )

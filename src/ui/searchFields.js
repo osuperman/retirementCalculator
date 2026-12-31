@@ -43,6 +43,7 @@ const fields = {
   acaBenchmarkPremium:['Change the Marketplace benchmark premium','second cheapest Silver plan insurance price','annual'],
   acaCoverageMonths:['Change months of Marketplace coverage','insurance','months'],
   acaCoverageYear:['Change the year for partial Marketplace coverage','insurance','year'],
+  useHsaPayments:['Turn HSA payments on or off','health savings account use skip stop disable','toggle'],
   hsaQualifiedExpenses:['Change HSA payments for medical bills','qualified expenses eligible costs limits','annual'],
   hsaQualifiedPremiums:['Change HSA payments for insurance premiums','qualified eligible costs limits','annual'],
   rmdStartAge:['Change when required withdrawals start','rmd start year date distribution','age'],

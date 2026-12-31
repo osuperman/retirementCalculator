@@ -34,8 +34,8 @@ function DateEditor({event, inputs, start, end, onApply, close}) {
   }}>
     <label>New year <input name="year" type="number" min={min} max={max} step="1" defaultValue={event.year} onChange={e=>chooseDate(+e.target.value)} required /> {date>=min && date<=max && ageLabel(date,inputs)}</label>
     <button type="submit" className="primary-action">Update plan</button>
-    <button type="button" onClick={close}>Cancel</button>
-    {error && <p role="alert">{error}</p>}
+    <button className="text-action" type="button" onClick={close}>Cancel</button>
+    {error && <p role="alert" className="notice" data-level="problem">{error}</p>}
   </form>;
 }
 
@@ -85,18 +85,18 @@ export function FinancialTimeline({inputs, results, real, onYear, onPage, onSect
         {current.events.filter(e=>e.detail && isDeposit(e)).map((event,i)=><strong className="cash-deposit" key={i}>
           <EventLabel event={event}> · {event.detail}</EventLabel>
         </strong>)}
-        <button onClick={()=>onYear(current.row.year)}>Review {yearLabel(current.row.year,current.row)} →</button>
+        <button className="text-action" onClick={()=>onYear(current.row.year)}>See {yearLabel(current.row.year,current.row)} →</button>
       </div>
       <EventPreviewButton preview={{...eventPreview,selectedYear:current.row.year,onSelectYear}}/>
-      <div className="tl-shortcuts">{current.events.map((event,i)=><button key={i}
+      <div className="tl-shortcuts">{current.events.map((event,i)=><button className="text-action" key={i}
         onClick={()=>event.target.year?onYear(current.row.year):open(event.target)}><EventLabel event={event}> →</EventLabel></button>)}</div>
     </section>}
     {results.summary.calculationValid && <RetirementRoadmap {...{inputs,results,real,onGo,scenarioId,draftKey}}/>}
     <section className="tl-add"><h3>{TIMELINE_SECTIONS.edit}</h3>
-      <button onClick={() => onCost(COST_SECTIONS[0])}>Home sale or mortgage</button>
-      <button onClick={() => onCost(COST_SECTIONS[1])}>Care or one-time cost</button>
-      <button onClick={() => onCost(COST_SECTIONS[2])}>Move</button>
-      <button onClick={() => onSection('Inheritances')}>Inheritance</button>
+      <button className="text-action" onClick={() => onCost(COST_SECTIONS[0])}>Home sale or mortgage</button>
+      <button className="text-action" onClick={() => onCost(COST_SECTIONS[1])}>Care or one-time cost</button>
+      <button className="text-action" onClick={() => onCost(COST_SECTIONS[2])}>Move</button>
+      <button className="text-action" onClick={() => onSection('Inheritances')}>Inheritance</button>
     </section>
     <section className="tl-events">
     <h3>{TIMELINE_SECTIONS.events}</h3>
@@ -117,7 +117,7 @@ export function FinancialTimeline({inputs, results, real, onYear, onPage, onSect
               <EventLabel event={event}> <span aria-hidden="true">›</span></EventLabel>
             </button>
             {event.detail && <span className={isDeposit(event)?'cash-deposit':undefined}>{event.detail}</span>}
-            {event.edit && event.target.cost ? <button className="tl-change" onClick={()=>open(event.target)}>Edit in Spending</button> : event.edit && <button className="tl-change" aria-expanded={active} aria-label={'Change year for ' + event.label}
+            {event.edit && event.target.cost ? <button className="text-action tl-change" onClick={()=>open(event.target)}>Edit in Spending</button> : event.edit && <button className="text-action tl-change" aria-expanded={active} aria-label={'Change year for ' + event.label}
               onClick={() => setEditing(active ? null : {inputs,id})}>Change year</button>}
           </div>
           {active && <DateEditor event={event} inputs={inputs} start={start} end={end} onApply={onApply} close={() => setEditing(null)} />}

@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 
-// Help and Plan actions are ordinary disclosures. Keep the next Tab stop
-// inside the open panel and let Tab out of it dismiss the panel.
+// Every menu that opens under a button. These are ordinary disclosures. Keep
+// the next Tab stop inside the open panel and let Tab out of it dismiss the panel.
 export function useHeaderMenu() {
   const root = useRef(null);
   const trigger = useRef(null);
@@ -21,10 +21,13 @@ export function useHeaderMenu() {
       const width = panel.current.offsetWidth;
       panel.current.style.right = Math.min(0,edge-width-10) + 'px';
     };
-    align();
+    const header = root.current.closest('header');
     const observer = new ResizeObserver(align);
-    observer.observe(root.current.closest('header'));
-    observer.observe(panel.current);
+    if (header) {
+      align();
+      observer.observe(header);
+      observer.observe(panel.current);
+    }
     document.addEventListener('pointerdown', dismiss);
     document.addEventListener('focusin', dismiss);
     return () => {
@@ -47,6 +50,7 @@ export function useHeaderMenu() {
   function onClickCapture(event) {
     // Return focus before opening a dialog, so closing it restores the
     // visible trigger rather than a command inside the now hidden panel.
+    // Keep the commands mounted while hidden, or this drops their click.
     if (event.target.closest('button:enabled')) close();
   }
   return {

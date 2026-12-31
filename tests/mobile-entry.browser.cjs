@@ -25,13 +25,13 @@ async function check() {
       await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
     });
     const cue = page.locator('.planner-actions .scroll-cue');
-    const views = page.locator('.related-views:visible');
+    const views = page.locator('.page-views:visible');
     const checkSpacing = async()=>{
       await views.waitFor();
       await frame();
-      const dollars = await page.locator('.dollar-switch:visible').boundingBox();
+      const tools = await page.locator('.page-navigation:visible').boundingBox();
       const tabs = await views.boundingBox();
-      assert.ok(tabs.y-dollars.y-dollars.height>=8,'Separate the two groups of choices');
+      assert.ok(tabs.y-tools.y-tools.height>=8,'Separate the two groups of choices');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     };
     await checkSpacing();
@@ -124,7 +124,7 @@ async function check() {
     await search.press('Enter');
     await edit(page.locator('label[data-search-key=ssAge] + div input:visible'),'65');
     await openPlannerPage(page,'Market crash & other setbacks','What if?');
-    await page.getByRole('button',{name:'Test a range',exact:true}).click();
+    await page.getByRole('tab',{name:'Test a range',exact:true}).click();
     await edit(page.locator('.stress-extra').getByLabel('From',{exact:true}),'-25');
     await openPlannerPage(page,'Quick edits','Edit my plan');
     await edit(page.locator('.changes-panel input[type=number]').first(),'49');

@@ -17,19 +17,19 @@ export function CompactOutlook({ hasShock, rows, shortfall, summary, scenario, i
   return <div className="workspace-status print:hidden" aria-label="Current plan status">
     <span><strong>{scenario}</strong> · {hasShock ? 'Market shock' : 'Steady returns'} · {outlook.headline}{outlook.age != null && ` ${outlook.age}${isCouple ? ' (first person in your plan)' : ''}`}{outlook.tone === 'caution' && outlook.age != null && ' · '+outlook.label}</span>
     {simulationStatus && <span>{simulationStatus}</span>}
-    <button onClick={onDashboard}>Full outlook</button>
-    {onReview && reviewItems.length > 0 && <button onClick={onReview}>Review {reviewItems.length===1 ? '1 item' : reviewItems.length+' items'} · {reviewTopics(reviewItems)}</button>}
+    <button className="text-action" onClick={onDashboard}>Open Summary</button>
+    {onReview && reviewItems.length > 0 && <button className="text-action" onClick={onReview}>Review {reviewItems.length===1 ? '1 item' : reviewItems.length+' items'} · {reviewTopics(reviewItems)}</button>}
   </div>;
 }
 
 export function OutlookActions({outlook,onYear,onLoss,onCompare}) {
   const {shortfallRow,cautions=[]}=outlook;
   return <>
-    {cautions.length>0 && onLoss && <button onClick={onLoss}>Try a first-year market loss</button>}
+    {cautions.length>0 && onLoss && <button className="text-action" onClick={onLoss}>Try a first-year market loss</button>}
     {cautions.length>0 ? [...new Set(cautions.map(item=>item.year))].map(year=>
-      <button key={year} onClick={()=>onYear(year,'accounts')}>Review {year} accounts</button>)
-      : <button className="outlook-detail-action" onClick={()=>onYear(shortfallRow?.year)}>{shortfallRow ? `Review ${yearLabel(shortfallRow.year,shortfallRow)}` : 'Year-by-year detail'}</button>}
-    {onCompare && <button className="metric-jump" onClick={onCompare}>Compare age &amp; spending</button>}
+      <button className="text-action" key={year} onClick={()=>onYear(year,'accounts')}>See {year} accounts</button>)
+      : <button className="text-action" onClick={()=>onYear(shortfallRow?.year)}>{shortfallRow ? `See ${yearLabel(shortfallRow.year,shortfallRow)}` : 'Open Year by year'}</button>}
+    {onCompare && <button className="text-action" onClick={onCompare}>Open Retirement age &amp; spending</button>}
   </>;
 }
 
@@ -65,7 +65,7 @@ export function RetirementOutlook({ hasShock, rows, shortfall, summary, retireme
           {isCouple && <p className="outlook-basis">Ages refer to the first person in your plan.</p>}
           {summary.calculationValid === false && shortfallRow && <p className="outlook-basis">This estimate could change. Review the financial notes before relying on it.</p>}
           <div className="outlook-actions">
-            {missingBudget && <button className="outlook-detail-action" onClick={onSpending}>Review everyday costs →</button>}
+            {missingBudget && <button className="text-action" onClick={onSpending}>Review everyday costs →</button>}
             <OutlookActions outlook={outlook} onYear={onYear} onLoss={onLoss} onCompare={summary.calculationValid !== false && onCompare}/>
           </div>
         </div>

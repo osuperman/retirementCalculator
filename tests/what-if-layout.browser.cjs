@@ -12,7 +12,7 @@ async function checkFindChanges(page, frame, resize) {
   const chart = results.locator('.dc-path');
   const submit = controls.getByRole('button',{name:'Find changes'});
   const priorities = 'Your priorities', optimize = 'Find the smallest changes', ideas = 'Scenario ideas';
-  const tab = name=>panel.locator('.dc-switch').getByRole('button',{name,exact:true});
+  const tab = name=>panel.locator('.page-tabs').getByRole('tab',{name,exact:true});
   const search = async()=>{ await submit.press('Enter'); await table.waitFor(); await frame(); };
   const focused = async control=>assert.ok(await control.evaluate(el=>el===document.activeElement &&
     el.matches(':focus-visible') && getComputedStyle(el).outlineStyle!=='none'));
@@ -23,10 +23,10 @@ async function checkFindChanges(page, frame, resize) {
   const originalHead = await panel.locator('.dc-head').boundingBox();
   for (const name of [optimize,ideas,priorities]) {
     await openPageSection(page,name);
-    assert.equal(await tab(name).getAttribute('aria-pressed'),'true');
+    assert.equal(await tab(name).getAttribute('aria-selected'),'true');
   }
   assert.equal((await panel.locator('.dc-head').boundingBox()).height,originalHead.height);
-  assert.equal(await panel.locator('.dc-switch + section').evaluate(el=>getComputedStyle(el).marginTop),'8px');
+  assert.equal(await panel.locator('.dc-head + section').evaluate(el=>getComputedStyle(el).marginTop),'8px');
 
   // A hidden page may remember the last manual choice. A fresh search must still open its own tab.
   for (const name of [priorities,ideas,optimize,optimize]) {
@@ -37,7 +37,7 @@ async function checkFindChanges(page, frame, resize) {
     await dialog.getByRole('combobox').fill(name);
     await dialog.getByRole('option').filter({hasText:'Find changes to try'}).getByText(name,{exact:true}).click();
     await panel.waitFor();
-    assert.equal(await tab(name).getAttribute('aria-pressed'),'true');
+    assert.equal(await tab(name).getAttribute('aria-selected'),'true');
   }
 
   const empty = panel.locator('.dc-empty');
@@ -215,13 +215,13 @@ async function check() {
     const cells = page.locator('.scenario-cell:not(.is-current)');
     const previews = page.locator('.scenario-focus:visible');
     assert.equal(await previews.count(),1);
-    assert.equal(await previews.locator('.scenario-close').count(),0);
+    assert.equal(await previews.getByRole('button',{name:'Close comparison'}).count(),0);
     await cells.first().click();
     await cells.nth(1).press('Enter');
     assert.deepEqual(await positions(),before);
     assert.equal(await cells.nth(1).getAttribute('aria-pressed'),'true');
     assert.equal(await previews.count(),1);
-    await previews.locator('.scenario-close').press('Enter');
+    await previews.getByRole('button',{name:'Close comparison'}).press('Enter');
     assert.ok(await cells.nth(1).evaluate(el=>el===document.activeElement));
 
     await resize(1280,720);

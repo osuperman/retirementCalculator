@@ -120,7 +120,7 @@ export function BudgetSourceDialog({request,inputs,onApply,onCancel,NumberInput,
       apply(next);
     } else apply(draft);
   };
-  return <ToolDialog title={source.label} onClose={onCancel}>
+  return <ToolDialog form title={source.label} onClose={onCancel}>
     <div className="budget-source" ref={group}>
       {returnTo && <p className="source-origin">{returnTo} · Changes affect all dates covered by this entry.</p>}
       {annual ? <>
@@ -140,10 +140,10 @@ export function BudgetSourceDialog({request,inputs,onApply,onCancel,NumberInput,
         field==='acaAnnualPremium' ? <MarketplaceAssistance household={couple} values={shared} onChange={household}/> :
         people.map(role=><HealthcareCosts key={role} inputs={draft} person={couple?draft.couple[role]:draft}
           change={key=>change(role,key)} owner={role} NumberInput={NumberInput}/>)}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" className="notice" data-level="problem">{error}</p>}
       {!categories && <div className="source-actions">
+        <button type="button" className="secondary-action" onClick={onCancel}>Cancel</button>
         <button type="button" className="primary-action" onClick={submit}>{action}</button>
-        <button type="button" onClick={onCancel}>Cancel</button>
       </div>}
     </div>
   </ToolDialog>;
