@@ -221,17 +221,20 @@ export function fullRetirementAgeForBirthYear(birthYear) {
 function paidWhileOnBenefits(p,other,startYear) {
   const month = (year,m) => year*12+m-1;
   const birth = startYear-p.currentAge;
-  const died = q => q?.deathYear == null ? Infinity : month(q.deathYear,q.deathMonth ?? 12);
+  const died = q => q.deathYear == null ? Infinity : month(q.deathYear,q.deathMonth ?? 12);
+  const claim = q => month(startYear-q.currentAge+Math.max(62,Math.min(70,q.ssAge ?? 67)),firstClaimMonth(q));
   const birthday = month(birth,p.ssBirthMonth || 1);
-  const claim = month(birth+Math.max(62,Math.min(70,p.ssAge ?? 67)),firstClaimMonth(p));
-  const survivor = other?.ssIncome>0 || p.survivorSsAnnual>0
-    ? Math.max(died(other),birthday+60*12,month(birth+(p.survivorSsAge ?? 60),p.survivorSsMonth ?? 1)) : Infinity;
-  const first = Math.max(month(startYear,1),Math.min(claim,survivor));
-  const end = Math.min(birthday+Math.round(fullRetirementAgeForBirthYear(birth)*12),died(p));
   const retires = month(birth+p.retirementAge,p.retirementMonth || 1);
-  const partTimeEnds = Math.ceil((retires+12*(p.partTimeYears || 0))/12)*12;
-  return (p.salaryIncome>0 && first<Math.min(retires,end)) ||
-    (p.partTimeIncome>0 && p.partTimeYears>0 && Math.max(retires,first)<Math.min(partTimeEnds,end));
+  const jobs = [], benefits = [];
+  if (p.salaryIncome>0) jobs.push([0,retires]);
+  if (p.partTimeIncome>0 && p.partTimeYears>0) jobs.push([retires,Math.ceil((retires+12*p.partTimeYears)/12)*12]);
+  if (p.ssIncome>0) benefits.push([claim(p),Infinity]);
+  else if (other?.ssIncome>0 && !p.ssIncludesSpousal) benefits.push([Math.max(claim(p),claim(other)),died(other)]);
+  if (other && (p.survivorSsAnnual ?? other.ssIncome)>0)
+    benefits.push([Math.max(died(other),birthday+60*12,month(birth+(p.survivorSsAge ?? 60),p.survivorSsMonth ?? 1)),Infinity]);
+  const now = month(startYear,1);
+  const last = Math.min(birthday+Math.round(fullRetirementAgeForBirthYear(birth)*12),died(p));
+  return jobs.some(([start,stop]) => benefits.some(([from,to]) => Math.max(now,start,from)<Math.min(stop,to,last)));
 }
 
 export function financialNotices(inputs,rows=[],includeAdvisories=true) {
@@ -277,7 +280,7 @@ export function financialNotices(inputs,rows=[],includeAdvisories=true) {
     if (death(other)<death(p) && other.deathYear<=through && p.survivorSsAnnual==null && other.ssIncome>0)
       add(owner+'The survivor benefit from Social Security is our estimate. Ask Social Security for your real amount and enter it.');
     if (p.deathYear != null && p.deathYear<startYear+p.retirementAge-p.currentAge) add(owner+'This person dies before they retire in this plan. Check what your household would spend, and if the pension would pay the surviving spouse.');
-    if (!p.evenPayChecked && p.currentAge<=66 && p.ssIncome>0 && !Object.keys(p.ssMonthlyEarnings || {}).length && paidWhileOnBenefits(p,other,startYear)) add(owner+'Working while you get Social Security can lower your benefit. We spread your pay evenly over the year. Enter pay by month for a closer estimate.');
+    if (!p.evenPayChecked && !Object.keys(p.ssMonthlyEarnings || {}).length && paidWhileOnBenefits(p,other,startYear)) add(owner+'Working while you get Social Security can lower your benefit. We spread your pay evenly over the year. Enter pay by month for a closer estimate.');
     const enrollment = p.medicareStartYear ?? startYear + 65 - p.currentAge;
     const needsHistory = [startYear,startYear+1].some(year => year <= through && year >= enrollment &&
       year*12 + (year===enrollment ? p.medicareStartMonth || 1 : 1) <= death(p) &&

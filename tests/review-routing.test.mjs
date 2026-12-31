@@ -305,6 +305,10 @@ test('the Social Security pay alert appears only when pay and benefits overlap b
     [1,'part-time work continues for a year',{...partTime,retirementAge:62,partTimeYears:3,ssAge:64}],
     [1,'part-time pay ends in June, but the plan spreads it past a September start',
       {...partTime,retirementAge:62,retirementMonth:7,partTimeYears:2,ssAge:64,ssClaimMonth:9}],
+    // Born in 1959, so full retirement age is 66 and 10 months.
+    [1,'turns 67 in December and works this year',{...salary,currentAge:67,retirementAge:69,ssAge:66,ssBirthMonth:12}],
+    [0,'turned 67 in January and still works',{...salary,currentAge:67,retirementAge:69,ssAge:66,ssBirthMonth:1}],
+    [0,'has no Social Security benefit',{...salary,retirementAge:65,ssAge:62,ssIncome:0}],
     [0,'part-time pay with no years of work',{...partTime,retirementAge:62,partTimeYears:0,ssAge:62}],
   ]) assert.equal(payAlert({...zero,...working,...facts}),expected,why);
 });
@@ -312,7 +316,7 @@ test('the Social Security pay alert appears only when pay and benefits overlap b
 test('the Social Security pay alert matches whether pay can change the projected benefit', () => {
   const benefits = plan => simulatePlan(plan).yearlyData.map(row=>row.ss);
   let shown = 0, hidden = 0;
-  for (const currentAge of [58,64]) for (const retirementAge of [62,64,66,68]) for (const retirementMonth of [1,7])
+  for (const currentAge of [58,64,67]) for (const retirementAge of [62,64,66,68]) for (const retirementMonth of [1,7])
     for (const ssAge of [62,64,66,67]) for (const ssClaimMonth of [1,9]) for (const ssBirthMonth of [1,6]) for (const job of ['salaryIncome','partTimeIncome']) {
       const facts = {currentAge,retirementAge,retirementMonth,ssAge,ssClaimMonth,ssBirthMonth,partTimeYears:2};
       const plan = pay => ({...zero,...working,...facts,[job]:pay});
@@ -338,4 +342,24 @@ test('the Social Security pay alert covers survivor benefits and stays with the 
   assert.equal(payAlert(plan({survivorSsAge:66},{deathYear:2027,spouseInheritance:'own'}),'primary'),0);
   // A person who dies before their benefits start never has both.
   assert.equal(payAlert(plan({ssAge:62,deathYear:2029,spouseInheritance:'own'}),'primary'),0);
+});
+
+test('the Social Security pay alert covers a spousal benefit with no benefit of one’s own', () => {
+  // Pat is 63, claims at 62 and has no record. Lee is 67 in 2026 and can support a spousal benefit.
+  const plan = (primary,spouse={},pay=60000) => ({mode:'couple',couple:couple(
+    {...working,name:'Pat',currentAge:63,retirementAge:66,ssAge:62,ssIncome:0,salaryIncome:pay,...primary},
+    {...working,name:'Lee',currentAge:67,retirementAge:67,ssAge:67,...spouse},{balanceCash:900000})});
+  const first = inputs => simulatePlan(inputs).yearlyData[0].ss;
+  assert.ok(first(plan({},{},200000))<first(plan({},{},1)),'pay lowers the projected household benefit');
+  assert.equal(payAlert(plan({}),'primary'),1);
+  assert.equal(payAlert(plan({}),'spouse'),0);
+  assert.equal(payAlert(plan({ssIncludesSpousal:true}),'primary'),0);
+  // Lee waits until 70, in 2029, when Pat has stopped work.
+  assert.equal(payAlert(plan({},{ssAge:70}),'primary'),0);
+  assert.equal(payAlert(plan({},{ssIncome:0}),'primary'),0);
+  // Lee dies in 2026. Pat’s survivor benefit waits until 66, or is entered as $0.
+  const widowed = {deathYear:2026,deathMonth:1,spouseInheritance:'own'};
+  assert.equal(payAlert(plan({},widowed),'primary'),1);
+  assert.equal(payAlert(plan({survivorSsAge:66},widowed),'primary'),0);
+  assert.equal(payAlert(plan({survivorSsAnnual:0},widowed),'primary'),0);
 });
