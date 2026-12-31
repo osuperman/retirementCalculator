@@ -99,7 +99,7 @@ export function yearAnswer(row, { money, closingMoney, couple = false, short = f
     : row.tax > 0 ? ['This year’s projection includes ',need,` for ${taxLabel} and no living expenses.`]
     : ['Your plan shows no bills or taxes this year.'];
   if (!sources.length) return answer(...costs,flow.costs>0 ? ' Your plan shows no income or available funds to cover it.' : '');
-  const funding = short ? ` Your plan can pay only ${money(flow.received)}, using `
-    : flow.saved ? ' You’d receive ' : ' Your plan uses ';
-  return answer(...costs,funding,...join(parts),'.');
+  const funding = short ? [' Your plan can pay only ',figure(flow.received),', using ']
+    : [flow.saved ? ' You’d receive ' : ' Your plan uses '];
+  return answer(...costs,...funding,...join(parts),'.');
 }

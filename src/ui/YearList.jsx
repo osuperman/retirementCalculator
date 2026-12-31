@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { yearGroups } from './yearNavigation.js';
 
-export function YearList({ years, selected, onSelect, onShowAll }) {
+export function YearList({ years, selected, onSelect, onShowAll, children }) {
   const [keyOnly, filter] = useState(false);
   const [picker, show] = useState(false);
 
@@ -40,6 +40,7 @@ export function YearList({ years, selected, onSelect, onShowAll }) {
     onSelect(Number(next.dataset.year));
   }
   return <nav className="year-navigation print:hidden" aria-label="Choose a year">
+    {children}
     <button className="year-change text-action" type="button" ref={trigger} aria-expanded={picker}
       onClick={() => { show(!picker); expand({...expanded,[active.id]:true}); }}>
       {picker ? 'Hide the list of years' : 'Choose from a list of years'}

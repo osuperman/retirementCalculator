@@ -10,34 +10,40 @@ import { chartYears } from './projectionView.js';
 // newly mounted chart a first frame that fits the summary's letter-size page.
 const printSize = {width:680,height:260};
 
-/* The year picker and that year's amounts on the left, one chart on the right.
-   Years line up with the road, so this chart can sit under Summary's as well.
+/* One chart on the road's age scale, with the chosen year marked through it.
    Recharts reads its own parts from the children. */
-export function AccountChart({rows,raw,data=rows,year,onSelect,label,picker,list,road,lines,stack,tooltip,printing,children}) {
-  const index=rows.findIndex(row=>row.year===year);
+export function YearChart({rows,raw,data=rows,year,onSelect,label,className,axis,lines=[],stack=[],parts=5,tooltip,printing,children}) {
   const pick=point=>{if(point?.activeLabel!=null) onSelect(+point.activeLabel);};
+  return <YearPlot className={className} rows={rows} year={year} onSelect={onSelect} label={label}>
+    <ResponsiveContainer key={printing?'print':'screen'} initialDimension={printing ? printSize : undefined}
+      width="100%" height="100%" minWidth={0}>
+      <ComposedChart data={data} margin={{top:22,right:ROAD_EDGE,bottom:0,left:roadLeft(raw)}} barCategoryGap={1}
+        onClick={pick} onMouseDown={(_,event)=>event.preventDefault()}>
+        <CartesianGrid vertical={false} syncWithTicks stroke="var(--line)"/>
+        <XAxis dataKey="year" hide={!axis} axisLine={false} tickLine={false} ticks={chartYears(rows)}
+          tick={<YearAgeAxisTick rows={rows}/>} height={44} interval="preserveStartEnd" minTickGap={22}/>
+        <Tooltip isAnimationActive={false} content={tooltip} cursor={{fill:'var(--marker)',fillOpacity:.08}}/>
+        {/* An unseen bar gives every chart the same yearly spacing. */}
+        <Bar dataKey="year" hide/>
+        {children}
+        {/* Empty accounts would otherwise color the base line. */}
+        <ReferenceLine y={0} stroke="var(--line-strong)" strokeWidth={2} isFront/>
+        {dollarAxis(data,lines,stack,parts)}
+      </ComposedChart>
+    </ResponsiveContainer>
+    <YearMarker rows={raw} index={rows.findIndex(row=>row.year===year)}/>
+  </YearPlot>;
+}
+
+/* The year picker and that year's amounts on the left, one chart on the right.
+   Years line up with the road, so this chart can sit under Summary's as well. */
+export function AccountChart({picker,list,road,...chart}) {
+  const {rows,raw,year,onSelect,printing}=chart;
+  const index=rows.findIndex(row=>row.year===year);
   return <div className="pv-trip account-trip">
     <YearControls rows={rows} index={index} onSelect={onSelect} heading="" label={picker}/>
     {road && <AgeRoad rows={raw} year={year} onSelect={onSelect} printWidth={printing ? printSize.width : 0} {...road}/>}
     {list}
-    <YearPlot className="pv-curve account-graph" rows={rows} year={year} onSelect={onSelect} label={label}>
-      <ResponsiveContainer key={printing?'print':'screen'} initialDimension={printing ? printSize : undefined}
-        width="100%" height="100%" minWidth={0}>
-        <ComposedChart data={data} margin={{top:22,right:ROAD_EDGE,bottom:0,left:roadLeft(raw)}} barCategoryGap={1}
-          onClick={pick} onMouseDown={(_,event)=>event.preventDefault()}>
-          <CartesianGrid vertical={false} syncWithTicks stroke="var(--line)"/>
-          <XAxis dataKey="year" hide={!!road} axisLine={false} tickLine={false} ticks={chartYears(rows)}
-            tick={<YearAgeAxisTick rows={rows}/>} height={44} interval="preserveStartEnd" minTickGap={22}/>
-          <Tooltip isAnimationActive={false} content={tooltip} cursor={{fill:'var(--marker)',fillOpacity:.08}}/>
-          {/* An unseen bar gives every chart the same yearly spacing. */}
-          <Bar dataKey="year" hide/>
-          {children}
-          {/* Empty accounts would otherwise color the base line. */}
-          <ReferenceLine y={0} stroke="var(--line-strong)" strokeWidth={2} isFront/>
-          {dollarAxis(data,lines,stack,5)}
-        </ComposedChart>
-      </ResponsiveContainer>
-      <YearMarker rows={raw} index={index}/>
-    </YearPlot>
+    <YearChart className="pv-curve account-graph" axis={!road} {...chart}/>
   </div>;
 }

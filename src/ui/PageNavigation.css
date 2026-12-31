@@ -1,6 +1,6 @@
 /* One header, first on every page.
    Row one: arrows, recent pages and the title, then the page tools on the right.
-   Row two: views of the plan on the left, the page's main button on the right.
+   Row two: tabs, on pages that show the same thing in different ways.
    A tool with no use on a page leaves its slot empty, so its neighbors never move. */
 .workspace-heading .overview-heading {
   position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0;
@@ -43,23 +43,13 @@
 /* The views stand on the rule that closes the page header. */
 .page-views {display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:4px;border-bottom:1px solid var(--line)}
 /* The button fits the height of the views, so they stay put with or without it. */
-.page-views > :is(button,.setup-shortcut) {margin:-2px 0 2px auto}
+.page-views > .setup-shortcut {margin:-2px 0 2px auto}
 .planner-app .plan-views button {margin-bottom:-1px}
 .setup-shortcut:empty {display:none}
 .plan-views {display:flex;max-width:100%}
 
 .workspace-heading > :is(.page-help,.preview-note,.copy-notice) {max-width:none;margin:10px 0 0}
 .print-heading {display:none}
-
-/* A button with no views beside it shares the status line instead of opening a row of its own. */
-@container workspace (min-width:701px) {
-  .workspace-heading:has(> .page-views > :only-child:not(nav)) {
-    display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;
-    & > * {grid-column:1/-1}
-    & > .workspace-status {grid-area:2/1}
-    & > .page-views {grid-area:2/2;align-self:start;margin:8px 0 0;border:0}
-  }
-}
 
 /* Not enough room for every tool. Print and Explain move into the list,
    so the list and the dollar choice each keep one side of the row. */
@@ -73,7 +63,6 @@
   .page-navigation .dollar-switch {flex-shrink:1;min-width:0;margin-left:auto;white-space:normal}
   .plan-views {width:100%}
   .plan-views button {flex:1 1 0;min-width:0}
-  .page-views > button {width:100%}
 }
 /* On a phone the list keeps the right end of the title row. */
 @media (max-width:760px) {

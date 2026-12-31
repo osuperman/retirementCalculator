@@ -57,7 +57,6 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 .header-sample > div {display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px}
 .header-sample h3 {font:650 22px/1.2 var(--display-font);color:var(--brand-header);margin:0 auto 0 0}
 .header-sample u {color:var(--interactive);font-weight:600;text-decoration:none}
-.header-sample .primary-action {margin-left:auto}
 .action-sample {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin:0;padding:10px;background:var(--warning-bg);color:var(--warning-ink);font-weight:600;font-size:14px;border-radius:0 0 var(--radius-card) var(--radius-card)}
 .action-sample.saved {background:var(--surface);color:var(--ink-secondary);font-weight:400;border-top:1px solid var(--line-soft)}
 .menu-sample div:first-child {color:var(--ink);background:var(--surface);border-block:1px solid var(--line);font-weight:600}
@@ -214,7 +213,7 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
 <div class="header-sample">
   <div><h3>← → Accounts &amp; contributions</h3><u>On this page</u><u>Print summary</u>
     <div class="control-switch" role="group" aria-label="Example dollars"><button type="button" aria-pressed="true">Future dollars</button><button type="button" aria-pressed="false">Today’s dollars</button></div></div>
-  <div><button class="primary-action" type="button">Edit balances &amp; contributions</button></div>
+  <div class="control-switch" role="group" aria-label="Example account views"><button type="button" aria-pressed="true">Your accounts</button><button type="button" aria-pressed="false">Edit balances &amp; contributions</button></div>
 </div>
 <div class="review-sample"><span><strong>1 item to review</strong></span><u>Close</u></div>
 <div class="review-sample item"><span><strong>1 HSA payments</strong>, optional<br>Your plan assumes no tax-free HSA payments. Enter the yearly bills or eligible premiums your HSA can pay, or clear “Pay some healthcare costs from an HSA” if you won’t use it.</span><u>Review HSA payments</u></div>

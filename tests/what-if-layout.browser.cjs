@@ -257,7 +257,9 @@ async function check() {
     };
     await (await findYears()).click();
     await page.locator('.sg-years:focus').waitFor();
-    assert.ok((await box('.sg-results')).x>(await box('.sg-rule')).x);
+    // The rule runs along the top and its result fills the width below.
+    const rule = await box('.sg-rule'), result = await box('.sg-results');
+    assert.ok(Math.abs(result.x-rule.x)<=1 && result.y>=rule.y+rule.height);
     const edit = visible('.sg-rule input');
     await edit.press('ArrowUp');
     await visible('.sg-note').waitFor();
@@ -290,14 +292,14 @@ async function check() {
     await page.getByRole('button',{name:'Run 500 market tests',exact:true}).click();
     await visible('.risk-summary[aria-live=polite]').waitFor({timeout:90000});
     await frame();
-    assert.ok((await box('.risk-results')).x>(await box('.risk-summary')).x);
+    // The answer first, then the chart, then the three amounts.
     const chartTop = (await box('.risk-chart')).y;
+    assert.ok((await box('.risk-summary')).y<chartTop && (await box('.risk-results')).y>chartTop);
     await page.getByText('How much would each change help?',{exact:true}).waitFor({timeout:120000});
     assert.equal((await box('.risk-chart')).y,chartTop);
     assert.ok((await box('.risk-assumptions')).y>chartTop);
     assert.equal(await visible('.risk-methodology').getAttribute('open'),null);
     await resize(1440,1100);
-    assert.ok((await box('.risk-results')).y>(await box('.risk-summary')).y);
     await checkFindChanges(page, frame, resize);
     assert.deepEqual(errors,[]);
   } finally {

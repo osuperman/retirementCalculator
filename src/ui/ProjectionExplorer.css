@@ -41,6 +41,15 @@
   .pv-trip dd {font-weight:700;text-align:right}
   .pv-flow dt i {display:inline-block;width:11px;height:11px;margin-right:8px;border-radius:var(--radius-mark)}
   .pv-flow dt i[data-gap] {border-top:2px solid var(--negative);border-radius:0}
+  /* What the lines and colors under a road mean, when the figures beside them don't say. */
+  .chart-key {display:flex;flex-wrap:wrap;gap:4px 24px;margin:10px 0 0;font-size:var(--read-size,14px);color:var(--ink-secondary)}
+  .chart-key li {display:flex;align-items:center;gap:8px}
+  .chart-key i {flex:none;width:22px;height:11px}
+  .chart-key [data-line=area] {background:var(--chart-fill);border-top:3px solid var(--chart-savings)}
+  .chart-key [data-line=range] {background:var(--chart-fill);border-block:1px solid var(--chart-savings)}
+  .chart-key [data-line=middle] {height:0;border-top:3px solid var(--chart-savings)}
+  .chart-key [data-line=other] {height:0;border-top:2px dashed var(--chart-comparison)}
+  :is(.chart-key,.pv-flow dt) i[data-pale] {background:color-mix(in srgb,var(--chart-savings) 20%,transparent);border-top:2.5px solid var(--chart-savings);border-radius:0}
   .pv-year-line {position:absolute;top:-1px;bottom:-1px;width:2px;margin-left:-1px;background:var(--marker);pointer-events:none}
   .pv-bars .pv-year-line {top:-9px}
   .pv-curve .recharts-reference-dot {pointer-events:none}

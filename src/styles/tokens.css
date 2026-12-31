@@ -64,7 +64,9 @@
   --chart-milestone: var(--ink-muted);
   --chart-comparison: #6647AD;
   --chart-range: #2875A4;
-  --account-cash: #697E86;
+  --account-cash: #12379A;
+  /* A fifth of a deep blue looks gray, so cash areas have their own light blue. */
+  --account-cash-area: #AFC6FF;
   --account-taxable: #3B8EDB;
   --account-inherited: #9B7036;
   --account-employer: #7A5BD0;

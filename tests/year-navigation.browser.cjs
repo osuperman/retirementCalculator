@@ -103,15 +103,16 @@ async function check() {
     assert.match(await current.innerText(),/Plan ends/);
     await previous.click();
     assert.equal(await current.count(),1);
-    // Summary, Portfolio over time and this page keep the picker and road in the same place.
+    // All three pages keep the picker in the same column. The two chart pages also share the road's place.
     const places=[];
     for (const [name,group] of [['Portfolio over time','Timeline & results'],['Summary'],['Year by year','Timeline & results']]) {
       await openPlannerPage(p,name,group);
       await p.locator('.age-road:visible').first().waitFor();
-      places.push(await p.locator('.pv-trip:visible').first().evaluate(el=>['.pv-years','.road-bar'].map(part=>Math.round(el.querySelector(part).getBoundingClientRect().left))));
+      places.push(await p.locator('.workspace-content').evaluate(el=>['.pv-years','.road-bar'].map(part=>
+        Math.round([...el.querySelectorAll(part)].find(node=>node.getClientRects().length).getBoundingClientRect().left))));
     }
     assert.deepEqual(places[1],places[0]);
-    assert.deepEqual(places[2],places[0]);
+    assert.equal(places[2][0],places[0][0]);
     for (const width of [390,320]) {
       await p.setViewportSize({width,height:800});
       await accounts.click();
@@ -133,6 +134,30 @@ async function check() {
     await p.locator('.year-change').click();
     await panel.getByText('See all years').click();
     await p.locator('.year-detail-table').waitFor();
+
+    // The money bars and the accounts bar fit on a laptop's first screen. The road and status sit below.
+    const laptop = await openPlanner();
+    await laptop.setViewportSize({width:1430,height:732});
+    await laptop.getByText(/Explore the sample plan/).first().click();
+    await openPlannerPage(laptop,'Year by year','Timeline & results');
+    for (const year of ['2041','2043','2050']) {
+      await laptop.locator('.year-navigation select').selectOption(year);
+      const place = await laptop.evaluate(() => {
+        const box = name => [...document.querySelectorAll('.year-inspector '+name)].filter(el=>el.offsetParent).at(-1)?.getBoundingClientRect();
+        const last = box('.composition-legend') ?? box('.year-flow-track');
+        return {scroll:scrollY,bars:last.bottom,figures:box('.year-figures').bottom,road:box('.age-road').top,
+          roadEnd:box('.age-road').bottom,status:box('.workspace-status').top};
+      });
+      assert.equal(place.scroll,0);
+      assert.ok(place.bars<=732,year+' bars end at '+place.bars);
+      assert.ok(place.figures<place.road && place.roadEnd<=place.status,JSON.stringify(place));
+    }
+    // Choosing an age on the road goes back up to that year.
+    await laptop.locator('.year-road button.road-plate').first().click();
+    await laptop.locator('.year-inspector h2:focus').waitFor();
+    assert.equal(await laptop.evaluate(()=>scrollY),0);
+    const plate = laptop.locator('.year-road [aria-pressed=true]').first();
+    assert.ok((await laptop.locator('.year-inspector h2').innerText()).includes(await plate.getAttribute('data-year')));
 
     // The local return must work without any prior Year summary in history.
     const fresh = await openPlanner();

@@ -24,10 +24,10 @@
   }
   .workspace-content :is(
     .accounts-view,.cp-view,.dc-panel,.forecast-view,.rx-view,.rr-panel,.rr-document,.scenario-library,
-    .scenario-grid-panel,.tracking-panel,section.planning-study,.stress-lab,.estate-view,div.risk-analysis > .bg-surface
+    .scenario-grid-panel,.tracking-panel,section.planning-study,.stress-lab,.estate-view,section.risk-analysis,div.risk-analysis > .bg-surface
   ) { padding:var(--panel-pad,clamp(18px,3.1cqw,32px)) 0 }
   .planner-workspace :is(
-    .accounts-view > .accounts-line:first-child,.library-heading,.dc-head,.rx-guide,
+    .accounts-line,.accounts-rules,.library-heading,.dc-head,.rx-guide,
     .sg-view > section:first-child .sg-line,.forecast-view > .forecast-heading,.track-checklist
   ) h3,
   .planner-workspace :is(.cp-view,.forecast-view,.scenario-grid-panel,.stress-results) > h3:first-child,
@@ -56,9 +56,8 @@
   .planner-workspace :is(.rr-insight,.rr-empty,.forecast-impact,.scenario-focus) {
     border:0; background:var(--brand-tint); border-radius:var(--radius-notice);
   }
-  .planner-workspace :is(.track-progress,.sg-numbers > div) { border-radius:var(--radius-notice) }
+  .planner-workspace .track-progress { border-radius:var(--radius-notice) }
   .settings-section, :is(.settings-editor,.cost-sections) [data-settings-title],
-  .accounts-view .accounts-owner,
   :is(.rx-view,.pd-panel,.dc-panel) > section:has(> h3:first-child) {
     margin-block: var(--section-gap,24px);
     border: 0;
@@ -70,7 +69,6 @@
   .settings-section:first-child { margin-top: 0 }
   .settings-section > [data-section-toggle],
   :is(.settings-editor,.cost-sections) details[data-settings-title] > summary,
-  .accounts-view .accounts-owner > .accounts-line,
   :is(.rx-view,.pd-panel,.dc-panel) > section > h3:first-child,
   .rr-document > section > h3:first-child {
     padding: 16px var(--section-pad,20px);

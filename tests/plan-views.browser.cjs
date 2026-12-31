@@ -18,10 +18,6 @@ async function check() {
       await page.goto('http://localhost/');
       await page.getByText(/Explore the sample plan/).first().click();
       const views = page.getByRole('navigation',{name:'Plan views'});
-      const open = async name=>{
-        await page.locator('.page-views').getByRole('button',{name,exact:true}).press('Enter');
-        await page.locator('.overview-heading h2:focus').filter({hasText:name.replace(/^Open /,'')}).waitFor();
-      };
       const activate = async (nav,name)=>{
         const button = nav.getByRole('button',{name,exact:true});
         await button.press('Enter');
@@ -72,8 +68,13 @@ async function check() {
       const reserve=page.locator('[data-settings-title="Cash reserve and withdrawal order"]');
       await page.locator('.accounts-view').getByRole('button',{name:/Edit cash reserve and withdrawal order/}).press('Enter');
       await reserve.locator('[data-section-toggle][aria-expanded=true]:focus').waitFor();
-      await open('Open Accounts & contributions');
-      await open('Edit balances & contributions');
+      // The balances and the form that changes them are two tabs, in the same place on both pages.
+      const accountViews = page.getByRole('navigation',{name:'Account views'});
+      const place = ()=>accountViews.evaluate(el=>{ const {left,top}=el.getBoundingClientRect(); return [left,top+scrollY].map(Math.round); });
+      await activate(accountViews,'Your accounts');
+      const before = await place();
+      await activate(accountViews,'Edit balances & contributions');
+      assert.deepEqual(await place(),before);
       const previews=page.locator('[data-settings-page=savings] .section-description');
       assert.equal(await previews.count(),4);
       for (const [index,topic] of [/brokerage/i,/cash to set aside/i,/employer match/i,/IRA and brokerage/i].entries()) {
@@ -93,7 +94,7 @@ async function check() {
       await page.locator('details[data-settings-title="Additional contributions and account rules"]:not([open])').waitFor();
       await openPageSection(page,'Account balances');
       await page.locator('[data-settings-page=savings] :focus').waitFor();
-      await open('Open Accounts & contributions');
+      await activate(accountViews,'Your accounts');
       await page.locator('.accounts-view').waitFor();
       const sidebar = page.locator('#planner-sidebar');
       const expectHealthcare = async () => {
@@ -107,7 +108,8 @@ async function check() {
       await sidebar.locator('[aria-current=page][aria-label="Spending"]').waitFor({state:'attached'});
       for (const [name,group] of [['Tax, Roth & HSA settings','Edit my plan'],['Projected healthcare costs','Tax & healthcare projections']]) {
         await openPlannerPage(page,name,group);
-        await page.locator('.page-views').getByRole('button',{name:/Enter healthcare costs before and after Medicare starts/}).click();
+        // The way to change these costs sits with the page's own controls.
+        await page.getByRole('button',{name:name.startsWith('Tax') ? /^Enter healthcare costs before and after Medicare starts/ : 'Edit healthcare costs and Medicare start date'}).click();
         await expectHealthcare();
       }
       // Intercept the print call in this isolated page. No job is submitted.

@@ -6,7 +6,7 @@ const { openPlannerPage } = require('./menu-helpers.cjs');
 const controls = {
   back:'.return-back', recent:'.return-current', title:'.overview-heading h2', views:'.plan-views',
   explain:'.explain-tool', sections:'.page-sections > button', print:'.page-navigation .save-pdf',
-  dollars:'.page-navigation .dollar-switch', action:'.page-views > button',
+  dollars:'.page-navigation .dollar-switch',
 };
 
 async function check({name,width,height,touch,quick}) {
@@ -35,16 +35,14 @@ async function check({name,width,height,touch,quick}) {
         return Object.fromEntries(Object.entries(controls).flatMap(([key,selector])=>{
           const el = [...document.querySelectorAll(selector)].find(node=>node.checkVisibility({visibilityProperty:true}));
           if (!el) return [];
-          const {left,right,top,height} = el.getBoundingClientRect();
-          // The main button hangs from the right. A title of one or two lines shares the
-          // middle of the 48px row, and a third line runs below it.
-          return [[key,[Math.round(key==='action'?right:left),Math.round(key==='title'?top+Math.min(height,48)/2:top)]]];
+          const {left,top,height} = el.getBoundingClientRect();
+          // A title of one or two lines shares the middle of the 48px row, and a third line runs below it.
+          return [[key,[Math.round(left),Math.round(key==='title'?top+Math.min(height,48)/2:top)]]];
         }));
       },controls);
       for (const key of ['back','recent','title']) assert.ok(boxes[key],label+' needs '+key);
       for (const [key,box] of Object.entries(boxes)) {
         seen[key] ??= {box,label};
-        // The button sits lower only where the plan views share its row on a phone.
         const moved = box.map((n,i)=>Math.abs(n-seen[key].box[i]));
         assert.ok(Math.max(...moved)<=1,`${name}: ${key} moved between ${seen[key].label} ${seen[key].box} and ${label} ${box}`);
       }
@@ -55,10 +53,10 @@ async function check({name,width,height,touch,quick}) {
       const menuName = item.tab==='history' ? /^Things to check/ : item.label;
       const title = item.section ? 'Spending' : item.label;
       await visit(title,()=>openPlannerPage(page,menuName,items.length>1 ? group : undefined));
-      if (item.tab==='accounts') await visit('Edit balances & contributions',()=>page.locator('.page-views > .primary-action').click());
+      if (item.tab==='accounts') await visit('Edit balances & contributions',()=>page.locator('.plan-views').getByRole('button',{name:'Edit balances & contributions',exact:true}).click());
     }
     if (quick) assert.ok(await page.locator('.changes-heading').isVisible(),'Quick edits stays open from page to page');
-    assert.ok(Object.keys(seen).length>=(touch?6:9),'Found '+Object.keys(seen));
+    assert.ok(Object.keys(seen).length>=(touch?5:8),'Found '+Object.keys(seen));
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); }
 }

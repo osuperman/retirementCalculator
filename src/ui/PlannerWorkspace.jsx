@@ -1,5 +1,5 @@
 import { yearLabel } from './yearLabels.js';
-import { ChartNoAxesColumn, FileText, Folder, HeartPulse, House, ListChecks, Menu, Pencil, SlidersHorizontal, UsersRound, X, Zap } from 'lucide-react';
+import { ChartNoAxesColumn, CircleAlert, FileText, Folder, HeartPulse, House, ListChecks, Menu, Pencil, SlidersHorizontal, UsersRound, X, Zap } from 'lucide-react';
 import { useHeaderMenu } from './useHeaderMenu.js';
 import { finishFieldEdit } from './finishFieldEdit.js';
 import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -8,9 +8,10 @@ import { fieldLabel, personName } from '../finance/fieldLabels.js';
 import { fieldLabels } from './searchFields.js';
 import { ReviewActions } from './ReviewActions.jsx';
 import { reviewTopics } from './sectionSummaries.js';
-import { PAGE_TITLES, SETTINGS_PAGES, PLANNER_MENU, YEAR_TABS, SettingsPageContext, healthcareSection, reviewTitle } from './navigation.js';
+import { PAGE_TITLES, SETTINGS_PAGES, PLANNER_MENU, YEAR_TABS, SettingsPageContext, healthcareSection, healthcareShortcut, reviewTitle } from './navigation.js';
 import { ReviewContext, ReviewLinkContext } from './ReviewContext.js';
 import { navigationYears } from './yearNavigation.js';
+import { InheritanceNotice } from './InheritanceNotice.jsx';
 import { YearList } from './YearList.jsx';
 import { PageTabs } from './PageTabs.jsx';
 import { AgeRoad } from './AgeRoad.jsx';
@@ -309,7 +310,7 @@ export function ReviewPrompt({reviews,triggerRef,onOpen,hidden}) {
   </button>;
 }
 
-export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeReview, guided, setSetupFooter, reviewRequest, setReviewRequest, onCloseReview, reviewPrompt, sectionRequest, onSections, reviews = [], inputs, active = true, onYear }) {
+export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeReview, guided, setSetupFooter, reviewRequest, setReviewRequest, onCloseReview, reviewPrompt, sectionRequest, onSections, onSection, reviews = [], inputs, active = true, onYear }) {
   const root = useRef(null);
   const [reveal, setReveal] = useState(null);
   const show = useCallback((element, focusInput = false) => {
@@ -349,7 +350,10 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
   const [, , description] = SETTINGS_PAGES[step];
   const [previous, next] = [SETTINGS_PAGES[step - 1], SETTINGS_PAGES[step + 1]];
   return <ReviewContext.Provider value={reviews}><SettingsPageContext.Provider value={page}><section className="settings-workspace" aria-label={PAGE_TITLES.settings}>
-    <div className="settings-heading"><p><strong>{guided ? 'Step' : 'Page'} {step + 1} of {SETTINGS_PAGES.length}</strong></p><p>{description}</p></div>
+    <div className="settings-heading"><p><strong>{guided ? 'Step' : 'Page'} {step + 1} of {SETTINGS_PAGES.length}</strong></p><p>{description}</p>
+      {['spending','taxes'].includes(page) && <button type="button" className="text-action healthcare-shortcut" aria-label={healthcareShortcut+' before and after Medicare starts'}
+        onClick={()=>onSection('settings',healthcareSection)}>{healthcareShortcut}</button>}
+    </div>
     <div ref={root} className="settings-editor" tabIndex={-1}>
       {reviewPrompt}
       <section id="plan-review" hidden={!reviewRequest} className="plan-review" aria-labelledby="review-heading">
@@ -406,13 +410,12 @@ function IncomeEditorLinks({inputs, benefit, onSetting}) {
   });
 }
 
-function FlowBar({ title, amount, items, scale, money, factor, role, children }) {
+function FlowBar({ title, amount, items, scale, money, factor, role }) {
   const figure = (value,type) => <strong data-money={moneyRole(value/factor,type)}>{money(value)}</strong>;
   return <div className="year-flow">
     <h3>{title} {figure(amount,role)}</h3>
     <div className="year-flow-track" aria-hidden="true">{items.map(item => <span key={item.key} style={{ width: `${item.amount/scale*100}%`, background: item.color }} />)}</div>
     <ul>{items.map(item => <li key={item.key} className={item.key === 'gap' ? 'is-gap' : ''}><i style={{ background: item.color }} aria-hidden="true" /><span>{item.label}</span> {figure(item.amount,item.role ?? role)}</li>)}</ul>
-    {children}
   </div>;
 }
 
@@ -433,7 +436,7 @@ function BrokerageSale({ row, inputs, money, factor, onSetting }) {
   </div>;
 }
 
-export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, onSelect, onShowAll, onReport, onSetting, missingBudget, onSpending, real, inflation, firstYear, couple, composition, children, fundingExplanation, road }) {
+export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, onSelect, onShowAll, onReport, onSetting, missingBudget, onSpending, real, inflation, firstYear, couple, composition, children, fundingExplanation, road, onOpen, deposit, status }) {
   const [showZeros, setShowZeros] = useState(false);
   const id = useId();
   if (!row) return null;
@@ -489,7 +492,13 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
       </div>
     </section>;
   };
-  const zeroToggle = <label className="year-zero-toggle"><input type="checkbox" checked={showZeros} onChange={event => setShowZeros(event.target.checked)} />Show zero values</label>;
+  const sentence = <div className="year-answer"><p>{answer.parts.map((part,i)=>typeof part==='string' ? part :
+      <b key={i} data-money={moneyRole(part.value/factor,part.role)}>{part.amount}</b>)}</p>
+    {reviewCosts && <button type="button" className="text-action print:hidden" onClick={onSpending}>
+      {missingBudget ? 'Review everyday costs in retirement' : 'Edit spending by age'}
+    </button>}
+  </div>;
+  const zeroToggle = <label className="year-zero-toggle print:hidden"><input type="checkbox" checked={showZeros} onChange={event => setShowZeros(event.target.checked)} />Show zero values</label>;
   const panel = (key, content) => <div role="tabpanel" id={`${id}-${key}-panel`} aria-labelledby={`${id}-${key}`}
     tabIndex={0} className={`year-tab-panel${tab === key ? '' : ' is-closed'}`}>
     {content}
@@ -501,16 +510,13 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
     </div>
   </div>;
   return <section className={`year-inspector${hidden ? ' is-closed' : ''}`} aria-label="Selected year breakdown">
-    <div className="pv-trip year-trip print:hidden">
+    <YearList years={choices} selected={row.year} onSelect={onSelect} onShowAll={onShowAll}>
       <YearControls rows={rows} index={index} onSelect={onSelect} heading=""/>
-      <AgeRoad rows={rows} year={row.year} onSelect={onSelect} missingBudget={missingBudget} {...road}/>
-    </div>
-    <YearList years={choices} selected={row.year} onSelect={onSelect} onShowAll={onShowAll} />
+    </YearList>
     <div className="year-detail">
       <div className="year-view-header">
         <div className="year-inspector-heading">
-          <div aria-live="polite"><h2 tabIndex={-1}>{choice.age} in {row.year}</h2>
-            <p><strong>{choice.phase}</strong>. {real ? "Today's dollars" : 'Future dollars'}.</p></div>
+          <div aria-live="polite"><h2 tabIndex={-1}>{choice.age} in {row.year}</h2><p>{choice.phase}, in {real ? "today's" : 'future'} dollars</p></div>
           <dl className="year-balance">
             <div><dt>Year-end portfolio value</dt><dd>{fmtMoneyFull(balance)}</dd></div>
             <div><dt>Change from last year</dt><dd>{change == null ? 'First year' : (Math.round(change) > 0 ? '+' : Math.round(change) < 0 ? '−' : '') + fmtMoneyFull(Math.abs(Math.round(change)))}</dd></div>
@@ -518,22 +524,26 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
         </div>
         <PageTabs id={id} label="Year details" className="year-tabs" tabs={yearTabs} value={tab} onChange={setTab} panel={key=>`${id}-${key}-panel`}/>
       </div>
-      {choice.events.length > 0 && <div className="notice">{choice.events.map(({tag,text}) =>
-        <p key={tag}>{text}</p>)}</div>}
-      {answer.highlights.length>0 && <ul className="year-highlights" aria-label="Important changes this year" aria-live="polite">
-        {answer.highlights.map(({label,tone,value,role,amount,before,after})=><li key={label} data-event={tone}>
-          <strong>{label}</strong>
-          <span>{before}<b data-money={moneyRole(value/factor,role)}>{amount}</b>{after}</span>
-        </li>)}
-      </ul>}
+      <div className="year-glance" aria-live="polite">
+        {sentence}
+        {answer.highlights.length>0 && <ul className="year-highlights" aria-label="Important changes this year">
+          {answer.highlights.map(({label,tone,value,role,amount,before,after})=><li key={label} data-event={tone}>
+            <strong>{tone === 'gap' && <CircleAlert size={18} aria-hidden="true"/>}{label}:</strong>{' '}
+            {before}<b data-money={moneyRole(value/factor,role)}>{amount}</b>{after}
+          </li>)}
+        </ul>}
+        {choice.events.length > 0 && <p className="year-events">{choice.events.map(({text}) => text).join(' ')}</p>}
+      </div>
       {row.calculationNotice && <p role="status">{row.calculationNotice}</p>}
       {panel('summary', <>
-        <div className="year-answer" aria-live="polite"><p>{answer.parts.map((part,i)=>typeof part==='string' ? part :
-          <span key={i} data-money={moneyRole(part.value/factor,part.role)}>{part.amount}</span>)}</p>
-          {reviewCosts && <button type="button" className="text-action print:hidden" onClick={onSpending}>
-            {missingBudget ? 'Review everyday costs in retirement' : 'Edit spending by age'}
-          </button>}
-        </div>
+        {row.phase !== 'accumulation' && <div className="year-flows">
+          <FlowBar title="Where the money comes from" amount={received} items={sources} {...flowProps} />
+          <div>
+            <FlowBar title={gap.length ? 'Bills and taxes due' : 'Where the money goes'} amount={costs} role="out" items={out} {...flowProps} />
+            {saved && <FlowBar title="Kept in your portfolio" amount={saved.amount} role="transfer" items={[saved]} {...flowProps} />}
+          </div>
+        </div>}
+        <div className="year-flow"><h3>Year-end portfolio value <strong>{fmtMoneyFull(row.total/closingFactor)}</strong></h3>{composition}</div>
         <dl className="year-figures">{yearFigures(row,firstYear,inflation,real).map(([label,value,role],i)=>{
           const expenses = i===2 && missingCosts;
           return (i!==4 || value>0) && <div key={label} className={i===4?'is-shortfall':''}>
@@ -541,16 +551,9 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
             <dd data-money={moneyRole(value,role)}>{expenses && value===0 ? 'Not entered' : Number.isFinite(value)?fmtMoneyFull(value):'—'}</dd>
           </div>;
         })}</dl>
-        {row.phase === 'accumulation' ? brokerageNote : <>
-          <FlowBar title="Where the money comes from" amount={received} items={sources} {...flowProps}>
-            {brokerageNote}
-          </FlowBar>
-          <FlowBar title={gap.length ? 'Bills and taxes due' : 'Where the money goes'} amount={costs} role="out" items={out} {...flowProps} />
-          {saved && <FlowBar title="Kept in your portfolio" amount={saved.amount} role="transfer" items={[saved]} {...flowProps} />}
-          {rounding && <p className="notice">{rounding}</p>}
-        </>}
-        <div className="year-flow"><h3>Year-end portfolio value <strong>{fmtMoneyFull(row.total/closingFactor)}</strong></h3>{composition}</div>
         <MoneyKey/>
+        {row.phase !== 'accumulation' && rounding && <p className="notice">{rounding}</p>}
+        {brokerageNote}
       </>)}
       {panel('accounts', <>
         {zeroToggle}
@@ -564,7 +567,13 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
         <div className="year-groups">{group(0)}{group(2)}</div>
         <details className="raw-year"><summary>All calculated fields for this year</summary><p>Unadjusted engine output in future dollars; includes flags and per-owner detail.</p><pre>{JSON.stringify(row,null,2)}</pre></details>
       </>)}
+      <InheritanceNotice deposit={deposit}/>
     </div>
+    <section className="year-road print:hidden" aria-label="Your plan by age">
+      <h3>Your plan by age</h3>
+      <AgeRoad rows={rows} year={row.year} onSelect={onOpen} missingBudget={missingBudget} {...road}/>
+      {status}
+    </section>
   </section>;
 }
 

@@ -15,6 +15,7 @@ export function SpendingCutResults({count,fixed,flexible,cuts,selected}) {
         <dd><strong>{rateLabel(bounds)}</strong> {bounds.lower===bounds.upper
           ? <span>{Math.round(bounds.lower*count)} of {count}</span>
           : <span>{Math.round((bounds.upper-bounds.lower)*count)} unfinished</span>}</dd>
+        <dd className="tests-road" aria-hidden="true"><i style={{width:bounds.lower*100+'%'}}/><i style={{width:(bounds.upper-bounds.lower)*100+'%'}}/>{bounds.upper<1 && <i/>}</dd>
       </div>)}
     </dl>
     {selected===false && <p>Your plan keeps its budget. Only the alternative allows cuts.</p>}

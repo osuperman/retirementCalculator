@@ -45,3 +45,49 @@ Checked on December 31, 2026. These entries cover how the planner draws figures 
 - **No effect:** a budget that lasts through the final age has no red. When the first and last ages match, the road starts at 0%.
 - **Tolerance:** exact.
 - **Test ID:** SR04 in `tests/scenario-comparison.test.mjs`.
+
+## SR05 · Share of all account balances
+
+- **Shown as:** the percentage and thin bar beside each account group on Accounts & contributions.
+- **Formula:** share = group balance ÷ sum of every account group for the household. Credit card debt is left out of both amounts. For a couple, the total covers shared accounts and both people.
+- **Inputs and units:** the balances entered in the plan, in today’s dollars.
+- **Assumptions:** percentages use one decimal place at most, so the list can add to slightly more or less than 100%. A share above zero and under 0.1% reads “Less than 0.1%”.
+- **Code:** `accountShare` in `src/finance/accountList.js`, formatted by `shareText` in `src/ui/AccountManager.jsx`.
+- **Worked example:** $150,000 in a group and $600,000 in all accounts gives 150,000 ÷ 600,000 = 25%.
+- **No effect:** an empty group shows no percentage. A plan with no balances shows none at all.
+- **Tolerance:** exact before rounding for display.
+- **Test ID:** SR05 in `tests/account-list.test.mjs`.
+
+## SR06 · One road for each saved plan
+
+- **Shown as:** the road beside each plan on Manage plans.
+- **Formula:** the stretches come from SR01. A stretch starts at (its first age − earliest age) ÷ (latest age + 1 − earliest age) × 100, in percent, and ends at the same formula with its last age + 1. The earliest and latest ages come from all the plans in the list, so the same age lines up from row to row.
+- **Inputs and units:** whole years of age for the person whose age appears first in each saved plan.
+- **Assumptions:** the road repeats the retirement age and the first year with a shortfall beside it, so screen readers skip it. Archived plans and plans with an entry to correct have no road.
+- **Code:** `planRoad` in `src/ui/savedComparison.js`.
+- **Worked example:** the plans run from 50 to 74, so each of the 25 years takes 4%. A plan from 60 to 70 that retires at 62 starts at 40%, turns green at 48% and ends at 84%.
+- **No effect:** a plan that covers every year has no red. A plan with no everyday budget stays pale after retirement.
+- **Tolerance:** exact.
+- **Test ID:** SR06 in `tests/age-road.test.mjs`.
+
+## SR07 · Bars for the market tests
+
+- **Shown as:** the bar under each rate in “Would spending less after a bad year help?” on Simulate different markets.
+- **Formula:** green = tests that paid every bill ÷ tests run. Gray = unfinished tests ÷ tests run. The rest is striped red.
+- **Inputs and units:** the same counts as the printed “8 of 500”.
+- **Code:** `SpendingCutResults` in `src/ui/SpendingCutResults.jsx`.
+- **Worked example:** 8 of 500 tests is 8 ÷ 500 = 1.6% of the bar.
+- **No effect:** when every test finishes, there is no gray.
+- **Tolerance:** one screen pixel.
+- **Test ID:** SR07 in `tests/summary-decisions.browser.cjs`.
+
+## SR08 · Empty accounts in the portfolio chart
+
+- **Shown as:** the lines and filled areas in Portfolio over time.
+- **Rule:** leave an account out of the drawing in a year when its balance is under $0.50 in that year, the year before and the year after. Keep the first and last empty years beside a balance, so the line still falls to $0.
+- **Inputs and units:** the year-end balances already in the chart, in the dollars on screen. The amounts beside the chart and the total are untouched.
+- **Code:** `hideEmptyAccounts` in `src/ui/projectionView.js`.
+- **Worked example:** balances of $40, $0, $0, $0, $25 and $0 draw as 40, 0, nothing, 0, 25 and 0.
+- **No effect:** an account with money in every year draws every year.
+- **Tolerance:** exact.
+- **Test ID:** SR08, “an account that stays at $0 draws no line” in `tests/age-road.test.mjs`.

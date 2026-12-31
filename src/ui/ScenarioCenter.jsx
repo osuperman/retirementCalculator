@@ -1,15 +1,22 @@
 import { yearLabel } from './yearLabels.js';
-import { createContext, useContext, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Archive, ArchiveRestore, Copy, FilePenLine, FolderOpen, Pencil, ShieldCheck, ShieldOff, X } from 'lucide-react';
-import { projectChoice } from './savedComparison.js';
+import { createContext, useContext, useId, useLayoutEffect, useRef, useState } from 'react';
+import { ArchiveRestore, Copy, FolderOpen, Pencil } from 'lucide-react';
+import { planRoad, projectChoice } from './savedComparison.js';
 import { visiblePlans } from './scenarioLibrary.js';
 import { fmtMoney } from '../finance/engine.js';
 import './ScenarioCenter.css';
 
+// Renaming or protecting a plan keeps its numbers, so its projection still applies.
+const projections = new WeakMap();
+function projectionOf(inputs) {
+  if (!projections.has(inputs)) projections.set(inputs, projectChoice(inputs));
+  return projections.get(inputs);
+}
+
 // One temporary tooltip at a time, or all explanations inline for touch and reading.
 const ActionTips = createContext(null);
 
-function PlanAction({icon, tip, onClick, children, buttonRef, className='secondary-action', ...props}) {
+function PlanAction({icon, tip, onClick, children, buttonRef, className='text-action', ...props}) {
   const Icon = icon;
   const [shown, setShown] = useContext(ActionTips);
   const id = useId();
@@ -51,25 +58,34 @@ function PlanAction({icon, tip, onClick, children, buttonRef, className='seconda
     <button type="button" ref={buttonRef} className={className} {...props} aria-describedby={id}
       onFocus={event=>{ if (event.currentTarget.matches(':focus-visible')) show(); }}
       onBlur={hide} onClick={()=>{ hide(); onClick(); }}>
-      <Icon size={18} aria-hidden="true" focusable="false"/>{children}
+      {Icon && <Icon size={18} aria-hidden="true" focusable="false"/>}{children}
     </button>
     <span ref={hint} id={id} role={inline ? undefined : 'tooltip'} hidden={!inline && !open}
       className="library-tip">{tip}</span>
   </div>;
 }
 
-function PlanRow({item,active,selected,full,real,busy,hasBase,onSelect,onOpen,onCopy,onChange}) {
+// A picture of the figures beside it, so screen readers skip it.
+function PlanRoad({plan,first,last}) {
+  const rows = plan.results.yearlyData;
+  const road = planRoad(plan,first,last);
+  const end = road.at(-1);
+  return <div className="library-road" aria-hidden="true">
+    <div>{road.map(({kind,left,width})=><i key={left} data-kind={kind} style={{left:left+'%',width:width+'%'}}/>)}</div>
+    <p style={{marginLeft:road[0].left+'%',marginRight:100-end.left-end.width+'%'}}><span>Age {rows[0].age}</span><span>{rows.at(-1).age}</span></p>
+  </div>;
+}
+
+function PlanRow({item,p,first,last,active,selected,full,real,busy,hasBase,onSelect,onOpen,onCopy,onChange}) {
   const [editing,setEditing] = useState(false);
   const editButton = useRef(null);
   const closeEditor = () => {
     setEditing(false);
     requestAnimationFrame(()=>editButton.current?.focus());
   };
-  const projection = useMemo(() => item.archived ? null : projectChoice(item.inputs), [item.archived,item.inputs]);
-  const p = projection;
   const ending = p && !p.issue ? p.results.summary.portfolioAtEnd /
     (real ? (1+p.display.inflation) ** (p.end-p.start+1) : 1) : null;
-  return <li className={selected?'library-picked':active?'library-current':''}>
+  return <li>
     <div className="library-line">
       <div className="library-name">
         {!item.archived && <input type="checkbox" aria-label={'Compare '+item.name} checked={selected}
@@ -82,36 +98,37 @@ function PlanRow({item,active,selected,full,real,busy,hasBase,onSelect,onOpen,on
           {item.notes && <p>{item.notes}</p>}
         </div>
       </div>
-      {p && (p.issue ? <p>{p.issue}</p> : <dl>
+      {p && (p.issue ? <p className="library-issue">{p.issue}</p> : <>
+      <PlanRoad plan={p} first={first} last={last}/>
+      <dl>
         <div><dt>Retire at</dt><dd>{p.retirementAge}{p.spouseAge != null && ' / '+p.spouseAge}</dd></div>
         <div><dt>First year with a shortfall</dt><dd>{p.gap ? yearLabel(p.gap,p.results) : 'None'}</dd></div>
         <div><dt>End of {yearLabel(p.end,p.results)}</dt><dd>{Number.isFinite(ending) ? fmtMoney(ending) : '—'}</dd></div>
-      </dl>)}
-    </div>
-    <div className="library-actions" role="group" aria-label={'Actions for '+item.name}>
-      {item.archived ? <PlanAction icon={ArchiveRestore} disabled={busy} onClick={()=>onChange('archive')}
-        tip="Return this plan to Saved plans without opening it.">Restore</PlanAction> : <>
-        <PlanAction icon={active ? Pencil : FolderOpen} className="primary-action" disabled={busy} onClick={onOpen}
+      </dl></>)}
+      {item.archived ? <PlanAction icon={ArchiveRestore} className="secondary-action" disabled={busy} onClick={()=>onChange('archive')}
+        tip="Return this plan to Saved plans without opening it.">Restore</PlanAction>
+        : <PlanAction icon={active ? Pencil : FolderOpen} className="secondary-action" disabled={busy} onClick={onOpen}
           tip={active ? 'Open Basics and keep your unsaved edits.' : 'Make this your current plan and open Basics. You’ll be asked about unsaved edits first.'}>
           {active ? 'Edit current plan' : 'Open & edit'}
-        </PlanAction>
-        <PlanAction icon={Copy} disabled={busy} onClick={onCopy}
+        </PlanAction>}
+    </div>
+    {!item.archived && <div className="library-actions" role="group" aria-label={'Actions for '+item.name}>
+        <PlanAction disabled={busy} onClick={onCopy}
           tip="Copy the last saved numbers into a new plan. Your current plan stays open.">Duplicate saved plan</PlanAction>
-        <PlanAction icon={editing ? X : FilePenLine} buttonRef={editButton} disabled={busy} aria-expanded={editing} onClick={()=>setEditing(!editing)}
+        <PlanAction buttonRef={editButton} disabled={busy} aria-expanded={editing} onClick={()=>setEditing(!editing)}
           tip={editing ? 'Close the form and discard unsaved changes to the name and notes.' : 'Change the plan’s name or notes without changing its numbers.'}>
           {editing?'Close name & notes':'Edit name & notes'}<span className="sr-only"> for {item.name}</span>
         </PlanAction>
-        <PlanAction icon={item.isBase ? ShieldOff : ShieldCheck} disabled={busy} onClick={()=>onChange('base')}
+        <PlanAction disabled={busy} onClick={()=>onChange('base')}
           tip={item.isBase ? 'Allow this plan to be overwritten, archived or deleted again.'
             : hasBase ? 'Move protection from the current base to this plan. You’ll save edits to this plan as a copy.'
             : 'Protect this plan from being overwritten. You’ll save edits as a separate copy.'}>
           {item.isBase ? 'Release base' : 'Set as base'}
         </PlanAction>
-        {!item.isBase && <PlanAction icon={Archive} disabled={busy} onClick={()=>onChange('archive')}
+        {!item.isBase && <PlanAction disabled={busy} onClick={()=>onChange('archive')}
           tip={active ? 'Move the saved version to Archived plans. Your current numbers stay open as an unsaved plan.'
             : 'Move this plan to Archived plans. You can restore it later.'}>Archive</PlanAction>}
-      </>}
-    </div>
+    </div>}
     {editing && !item.archived && <form onSubmit={async e=>{
       e.preventDefault();
       const details = Object.fromEntries(new FormData(e.currentTarget));
@@ -138,7 +155,9 @@ export function ScenarioCenter({plans,activeId,real,busy,onOpen,onSave,onCopy,on
   const active=visible.find(p=>p.id===activeId);
   const pending=dirty || previewing || !active;
   const chosen=visible.filter(p=>selected.includes(p.id));
-  const row = item => <PlanRow key={item.id} item={item} active={item.id === activeId} hasBase={hasBase}
+  const planned = visible.map(item=>projectionOf(item.inputs));
+  const ages = planned.filter(p=>!p.issue).flatMap(p=>[p.results.yearlyData[0].age,p.results.yearlyData.at(-1).age]);
+  const row = (item,index) => <PlanRow key={item.id} item={item} p={item.archived ? null : planned[index]} first={Math.min(...ages)} last={Math.max(...ages)} active={item.id === activeId} hasBase={hasBase}
     selected={selected.includes(item.id)} full={selected.length >= 4} real={real} busy={busy}
     onSelect={()=>setPicked(selected.includes(item.id) ? selected.filter(id => id !== item.id) : [...selected,item.id])}
     onOpen={()=>onOpen(item)} onCopy={()=>onCopy(item)}
@@ -159,20 +178,21 @@ export function ScenarioCenter({plans,activeId,real,busy,onOpen,onSave,onCopy,on
       {plans.length>0 && <label><input type="checkbox" checked={shown==='all'}
         onChange={event=>setShown(event.target.checked?'all':null)}/>Show action tips</label>}
     </div>
-    <p>Choose “Set as base” to keep an original safe while you experiment. When you edit the base, you’ll save your changes in a separate copy.</p>
     {visible.length ? <>
       <div className="library-heading">
         <p>Choose 2–4 saved plans to compare. If you include your base plan, you’ll see it first.</p>
         <button className="primary-action" disabled={selected.length<2} onClick={()=>onCompare(selected)}>Compare selected ({selected.length})</button>
       </div>
-      <p>Saved values only, in {real ? 'today’s dollars' : 'future dollars'}</p>
+      <div className="library-key"><p>Saved values only, in {real ? 'today’s dollars' : 'future dollars'}</p>
+        <ul className="chart-key" aria-hidden="true"><li><i data-kind="before"/>Before retirement</li><li><i data-kind="covered"/>Covered</li><li><i data-kind="short"/>Not covered</li></ul></div>
       {chosen.length>0 && <div className="library-selection">
         <div role="status"><b>Selected for comparison</b>: {chosen.map(item=>item.name).join(', ')}</div>
         <button onClick={()=>setPicked([])}>Clear selection</button>
       </div>}
-      <ul>{visible.map(row)}</ul>
+      <ul className="library-plans">{visible.map(row)}</ul>
       {chosen.length>=2 && <button className="primary-action" onClick={()=>onCompare(selected)}>Compare these plans</button>}
+      <p>Choose “Set as base” to keep an original safe while you experiment. When you edit the base, you’ll save your changes in a separate copy.</p>
     </> : <p>Save your first plan here, then duplicate it to try a different retirement date or budget.</p>}
-    {archived.length > 0 && <details><summary>Archived plans ({archived.length})</summary><ul>{archived.map(row)}</ul></details>}
+    {archived.length > 0 && <details><summary>Archived plans ({archived.length})</summary><ul className="library-plans">{archived.map(row)}</ul></details>}
   </section></ActionTips.Provider>;
 }

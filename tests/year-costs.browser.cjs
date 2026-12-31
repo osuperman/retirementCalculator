@@ -89,7 +89,7 @@ async function check() {
       const detail=p.locator('.year-detail');
       const note=detail.locator('.year-brokerage');
       assert.equal(await note.count(),0);
-      await p.locator('.year-trip').getByRole('button',{name:'Next year'}).press('Enter');
+      await p.locator('.year-navigation').getByRole('button',{name:/^Next year/}).press('Enter');
       assert.match(await detail.locator('.year-answer').innerText(),/selling investments in your (shared )?brokerage account/);
       assert.match(await note.innerText(),/\$300,000 in investments outside your retirement accounts/);
       assert.equal((await note.innerText()).includes('together'),shared);

@@ -1,12 +1,11 @@
 import { useSyncExternalStore } from 'react';
-import { PAGE_TITLES, PAGE_HINTS, healthcareHeading, healthcareSection, healthcareShortcut, pageAction } from './navigation.js';
-import { editAccountsTitle } from './accountSections.js';
+import { PAGE_TITLES, PAGE_HINTS, SETTING_HINTS, healthcareHeading, healthcareSection } from './navigation.js';
+import { accountsTab, editAccountsTitle } from './accountSections.js';
 import { pageLinks } from './pageLinks.js';
 import { sectionHint } from './sectionHints.js';
 import { useHeaderMenu } from './useHeaderMenu.js';
 import './PageNavigation.css';
 
-const projections = ['plan', 'timeline', 'portfolio', 'years'];
 const explained = ['plan', 'years', 'taxReport', 'healthReport', 'roth', 'risk'];
 
 // Only this control subscribes to the reading position. The projection stays
@@ -75,25 +74,26 @@ export function PageTools({printReport,explain,children,...props}) {
   </div>;
 }
 
-// Row two: views of the same plan on the left, the page's main button on the right.
-export function PageViews({active,page,reviewing,navigate,onPage,onSection,setSetupSlot}) {
-  const editing = active==='settings' && !reviewing;
-  const action = active==='accounts'
-    ? <button type="button" className="primary-action" onClick={()=>onPage('savings')}>{editAccountsTitle}</button>
-    : editing && page==='savings'
-      ? <button type="button" className="secondary-action" onClick={()=>navigate('accounts')}>{pageAction('accounts')}</button>
-      : active==='healthReport' || (editing && ['taxes','spending'].includes(page))
-        ? <button type="button" className={(editing ? 'secondary-action' : 'primary-action')+' healthcare-shortcut'} aria-label={healthcareShortcut+' before and after Medicare starts'}
-          onClick={()=>onSection('settings',healthcareSection)}>{healthcareShortcut}</button>
-        : active==='plan' && setSetupSlot ? <div className="setup-shortcut" ref={setSetupSlot}/> : null;
-  const views = projections.includes(active);
-  if (!views && !action) return null;
+// Row two: pages that show the same thing in different ways share a row of tabs.
+// A tab uses the page's own name, except the short one that keeps two tabs on a phone.
+const titled = ids => ids.map(id=>[id, PAGE_TITLES[id]]);
+const pageTabs = [
+  ['Plan views', titled(['plan', 'timeline', 'portfolio', 'years'])],
+  ['Account views', [['accounts', accountsTab], ['savings', editAccountsTitle]]],
+  ['Saved plan views', titled(['center', 'savedCompare', 'snapshots'])],
+];
+
+export function PageViews({active,page,reviewing,navigate,onPage,setSetupSlot}) {
+  const current = active!=='settings' ? active : reviewing ? null : page;
+  const [label, tabs] = pageTabs.find(([,items])=>items.some(([id])=>id===current)) || [];
+  if (!tabs) return null;
   return <div className="page-views">
-    {views && <nav className="control-switch plan-views" aria-label="Plan views">
-      {projections.map(id=><button type="button" key={id} title={PAGE_HINTS[id]} aria-current={active===id ? 'page' : undefined}
-        onClick={()=>{ if (active!==id) navigate(id); }}>{PAGE_TITLES[id]}</button>)}
-    </nav>}
-    {action}
+    <nav className="control-switch plan-views" aria-label={label}>
+      {tabs.map(([id,name])=><button type="button" key={id} title={id==='savings' ? SETTING_HINTS.savings : PAGE_HINTS[id]}
+        aria-current={current===id ? 'page' : undefined}
+        onClick={()=>{ if (current!==id) (id==='savings' ? onPage : navigate)(id); }}>{name}</button>)}
+    </nav>
+    {active==='plan' && setSetupSlot && <div className="setup-shortcut" ref={setSetupSlot}/>}
   </div>;
 }
 

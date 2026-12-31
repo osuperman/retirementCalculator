@@ -44,6 +44,14 @@
 
   html[data-reading] .year-workspace { container:year-workspace / inline-size }
   html[data-reading] :is(.year-list button,.year-list small,.composition-legend,.composition-legend strong) { font-size:var(--read-size) }
+  html[data-reading] .workspace-content :is(.accounts-share > span,.accounts-group > strong,.library-name strong,.library-name span,
+    .sg-line span,.sg-numbers > div,.risk-reasons li > *,.year-columns span,.phase-toggle span:last-child) { font-size:var(--read-size) }
+  html[data-reading] .workspace-content :is(.accounts-share > span,.accounts-group > strong,.pv-worth dd,.pv-flow dd) { white-space:nowrap }
+  html[data-reading] .workspace-content :is(.pv-worth,.pv-flow) dl > div { flex-wrap:wrap }
+  html[data-reading] .year-plot .recharts-surface { overflow:visible }
+  @container year-detail (max-width:680px) {
+    html[data-reading] .year-balance > div { padding-left:0; border-left:0 }
+  }
   html[data-reading] :is(.year-flow h3,.year-flow li,.year-groups dl > div) { flex-wrap:wrap; row-gap:4px }
   html[data-reading] .year-flow strong { white-space:nowrap }
   html[data-reading] .year-groups dd { margin-inline-start:auto }

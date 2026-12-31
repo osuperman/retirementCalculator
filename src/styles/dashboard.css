@@ -7,18 +7,54 @@
 .baseline-changes li { margin:6px 0; }
 .baseline-impact { display:grid; gap:8px; margin-top:12px; }
 .baseline-impact > div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; }
-.risk-methodology { margin:16px 0; color:var(--ink-tertiary); font-size:14px; line-height:1.65; }
+/* Simulate different markets: the answer, the chart, then what sits behind them. */
+.risk-analysis :is(p,li,summary,.risk-run,.risk-assumptions) { font-size:var(--read-size,14px); line-height:1.5; }
+.risk-analysis h3 { font:700 18px/1.3 var(--display-font); color:var(--ink); }
+.risk-heading p { margin-top:4px; color:var(--ink-secondary); }
+.risk-run { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; margin-top:12px; color:var(--ink-secondary); }
+.risk-summary { margin-top:16px; }
+.risk-summary > p:first-child { font-family:var(--display-font); font-size:22px; line-height:1.25; }
+.risk-summary > p + p { margin-top:2px; color:var(--ink-secondary); }
+.risk-provisional { margin-top:4px; color:var(--warning-ink); }
+.risk-chart { margin-top:14px; }
+.risk-chart h3 { margin-bottom:8px; }
+.risk-chart .account-trip > .year-plot.account-graph.pv-curve { min-height:clamp(240px,100vh - 460px,460px); }
+.risk-chart .pv-worth .text-action { text-align:left; }
+.risk-chart details { margin-top:8px; }
+.risk-chart details ul { padding:6px 0 0 20px; list-style:disc; }
+.risk-results { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:18px; border-top:1px solid var(--line-strong); }
+.risk-results > div { padding:8px 16px 0; }
+.risk-results > div:first-child { padding-left:0; }
+.risk-results > div + div { border-left:1px solid var(--line); }
+.risk-results dt { color:var(--ink); }
+.risk-results dd { color:var(--ink-secondary); font-size:14px; line-height:1.35; }
+.risk-results dt + dd { font:700 22px/1.35 var(--display-font); font-variant-numeric:tabular-nums; color:var(--ink); }
+.risk-analysis :is(.risk-cuts,.risk-fixes,.risk-reasons,.risk-good) { margin-top:26px; }
+.risk-fixes > p:first-of-type,.risk-reasons > p:first-of-type { margin-top:2px; color:var(--ink-secondary); }
+.risk-assumptions { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 12px; margin-top:14px; }
+:is(.risk-fixes,.risk-reasons) ul { margin-block:8px; border-top:1px solid var(--line-strong); }
+.risk-fixes li { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1.4fr); gap:2px 20px; align-items:center; padding-block:8px; border-bottom:1px solid var(--line); }
+.risk-fixes li i { height:12px; background:var(--shoulder); border-radius:var(--radius-mark); overflow:hidden; }
+.risk-fixes li i b { display:block; height:100%; background:var(--primary); }
+.risk-fixes li i [data-now] { background:var(--ink-muted); }
+.risk-fixes li > span { text-align:right; font-variant-numeric:tabular-nums; }
+.risk-reasons li { display:grid; grid-template-columns:20px minmax(0,1fr) auto; gap:0 8px; padding-block:9px; border-bottom:1px solid var(--line); }
+.risk-reasons li > i { font:700 16px/1.3 var(--body-font); color:var(--ink-secondary); }
+.risk-reasons [data-impact=negative] > i { color:var(--negative-ink); }
+.risk-reasons [data-impact=positive] > i { color:var(--positive); }
+.risk-reasons h4 { font-size:15px; font-weight:700; }
+.risk-reasons li > span { font-size:14px; color:var(--ink-secondary); }
+.risk-good p { max-width:90ch; margin-top:2px; }
+.risk-methodology { margin-top:16px; color:var(--ink-tertiary); }
 .risk-methodology p { margin-top:10px; max-width:90ch; }
-.risk-assumptions { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 12px; line-height:1.6; }
-.risk-heading h2 { flex:1 1 22rem; }
-.risk-heading > div { min-width:0; }
-.risk-overview { display:grid; gap:12px; }
-.risk-summary > p:first-child { font-size:24px; line-height:1.25; }
-.risk-results { align-items:start; }
-.risk-analysis p { font-size:14px; line-height:1.6; }
-.risk-analysis .risk-results > div > p:nth-child(2) { font-size:24px; line-height:1.25; }
-.risk-provisional { margin:12px 0; color:var(--warning-ink); }
-.risk-results > * { color:var(--ink); }
+.risk-note { color:var(--ink-muted); }
+@container (max-width:700px) {
+  .risk-results { grid-template-columns:minmax(0,1fr); }
+  .risk-results > div:nth-child(n) { padding:8px 0; border-left:0; }
+  .risk-results > div + div { border-top:1px solid var(--line); }
+  .risk-fixes li { grid-template-columns:minmax(0,1fr); }
+  .risk-fixes li > span { text-align:left; }
+}
 .overview-heading h2 { font-weight:700; outline:none; }
 .dollar-switch { display:flex; flex-shrink:0; }
 .compact-metric { position:relative; padding:0 15px; border-right:1px solid var(--line); font-variant-numeric:tabular-nums; }

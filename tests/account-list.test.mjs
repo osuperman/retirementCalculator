@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {accountGroups,accountListError,accountSum,applyAccountList,splitAccountList,typesFor} from '../src/finance/accountList.js';
+import {accountGroups,accountListError,accountShare,accountSum,applyAccountList,splitAccountList,typesFor} from '../src/finance/accountList.js';
 import {DEFAULT_INPUTS,normalizeInputs,simulatePlan} from '../src/finance/engine.js';
 import {chatProfile} from '../src/finance/chatFields.js';
 import {inputError} from '../src/finance/inputValidation.js';
@@ -11,6 +11,15 @@ import {newInheritance} from '../src/finance/inheritances.js';
 const row = (name,amount,institution='Local bank') => ({name,institution,amount});
 const single = normalizeInputs(DEFAULT_INPUTS);
 const couple = normalizeInputs({...DEFAULT_INPUTS,mode:'couple'});
+
+test('SR05 each account group is a share of every balance before credit card debt',()=>{
+  // $150,000 of $600,000 is a quarter. Card debt never enters the total.
+  assert.equal(accountShare(150000,600000),.25);
+  assert.equal(accountShare(600000,600000),1);
+  assert.equal(accountShare(500,1000000),.0005);
+  assert.equal(accountShare(0,600000),0);
+  assert.equal(accountShare(0,0),0);
+});
 
 test('Accounts includes held inheritances once and excludes future deposits for both household types',()=>{
   const account={...newInheritance('retirement'),birth:'1960-01-01',death:'2024-03-01',date:'2024-07-01',amount:200000,share:50};

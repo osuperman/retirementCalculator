@@ -1,8 +1,10 @@
 import {useState} from 'react';
-import {accountGroups, accountSum} from '../finance/accountList.js';
+import {accountGroups, accountShare, accountSum} from '../finance/accountList.js';
 import {accountSections} from './accountSections.js';
+import {ValueLine} from './SectionRow.jsx';
 import {taxSettingsTitle} from './navigation.js';
-import {PORTFOLIO_KEYS, accountColor, accountLabel} from './accountPalette.js';
+import {accountColor} from './accountPalette.js';
+import {additionalSummary, personName, reserveSummary, workplaceSummary} from './sectionSummaries.js';
 import {dollars} from './moneyFormat.js';
 import {yearLabel} from './yearLabels.js';
 import './AccountManager.css';
@@ -10,25 +12,7 @@ import './AccountManager.css';
 const money = dollars.format;
 const percent = new Intl.NumberFormat('en-US',{style:'percent',maximumFractionDigits:1});
 
-function AccountMix({groups,total}) {
-  const amounts = {};
-  for (const {series,amount} of groups) amounts[series]=(amounts[series] || 0)+amount;
-  const shares = PORTFOLIO_KEYS.filter(key=>amounts[key]>0).map(key=>({
-    key, share:amounts[key]/total, color:accountColor(key),
-  }));
-  return <>
-    <div className="accounts-bar" aria-hidden="true">
-      {shares.map(({key,share,color})=><span key={key} style={{width:share*100+'%',background:color}} />)}
-    </div>
-    <ul className="accounts-key" aria-label="Share of all account balances by type">
-      {shares.map(({key,share,color})=><li key={key}>
-        <i aria-hidden="true" style={{background:color}} />
-        <span>{accountLabel(key)}</span>
-        <strong>{share<0.001?'Less than 0.1%':percent.format(share)}</strong>
-      </li>)}
-    </ul>
-  </>;
-}
+const shareText = share => share>0 && share<.001 ? 'Less than 0.1%' : percent.format(share);
 
 const isInheritance = group => group.field==='balanceInherited' || !!group.section;
 const accountDetails={
@@ -50,7 +34,21 @@ export function AccountManager({inputs,results,onSetting,onYear,onPage,onGo}) {
   const conflicts = groups.filter(g=>g.stale);
   const id = g=>g.owner+'-'+g.field;
   const allOpen=groups.every(g=>expanded.includes(id(g)));
-  const debt = (inputs.mode==='couple' ? inputs.couple.shared : inputs).creditCardDebt || 0;
+  const couple = inputs.mode==='couple';
+  const shared = couple ? inputs.couple.shared : inputs;
+  const debt = shared.creditCardDebt || 0;
+  const openSection = section=>()=>onGo({tab:'settings',page:'savings',section});
+  // Same sentences as the closed sections on the editing tab.
+  const rules = [
+    ...(couple ? ['primary','spouse'] : ['individual']).map(owner=>({
+      title:(couple ? personName(inputs,owner)+': ' : '')+accountSections.workplace.title,
+      ...workplaceSummary(couple ? inputs.couple[owner] : inputs),
+      action:'Edit '+(couple ? personName(inputs,owner)+'’s ' : '')+'workplace contributions',
+      go:()=>onSetting({owner,fields:['contrib401k']}),
+    })),
+    {title:'IRA and brokerage contributions',...additionalSummary(inputs),action:'Edit additional contributions',go:openSection(accountSections.additional.title)},
+    {title:accountSections.reserve.title,...reserveSummary(shared),action:accountSections.reserve.action,go:openSection(accountSections.reserve.title)},
+  ];
   const first = results.yearlyData.find(row=>row.phase!=='accumulation');
   const edit = (g,index)=>{
     if (!isInheritance(g)) return onSetting({owner:g.owner,fields:[g.field],accountIndex:index});
@@ -62,23 +60,18 @@ export function AccountManager({inputs,results,onSetting,onYear,onPage,onGo}) {
     onGo({tab:'settings',page:'special',section:g.section || 'Inherited retirement account / BCO',anchor});
   };
   return <section className="accounts-view print:hidden" aria-label="Account balances">
-    <div className="accounts-line">
-      <h3>{accountSections.balances.title}</h3>
-      <button className="text-action" type="button" onClick={()=>onGo({tab:'snapshots',anchor:'.balance-review'})}>Update balances in Plan history</button>
-      <button className="text-action" type="button" onClick={()=>onGo({tab:'settings',page:'savings',section:accountSections.reserve.title})}>{accountSections.reserve.action}</button>
-    </div>
     <div className="accounts-summary">
-      <p>Opening balances{results.yearlyData.length ? ', '+yearLabel(results.yearlyData[0].year,results) : ' at the start of the plan'}</p>
-      <div className="accounts-change">
-        <div>Account balances<strong>{money(total)}</strong></div>
-        <div>Less credit card debt<strong>{money(debt)}</strong></div>
-        <div>Starting portfolio value<strong>{money(total-debt)}</strong></div>
-      </div>
-      {total>0 && <AccountMix groups={groups} total={total} />}
+      <p className="accounts-start"><span>Starting portfolio value</span><strong>{money(total-debt)}</strong>
+        <span>Opening balances{results.yearlyData.length ? ', '+yearLabel(results.yearlyData[0].year,results) : ' at the start of the plan'}</span></p>
+      <dl>
+        <div><dt>Account balances</dt><dd>{money(total)}</dd></div>
+        <div><dt>Less credit card debt</dt><dd>{money(debt)}</dd></div>
+      </dl>
     </div>
     <div className="accounts-list">
       <div className="accounts-line">
-        <p>Open a group to see each account, or choose Edit balance to change its total.</p>
+        <h3>{accountSections.balances.title}</h3>
+        <button className="text-action" type="button" onClick={()=>onGo({tab:'snapshots',anchor:'.balance-review'})}>Update balances in Plan history</button>
         <button className="text-action" type="button" onClick={()=>setExpanded(allOpen?[]:groups.map(id))}>{allOpen?'Collapse all':'Expand all'}</button>
       </div>
       {conflicts.map(g=>{
@@ -92,24 +85,25 @@ export function AccountManager({inputs,results,onSetting,onYear,onPage,onGo}) {
           The accounts you listed total {money(listed)}. That’s {money(Math.abs(difference))} {difference>0?'more':'less'} than the {money(g.amount)} used in your plan. Choose which total to keep.
         </div>;
       })}
-      {sections.map(({title,owner,groups,total})=><section className="accounts-owner" key={owner}>
-        <div className="accounts-line"><h4>{title}</h4><strong>{money(total)}</strong></div>
+      {sections.map(({title,owner,groups,total:ownerTotal})=><section className="accounts-owner" key={owner} aria-label={title}>
+        {couple && <h4>{title}</h4>}
         {groups.map(g=>{
           const open=expanded.includes(id(g));
           const [field,action]=accountDetails[g.field] || [];
           return <div className={'accounts-group'+(g.stale?' accounts-alert':'')} key={g.field} data-account-group={id(g)}>
             <button type="button" className="accounts-toggle" aria-expanded={open} aria-controls={id(g)}
                   onClick={()=>setExpanded(previous=>open?previous.filter(key=>key!==id(g)):[...previous,id(g)])}>
-              <i aria-hidden="true" style={{background:accountColor(g.series)}}/>
               {g.label}{g.stale && ' (balances differ)'}
             </button>
+            <span className="accounts-share"><i aria-hidden="true"><b style={{width:accountShare(g.amount,total)*100+'%',background:accountColor(g.series)}}/></i>
+              <span>{g.amount>0 && <>{shareText(accountShare(g.amount,total))}<span className="sr-only"> of all account balances</span></>}</span></span>
             <strong>{money(g.amount)}</strong>
             <button className="text-action" type="button" onClick={()=>edit(g)}>
               {editLabel(g)}
               <span className="sr-only">, {title}, {g.label}</span>
             </button>
             <div id={id(g)} hidden={!open} className="accounts-listed">
-              {total>0 && <p>{(g.amount/total*100).toLocaleString('en-US',{maximumFractionDigits:1})}% of {title.toLowerCase()} before debt</p>}
+              {couple && ownerTotal>0 && <p>{(g.amount/ownerTotal*100).toLocaleString('en-US',{maximumFractionDigits:1})}% of {title.toLowerCase()} before debt</p>}
               {g.rows.length>0 ? <ul>{g.rows.map((row,i)=><li key={i}>
                 <span>{row.name}{row.institution && ', '+row.institution}</span><b>{money(row.amount)}</b>
                 {!g.stale && g.rows.length>1 && <button className="text-action" type="button" onClick={()=>edit(g,i)}>
@@ -123,9 +117,17 @@ export function AccountManager({inputs,results,onSetting,onYear,onPage,onGo}) {
             </div>
           </div>;
         })}
+        <p className="accounts-total"><span>{couple ? title : 'Total'}</span><strong>{money(ownerTotal)}</strong></p>
       </section>)}
+      <section className="accounts-rules">
+        <h3>Contributions and withdrawal order</h3>
+        <dl>{rules.map(({title,value,detail,amount,detailAmount,role,action,go})=><div key={title}>
+          <dt>{title}</dt><dd><strong><ValueLine text={value} amount={amount} role={role}/></strong>{detail && <span><ValueLine text={detail} amount={detailAmount} role={role}/></span>}</dd>
+          <dd><button className="text-action" type="button" onClick={go}>{action}</button></dd>
+        </div>)}</dl>
+      </section>
       <p>Home equity, mortgages and other loans are separate. <button className="text-action" type="button" onClick={()=>onGo({tab:'property'})}>Edit additional properties in Spending</button></p>
-      {inputs.mode==='couple' && <p>Cash and brokerage balances are shared. Each person has separate retirement accounts and HSAs. Choose who inherits each account in Inheritances &amp; other changes.</p>}
+      {couple && <p>Cash and brokerage balances are shared. Each person has separate retirement accounts and HSAs. Choose who inherits each account in Inheritances &amp; other changes.</p>}
       <p>Accounts listed under one combined balance share the same growth, withdrawal and tax assumptions. Inheritances have their own dates and terms.</p>
       <div className="accounts-actions">
         <button className="text-action" type="button" onClick={()=>onGo({tab:'settings',page:'special',section:'Inheritances'})}>Manage inheritances</button>

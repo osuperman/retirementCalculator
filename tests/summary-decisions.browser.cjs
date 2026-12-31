@@ -81,16 +81,22 @@ async function check() {
     assert.equal(await page.locator('.question-answer').count(),0);
     await openPlannerPage(page,'Simulate different markets','What if?');
     await button('Run 500 market tests').click();
-    const trade=page.locator('.risk-summary .spending-cut-results');
+    const trade=page.locator('.risk-cuts .spending-cut-results');
     await trade.waitFor({timeout:90000});
     const figures=await trade.innerText();
     assert.match(figures,/70\.4%\s*352 of 500/);
     assert.match(figures,/73\.6%\s*368 of 500/);
     assert.match(figures,/388 of 500 completed tests reduced spending/);
     assert.match(figures,/4\.2 years.*\$41,414/);
+    // SR07: each bar is as long as the count beside it says, 352 and 368 of 500.
+    // The green part fills the bar from top to bottom.
+    assert.ok(await trade.locator('.tests-road').evaluateAll(bars=>bars.every(bar=>bar.firstElementChild.offsetHeight===bar.clientHeight)));
+    const covered=await trade.locator('.tests-road').evaluateAll(bars=>bars.map(bar=>bar.firstElementChild.getBoundingClientRect().width-bar.clientWidth*(bar===bars[0]?352:368)/500));
+    assert.equal(covered.length,2);
+    assert.ok(covered.every(gap=>Math.abs(gap)<=1),String(covered));
     await page.locator('.risk-chart select:visible').selectOption('2032');
     await button(/Preview the spending rule for 2032/).click();
-    assert.equal(await page.locator('.sg-results .option-years select:visible').inputValue(),'2032');
+    assert.equal(await page.locator('.sg-results .pv-years select:visible').inputValue(),'2032');
     assert.deepEqual(await saved(),before);
     assert.deepEqual(errors,[]);
     console.log('Summary warnings, phone alerts, direct actions, guide, matched cut costs and year preview passed.');

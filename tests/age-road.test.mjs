@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ROAD_EDGE, placePlates, plateText, roadLeft, roadStretches, roadTicks, tickPlace, yearCenter } from '../src/ui/ageRoad.js';
-import { chartDollars, dollarTicks } from '../src/ui/projectionView.js';
+import { chartDollars, dollarTicks, hideEmptyAccounts } from '../src/ui/projectionView.js';
+import { planRoad } from '../src/ui/savedComparison.js';
 
 // One made-up person, 60 to 70, who retires at 62. Each year needs $50,000.
 const plan=(gaps={},couple=false)=>Array.from({length:11},(_,i)=>({
@@ -26,6 +27,16 @@ test('SR01 the road covers every year once and matches the shortfall years',()=>
 test('SR01 a tiny rounding gap changes nothing, and a missing budget claims nothing',()=>{
   assert.deepEqual(read(plan({66:1})),read(plan()));
   assert.deepEqual(read(plan(),{missingBudget:true}).at(-1),['unknown',62,70,'']);
+});
+
+test('SR06 every saved plan sits on one shared line of ages',()=>{
+  // The list runs from 50 to 74, or 25 years, so each year is 4% of the line.
+  const place=(rows,inputs={baseExpenses:50_000})=>planRoad({inputs,results:{yearlyData:rows,summary:summary(rows)}},50,74)
+    .map(({kind,left,width})=>[kind,Math.round(left*1e6)/1e6,Math.round(width*1e6)/1e6]);
+  assert.deepEqual(place(plan()),[['before',40,8],['covered',48,36]]);
+  assert.deepEqual(place(plan({67:9_000,68:50_000,69:50_000,70:50_000})),[['before',40,8],['covered',48,20],['short',68,16]]);
+  // No everyday budget yet, so the road can't call the retirement years covered.
+  assert.deepEqual(place(plan(),{baseExpenses:0}).at(-1),['unknown',48,36]);
 });
 
 test('SR02 every year has one place on the road, the ages and both charts',()=>{
@@ -75,4 +86,14 @@ test('SR03 dollar lines use round amounts and start at zero',()=>{
   const rows=[{income:100_000,withdrawals:0,gap:196_000}];
   assert.deepEqual(dollarTicks(rows,[],['income','withdrawals','gap'],3),[0,100_000,200_000]);
   assert.equal(chartDollars(rows,[],['income','withdrawals','gap'])(200_000),'$200K');
+});
+
+test('an account that stays at $0 draws no line, and a balance still falls to zero', () => {
+  const rows=[[90,40],[80,0],[70,0],[60,0],[50,25],[40,0]].map(([Cash,Inherited],i)=>({year:2030+i,Cash,Inherited,total:Cash+Inherited}));
+  const drawn=hideEmptyAccounts(rows,['Cash','Inherited']);
+  assert.deepEqual(drawn.map(row=>row.Inherited),[40,0,null,0,25,0]);
+  assert.deepEqual(drawn.map(row=>row.Cash),[90,80,70,60,50,40]);
+  assert.deepEqual(drawn.map(row=>row.total),rows.map(row=>row.total));
+  assert.equal(rows[2].Inherited,0,'the plan itself is unchanged');
+  assert.deepEqual(hideEmptyAccounts([{HSA:0},{HSA:.2},{}],['HSA']).map(row=>row.HSA),[null,null,null]);
 });

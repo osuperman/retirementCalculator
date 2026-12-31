@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { selectedYearLine } from './saleMarker.jsx';
+import { PaleBar } from './PaleBar.jsx';
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { getDisplayInputs } from '../finance/engine.js';
 import { personName } from '../finance/fieldLabels.js';
@@ -43,11 +44,6 @@ const healthViews = [
   {label:'Credits and surcharges',lines:true,series:[['subsidy','Marketplace premium assistance'],['surcharge','Medicare surcharge'],['qualified','Qualified HSA withdrawals']],
     note:'Marketplace premium assistance reduces medical costs. Medicare surcharges raise them. Health savings account withdrawals pay part of the bill and do not reduce the expense itself.'},
 ];
-
-// A pale column with a solid edge. The edge keeps stacked amounts apart in grayscale.
-function CostBar({x,y,width,height,fill}) {
-  return height>0 ? <g><rect {...{x,y,width,height,fill}} fillOpacity={.2}/><rect {...{x,y,width,fill}} height={Math.min(height,2.5)}/></g> : null;
-}
 
 function History({rows,view,onYear,real,selectedYear,onSelectYear}) {
   const fields = view.total ? [...view.series,view.total] : view.series;
@@ -94,7 +90,7 @@ function History({rows,view,onYear,real,selectedYear,onSelectYear}) {
           {visible.map(({key,label,index,hasAmount})=>view.lines?
             <Line key={key} name={label} dataKey={key} type="linear" stroke={palette[index]} strokeDasharray={strokes[index]} strokeWidth={3}
               strokeOpacity={hasAmount?1:0} activeDot={hasAmount?{r:5}:false} dot={false} isAnimationActive={false}/>:
-            <Bar key={key} name={label} dataKey={key} fill={palette[index]} stackId="total" shape={<CostBar/>} isAnimationActive={false}/>)}
+            <Bar key={key} name={label} dataKey={key} fill={palette[index]} stackId="total" shape={<PaleBar/>} isAnimationActive={false}/>)}
           {rows.length>1 && selectedYearLine(selected.year)}
           {view.lines && visible.map(({key,index,hasAmount})=>hasAmount && <ReferenceDot key={key} x={selected.year}
             y={selected[key]} r={5} stroke="var(--surface)" strokeWidth={2} fill={palette[index]} isFront/>)}
@@ -121,7 +117,7 @@ function History({rows,view,onYear,real,selectedYear,onSelectYear}) {
   </>;
 }
 
-function ReviewCosts({health,plan,couple,rows,totals,onYear,onSetting,onPage,onCost,conversions}) {
+function ReviewCosts({health,plan,couple,rows,totals,onYear,onSetting,onCost,conversions}) {
   const target = field => onSetting({owner:couple?'shared':'individual',fields:[field]});
   const surcharges = rows.filter(row=>row.surcharge>0);
   const required = rows.find(row=>row.rmd>0 || row.inheritedRmd>0);
@@ -140,7 +136,6 @@ function ReviewCosts({health,plan,couple,rows,totals,onYear,onSetting,onPage,onC
         {surcharges.length>0 && <> The plan normally uses income from two years earlier. Approved amounts or missing history can change the income used. <button className="text-action" onClick={()=>onYear(surcharges[0].year,'taxes')}>See {yearLabel(surcharges[0].year,rows)}</button></>}
     </p>
     <div className="cost-links">
-      <button className="text-action" onClick={()=>health ? onCost(healthcareSection) : onPage('taxes')}>{health?'Edit healthcare costs and Medicare start date':'Edit '+taxSettingsTitle}</button>
       {health && <button className="text-action" onClick={()=>target('useAcaSubsidyEstimate')}>Edit Marketplace coverage</button>}
       <button className="text-action" onClick={()=>target('historicalMagi')}>Edit Medicare income history</button>
       <button className="text-action" onClick={()=>onCost(COST_SECTIONS[health?1:2])}>{health?'Edit health inflation and care':'Edit state taxes and giving'}</button>
@@ -186,6 +181,7 @@ function CostDashboard({health=false,inputs,results,real,onPage,onYear,onSetting
         }}>
           {Object.entries(periods).map(([key,label])=><option key={key} value={key} disabled={!periodRows(all,key).length}>{label}</option>)}
         </select></label>
+        <button type="button" className="text-action" onClick={()=>health ? onCost(healthcareSection) : onPage('taxes')}>{health?'Edit healthcare costs and Medicare start date':'Edit '+taxSettingsTitle}</button>
       </div>
       {gaps.length > 0 && <div className="notice cost-missing" data-level="warning">
         <strong>Some healthcare estimates are missing.</strong> The plan counts each blank amount as $0. Enter a yearly estimate or enter 0 if you expect no costs.
@@ -208,7 +204,7 @@ function CostDashboard({health=false,inputs,results,real,onPage,onYear,onSetting
             Edit yearly Roth conversions{owner!=='individual' && ' for '+personName(inputs,owner)}, {yearLabel(year,rows)}
           </button>)}
       </span>}
-      onYear={inspect} onPage={onPage} onCost={onCost} onSetting={onSetting}/>
+      onYear={inspect} onCost={onCost} onSetting={onSetting}/>
   </div>;
 }
 

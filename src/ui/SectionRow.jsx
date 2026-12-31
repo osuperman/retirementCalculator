@@ -7,7 +7,7 @@ import { reviewCaption, sectionReviews } from './sectionSummaries.js';
 
 // Only color the amounts identified by the summary. A balance or a date
 // alongside a payment keeps its usual ink.
-function ValueLine({ text, amount, role }) {
+export function ValueLine({ text, amount, role }) {
   const amounts = Array.isArray(amount) ? amount : [amount];
   const parts = [];
   let rest = text;

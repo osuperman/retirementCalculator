@@ -226,7 +226,9 @@ async function check(viewport) {
     assert.equal(await back.getAttribute('aria-label'),'Back to Everyday costs in retirement');
     await recent.click();
     await p.locator('.return-list').getByRole('button',{name:'Back to Everyday costs in retirement',exact:true}).click();
-    await p.locator('.spending-editor details[open] > summary:focus').waitFor();
+    // Back returns to the link the person chose, with the section still open.
+    await p.locator('.healthcare-shortcut:focus').waitFor();
+    await p.locator('.spending-editor details[open] > summary').first().waitFor();
     assert.match(await forward.getAttribute('aria-label'),/Forward to Healthcare/);
     await recent.press('Enter');
     await p.keyboard.press('Escape');

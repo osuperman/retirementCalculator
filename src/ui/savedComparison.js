@@ -1,5 +1,8 @@
 import { computeShortfallInfo, getDisplayInputs, normalizeInputs, simulatePlan } from '../finance/engine.js';
 import { inputError } from '../finance/inputValidation.js';
+import { roadStretches } from './ageRoad.js';
+import { hasRetirementSpending } from './planStories.js';
+import { roadShare } from './scenarioComparison.js';
 
 export function comparisonChoices(saved, activeId, draft, selected = [], draftLabel, preview) {
   const choices = saved.map((item, i) => ({
@@ -41,6 +44,16 @@ export function projectChoice(raw) {
     spouseAge:couple ? inputs.couple.spouse.retirementAge : null,
     gap:computeShortfallInfo(results).firstShortfallYear,
   };
+}
+
+// One road per plan. Every road shares the same ages, so a longer plan has a longer road.
+export function planRoad({inputs, results}, first, last) {
+  const rows = results.yearlyData;
+  const missingBudget = !hasRetirementSpending(inputs, results);
+  return roadStretches(rows, results.summary, {missingBudget}).map(({kind, from, to}) => {
+    const left = roadShare(rows[from].age, first, last + 1);
+    return {kind, left, width:roadShare(rows[to].age + 1, first, last + 1) - left};
+  });
 }
 
 export const measures = {

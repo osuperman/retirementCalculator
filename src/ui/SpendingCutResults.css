@@ -4,4 +4,8 @@
 .spending-cut-results dt {font-weight:600}
 .spending-cut-results dd {display:flex;align-items:baseline;flex-wrap:wrap;gap:0 10px;font-variant-numeric:tabular-nums}
 .spending-cut-results dd strong {font-size:1.35rem;color:var(--interactive)}
+.spending-cut-results .tests-road {align-items:stretch;flex-wrap:nowrap;gap:0;height:12px;margin-top:4px;border-radius:var(--radius-mark);overflow:hidden;print-color-adjust:exact}
+.tests-road i {flex:none;background:var(--primary)}
+.tests-road i:nth-child(2) {background:var(--road-before)}
+.tests-road i:nth-child(3) {flex:1;border:1px solid var(--negative);background:repeating-linear-gradient(-45deg,var(--negative) 0 2px,var(--surface) 2px 7px)}
 .spending-cut-results span {color:var(--ink-muted)}

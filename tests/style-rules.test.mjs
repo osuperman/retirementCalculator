@@ -113,3 +113,17 @@ test('every chart that takes keyboard focus has a name',()=>{
   clean(code.filter(file=>(read(file).match(/accessibilityLayer\b(?! aria-label=)/g) ?? []).length),
     'Put aria-label right after accessibilityLayer on the chart.');
 });
+
+test('account colors stand out from a white page and none is gray', () => {
+  const accounts = [...read('styles/tokens.css').matchAll(/--account-([a-z]+): #([0-9A-F]{6});/g)];
+  assert.equal(accounts.length,7);
+  for (const [,name,hex] of accounts) {
+    const channels = hex.match(/../g).map(pair=>parseInt(pair,16));
+    const [r,g,b] = channels.map(c=>c/255 <= .04045 ? c/255/12.92 : ((c/255+.055)/1.055)**2.4);
+    assert.ok(1.05/(.2126*r+.7152*g+.0722*b+.05) >= 3,name+' needs 3:1 contrast with white');
+    assert.ok(Math.max(...channels)-Math.min(...channels) >= 60,name+' reads as gray');
+  }
+  // A pale mix of deep blue looks gray, so cash areas use their own blue.
+  const area = read('styles/tokens.css').match(/--account-cash-area: #([0-9A-F]{6});/)[1].match(/../g).map(pair=>parseInt(pair,16));
+  assert.ok(Math.max(...area)-Math.min(...area) >= 60,'cash areas read as gray');
+});

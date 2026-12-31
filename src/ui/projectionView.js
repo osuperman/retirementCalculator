@@ -82,3 +82,11 @@ export function costDates(plan,first) {
   add(plan.moveYear,'Move',2,'moveYear');
   return list.sort((a,b)=>a.year-b.year);
 }
+
+// An account that stays at $0 would draw its line along the top of the account below it.
+// Leave those years out of the drawing. Keep the first $0 year so a balance still falls to zero.
+export function hideEmptyAccounts(rows,keys) {
+  const empty=(row,key)=>!(Math.abs(row?.[key])>=.5);
+  return rows.map((row,i)=>({...row,...Object.fromEntries(keys
+    .filter(key=>[rows[i-1],row,rows[i+1]].every(near=>empty(near,key))).map(key=>[key,null]))}));
+}

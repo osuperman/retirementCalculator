@@ -13,6 +13,8 @@ export const ACCOUNT_SERIES = [
 // The portfolio breakdown and report columns put inherited accounts last.
 export const PORTFOLIO_KEYS = ['cash','taxable','k401','tradIra','roth','hsa','inherited'];
 export const accountColor = key => ACCOUNT_SERIES.find(account => account.key === key)?.color;
+// The fill under an account's line in a stacked chart.
+export const accountArea = key => key === 'cash' ? {fill:'var(--account-cash-area)',fillOpacity:1} : {fill:accountColor(key),fillOpacity:.2};
 export const accountLabel = key => ACCOUNT_SERIES.find(account => account.key === key)?.label;
 export function withdrawalLabel(key) {
   if (key === 'taxable') return 'Brokerage account sales';

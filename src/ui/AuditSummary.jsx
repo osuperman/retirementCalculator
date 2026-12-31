@@ -71,19 +71,25 @@ export function RiskBlocked({blockers, partial = false, onSetting, onReview}) {
 const share = b => rateLabel(b).replace(/\.0(?=%)/g, '');
 
 // One answer first. The other spending choice and the fixes support it.
-export function RiskSummary({result, flexible, age, stale, onGuardrails}) {
+export function RiskSummary({result, flexible, age}) {
   const rate = result.successRate;
   const known = Number.isFinite(rate);
   const tone = !known ? 'text-warning-ink' : rate >= .85 ? 'text-positive' : rate >= .75 ? 'text-warning-ink' : 'text-negative-ink';
   const chosen = flexible ? result.flexible : result.fixed;
-  if (stale) return <div className="risk-summary" aria-live="polite">Run the market test again to compare spending rules for this plan.</div>;
   return <div className="risk-summary" aria-live="polite">
     <p className={`font-bold ${tone}`}>Your plan covered your bills through age {age} in {known ? `${Math.round(rate*result.numSims)} of ${result.numSims}` : share(chosen) + ' of'} tests{known && ` (${share(chosen)})`} {flexible?'with cuts allowed':'without cuts'}</p>
-    <SpendingCutResults count={result.numSims} fixed={result.fixed} flexible={result.flexible} selected={flexible}
-      cuts={{cutCount:result.cutCount,avgCutYears:result.avgCutYears,avgCutDollars:result.avgCutDollars,invalidRunCount:result.flexibleInvalidRunCount}}/>
-    <button type="button" className="text-action" onClick={()=>onGuardrails()}>Open When to cut spending</button>
-    <p className="mt-1 text-xs">{chosen?.sampling ? `With other random markets, the result would usually be ${chosen.sampling.map(percent).join(' to ')}. ` : 'This is a range because some tests could not be finished. '}Your actual experience could be different.</p>
+    <p>{chosen?.sampling ? `With other random markets, the result would usually be ${chosen.sampling.map(percent).join(' to ')}. ` : 'This is a range because some tests could not be finished. '}Your actual experience could be different.</p>
   </div>;
+}
+
+export function RiskCuts({result, flexible, stale, onGuardrails}) {
+  return <section className="risk-cuts">
+    <h3>Would spending less after a bad year help?</h3>
+    {stale ? <p>Run the market test again to compare spending rules for this plan.</p>
+      : <SpendingCutResults count={result.numSims} fixed={result.fixed} flexible={result.flexible} selected={flexible}
+        cuts={{cutCount:result.cutCount,avgCutYears:result.avgCutYears,avgCutDollars:result.avgCutDollars,invalidRunCount:result.flexibleInvalidRunCount}}/>}
+    <button type="button" className="text-action" onClick={()=>onGuardrails()}>Open When to cut spending</button>
+  </section>;
 }
 
 export function RiskFixes({fixes, age, stale}) {
@@ -91,18 +97,18 @@ export function RiskFixes({fixes, age, stale}) {
   if (!fixes) return <p role="status" className="mb-5 text-sm">Now testing what would help. This can take about 15 seconds…</p>;
   const [now, ...choices] = fixes;
   if (!choices.length) return null;
-  return <section className="mb-5 rounded-lg border border-line-soft p-4 text-sm">
-    <h3 className="font-bold">How much would each change help?</h3>
+  return <section className="risk-fixes">
+    <h3>How much would each change help?</h3>
     <p>We ran the same markets again for each change. A “point” is 1 more test out of every 100 where your money lasts to age {age}.</p>
-    <ul className="mt-3 space-y-3">{fixes.map(fix => {
+    <ul>{fixes.map(fix => {
       const gain = fix.rate == null || now.rate == null || fix === now ? null : Math.round(fix.rate*100)-Math.round(now.rate*100);
       return <li key={fix.label}>
-        <div className="flex flex-wrap justify-between gap-x-4"><strong>{fix.label}</strong>
-          <span>{fix.rate == null ? 'We couldn’t finish these tests' : `Lasted to age ${age} in ${Math.round(fix.rate*100)}% of tests`}{gain != null && `, ${gain === 0 ? 'about the same' : `${Math.abs(gain)} ${Math.abs(gain) === 1 ? 'point' : 'points'} ${gain > 0 ? 'better' : 'worse'}`}`}</span></div>
-        <div className="mt-1 h-2 rounded-sm bg-line-soft" aria-hidden="true"><div className={`h-2 rounded-sm ${fix === now ? 'bg-ink-muted' : 'bg-primary'}`} style={{width:`${(fix.rate ?? 0)*100}%`}} /></div>
+        <strong>{fix.label}</strong>
+        <i aria-hidden="true"><b data-now={fix === now || undefined} style={{width:`${(fix.rate ?? 0)*100}%`}}/></i>
+        <span>{fix.rate == null ? 'We couldn’t finish these tests' : `Lasted to age ${age} in ${Math.round(fix.rate*100)}% of tests`}{gain != null && `, ${gain === 0 ? 'about the same' : `${Math.abs(gain)} ${Math.abs(gain) === 1 ? 'point' : 'points'} ${gain > 0 ? 'better' : 'worse'}`}`}</span>
       </li>;
     })}</ul>
-    <p className="mt-3">Your plan is unchanged. To make an adjustment, choose Quick edits in the menu.</p>
+    <p>Your plan is unchanged. To make an adjustment, choose Quick edits in the menu.</p>
   </section>;
 }
 

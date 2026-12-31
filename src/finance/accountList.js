@@ -90,6 +90,9 @@ function ownerPlan(inputs, owner) {
   return ['primary','spouse','shared'].includes(owner) ? inputs.couple[owner] : null;
 }
 
+// The part of every opening balance in the plan that one group holds.
+export const accountShare = (amount, total) => total>0 && amount>0 ? amount/total : 0;
+
 export function accountGroups(inputs) {
   const owners = inputs.mode === 'couple' ? ['shared','primary','spouse'] : ['individual'];
   return owners.map(owner=>{

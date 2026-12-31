@@ -1,5 +1,6 @@
 // The editor, section menu, search and links to settings use the same names.
 export const editAccountsTitle = 'Edit balances & contributions';
+export const accountsTab = 'Your accounts';
 export const accountSections = {
   balances: {
     title: 'Account balances',

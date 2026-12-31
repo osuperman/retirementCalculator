@@ -80,7 +80,7 @@ export function guardrailPreview(inputs,rule,real) {
   const totalCut=cuts.reduce((sum,row)=>sum+row.cut,0);
   const notices=[...new Set([...(fixed.summary.modelNotices ?? []),...(tested.summary.modelNotices ?? [])])];
   const sale=homeSaleFor(scenario,tested,real);
-  return {plan,rows,off,on,totalCut,largest,yearsCut:cuts.length,notices,
+  return {plan,tested,rows,off,on,totalCut,largest,yearsCut:cuts.length,notices,
     sales:sale && rows.some(r=>r.year===sale.year) ? [sale] : [],deposits:inheritancesFor(scenario,tested,real)};
 }
 
