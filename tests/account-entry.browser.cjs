@@ -47,6 +47,8 @@ const assert=require('node:assert/strict');
     assert.match(await box.innerText(),/12,345.67/);
     await box.getByText('Keep total only').click();
     await page.getByRole('dialog').getByText('Keep total only',{exact:true}).click();
+    // The list closes just after the dialog does.
+    await box.getByLabel('Account name').first().waitFor({state:'hidden'});
     assert.equal(await opening.inputValue(),'12345.67');
     await box.getByText('List accounts by name').click();
     await box.getByText('Name one account').click();

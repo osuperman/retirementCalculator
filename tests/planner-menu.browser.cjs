@@ -181,8 +181,8 @@ async function check(viewport) {
       assert.ok(await close.evaluate(el=>el===document.activeElement));
       await button('What if?').press('Space');
       assert.ok(await button('Market crash & other setbacks').isVisible());
-      // The arrow is wider than its space for a moment while it turns.
-      await p.evaluate(()=>Promise.all(document.getAnimations().map(turn=>turn.finished)));
+      // The arrow is wider than its space for a moment while it turns. A canceled turn is over too.
+      await p.evaluate(()=>Promise.allSettled(document.getAnimations().map(turn=>turn.finished)));
       assert.ok(await dialog.locator('button:visible').evaluateAll(controls=>controls.every(el=>
         el.offsetHeight>=44 && el.offsetWidth>=44 && el.scrollWidth<=el.clientWidth+1)));
       await button('What if?').press('Space');
