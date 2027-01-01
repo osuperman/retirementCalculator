@@ -6,6 +6,16 @@ Follow [the writing guide](design/WRITING_GUIDE.md) for labels, explanations, al
 
 Preserve standalone operation, existing financial calculations, saved plans and workflows. Add no new AI features. Check the relevant interaction and accessibility cases in the guide before handing off UI changes.
 
+## Private details
+
+This repository is public. Never put the user's balances, income, spending, dates, names, workplace or other plan details in code, tests, documents, examples, pictures or commit messages. That includes totals worked out from their plan and anything they quote or show in a chat.
+
+- When the user reports a problem with their own figures, reproduce it with a made-up plan. Use whole thousands, other ages and years, and names already in the tests.
+- Take pictures of the sample plan or a made-up one, never the user's open plan. Look at every picture before committing it.
+- Git runs [a check](scripts/check-private.mjs) before each commit and push. It reads `~/.retirement-planner-private.txt`, which stays on the user's computer. When the user shares a new private figure or name, add it to that file. Never copy the file into the repository.
+- If the check stops you, replace the detail. Never skip it with `--no-verify`, mark a real amount as made up or approve a picture you haven't looked at.
+- In a new clone, run `npm install`, then confirm that `git config core.hooksPath` prints `.githooks`.
+
 ## Financial accuracy
 
 - When asked to **run the full financial audit**, follow [the audit procedure](docs/audit/README.md) against the current checkout. Run `npm run audit:finance`, independently recheck calculations and dated primary sources, and save a new dated report. Compare with the previous report. A passing test run alone cannot establish accuracy.
