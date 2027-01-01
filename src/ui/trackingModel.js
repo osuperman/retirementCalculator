@@ -49,7 +49,7 @@ export function annualTasks(inputs,results,year,real=false) {
     add('conversion','Check your Roth conversion','See how moving '+value(row.conversion)+' to a Roth account could affect your taxes.',
       'Compare conversions',{tab:'roth'});
   if (row.grossWithdrawal>0)
-    add('draw','Plan your withdrawals','You may need to withdraw '+value(row.grossWithdrawal)+' before taxes. Check which accounts you’d use.',
+    add('draw','Plan your withdrawals','Your plan would withdraw '+value(row.grossWithdrawal)+' to help pay this year’s bills and taxes. Check which accounts you’d use.',
       'See the accounts',{yearTab:'accounts'});
   if (row.medicalCost>0 || row.irmaaSurcharge>0 || row.acaSubsidy>0)
     add('health','Review healthcare coverage',value(row.medicalCost || 0)+' in net medical costs.'+

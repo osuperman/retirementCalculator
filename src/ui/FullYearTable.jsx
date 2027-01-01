@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { fmtMoney, fmtMoneyFull, isShortfallYear } from '../finance/engine.js';
-import { ageLabel, yearLabel } from './yearLabels.js';
+import { ageLabel, plainDetail, yearLabel } from './yearLabels.js';
 import { accountColor, accountLabel, conversionSource, INCOME_SERIES, withdrawalLabel } from './accountPalette.js';
 import { CompositionLegend, YearComposition } from './YearComposition.jsx';
 import { CoupleOwnerDetailGrid } from './CoupleOwnerDetailGrid.jsx';
@@ -48,7 +48,7 @@ function Sources({ row, sources, label, separate, kind }) {
 function YearEvents({ row, shortfall, span }) {
   const items = [
     shortfall && <strong className="projection-gap">Shortfall: <span data-money={fieldMoneyRole('unmetCashFlow',row.unmetCashFlow)}>{fmtMoneyFull(row.unmetCashFlow)}</span> still needed</strong>,
-    row.inheritanceDeposit && <span className="cash-deposit">Inheritance: {row.inheritanceDeposit.detail}</span>,
+    row.inheritanceDeposit && <span className="cash-deposit">Inheritance: {plainDetail(row.inheritanceDeposit.detail)}</span>,
     row.homeSale && <SaleAmount sale={row.homeSale}/>,
     row.rmdAmount > 0 && <span>Required withdrawal (RMD) <Amount row={row} field="rmdAmount"/></span>,
     row.inheritedRmdAmount > 0 && <span>Required from inherited accounts <Amount row={row} field="inheritedRmdAmount"/></span>,

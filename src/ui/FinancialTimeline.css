@@ -15,11 +15,6 @@
 }
 .tl-head > :nth-child(4),.tl-money {text-align:right}
 .tl-head > :nth-child(4) > span {display:block}
-.planner-app .tl-plate {min-width:36px;padding:0;text-align:left}
-.tl-plate b {
-  display:block;min-width:30px;padding-inline:6px;border-radius:var(--radius-mark);
-  background:var(--primary);color:var(--ink-inverse);font-size:var(--read-size,15px);line-height:1.47;text-align:center;
-}
 .tl-plate[data-tone=end] b {background:var(--ink-secondary)}
 .tl-plate[data-tone=short] b {background:var(--negative)}
 .tl-event {display:flex;flex-wrap:wrap;align-items:center;gap:0 14px}
@@ -55,14 +50,16 @@
   .tl-event .tl-change {margin-left:auto}
   .tl-editor {order:4;flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 0 12px}
   .tl-editor input {width:max(92px,calc(5ch + 44px));padding:7px}
-  .retirement-roadmap .control-switch {display:flex;gap:0 18px;margin:0 0 8px}
+  .retirement-roadmap {--tabs-gap:4px}
+  .retirement-roadmap h3 {margin-bottom:6px}
   .roadmap-year {border-top:1px solid var(--line);padding:8px 0 4px}
+  .roadmap-year:first-child {border-top:0}
   .roadmap-year h4 {font:700 16px/1.3 var(--body-font)}
   .roadmap-year h4 span {margin-left:6px;font-size:var(--read-size,14px);font-weight:400;color:var(--ink-secondary)}
   .roadmap-year p {margin-top:4px;color:var(--ink-secondary)}
   .roadmap-year p b {color:var(--ink)}
   .roadmap-year p:last-child {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;margin:0}
-  .retirement-roadmap > .tl-quiet {border-top:1px solid var(--line);padding-top:8px}
+  .retirement-roadmap .tl-quiet {border-top:1px solid var(--line);padding-top:8px}
   .tl-add {display:flex;flex-wrap:wrap;gap:0 18px}
   .retirement-roadmap + .tl-add {margin-top:20px;padding-top:10px;border-top:1px solid var(--line-strong)}
   .tl-add > :is(h3,.event-launch) {flex:1 0 100%}
@@ -97,4 +94,3 @@
     .tl-row > .tl-money {grid-column:3;grid-row:2}
   }
 }
-@media (forced-colors:active) {.tl-plate b {border:1px solid CanvasText}}

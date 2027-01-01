@@ -1,5 +1,5 @@
 /* Keep the viewport as the scroll container for the sticky budget bar. */
-.spending-editor details[data-settings-title]:has(> .rb-editor) {overflow:clip}
+.spending-editor details[data-settings-title]:has(> .rb-editor) {overflow:clip;overflow-clip-margin:12px}
 .rb-editor {
   container-type:inline-size;
   font-size:14px;

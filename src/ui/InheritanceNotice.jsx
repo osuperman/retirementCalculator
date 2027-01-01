@@ -1,4 +1,4 @@
-import {  } from './yearLabels.js';
+import { plainDetail } from './yearLabels.js';
 import './FinancialHighlights.css';
 import { MilestoneIcon } from './MilestoneIcon.jsx';
 import { fmtMoneyFull } from '../finance/engine.js';
@@ -11,7 +11,7 @@ export function InheritanceNotice({deposit,onSelect}) {
     const years=new Set(deposit.map(d=>d.year)).size;
     return years>3 && onSelect ? <details><summary>Inheritance activity in {years} years</summary>{notices}</details> : notices;
   }
-  const text=<><strong><MilestoneIcon type="inheritance"/>{deposit.plan && deposit.plan+': '}Inheritance, {deposit.date}</strong><span>{deposit.detail}</span></>;
+  const text=<><strong><MilestoneIcon type="inheritance"/>{deposit.plan && deposit.plan+': '}Inheritance, {deposit.date}</strong><span>{plainDetail(deposit.detail)}</span></>;
   return onSelect ? <button className="inheritance-notice" onClick={()=>onSelect(deposit.year)}>{text}</button>
     : <div className="inheritance-notice">{text}</div>;
 }

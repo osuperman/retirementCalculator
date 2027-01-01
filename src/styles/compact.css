@@ -106,16 +106,16 @@
   .compact-layout :is(.funding-account small,.funding-account dt,.funding-table-note,
     .funding-policy,.funding-order-tail,.funding-accounts-heading label) {font-size:var(--read-size)}
   .compact-layout :is(.dashboard-tests,.forecast-strip > p,.forecast-cases,.chart-heading p,
-    .chart-heading summary,.portfolio-explanation,.portfolio-intro,.estimate-notes,.estimate-notes > p) {
+    .chart-heading summary,.portfolio-explanation,.portfolio-intro,.estimate-notes,.estimate-notes .fold-body > p) {
     font-size:var(--read-size);
   }
 
   /* Standalone panels use the same spacing and title scale as the shared section frame. */
   .compact-layout :is(.dashboard-charts,.annual-flow-chart) > div.bg-surface,
-  .compact-layout :is(.estimate-notes,.dashboard-overview .forecast-strip,
+  .compact-layout :is(.dashboard-overview .forecast-strip,
     .cost-report,.rx-next) {padding:var(--panel-pad) 0}
   .compact-layout :is(.summary-review .retirement-brief h3,.forecast-strip .forecast-heading h3,
-    .chart-heading h2,.annual-flow-chart .funding-heading h3,.portfolio-explanation h2,.estimate-notes h2,
+    .chart-heading h2,
     .year-inspector-heading h2,.all-years-heading h2,
     .rx-paths legend,.roth-amount-editor .ra-heading h3,.rr-panel .rr-line h3,.rr-document h2) {
     font-size:var(--panel-title);font-weight:600;
@@ -131,7 +131,7 @@
   .compact-layout .rx-view summary {padding-block:8px}
 
   /* What if? Keep the controls beside the answer only when both fit. */
-  .compact-layout .page-tabs {margin-bottom:12px}
+  .compact-layout {--tabs-gap:12px}
   .compact-layout .dc-head + section {margin-top:8px}
   .compact-layout .dc-head + section > h3:first-child {padding-block:8px;margin-bottom:8px}
 
@@ -313,7 +313,7 @@
   .compact-layout .dashboard-overview.is-secondary .plan-setup {
     display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:0;padding:12px 0 0;background:none;border-radius:0;
   }
-  .compact-layout .plan-setup {font-size:var(--read-size);padding:12px 16px;gap:10px 18px}
+  .compact-layout .plan-setup {font-size:var(--read-size);padding-block:12px;gap:10px 18px}
   .compact-layout .setup-panel .setup-bar {gap:10px}
   .compact-layout :is(.plan-setup,.setup-panel) :is(.setup-bar button,.coverage-review summary,
     .preview-note,.preview-note button,.preview-note strong,.workspace-status button,.setup-toggle span) {
@@ -335,7 +335,7 @@
   }
   .compact-layout .settings-heading p {display:inline;margin:0}
   .compact-layout .settings-heading strong {white-space:nowrap;color:var(--ink);margin-right:10px}
-  .compact-layout .settings-editor [data-settings-title] > .section-row:is(button,summary) {
+  .compact-layout :is(.settings-editor [data-settings-title],.summary-more > details) > .section-row:is(button,summary) {
     font-size:16px;font-weight:600;min-height:48px;padding:7px 0;
   }
   .compact-layout .section-value {font-size:15px;line-height:1.3}
@@ -347,7 +347,7 @@
   }
   .compact-layout .spending-editor .cost-sections > h3,
   .compact-layout .spending-editor > h3:not(:first-child) {margin-top:18px}
-  .compact-layout .settings-steps {margin-top:14px}
+  .compact-layout .settings-end {margin-top:14px}
   /* The menu and panel resize independently of the browser window. */
   @container edit-form (max-width:660px) {
     .compact-layout .settings-editor :is(.section-body,.financial-group,.healthcare-fields) {

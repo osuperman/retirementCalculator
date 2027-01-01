@@ -23,9 +23,10 @@ Choose **Guided** or **Compact** under **Help**. Both views use the same calcula
 
 - **Guided** shows page instructions and menu hints. On a phone, Summary puts the outlook first. Choose **Show Summary guide** to read the instructions in either view.
 - **Compact** starts with guides closed. Open **Help → Page guide** for steps, definitions and a related action.
-- During setup, **Mark Basics reviewed and continue** records that review. **Skip review for now** leaves the page unchecked. The number of pages reviewed is separate from missing details and plan alerts.
+- During first-time setup, **Mark Basics reviewed and continue** records that review. Later, the same choice is a small link under the settings. **Skip review for now** leaves the page unchecked. The number of pages reviewed is separate from missing details and plan alerts.
 - Enter everyday retirement spending and choose **Apply budget** before saving the current plan. If you expect no everyday costs, choose **Confirm $0 a year**. Enter healthcare for each period that applies to each person, including 0 for a period you expect to cost nothing.
 - In **Compare forecasts**, review the rates shown before saving a copy. The header action opens the new plan. The action below the rate editor leaves the current plan open.
+- Each January, **Things to check** offers **Update my plan for 2027**. One window moves the first year, ages, loans and balances together and shows the result before you apply it. **Save a copy** leaves your plan as it is.
 - **Explain my numbers** shows how the open projection produced a result. Pick a result and a year. **Inspect** opens that year for more detail. The Summary metrics also have a **Show the numbers** link inside **How to read this**.
 - **Glossary** includes definitions, examples, related terms and links back into the planner. Try searching for “What is IRMAA?” to go straight to a definition. The explanations and glossary run locally.
 
@@ -60,7 +61,7 @@ http://127.0.0.1:5173/
 
 ## Start a plan and find settings
 
-With no saved plans, the planner opens **Plan setup**. Enter your household and ages to start a personal plan. Balances, income and expenses start at zero. Review the default growth, inflation and other assumptions. Choose **I’ve reviewed this. Continue** to work through the seven sections, then **Save plan** to keep the plan and checklist in this browser. You can also import a plan or explore the separate sample. An active saved plan reopens automatically. **More → Set up a new plan** returns to the starting screen.
+With no saved plans, the planner opens **Plan setup**. Enter your household, ages and a few round amounts, then choose **See my first answer** for a rough result on Summary. To enter everything yourself, choose **Continue to Basics**. Balances, income and expenses then start at zero. Review the default growth, inflation and other assumptions. Choose **I’ve reviewed this. Continue** to work through the seven sections, then **Save plan** to keep the plan and checklist in this browser. You can also import a plan or explore the separate sample. An active saved plan reopens automatically. **More → Set up a new plan** returns to the starting screen.
 
 Choose **Search** in the header or press Ctrl+K, Command+K or / outside a text field. Try “Roth”, “401(k)”, “required minimum distributions” or “Social Security”. Each result identifies the surrounding area and explains what you can do there. Select a result or use the arrow keys and Enter. Escape closes search. Search uses local labels and a financial vocabulary. It never sends queries to a service.
 

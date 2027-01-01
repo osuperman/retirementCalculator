@@ -5,7 +5,7 @@ import { readChecks, savingDraft, setupKey, steps } from './planSetup.js';
 import { healthcareSection } from './navigation.js';
 import './PlanSetup.css';
 
-export function PlanSetup({ active, page, onPage, onNavigate, onCost, onSetting, scenarioId, mode, draftKey, saved, guided, inputs, invalid, coverageRequest, spending, shortcut, footer }) {
+export function PlanSetup({ active, page, onPage, onNavigate, onCost, onSetting, scenarioId, mode, draftKey, saved, guided, inputs, invalid, coverageRequest, spending, shortcut, footer, below }) {
   const id = useId();
   const [review, setReview] = useState(null);
   const [open, setOpen] = useState(false);
@@ -79,7 +79,12 @@ export function PlanSetup({ active, page, onPage, onNavigate, onCost, onSetting,
 
   // Compact Summary keeps the next action in its toolbar and the checklist below the chart.
   const nextAction = next && <button className="primary-action" type="button" onClick={() => visit(next)}>{checked.length ? 'Continue' : 'Start'} with {next.label}</button>;
-  return <section aria-label="Plan setup" className={'plan-setup print:hidden'+(guided && next?' guided-setup':'')}>
+  const reviewAndGo = () => {
+    toggle(current);
+    if (following) visit(following);
+    else onNavigate('plan');
+  };
+  const panel = <section aria-label="Plan setup" className={'plan-setup print:hidden'+(guided && next?' guided-setup':'')}>
     <div className="setup-bar">
       <button type="button" aria-expanded={open} aria-controls={id} className="setup-toggle" onClick={() => setOpen(!open)}>
         <span aria-hidden="true">›</span> Plan setup
@@ -88,22 +93,17 @@ export function PlanSetup({ active, page, onPage, onNavigate, onCost, onSetting,
         </span> : <progress aria-hidden="true" value={checked.length} max={steps.length} />}
         <span aria-live="polite">{checked.length} of {steps.length} pages reviewed</span>
       </button>
-      {unreviewed
-        ? <button className="primary-action" type="button" onClick={() => {
-          toggle(current);
-          if (guided) {
-            if (following) visit(following);
-            else onNavigate('plan');
-          }
-        }}>{guided ? 'Mark '+current.label+' reviewed and '+(following?'continue':'see results') : 'Mark as reviewed'}</button>
-        : next
-          ? (shortcut ? createPortal(nextAction, shortcut) : nextAction)
-          : current && <button className="primary-action" type="button" onClick={() => onNavigate('plan')}>See results</button>}
+      {!current && next && (shortcut ? createPortal(nextAction, shortcut) : nextAction)}
     </div>
-    {guided && current && footer && createPortal(
+    {/* Under the form, where a page is finished. Only a new plan's next step is a solid button. */}
+    {current && footer && createPortal(guided ? <>
       <button className="secondary-action" type="button" onClick={()=>nextPage ? visit(nextPage) : onNavigate('plan')}>
         {unreviewed ? 'Skip review for now' : nextPage ? nextPage.label : 'See your results'}
-      </button>,footer)}
+      </button>
+      {unreviewed && <button className="primary-action" type="button" onClick={reviewAndGo}>Mark {current.label} reviewed and {following?'continue':'see results'}</button>}
+    </> : <button className="text-action" type="button" onClick={()=>toggle(current)}>
+      {unreviewed ? 'Mark '+current.label+' as reviewed' : current.label+' reviewed. Undo'}
+    </button>,footer)}
     {guided && next && !open && <div className="setup-path">
       {steps.map((step,i)=><button key={step.id} onClick={()=>visit(step)} aria-current={step===current?'step':undefined}>
         {checked.includes(step.id)?'✓':i+1} {step.label}
@@ -140,4 +140,5 @@ export function PlanSetup({ active, page, onPage, onNavigate, onCost, onSetting,
     </details>
     {spending}
   </section>;
+  return below ? createPortal(panel, below) : panel;
 }

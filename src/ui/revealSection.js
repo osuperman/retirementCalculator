@@ -42,11 +42,6 @@ export function revealSection(element, focusInput = false) {
     const preview=element.matches('[data-budget-apply]') && element.closest('.rb-editor')?.querySelector('[data-jump="apply-budget"]');
     scrollToWorkspaceElement(preview || element);
     spotlight?.cancel();
-    spotlight = element.animate([
-      { outline: '3px solid var(--interactive)', outlineOffset: '2px' },
-      { outline: '3px solid var(--interactive)', outlineOffset: '2px', offset: .7 },
-      { outline: '3px solid transparent', outlineOffset: '2px' },
-    ], 2500);
     const editable='input:not([type=hidden]):enabled, select:enabled, textarea:enabled';
     // A help icon sits before its field. It is never where a link should land.
     const action=':not(.help-mark)';
@@ -59,5 +54,17 @@ export function revealSection(element, focusInput = false) {
       element.querySelector(editable) ?? element.querySelector(`button${action}:enabled, summary`))
       : element.querySelector(':scope > button, :scope > summary') ?? element.querySelector(`h3[tabindex], button${action}, input`);
     target?.focus({ preventScroll: true });
+    // The field's own focus ring already marks the spot.
+    if (target?.matches(':focus-visible')) return;
+    // Tint the title with a green edge, then fade. A lone button is too small to mark, so tint its row or notice.
+    const title = element.matches('button') ? element.closest('.notice') ?? element.parentElement :
+      element.querySelector(':scope > :is(summary, [data-section-toggle]), h3, h4, h5') ?? element;
+    const mark = {
+      backgroundColor: 'var(--positive-bg)',
+      boxShadow: '8px 0 var(--positive-bg), -8px 0 var(--positive-bg), -12px 0 var(--interactive)',
+      // Windows high contrast removes tints and shadows, so it keeps an outline.
+      ...matchMedia('(forced-colors: active)').matches && { outline: '2px solid' },
+    };
+    spotlight = title.animate([{}, { ...mark, offset: .08 }, { ...mark, offset: .6 }, {}], 3000);
   });
 }

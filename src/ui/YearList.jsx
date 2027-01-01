@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { yearGroups } from './yearNavigation.js';
+import { PageTabs, TabPanel } from './PageTabs.jsx';
 
 export function YearList({ years, selected, onSelect, onShowAll, children }) {
   const [keyOnly, filter] = useState(false);
@@ -49,9 +50,9 @@ export function YearList({ years, selected, onSelect, onShowAll, children }) {
       <div className="year-nav-top"><strong>Your years</strong>
         <button type="button" className="secondary-action year-show-all" onClick={() => {show(false); onShowAll();}}>See all years</button>
       </div>
-      <div className="control-switch year-filter">{['Every year','Key years'].map((name,i) =>
-        <button key={name} type="button" aria-pressed={keyOnly === Boolean(i)}
-          onClick={() => {filter(Boolean(i)); expand({[active.id]:true});}}>{name}</button>)}</div>
+      <PageTabs id="year-filter" label="Years to list" className="year-filter" tabs={[['every','Every year'],['key','Key years']]}
+        value={keyOnly ? 'key' : 'every'} onChange={key => {filter(key === 'key'); expand({[active.id]:true});}}/>
+      <TabPanel id="year-filter" value={keyOnly ? 'key' : 'every'}>
       <div className="year-columns"><span>Age and year</span><span>Year-end value</span></div>
       <div onKeyDown={move}>{groups.map(({phase,id,start,end,items}) => {
         const open = Boolean(expanded[id]);
@@ -71,6 +72,7 @@ export function YearList({ years, selected, onSelect, onShowAll, children }) {
           </button>)}
         </div>;
       })}</div>
+      </TabPanel>
     </div>
   </nav>;
 }

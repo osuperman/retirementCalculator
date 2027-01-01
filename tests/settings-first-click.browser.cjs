@@ -61,10 +61,8 @@ async function run() {
     await visit('Quick edits');
     const quick = page.locator('.changes-panel');
     await click(quick.getByRole('button',{name:/Edit retirement costs/}));
-    const dialog = page.locator('dialog[open] .budget-source');
-    await dialog.waitFor();
-    await click(dialog.getByRole('button',{name:'Cancel'}));
-    await dialog.waitFor({state:'hidden'});
+    await page.locator('details[data-settings-title="Everyday costs in retirement"][open]').waitFor();
+    if (await quick.isVisible()) await click(quick.getByRole('button',{name:'Close',exact:true}));
     await quick.waitFor({state:'hidden'});
     assert.equal(await exported.inputValue(),initial);
     console.log(count+' settings and account rows opened and closed in one click. Quick edits passed.');

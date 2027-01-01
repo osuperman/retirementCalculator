@@ -41,7 +41,7 @@ export function SpendingEstimate({search, summary, age, onSpending, onReview, ha
 export function SpendingTest({search, rows, summary, hasShock, preview}) {
   const review = needsReview(summary, search);
   return <section>
-    {!review && <EverydayComparison preview={preview}/>}
+    {!review && <EverydayComparison preview={preview} heading={false}/>}
     {!review && search && !search.error && <p>This estimate assumes {hasShock ? 'steady returns after the first retirement year' : 'steady growth'} and may leave little or no cushion.</p>}
     {summary.calculationValid===false && <p className="text-warning-ink">Check this detail before relying on the estimate. {summary.modelNotices?.[0]}</p>}
     {summary.fullRetirementYear && <p>{summary.fullWithdrawalRate==null ? `Your plan shows no portfolio value at the start of ${yearLabel(summary.fullRetirementYear,rows)}, your first full year of retirement.` : `In ${yearLabel(summary.fullRetirementYear,rows)}, your first full year of retirement, you’d withdraw ${percent(summary.fullWithdrawalRate)} of your starting portfolio.`}</p>}

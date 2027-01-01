@@ -86,7 +86,7 @@ async function check() {
     assert.ok(await confirmation.evaluate(el=>el===document.activeElement));
     await confirmation.fill('fictional-password');
     assert.equal(await tools.getByRole('alert').count(),0);
-    await button(tools,'Restore from a file').click();
+    await tools.getByRole('tab',{name:'Restore from a file'}).click();
     await tools.getByLabel('Backup file').setInputFiles(file(store));
     await button(tools,/Import a single plan/).click();
     const local={getItem:key=>key===STORE_KEY ? store : null};

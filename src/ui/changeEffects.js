@@ -1,5 +1,5 @@
-import { yearInText } from './yearLabels.js';
-import { computeShortfallInfo, fmtMoneyFull, simulatePlan, updatePerson } from '../finance/engine.js';
+import { ageLabel, yearInText } from './yearLabels.js';
+import { computeShortfallInfo, fmtMoney, getDisplayInputs, simulatePlan, updatePerson } from '../finance/engine.js';
 import { fieldLabel } from '../finance/fieldLabels.js';
 import { inputError } from '../finance/inputValidation.js';
 import { hasRetirementSpending } from './planStories.js';
@@ -38,6 +38,9 @@ export function changeGroups(changes) {
   });
 }
 
+// Estate goals never change the projection, and their page keeps its own draft. Undo them with the rest.
+export const isEstate = group => group.fields.includes('estatePlan');
+
 function updateAutomaticAge(person, year) {
   if (person.rmdOverride) return person;
   return updatePerson(person,{},year);
@@ -71,61 +74,97 @@ function swapSetting(base, source, group) {
   return plan;
 }
 
-export function effectDescription(before, after) {
+// A closing balance includes the last year's price growth, as on Summary.
+function closingValue({inputs,results}, real) {
+  const rows = results.yearlyData;
+  return Math.round(computeShortfallInfo(results).endBalance /
+    (real ? (1 + getDisplayInputs(inputs).inflation) ** (rows.at(-1).year - rows[0].year + 1) : 1));
+}
+
+// What an edit did, as one sentence about the bills and one change in the ending balance.
+export function planEffect(beforePlan, afterPlan, real) {
+  const before = beforePlan.results;
+  const after = afterPlan.results;
   if (!before.summary.calculationValid || !after.summary.calculationValid ||
       !before.yearlyData.length || !after.yearlyData.length) {
-    return 'Check the missing details before relying on this comparison.';
+    return {coverage:'Check the missing details before relying on this comparison.',change:null};
   }
   const a = computeShortfallInfo(before);
   const b = computeShortfallInfo(after);
+  const first = a.firstShortfallYear;
+  const next = b.firstShortfallYear;
   const start = before.yearlyData[0].year;
   const end = before.yearlyData.at(-1).year;
   if (after.yearlyData[0].year !== start || after.yearlyData.at(-1).year !== end) {
-    return 'The projection would cover ' + yearInText(after.yearlyData[0].year,after) + ' through ' + yearInText(after.yearlyData.at(-1).year,after) +
+    return {change:null,coverage:'The projection would cover ' + yearInText(after.yearlyData[0].year,after) + ' through ' + yearInText(after.yearlyData.at(-1).year,after) +
       '. The dates differ, so the ending portfolio values aren’t directly comparable.' +
-      (b.firstShortfallYear ? ' You’d first fall short in ' + yearInText(b.firstShortfallYear,after) + '.' : '');
+      (next ? ' You’d first fall short in ' + yearInText(next,after) + '.' : '')};
   }
-  const first = a.firstShortfallYear;
-  const next = b.firstShortfallYear;
-  const lines = [];
-  if (first && next && first !== next) {
-    lines.push('The first year you’d need extra money would move from ' + yearInText(first,before) + ' to ' + yearInText(next,after) + '.');
-  } else if (next) {
-    lines.push('You’d ' + (first ? 'still ' : '') + 'first fall short in ' + yearInText(next,after) + '.');
-  } else if (b.status === 'danger') lines.push('Your available funds wouldn’t cover all your expenses.');
-  else lines.push('You’d ' + (a.status !== 'danger' ? 'still ' : '') + 'cover all your bills through ' + yearInText(end,after) + '.');
-  const delta = Math.round(b.endBalance) - Math.round(a.endBalance);
-  if (Number.isFinite(delta)) lines.push(delta ?
-    'You’d finish with ' + fmtMoneyFull(Math.abs(delta)) + (delta > 0 ? ' more' : ' less') + ' in future dollars.' :
-    'Your ending portfolio value would stay about the same.');
-  return lines.join(' ');
+  let coverage;
+  const short = Boolean(next) || b.status === 'danger';
+  if (next) {
+    coverage = 'You’d ' + (first === next ? 'still ' : '') + 'first fall short in ' + yearInText(next,after) +
+      (first && first !== next ? ' instead of ' + yearInText(first,before) : '') + '.';
+  } else if (b.status === 'danger') coverage = 'Your available funds wouldn’t cover all your expenses.';
+  else {
+    coverage = 'You’d ' + (a.status !== 'danger' ? 'still ' : '') + 'cover all your bills through ' + yearInText(end,after) + '.' +
+      (first ? ' Before, you’d fall short at ' + ageLabel(first,before).toLowerCase() + '.' : '');
+  }
+  const from = closingValue(beforePlan,real);
+  const to = closingValue(afterPlan,real);
+  return Number.isFinite(to - from) ? {coverage,short,before:from,after:to,change:to - from,year:end} : {coverage,short,change:null};
 }
 
-// Run on request only. Never write to the saved scenario or the user's inputs.
-export function testSetting(baseline, inputs, group) {
-  if (!group || baseline.inputs.mode !== inputs.mode) return {issue:'Compare plans for the same household to test one setting.'};
-  if (group.fields.includes('estatePlan')) {
-    return { issue:'Estate goals affect your legacy estimate. Review these choices together in Estate & beneficiaries.' };
-  }
+// Where the plan stands before any edit.
+export function planStanding(plan, real) {
+  const standing = planEffect(plan,plan,real);
+  return {...standing,coverage:standing.coverage.replace('still ','')};
+}
+
+export const dollarBasis = real => real ? 'today’s dollars' : 'future dollars';
+export const sameEnding = 'Your ending portfolio value would stay about the same.';
+
+export function effectDescription(before, after, real) {
+  const {coverage,change} = planEffect(before,after,real);
+  if (change === null) return coverage;
+  return coverage + ' ' + (change ? 'You’d finish with ' + fmtMoney(Math.abs(change)) + (change > 0 ? ' more' : ' less') +
+    ' in ' + dollarBasis(real) + '.' : sameEnding);
+}
+
+function sameHousehold(baseline, inputs, group) {
+  return group && baseline.inputs.mode === inputs.mode;
+}
+
+// Reverse one edit and keep the rest. Returns the new plan, or why it can't be done alone.
+export function undoSetting(baseline, inputs, group) {
+  if (!sameHousehold(baseline,inputs,group)) return {issue:'Compare plans for the same household to undo one setting.'};
   try {
-    const isolated = swapSetting(baseline.inputs,inputs,group);
     const undo = swapSetting(inputs,baseline.inputs,group);
-    const issue = inputError(isolated);
-    const previous = baseline.results;
-    const test = issue ? null : simulatePlan(isolated);
-    let effect;
-    if (issue) effect = 'This change also needs another setting. ' + issue;
-    else if (!hasRetirementSpending(isolated,test) || !hasRetirementSpending(baseline.inputs,previous)) {
-      effect = 'Enter retirement expenses in both versions to compare how far your portfolio could go.';
-    } else effect = effectDescription(previous,test);
-    const undoError = inputError(undo);
-    if (undoError) return { effect, issue:'To undo this, check the related entries first. ' + undoError };
+    const error = inputError(undo);
+    if (error) return {issue:'To undo this, check the related entries first. ' + error};
     if (simulatePlan(undo).summary.calculationValid === false) {
-      return { effect, issue:'Undoing this alone would leave the plan incomplete. Review the related settings together.' };
+      return {issue:'Undoing this alone would leave the plan incomplete. Review the related settings together.'};
     }
     const owner = group.owner ? undo.couple[group.owner] : undo;
     const current = group.owner ? inputs.couple[group.owner] : inputs;
-    return { effect, undo, checkAccounts:group.fields.some(field => owner.accountList?.[field] || current.accountList?.[field]) };
+    return {undo, checkAccounts:group.fields.some(field => owner.accountList?.[field] || current.accountList?.[field])};
+  } catch {
+    return {issue:'We couldn’t undo that setting by itself. Check the related entries in Edit my plan.'};
+  }
+}
+
+// Run on request only. Never write to the saved scenario or the user's inputs.
+export function testSetting(baseline, inputs, group, real) {
+  if (!sameHousehold(baseline,inputs,group)) return {issue:'Compare plans for the same household to test one setting.'};
+  try {
+    const isolated = swapSetting(baseline.inputs,inputs,group);
+    const issue = inputError(isolated);
+    if (issue) return {effect:'This change also needs another setting. ' + issue};
+    const test = {inputs:isolated,results:simulatePlan(isolated)};
+    if (!hasRetirementSpending(isolated,test.results) || !hasRetirementSpending(baseline.inputs,baseline.results)) {
+      return {effect:'Enter retirement expenses in both versions to compare how far your portfolio could go.'};
+    }
+    return {effect:effectDescription(baseline,test,real)};
   } catch {
     return {issue:'We couldn’t test that setting by itself. Check the related entries in Edit my plan.'};
   }

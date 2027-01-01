@@ -1,5 +1,6 @@
 // Run after npm run build with the existing Playwright installation on NODE_PATH.
 const assert = require('node:assert/strict');
+const {openFold}=require('./menu-helpers.cjs');
 const { chromium } = require('playwright');
 
 // HH01 · Both Summary figures describe the same year-end purchasing power.
@@ -40,6 +41,7 @@ async function checkExplanations(page) {
     await page.evaluate(([key,inputs])=>localStorage.setItem(key,JSON.stringify({version:1,
       activeScenarioId:'test',scenarios:[{id:'test',name:'Test',inputs}]})),[STORE_KEY,plan]);
     await page.reload();
+    for (const fold of ['.funding-fold','.portfolio-explanation']) await openFold(page,fold);
     await page.locator('.dashboard-charts .funding-order').waitFor();
   };
   await page.setViewportSize({width:1440,height:960});
@@ -64,7 +66,7 @@ async function checkExplanations(page) {
   assert.equal(await figures.count(),3);
   assert.ok(await aligned(figures));
   assert.ok(await page.locator('.portfolio-explanation').evaluate(el=>
-    getComputedStyle(el).backgroundColor===getComputedStyle(el.closest('.planner-app')).backgroundColor));
+    ['rgba(0, 0, 0, 0)',getComputedStyle(el.closest('.planner-app')).backgroundColor].includes(getComputedStyle(el).backgroundColor)));
   assert.ok(await page.locator('.portfolio-factors > div').evaluateAll(blocks=>blocks.every(block=>
     getComputedStyle(block).backgroundColor==='rgba(0, 0, 0, 0)' && !parseFloat(getComputedStyle(block).borderTopWidth))));
   await page.setViewportSize({width:390,height:844});
@@ -93,6 +95,7 @@ async function check(height) {
     const plots=page.locator('.year-plot:visible');
     const pickers=page.locator('.workspace-plan .pv-years:visible select');
     const funding=page.locator('.dashboard-charts .funding-year select');
+    await openFold(page,'.funding-fold');
     await funding.waitFor();
     const captions = page.locator('.pv-year-caption:visible');
     assert.equal(await captions.count(),1,'One picker sets the year for the road and both charts');
@@ -113,7 +116,7 @@ async function check(height) {
         assert.ok(lines.every(line=>line.drawn && Math.abs(line.center-lines[0].center)<1),
           'The chosen year sits at one place on the road and both charts');
       } else {
-        await page.locator('.annual-flow-chart .funding-unavailable').waitFor();
+        await page.locator('.funding-fold .funding-unavailable').waitFor();
         assert.equal(await funding.count(),0);
       }
     };

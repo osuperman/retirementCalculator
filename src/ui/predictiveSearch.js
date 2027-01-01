@@ -14,7 +14,7 @@ const labels={
 function category(item) {
   if (item.action==='View' || item.action==='Explain') return 'review';
   if (item.tab==='roth' && item.mode==='edit') return 'edit';
-  if (item.tool==='changes') return 'edit';
+  if (item.tool==='changes' || item.tool==='newYear') return 'edit';
   if (item.tool==='save' || item.tool==='actions' || item.tool==='backup') return 'manage';
   if (item.tool) return 'help';
   if (item.tab==='settings' || ['budget','lifestyle','debts','property'].includes(item.tab)) return 'edit';

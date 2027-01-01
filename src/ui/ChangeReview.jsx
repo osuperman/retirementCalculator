@@ -1,55 +1,63 @@
-import { yearLabel } from './yearLabels.js';
-import { useMemo, useState } from 'react';
-import { fmtMoneyFull, simulatePlan } from '../finance/engine.js';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { fmtMoney, simulatePlan } from '../finance/engine.js';
 import { compareBaseline } from './planComparison.js';
-import { changeGroups, effectDescription, testSetting } from './changeEffects.js';
+import { changeGroups, dollarBasis, isEstate, planEffect, planStanding, sameEnding, testSetting, undoSetting } from './changeEffects.js';
 import { hasRetirementSpending } from './planStories.js';
 import { ProjectionBlocker } from './ProjectionNotices.jsx';
 import './ChangeReview.css';
 
-function changeList(changes) {
-  return <ul className="baseline-changes">{changes.map(change => <li key={change.path}>
-    <strong>{change.label}</strong>: {change.before} → {change.after}
-  </li>)}</ul>;
+function Effect({source, plan, real, prior}) {
+  const {coverage,short,before,after,change,year} = planEffect(source,plan,real);
+  const share = value => Math.max(0,value) / Math.max(before,after) * 100 + '%';
+  return <>
+    <p className="result-bills" data-short={short}>{coverage}</p>
+    {change === 0 && <p>{sameEnding}</p>}
+    {change ? <>
+      <p><strong className="result-change">{fmtMoney(Math.abs(change))} {change > 0 ? 'more' : 'less'}</strong> left in {year}, in {dollarBasis(real)}</p>
+      <dl className="result-bars">
+        {[[prior,before],['Now',after]].map(([label,value]) => <div key={label}>
+          <dt>{label}</dt><dd style={{'--share':share(value)}}>{fmtMoney(value)}</dd>
+        </div>)}
+      </dl>
+    </> : null}
+  </>;
 }
 
-function TestOneChange({source, inputs, groups, previewing, onUndo}) {
-  const [choice,setChoice] = useState('');
-  const [last,setLast] = useState(null);
-  const selected = groups.find(group => group.key === choice) ?? groups[0];
-  const result = last?.source === source && last.inputs === inputs && selected.key === last.key ? last.result : null;
-  return <div className="single-change">
-    <label>What if this were the only change?
-      <select value={selected.key} onChange={event => {setChoice(event.target.value);setLast(null);}}>
-        {groups.map(group => <option key={group.key} value={group.key}>{group.title}</option>)}
-      </select>
-    </label>
-    {selected.changes.length === 1 ?
-      <p>{selected.changes[0].before} → {selected.changes[0].after}</p> :
-      <details><summary>Review {selected.changes.length} linked entries</summary>{changeList(selected.changes)}</details>}
-    <button type="button" className="primary-action" onClick={() => setLast({
-      source, inputs, key:selected.key, result:testSetting(source,inputs,selected),
-    })}>Test this change alone</button>
-    <div role="status">
-      {result?.effect && <p>{result.effect}</p>}
-      {result?.issue && <p>{result.issue}</p>}
+function Standing({plan, real}) {
+  const {coverage,short,after,change,year} = planStanding(plan,real);
+  return <>
+    <p className="result-bills" data-short={short}>{coverage}</p>
+    {change === 0 && <p><strong className="result-change">{fmtMoney(after)}</strong> left in {year}, in {dollarBasis(real)}</p>}
+  </>;
+}
+
+// An edit, its linked entries and the ways to reverse or test it. Rows without fields can only be undone together.
+function ChangeRow({row, source, inputs, real, canUndo, canTest, onUndo}) {
+  const [tested,setTested] = useState(null);
+  const [blocked,setBlocked] = useState(null);
+  const current = note => note?.source === source && note.inputs === inputs;
+  const showTest = canTest && current(tested);
+  const result = useMemo(() => showTest ? testSetting(source,inputs,row,real) : null, [showTest,source,inputs,row,real]);
+  const single = row.changes.length === 1 && row.changes[0];
+  return <li className="change-row">
+    <div className="change-line">
+      <div><strong>{row.title}</strong>{single ? <>: {single.before} → {single.after}</> :
+        <ul>{row.changes.map(change => <li key={change.path}>{change.label}: {change.before} → {change.after}</li>)}</ul>}</div>
+      {canUndo && <button type="button" className="text-action" aria-label={'Undo '+row.title}
+        onClick={() => setBlocked({source,inputs,issue:onUndo(row)})}>Undo</button>}
     </div>
-    {result?.undo && (previewing ? <p>Return to the Expected forecast to undo individual changes in your plan.</p> :
-      <>
-        {result.checkAccounts && <p>Undoing this balance also restores the previous list of accounts for this balance.</p>}
-        <div className="baseline-actions">
-          <button className="text-action" type="button" onClick={() => onUndo(result.undo,selected.title)}>
-            {selected.changes.length === 1 ? 'Undo just this change' : 'Undo these linked entries'}
-          </button>
-          <button className="text-action" type="button" onClick={() => setLast(null)}>Keep my change</button>
-        </div>
-      </>)}
-    <p className="muted">This test leaves the plan untouched. Changes can affect each other, so their individual effects may not add up.</p>
-  </div>;
+    {canTest && <button type="button" className="text-action" aria-label={'Test this change alone: '+row.title}
+      onClick={() => setTested({source,inputs})}>Test this change alone</button>}
+    <div role="status">
+      {result && <p>{result.issue ?? <><strong>On its own:</strong> {result.effect} Your plan is unchanged. Changes can affect each other, so their individual effects may not add up.</>}</p>}
+      {current(blocked) && blocked.issue && <p>{blocked.issue}</p>}
+    </div>
+  </li>;
 }
 
+// The result stays above the entries (children) so an edit and its effect are on screen together.
 export function ChangeReview({comparison, baseline, savedInputs, inputs, results, previewing, onEdit,
-  onCapture, onRestore, simulationStatus, onGo, onSetting}) {
+  onCapture, onRestore, simulationStatus, onGo, onSetting, real, children}) {
   const [fromSave,setFromSave] = useState(false);
   const [lastUndo,setLastUndo] = useState(null);
   const useSave = Boolean(fromSave && savedInputs);
@@ -59,59 +67,75 @@ export function ChangeReview({comparison, baseline, savedInputs, inputs, results
     [source,inputs,results,comparison,useSave]);
   const groups = useMemo(() => changeGroups(diff?.changes ?? []), [diff]);
   const modeChanged = diff?.changes.some(change => change.path === 'mode');
-  const shown = modeChanged ? 1 : 2;
+  const rows = [...groups, ...(diff?.changes ?? []).filter(change => !groups.some(group => group.changes.includes(change)))
+    .map(change => ({key:change.path,title:change.label,changes:[change]}))];
+  const shown = modeChanged ? 1 : 3;
   const redo = lastUndo && lastUndo.source === source && lastUndo.inputs === inputs && !previewing ? lastUndo : null;
-  function undoOne(next,title) {
-    setLastUndo({source,inputs:next,previous:inputs,title});
-    onEdit(next);
+  // The pressed button disappears with its edit. Keep keyboard users in the panel.
+  const answer = useRef(null), heading = useRef(null), refocus = useRef(null);
+  useEffect(() => {
+    if (refocus.current && document.activeElement === document.body) refocus.current.focus();
+    refocus.current = null;
+  },[inputs,baseline]);
+  function undoOne(row) {
+    const {undo,issue,checkAccounts} = undoSetting(source,inputs,row);
+    if (!undo) return issue;
+    refocus.current = heading.current;
+    setLastUndo({source,inputs:undo,previous:inputs,title:row.title,checkAccounts});
+    onEdit(undo);
   }
-  const prior=useSave?'Your last save':'Your starting point';
-  const next=useSave?'Switch to “My starting point” to compare against a different version.':
-    'Choose “Compare from here instead” to use the current plan as your starting point.';
-  const equalDates = source?.results.yearlyData[0]?.year === results?.yearlyData[0]?.year &&
-    diff?.beforeEnding != null && diff?.afterEnding != null;
-  return <section className="baseline-controls" aria-label="What changed">
-    <h3>What changed and why?</h3>
-    {savedInputs && <label>Compare my edits with
+  const listed = item => <ChangeRow key={item.key} row={item} {...{source,inputs,real}} onUndo={undoOne}
+    canUndo={Boolean(item.fields) && !isEstate(item) && !previewing} canTest={Boolean(item.fields) && !isEstate(item) && groups.length > 1}/>;
+  const prior=useSave?'Your last save':'The plan before these edits';
+  const next=useSave?'Compare with the plan before these edits instead.':
+    'Choose “Start comparing from here” to compare with your plan as it is now.';
+  const blocked = !diff?.changed ? null :
+    results.summary.calculationValid===false ?
+      <ProjectionBlocker {...{inputs,results,onSetting,onGo}}>Complete the current projection to compare your changes.</ProjectionBlocker> :
+    !hasRetirementSpending(inputs,results) ? <p>Enter everyday retirement costs or confirm $0 to compare your changes.{' '}
+      <button type="button" className="text-action" onClick={()=>onGo({tab:'lifestyle'})}>Review everyday costs</button></p> :
+    diff.provisional ? <p>{prior} has an incomplete projection. {next}</p> :
+    !hasRetirementSpending(source.inputs,source.results) ? <p>{prior} has no everyday retirement costs. {next}</p> : null;
+  return <>
+  <div className="changes-result" ref={answer} tabIndex={-1}>
+    <div role="status">
+      {!diff?.changed ? <>
+        {results.summary.calculationValid!==false && hasRetirementSpending(inputs,results) && <Standing plan={{inputs,results}} real={real}/>}
+        <p>Edits apply now. You can undo them. Your saved plan stays the same until you save.</p>
+      </> : !blocked && <Effect source={source} plan={{inputs,results}} real={real} prior={useSave ? 'Last save' : 'Before'}/>}
+    </div>
+    {blocked}
+    {!useSave && comparison?.changed && <button className="text-action" type="button"
+      onClick={() => {refocus.current = answer.current;onRestore();}}>Undo all edits</button>}
+  </div>
+  {children}
+  <section className="baseline-controls" aria-label="Your edits">
+    <h3 ref={heading} tabIndex={-1}>Your edits</h3>
+    {savedInputs && <label>Compare with
       <select value={useSave ? 'saved' : 'baseline'} onChange={event => setFromSave(event.target.value === 'saved')}>
-        <option value="baseline">My starting point</option>
-        <option value="saved">My last save</option>
+        <option value="baseline">Plan before these edits</option>
+        <option value="saved">Last saved plan</option>
       </select>
     </label>}
     {redo && <div className="baseline-actions">
-      <span role="status">Undid “{redo.title}”. Your saved plan is unchanged.</span>
-      <button className="text-action" type="button" onClick={() => {onEdit(redo.previous);setLastUndo(null);}}>Redo that change</button>
+      <span role="status">Undid “{redo.title}”.{redo.checkAccounts && ' This also restored the previous list of accounts for this balance.'} Your saved plan is unchanged.</span>
+      <button className="text-action" type="button" onClick={() => {refocus.current = heading.current;onEdit(redo.previous);setLastUndo(null);}}>Redo that change</button>
     </div>}
-    {!diff?.changed ? <p>{useSave ? 'Your edits match the last save.' : 'Nothing has changed yet. Try adjusting a slider above.'}</p> : <>
-      {results.summary.calculationValid===false ?
-        <ProjectionBlocker {...{inputs,results,onSetting,onGo}}>Complete the current projection to compare your changes.</ProjectionBlocker> :
-        !hasRetirementSpending(inputs,results) ? <p>Enter everyday retirement costs or confirm $0 to compare your changes.{' '}
-          <button type="button" className="text-action" onClick={()=>onGo({tab:'lifestyle'})}>Review everyday costs</button></p> :
-        diff.provisional ? <p>{prior} has an incomplete projection. {next}</p> :
-        source && !hasRetirementSpending(source.inputs,source.results) ? <p>{prior} has no everyday retirement costs. {next}</p> :
-        <>
-          {source && <p role="status"><strong>{effectDescription(source.results,results)}</strong></p>}
-          <dl className="baseline-impact">
-            <div><dt>First year with a shortfall</dt><dd>{diff.beforeYear?yearLabel(diff.beforeYear,source.results):'None'} → {diff.afterYear?yearLabel(diff.afterYear,results):'None'}</dd></div>
-            {equalDates ? <>
-              <div><dt>Portfolio value in {yearLabel(diff.afterHorizon,results)}</dt><dd>{fmtMoneyFull(diff.beforeEnding)} → {fmtMoneyFull(diff.afterEnding)}</dd></div>
-              <div><dt>Difference</dt><dd>{diff.ending > 0 ? '+' : diff.ending < 0 ? '−' : ''}{fmtMoneyFull(Math.abs(diff.ending))}</dd></div>
-            </> : <div><dt>Age the plan ends</dt><dd>{diff.beforeEndAge} → {diff.endAge}</dd></div>}
-          </dl>
-          <p className="muted">Amounts above are in future dollars.</p>
-        </>}
-      {diff.changes.length > 0 ? changeList(diff.changes.slice(0,shown)) : <p>Only details outside this projection have changed.</p>}
+    {!diff?.changed ? !redo && <p>{useSave ? 'Your edits match the last save.' : 'Nothing has changed yet. Try adjusting a slider above.'}</p> : <>
+      {rows.length > 0 ? <ul className="baseline-changes">{rows.slice(0,shown).map(listed)}</ul> : <p>Only details outside this projection have changed.</p>}
       {modeChanged && <p>A household change affects many settings at once. Compare the two versions as a whole.</p>}
-      {diff.changes.length > shown && <details><summary>See all {diff.changes.length} changes</summary>{changeList(diff.changes)}</details>}
-      {source && onEdit && groups.length > 0 && <TestOneChange source={source} inputs={inputs} groups={groups}
-        previewing={previewing} onUndo={undoOne}/>}
+      {rows.length > shown && <details><summary>See {rows.length-shown} more change{rows.length-shown === 1 ? '' : 's'}</summary>
+        <ul className="baseline-changes">{rows.slice(shown).map(listed)}</ul></details>}
+      {previewing && groups.length > 0 && <p>Return to the Expected forecast to undo individual changes in your plan.</p>}
     </>}
     {simulationStatus && <p>{simulationStatus}</p>}
-    {!useSave && <div className="baseline-actions">
-      <button className="text-action" type="button" onClick={onRestore} disabled={!comparison?.changed}>Undo these changes</button>
-      <button className="text-action" type="button" onClick={onCapture} disabled={!comparison?.changed}>Compare from here instead</button>
-    </div>}
-    <p className="muted">{useSave ? 'Switch back to your starting point to undo all changes.' :
-      'Your starting point is the plan you opened or the last time you chose “Compare from here instead”.'}</p>
-  </section>;
+    {useSave ? <p className="muted">To undo everything at once, compare with the plan before these edits.</p> :
+      comparison?.changed && <>
+        <div className="baseline-actions">
+          <button className="text-action" type="button" onClick={() => {refocus.current = heading.current;onCapture();}}>Start comparing from here</button>
+        </div>
+        <p className="muted">This keeps your edits and clears the list. Later edits are compared with your plan as it is now.</p>
+      </>}
+  </section>
+  </>;
 }

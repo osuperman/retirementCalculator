@@ -6,6 +6,7 @@ import { localDate } from './trackingStore.js';
 import { encodeBackup, MAX_FILE_BYTES, readEnvelope, unlockBackup } from './backupFile.js';
 import { backupCounts, captureBackup, reminderDue, REMINDER_KEY, restoreWorkspace, validateBackup } from './workspaceBackup.js';
 import { Dialog } from './Dialog.jsx';
+import { PageTabs, TabPanel } from './PageTabs.jsx';
 import './BackupCenter.css';
 
 const reminderEvent = 'planner-backup-reminder';
@@ -187,16 +188,16 @@ export function BackupCenter({onClose,dirty,saving,initialRestore=false,onImport
   }
   return createPortal(<Dialog className="backup-center" title="Back up or restore everything" busy={busy} onClose={onClose}>
     <div className="backup-content">
-      <div className="control-switch backup-options">
-        {['Make a backup','Restore from a file'].map((label,i)=><button key={label} aria-pressed={restore===!!i}
-          onClick={()=>{setRestore(!!i);setError('');}} disabled={disabled}>{label}</button>)}
-      </div>
+      <PageTabs id="backup" label="Back up or restore" tabs={[['make','Make a backup',disabled],['restore','Restore from a file',disabled]]}
+        value={restore ? 'restore' : 'make'} onChange={key=>{setRestore(key==='restore');setError('');}}/>
+      <TabPanel id="backup" value={restore ? 'restore' : 'make'}>
       {restore ? <RestoreBackup busy={disabled} run={run} dirty={dirty} clearError={clearError} onImport={()=>{onClose();onImport();}}/> : <>
         {dirty && <p className="notice" data-level="warning">This copy won’t include unsaved changes, temporary checklists or forecast previews. To include edits, save your plan first. <button type="button" className="text-action" disabled={disabled} onClick={onClose}>Return to your plan</button></p>}
         <DownloadBackup busy={disabled} run={run} clearError={clearError}/>
       </>}
       {disabled && <p role="status">{saving ? 'Waiting for your plan to finish saving…' : 'Preparing your backup…'}</p>}
       {error && <p role="alert" className="notice" data-level="problem">{error}</p>}
+      </TabPanel>
     </div>
   </Dialog>,document.body);
 }

@@ -1,6 +1,4 @@
 .workspace-plan .year-workspace { display:none; }
-.year-view-switch { display:flex; flex-wrap:wrap; }
-.year-view-switch button { flex:auto; }
 .full-year-hidden { display:none; }
 .compact-year-view { container-type:inline-size; }
 .compact-year-view > p { padding:0 20px 16px; color:var(--ink-muted); font-size:14px; }
@@ -172,11 +170,10 @@
 }
 
 .year-navigation { min-width:0; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
-.year-list { border-block:1px solid var(--line); background:var(--surface); }
+.year-list { --tabs-gap:0; border-block:1px solid var(--line); background:var(--surface); }
 .year-nav-top,.year-columns { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 0; }
-.year-filter { margin:0 0 8px; display:flex; }
 .year-filter button { flex:1; }
-.year-columns { border-top:1px solid var(--line); font-weight:600; color:var(--ink-secondary); font-size:14px; padding-block:8px; }
+.year-columns { font-weight:600; color:var(--ink-secondary); font-size:14px; padding-block:8px; }
 .year-columns span:last-child { text-align:right; }
 .year-list :is(.phase-toggle,[data-year]) { width:100%; display:grid; align-items:center; gap:3px 8px; text-align:left; padding:8px; border-top:1px solid var(--line); grid-template-columns:1fr auto; }
 .year-list .phase-toggle { grid-template-columns:12px 1fr; gap:0 8px; padding-inline:0; min-height:var(--control-height); }

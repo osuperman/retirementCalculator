@@ -1,4 +1,5 @@
-import { yearInText } from './yearLabels.js';
+import { fmtMoneyFull } from '../finance/engine.js';
+import { yearInText, yearLabel } from './yearLabels.js';
 import { withdrawalOrders } from '../finance/fieldLabels.js';
 import { accountLabel } from './accountPalette.js';
 const EPSILON = 0.01;
@@ -14,6 +15,21 @@ export function withdrawalSummary(account, money, costsCovered) {
   }
   const withdrawal = `Your plan would withdraw ${amount} from ${label}`;
   return costsCovered ? `${withdrawal} to cover the rest of the year’s costs.` : withdrawal + '.';
+}
+
+// Needs a budget, a finished calculation and every cost paid, within rounding.
+export const isCovered = (model, { provisional, missingBudget }) => !missingBudget && !provisional && !model.provisional
+  && model.cost > 0 && !model.shortfall && Math.abs(model.reconciliation) <= 2;
+
+// What the closed row on Summary shows. A gap or an unfinished calculation stays in view.
+export function fundingRow({ row, real, inflation, firstYear, provisional, missingBudget }) {
+  const model = buildFundingExplanation(row);
+  if (!model) return {value:'Choose a retirement year'};
+  const shown = value => value/(real ? Math.pow(1+inflation,row.year-firstYear) : 1);
+  const gap = model.shortfall > 0;
+  const amount = shown(gap ? model.shortfall : model.cost);
+  return {amount, role:gap ? 'gap' : 'out', value:fmtMoneyFull(amount)+(gap ? ' still needed' : isCovered(model,{provisional,missingBudget}) ? ' covered' : ' needed'), detail:yearLabel(row.year,row),
+    check:(provisional || model.provisional) && 'Could change'};
 }
 
 export function buildFundingExplanation(row) {

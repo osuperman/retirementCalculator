@@ -1,8 +1,16 @@
-.cost-sections .cost-dates {display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
-.cost-sections .cost-dates button {flex:1 1 175px;text-align:left;padding:10px 14px;border-radius:var(--control-corner);border:1px solid var(--line);border-top:3px solid var(--chart-milestone);background:var(--surface-muted);color:var(--interactive);font-weight:650;overflow-wrap:anywhere}
-.cost-dates strong {display:block;font:700 22px var(--display-font);color:var(--brand-header)}
-.cost-dates small {display:block;font-size:14px;font-weight:400;color:var(--ink-secondary)}
-.cost-sections .cost-dates button:hover {border-color:var(--interactive)}
+/* The list names every date, so the road above it doesn't repeat them. */
+.cost-dates {margin:14px 0 4px;container-type:inline-size}
+.cost-dates .age-road {margin-top:10px}
+.cost-dates .road-names {display:none}
+.cost-dates ul {display:grid;grid-template-columns:auto minmax(0,1fr) auto;margin-top:10px;border-bottom:1px solid var(--line)}
+.cost-dates li {
+  display:grid;grid-column:1/-1;grid-template-columns:subgrid;gap:0 14px;align-items:center;min-height:44px;
+  border-top:1px solid var(--line);overflow-wrap:anywhere;
+}
+.cost-date-amount {margin-left:16px;color:var(--ink-secondary)}
+@container (max-width:560px) {
+  .cost-date-amount {display:block;margin-left:0}
+}
 .year-figures {display:flex;flex-wrap:wrap;gap:0 24px;margin:14px 0 20px}
 .year-figures > div {flex:1 1 100px;border-top:1px solid var(--line-strong);padding:6px 0;overflow-wrap:anywhere}
 .year-figures dt {font-size:14px;color:var(--ink-secondary)}

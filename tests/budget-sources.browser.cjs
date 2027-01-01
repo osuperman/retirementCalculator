@@ -1,7 +1,7 @@
 // Exercise the built app with fictional plans in an isolated browser context.
 const { chromium }=require('playwright');
 const assert=require('node:assert/strict');
-const {openPlannerPage}=require('./menu-helpers.cjs');
+const {openPlannerPage,openFold}=require('./menu-helpers.cjs');
 const button=(root,name)=>root.getByRole('button',{name,exact:true});
 const built=process.env.BUDGET_BUILD || 'dist';
 async function run() {
@@ -31,7 +31,8 @@ async function run() {
     const state={version:1,activeScenarioId:'review',scenarios:[{id:'review',name:'Review',inputs}]};
     await page.evaluate(([key,value])=>{sessionStorage.clear();localStorage.clear();localStorage.setItem(key,JSON.stringify(value));},[STORE_KEY,state]);
     await page.reload();
-    await page.locator('.dashboard-tests .everyday-comparison').waitFor();
+    await openFold(page,'.spending-fold');
+    await page.locator('.spending-fold .everyday-comparison').waitFor();
   };
   const read=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)).scenarios[0].inputs,STORE_KEY);
   try {
@@ -48,7 +49,7 @@ async function run() {
     const annual={...plan,baseExpenses:8025,lifestyleBudget:{...plan.lifestyleBudget,entryUnit:12,
       items:[{label:'Groceries',essential:1000/12,desired:1000/12},{label:'Utilities',essential:7025/12,desired:7025/12}]}};
     await store(annual);
-    assert.equal(await page.locator('.dashboard-tests .everyday-comparison tbody tr').count(),1);
+    assert.equal(await page.locator('.spending-fold .everyday-comparison tbody tr').count(),1);
     await openPlannerPage(page,'Spending','Edit my plan');
     await heading.click();
     const originalExport=await page.locator('#settings-export-textarea').inputValue();
@@ -163,9 +164,12 @@ async function run() {
     await detail.locator('[data-month-topic="tax"]:focus').waitFor();
     await store(simple);
     await openPlannerPage(page,'Quick edits','Edit my plan');
+    // The amount is in the panel, so the link opens the page it names.
     await button(page,'Edit retirement costs in Spending').click();
-    await modal.waitFor();
-    await button(modal,'Cancel').click();
+    await page.locator('details[data-settings-title="Everyday costs in retirement"][open]').waitFor();
+    assert.equal(await modal.count(),0);
+    await openPlannerPage(page,'Summary');
+    await openFold(page,'.spending-fold');
     await page.locator('.spending-answer').getByRole('button',{name:'Edit annual amount'}).click();
     const amount=modal.getByRole('spinbutton');
     assert.equal(await amount.inputValue(),'60000');
@@ -177,11 +181,11 @@ async function run() {
     await button(modal,'Apply annual amount').click();
     await modal.getByRole('checkbox').check();
     await button(modal,'Apply annual amount').click();
-    await page.locator('.dashboard-tests').getByText('Confirmed $0').waitFor();
+    await page.locator('.spending-fold').getByText('Confirmed $0').first().waitFor();
     await search('Current budget');
     await amount.fill('54000');
     await button(modal,'Apply annual amount').click();
-    await page.locator('.dashboard-tests').getByText('$54,000',{exact:true}).first().waitFor();
+    await page.locator('.spending-fold td').getByText('$54,000',{exact:true}).first().waitFor();
     assert.equal((await read()).baseExpenses,60000);
     await page.locator('#save-current-plan').click();
     await page.getByText('All changes saved',{exact:true}).first().waitFor();

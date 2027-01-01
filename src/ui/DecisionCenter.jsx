@@ -200,7 +200,7 @@ function Optimizer(props) {
 }
 
 function DollarNote() {
-  return <>The preview and table use today’s dollars. The dollar switch changes the chart and its annual balances.</>;
+  return <>The preview and table use today’s dollars. The Future dollars and Today’s dollars tabs change the chart and its annual balances.</>;
 }
 
 function Ideas(props) {

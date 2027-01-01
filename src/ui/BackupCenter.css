@@ -1,4 +1,4 @@
-.backup-options,.backup-reminder {
+.backup-reminder {
   display:flex;
   align-items:center;
   justify-content:space-between;
@@ -7,8 +7,6 @@
 .backup-content button:not(.primary-action),.backup-reminder button {
   padding:7px 12px;
 }
-.backup-options {margin-bottom:16px}
-.backup-options button {flex:1}
 .backup-content p,.backup-review ul {margin:10px 0}
 .backup-content label {display:block;margin-top:14px;font-weight:600}
 .backup-content .backup-check {display:flex;align-items:flex-start;gap:9px}

@@ -1,5 +1,5 @@
 import { yearLabel } from './yearLabels.js';
-import { ChartNoAxesColumn, CircleAlert, FileText, Folder, HeartPulse, House, ListChecks, Menu, Pencil, SlidersHorizontal, UsersRound, X, Zap } from 'lucide-react';
+import { ChartNoAxesColumn, CircleAlert, FileText, Folder, HeartPulse, House, ListChecks, Menu, PanelRightClose, PanelRightOpen, Pencil, SlidersHorizontal, UsersRound, X, Zap } from 'lucide-react';
 import { useHeaderMenu } from './useHeaderMenu.js';
 import { finishFieldEdit } from './finishFieldEdit.js';
 import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -27,7 +27,7 @@ import { findSection, revealSection } from './revealSection.js';
 import { Dialog } from './Dialog.jsx';
 import './PlannerNavigation.css';
 
-export function NumericField({ value, onValue, nullable = false, emptyZero = false, wholeRange, ...props }) {
+export function NumericField({ value, onValue, nullable = false, emptyZero = false, wholeRange, reject, ...props }) {
   const display = emptyZero && value===0 ? '' : value ?? '';
   const [draft, setDraft] = useState(display);
   const [rejected, setRejected] = useState(false);
@@ -60,7 +60,7 @@ export function NumericField({ value, onValue, nullable = false, emptyZero = fal
       });
     }} />
     {rejected && <span className="block text-xs text-warning-ink mt-1" role="status">
-        Please enter a whole number from {min} to {max}. {value == null ? 'We’ve kept the default for now.' : 'We’ve kept '+value+' for now.'}
+        {reject ? reject(value) : <>Please enter a whole number from {min} to {max}. {value == null ? 'We’ve kept the default for now.' : 'We’ve kept '+value+' for now.'}</>}
     </span>}
   </>;
 }
@@ -97,12 +97,14 @@ function NavPage({item, current, onOpen, reviewCount, mustFix, reviewHint, chang
   const id = useId();
   const reviews = tab === 'history';
   const changes = tab === 'changes';
+  const Panel = changesOpen ? PanelRightClose : PanelRightOpen;
   return <div className="workspace-nav-row">
     <button type="button" className="planner-destination" onClick={onOpen}
       id={changes ? 'try-changes-button' : undefined} aria-expanded={changes ? changesOpen : undefined}
       aria-label={reviews ? label+' '+reviewCount : label} aria-describedby={id}
       aria-current={current ? 'page' : undefined} disabled={reviews && !reviewCount}>
-      <span><MenuLabel title={label}/>{reviews && <span className="workspace-nav-badge" data-must-fix={mustFix}>{reviewCount}</span>}</span>
+      <span><MenuLabel title={label}/>{reviews && <span className="workspace-nav-badge" data-must-fix={mustFix}>{reviewCount}</span>}
+        {changes && <Panel className="menu-panel-icon" size={18} strokeWidth={1.9} aria-hidden="true" focusable="false"/>}</span>
       <small id={id}>{reviews ? reviewHint || 'Nothing needs a second look.' : hint}</small>
     </button>
   </div>;
@@ -270,7 +272,6 @@ export { ChangeReview as BaselineControls } from './ChangeReview.jsx';
 
 export function ExploreDetails({ onNavigate, reviews }) {
   return <section className="explore-details">
-    <h2>Explore the details</h2>
     {[
       ['years', PAGE_TITLES.years, 'Income, tax, withdrawals and account balances for each year'],
       ['history', 'Things to check', reviewTopics(reviews) || 'Nothing to check'],
@@ -312,7 +313,7 @@ export function ReviewPrompt({reviews,triggerRef,onOpen,hidden}) {
   </button>;
 }
 
-export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeReview, guided, setSetupFooter, reviewRequest, setReviewRequest, onCloseReview, reviewPrompt, sectionRequest, onSections, onSection, reviews = [], inputs, active = true, onYear }) {
+export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeReview, onTool, guided, setSetupFooter, reviewRequest, setReviewRequest, onCloseReview, reviewPrompt, sectionRequest, onSections, onSection, reviews = [], inputs, active = true, onYear }) {
   const root = useRef(null);
   const [reveal, setReveal] = useState(null);
   const show = useCallback((element, focusInput = false) => {
@@ -322,6 +323,7 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
     setReveal({ element, focusInput });
   }, [setPage,setReviewRequest]);
   const reviewSetting = useCallback((target, button) => {
+    if (target.tool) return onTool(target);
     onBeforeReview?.();
     // A missing amount can occur in both inheritance lists. Start in the
     // section the person is reading, then look across the rest of the form.
@@ -329,7 +331,7 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
     const couple = inputs.mode==='couple';
     const destination = local && targetElement(local, target, couple);
     show(...(destination?.[0] ? destination : targetElement(root.current, target, couple)));
-  }, [inputs.mode, onBeforeReview, show]);
+  }, [inputs.mode, onBeforeReview, onTool, show]);
   // Runs after the page holding the element is visible, so it can be scrolled to.
   useEffect(() => { if (reveal) revealSection(reveal.element, reveal.focusInput); }, [reveal]);
   useEffect(() => {
@@ -352,7 +354,7 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
   const [, , description] = SETTINGS_PAGES[step];
   const [previous, next] = [SETTINGS_PAGES[step - 1], SETTINGS_PAGES[step + 1]];
   return <ReviewContext.Provider value={reviews}><SettingsPageContext.Provider value={page}><section className="settings-workspace" aria-label={PAGE_TITLES.settings}>
-    <div className="settings-heading"><p><strong>{guided ? 'Step' : 'Page'} {step + 1} of {SETTINGS_PAGES.length}</strong></p><p>{description}</p>
+    <div className="settings-heading"><p><strong>{guided ? 'Step' : 'Page'} {step + 1} of {SETTINGS_PAGES.length}</strong></p><p>{description}</p>{' '}
       {['spending','taxes'].includes(page) && <button type="button" className="text-action healthcare-shortcut" aria-label={healthcareShortcut+' before and after Medicare starts'}
         onClick={()=>onSection('settings',healthcareSection)}>{healthcareShortcut}</button>}
     </div>
@@ -375,12 +377,15 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
         </li>)}</ol>}
       </section>
       <ReviewLinkContext.Provider value={reviewSetting}>{children}</ReviewLinkContext.Provider>
+      <div className="settings-end">
+      {!guided && <div ref={setSetupFooter}/>}
       <nav className="settings-steps" aria-label="Move between pages">
         {previous ? <button type="button" className="secondary-action" onClick={()=>onPage(previous[0])}>Back: {previous[1]}</button> : <span />}
-        {guided ? <div ref={setSetupFooter}/> : next
+        {guided ? <div className="guided-steps" ref={setSetupFooter}/> : next
           ? <button type="button" className="secondary-action" onClick={()=>onPage(next[0])}>Next: {next[1]}</button>
           : <button type="button" className="secondary-action" onClick={()=>onPage(null)}>See your results</button>}
       </nav>
+      </div>
     </div>
   </section></SettingsPageContext.Provider></ReviewContext.Provider>;
 }

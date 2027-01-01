@@ -5,6 +5,7 @@ import { ScrollCue } from './ui/ScrollCue.jsx';
 import { BackupCenter, BackupReminder } from './ui/BackupCenter.jsx';
 import { RetirementBrief } from './ui/RetirementBrief.jsx';
 import { confirmedZeroSpending, hasRetirementSpending } from './ui/planStories.js';
+import { annualBudget } from './ui/budgetDraft.js';
 import { healthcareAmount } from './finance/policy.js';
 import { NextSteps, RetirementQuestions } from './ui/PlannerTools.jsx';
 import { ReadingPreferences } from './ui/ReadingPreferences.jsx';
@@ -55,9 +56,10 @@ import { BudgetSourceDialog } from './ui/BudgetSourceDialog.jsx';
 import { budgetAnchor, monthFeedback } from './ui/budgetLinks.js';
 import { COST_SECTIONS, healthcareSection } from './ui/navigation.js';
 import { EventPreviewButton } from './ui/SpendingPreviews.jsx';
+import { everydayRow } from './ui/spendingPreviews.js';
 import { dollars } from './ui/moneyFormat.js';
-import { budgetScale } from './finance/lifestyle.js';
-import { SectionRow } from './ui/SectionRow.jsx';
+import { budgetScale, firstLifestyle } from './finance/lifestyle.js';
+import { Fold, SectionRow } from './ui/SectionRow.jsx';
 import {
   householdSummary, agesSummary, growthSummary, balancesSummary, reserveSummary, workplaceSummary,
   incomeSummary, pensionSummary, annualSummary, debtsSummary, propertiesSummary, retirementSummary,
@@ -97,11 +99,14 @@ import { PlanSetup } from './ui/PlanSetup.jsx';
 import { useCompactLayout, usePhoneLayout } from './ui/useCompactLayout.js';
 import { buildOutlook, cautionReasons } from './ui/outlookModel.js';
 import { PlanStart } from './ui/PlanStart.jsx';
+import { YearUpdate } from './ui/YearUpdate.jsx';
 import { samplePlanAction, samplePlanName, startPlan } from './ui/startPlan.js';
 import { MarketOutlook } from './ui/MarketOutlook.jsx';
 import { accountArea, accountColor, accountLabel, withdrawalLabel, incomeColor, GAP_FILL, GAP_LABEL } from './ui/accountPalette.js';
 import { moneyMetric } from './ui/metricPresentation.js';
 import { FundingExplanation } from './ui/FundingExplanation.jsx';
+import { fundingRow } from './ui/fundingModel.js';
+import { PageTabs } from './ui/PageTabs.jsx';
 import { NumericField, PlanMenu, WorkspaceNav, ScenarioDialog, SettingsPage, SettingsWorkspace, ReviewPrompt, BaselineControls, ExploreDetails, YearInspector, CompactMetric } from './ui/PlannerWorkspace.jsx';
 import { collapseSections, findSection, revealSection, scrollToWorkspaceElement, workspaceScrollOffset } from './ui/revealSection.js';
 import { PAGE_TITLES, SETTINGS_PAGES, YEAR_TABLES, pageAction, reviewTitle, spendingSections, rothSettingsTitle, taxSettingsTitle } from './ui/navigation.js';
@@ -2578,7 +2583,7 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
 
 // One always-visible slider+number pair. Slider for exploration (continuous
 // live feedback), number input for exact entry — both bound to the same state.
-function LeverRow({ label, value, onChange, min, max, step, isPercent = false, wholeRange }) {
+function LeverRow({ label, value, onChange, min, max, step, isPercent = false, wholeRange, numberStep = step, ...field }) {
   const id = useId();
   const display = isPercent ? Math.round(value * 10000) / 100 : value;
   const emit = (n) => {
@@ -2593,7 +2598,8 @@ function LeverRow({ label, value, onChange, min, max, step, isPercent = false, w
         id={id}
         value={display}
         wholeRange={wholeRange}
-        step={step}
+        step={numberStep}
+        {...field}
         onValue={emit}
       />
       <input
@@ -2609,9 +2615,30 @@ function LeverRow({ label, value, onChange, min, max, step, isPercent = false, w
   );
 }
 
+// The household's yearly amount. A plan with budget categories changes it there.
+function SpendingLever({ plan, onSpending, onBudget }) {
+  // When a category starts later, the first retirement year costs less than the full budget. Summary shows the same amount.
+  const amount = firstLifestyle(plan);
+  // Hold the slider's range still while it moves.
+  const [max] = useState(() => Math.max(150000, Math.ceil(amount * 1.5 / 10000) * 10000));
+  const note = 'Uses today’s prices and excludes healthcare.';
+  if (plan.lifestyleBudget?.enabled) return <div className="quick-spending">
+    <p><strong>{fieldLabel('baseExpenses')}: {fmtMoneyFull(amount)}</strong>, from your budget categories. {note}</p>
+    <button type="button" className="text-action" onClick={onBudget}>Edit categories in <span className="whitespace-nowrap">Spending</span></button>
+  </div>;
+  return <div className="quick-spending">
+    <LeverRow label={fieldLabel('baseExpenses') + ' ($)'} value={amount > 0 || confirmedZeroSpending(plan) ? amount : null}
+      onChange={onSpending} min={1000} max={max} step={500} numberStep={1} wholeRange={[1, 1e9]} nullable={!(amount > 0)}
+      reject={kept => 'Enter a whole dollar amount above $0. ' + (kept ? 'We’ve kept ' + fmtMoneyFull(kept) + ' for now.' : 'To plan for $0, use the link below.')}/>
+    <p>{note}</p>
+    <button type="button" className="text-action" onClick={onBudget}>Edit retirement costs in <span className="whitespace-nowrap">Spending</span></button>
+  </div>;
+}
+
 // Quick edits and the detailed forms share the same plan inputs.
-function KeyLevers({ inputs, isCouple, update, updateCouple }) {
+function KeyLevers({ inputs, isCouple, update, updateCouple, onSpending, onBudget }) {
   const couple = isCouple ? normalizeCoupleInputs(inputs.couple) : null;
+  const spending = <SpendingLever plan={getDisplayInputs(inputs)} onSpending={onSpending} onBudget={onBudget}/>;
   return (
     <div className="quick-controls">
       {isCouple ? (
@@ -2632,6 +2659,7 @@ function KeyLevers({ inputs, isCouple, update, updateCouple }) {
             max={75}
             step={1}
           />
+          {spending}
           <LeverRow
             label={fieldLabel('postReturn')+' (%)'}
             value={couple.shared.postReturn}
@@ -2661,6 +2689,7 @@ function KeyLevers({ inputs, isCouple, update, updateCouple }) {
             max={70}
             step={1}
           />
+          {spending}
           <LeverRow
             label={fieldLabel('preReturn')+' (%)'}
             value={inputs.preReturn}
@@ -2974,6 +3003,7 @@ export default function RetirementPlanner() {
   const compact = useCompactLayout(reading);
   const [setupSlot, setSetupSlot] = useState(null);
   const [setupFooter, setSetupFooter] = useState(null);
+  const [setupBelow, setSetupBelow] = useState(null);
   const phone = usePhoneLayout();
   const [temporaryReading,setTemporaryReading]=useState(false);
   const [coverageRequest,requestCoverage]=useState(0);
@@ -3210,6 +3240,7 @@ export default function RetirementPlanner() {
   // New and imported plans still need a first save, even at their starting figures.
   const [draftStart, setDraftStart] = useState(null);
   const [storeReady, setStoreReady] = useState(false);
+  // A new plan walks through each page. 'rough' means it opened with a first answer from the quick questions.
   const [guided,setGuided] = useState(false);
   const [view,setView] = useState(()=>readView());
   const [temporaryView,setTemporaryView] = useState(false);
@@ -3851,7 +3882,7 @@ export default function RetirementPlanner() {
     setShowAllYears(false);
     requestAnimationFrame(() => { window.scrollTo({top:0}); document.querySelector('.year-inspector h2')?.focus({preventScroll:true}); });
   };
-  const openSetting = ({owner,fields,accountIndex}) => { navigate('settings',true); setSettingsTarget({owner,fields,accountIndex}); };
+  const openSetting = ({owner,fields,accountIndex,tool}) => { if (tool) return setHelp({kind:tool}); navigate('settings',true); setSettingsTarget({owner,fields,accountIndex}); };
   const openDifference=target=>target.budget ? openBudgetEditor() : target.review ? navigate('history') : openSetting(target);
   const openWithdrawalSettings = () => openSection('settings', accountSections.reserve.title);
   // Convert a nominal value to today's dollars based on the year it occurs
@@ -4166,7 +4197,7 @@ export default function RetirementPlanner() {
     }
     if (anchor && !(tab==='settings' && section)) return openMenuLink(tab,{anchor,label:title});
     if (requestedReport) return openMenuLink('reports',{reportSection:requestedReport});
-    if (['questions','reading','backup'].includes(tool)) return setHelp({kind:tool,question});
+    if (['questions','reading','backup','newYear'].includes(tool)) return setHelp({kind:tool,question});
     if (tool==='coverage') {
       if (!['plan','settings','budget'].includes(activeTab)) navigate('plan');
       requestCoverage(n=>n+1);
@@ -4335,6 +4366,13 @@ export default function RetirementPlanner() {
   </>;
 
   const closeTool=()=>setHelp(null);
+  const applyYearUpdate=next=>{
+    applyWorkingEdit(next);
+    closeTool();
+    setDraftMessage('Your plan now starts in '+PROJECTION_START_YEAR+'. Save it to keep the update.');
+    // The button that opened the window goes away with its reminder.
+    requestAnimationFrame(()=>document.getElementById('draft-message')?.focus());
+  };
   const showBackup=()=>setHelp({kind:'backup'});
   const showRestore=()=>setHelp({kind:'backup',restore:true});
   const showPlanImport=async()=>{
@@ -4347,13 +4385,15 @@ export default function RetirementPlanner() {
     {help?.kind==='reading' && <ReadingPreferences value={reading} temporary={temporaryReading} change={changeReading} onClose={closeTool}/>}
     {help?.kind==='backup' && <BackupCenter onClose={closeTool} initialRestore={help.restore} onImport={showPlanImport}
       dirty={isDirty || previewing || !!profiles} saving={saveStatus==='saving'}/>}
+    {help?.kind==='newYear' && <YearUpdate inputs={inputs} results={results} year={PROJECTION_START_YEAR} issue={validationIssue}
+      onClose={closeTool} onApply={applyYearUpdate} onSave={(plan,name)=>{closeTool();saveSnapshot(plan,name);}}/>}
     {help?.kind==='questions' && <RetirementQuestions initial={help.question} inputs={inputs} results={results} real={showRealDollars}
       blocked={!!validationIssue} spendingHelp={missingBudget ? spendingHelp : null}
       onClose={closeTool} onGo={route=>{closeTool();openSearchResult(route);}} onSetting={target=>{closeTool();openSetting(target);}}/>}
   </>;
   if (entry==='loading') return <p className="planner-loading" role="status">Opening Retirement Planner…</p>;
   if (entry!=='workspace') {
-    const begin = next=>{
+    const begin = (next,rough=false)=>{
       resetForecast();
       setInputs(next);
       setDraftStart(captureBaseline(next));
@@ -4364,10 +4404,11 @@ export default function RetirementPlanner() {
       setBaselineInputs(captureBaseline(next));
       setDraftMessage('');
       setSaveBaseline(next);
-      setGuided(true);
+      setGuided(rough ? 'rough' : 'full');
       if (!view) changeView('beginner');
       setEntry('workspace');
-      openSettingsPage('basics');
+      if (rough) navigate('plan');
+      else openSettingsPage('basics');
     };
     return <>
       {tools}
@@ -4444,7 +4485,7 @@ export default function RetirementPlanner() {
     <PlanSetup active={activeTab} page={settingsPage} onPage={openSettingsPage} onCost={planningProps.onCost} onSetting={openSetting} guided={guided}
       inputs={working} coverageRequest={coverageRequest} invalid={!!validationIssue || s.calculationValid===false}
       onNavigate={navigate} scenarioId={activeScenarioId} mode={inputs.mode} draftKey={setupDraftKey} saved={savedScenarios}
-      footer={setupFooter} shortcut={activeTab==='plan' ? setupSlot : null}
+      footer={setupFooter} shortcut={activeTab==='plan' ? setupSlot : null} below={phone && activeTab==='settings' ? setupBelow : null}
       spending={(activeTab==='plan' || (statusBeside && settingsPage!=='spending')) && spendingNotice} />
   </div>;
   const spendingAnswer = !missingBudget && <SpendingEstimate search={spendingResult} summary={s} age={displayInputs.planThroughAge} hasShock={hasShock}
@@ -4470,7 +4511,7 @@ export default function RetirementPlanner() {
     </div>
     {projection && spendingAnswer}
   </div>;
-  const dollarSwitch = <div className="control-switch dollar-switch" data-unused={activeTab==='settings' || undefined} role="group" aria-label="Display dollars">
+  const dollarSwitch = <div className="control-tabs dollar-switch" data-unused={activeTab==='settings' || undefined} role="group" aria-label="Display dollars">
     {[['Future',false],["Today's",true]].map(([name,today])=><button key={name} aria-label={name+' dollars'} aria-pressed={showRealDollars===today}
       onClick={()=>setShowRealDollars(today)}>{name} {phone ? '$' : 'dollars'}</button>)}
   </div>;
@@ -4479,8 +4520,6 @@ export default function RetirementPlanner() {
   const workspaceHeading = <div className="workspace-heading print:hidden">
     <div className="overview-heading">
       <div className="trail-heading">
-        {trail.controls}
-        {trail.location}
         <h2 ref={workspaceRef} tabIndex={-1}>{sectionName || PAGE_TITLES[activeTab]}</h2>
         {activeTab==='settings' && !reviewing && <OpenSection reading={trail.reading}/>}
       </div>
@@ -4517,6 +4556,8 @@ export default function RetirementPlanner() {
       {saveLabel}
     </button>)}
   </div>;
+  // With larger text the header scrolls away on a computer. The strip below it stays.
+  const historyInStrip = !phone && reading.size!=='standard';
   const planSelectors = <div className="plan-selectors">
     <div className="forecast-toolbar">
       <button type="button" title="Compare forecasts" onClick={()=>navigate('forecast')}>Forecast</button>
@@ -4586,6 +4627,7 @@ export default function RetirementPlanner() {
         onApply={finishSourceEdit} onCancel={()=>finishSourceEdit(null)}/>}
       <header className="planner-header print:hidden">
         <h1>Retirement Planner</h1>
+        {!historyInStrip && trail.controls}
         <PlannerSearch sections={menuSections} inputs={inputs} rows={results.yearlyData} onPick={openSearchResult}
           blocked={!!validationIssue || !s.calculationValid || missingBudget}
           currentPlan={working} previewName={previewing ? forecastNames[forecast] : null}/>
@@ -4600,6 +4642,7 @@ export default function RetirementPlanner() {
         {dollarSwitch}
       </div>}
       <div className="planner-actions print:hidden">
+        {historyInStrip && trail.controls}
         {!saveInHeader && saveControls}
         <ScrollCue/>
       </div>
@@ -4634,7 +4677,8 @@ export default function RetirementPlanner() {
       </ScenarioDialog>}
       <div className="workspace-notices print:hidden">
       {saveStatus === 'copy' && <p role="status" className="notice copy-notice print:hidden">Copy saved. Your current plan is still open. <button className="text-action" onClick={()=>navigate('center')}>Manage plans</button></p>}
-      {draftMessage && !validationIssue && <p role="status" className="notice copy-notice print:hidden">{draftMessage}</p>}
+      {guided==='rough' && activeTab==='plan' && <p role="status" className="notice print:hidden">This is a rough first answer. Add your accounts, pay and costs for a closer one. Your spending covers health and housing costs until you enter them separately.</p>}
+      {draftMessage && !validationIssue && <p id="draft-message" tabIndex={-1} role="status" className="notice copy-notice print:hidden">{draftMessage}</p>}
       </div>
       <div className={compact ? 'workspace-alerts' : 'contents'}>
         {saveError && !scenarioRequest && <p role="alert" className="notice save-error" data-level="problem">{saveError}{' '}
@@ -4699,14 +4743,14 @@ export default function RetirementPlanner() {
         {activeTab==='plan' && pageHelp}
         {activeTab==='plan' && comparison?.changed && comparison.changes.length>0 &&
           <div className="pv-update print:hidden">
-            <div role="status"><strong>{previewing?'Forecast preview':isDirty?'Unsaved edits':'Compared with your starting point'}:</strong>
+            <div role="status"><strong>{previewing?'Forecast preview':isDirty?'Unsaved edits':'Changes so far'}:</strong>
               {' '}{comparison.changes[0].label}, {comparison.changes[0].summary ?? (comparison.changes[0].before+' to '+comparison.changes[0].after)}
               {comparison.changes.length>1 && ' and '+(comparison.changes.length-1)+' more'}
               {!noExpenses && !comparison.provisional && baseline.results.yearlyData[0]?.year===currentYear && comparison.ending!=null &&
                 Number.isFinite(chartData.at(-1)?.Baseline) && baseline.inputs.mode===inputs.mode && (
-                <p>Year-end portfolio value in {yearLabel(comparison.afterHorizon,results)} ({dollarBasis.toLowerCase()}). Starting point {fmtMoneyFull(chartData.at(-1).Baseline)}, now {fmtMoneyFull(endingValue)}.</p>)}
+                <p>Year-end portfolio value in {yearLabel(comparison.afterHorizon,results)} ({dollarBasis.toLowerCase()}). Before {fmtMoneyFull(chartData.at(-1).Baseline)}, now {fmtMoneyFull(endingValue)}.</p>)}
             </div>
-            <button className="text-action" onClick={toggleChanges}>{changesOpen?'Close changes':'Review or undo edits'}</button>
+            <button className="text-action" onClick={toggleChanges}>{changesOpen?'Close Quick edits':'Open Quick edits'}</button>
             <button className="text-action" onClick={handleSaveAsScenario} disabled={!canCreate}>Save a copy</button>
           </div>}
         {activeTab==='plan' && <InheritanceWarning plan={displayInputs} onReview={()=>openSetting({
@@ -4731,7 +4775,6 @@ export default function RetirementPlanner() {
             <RetirementBrief inputs={inputs} results={results} rows={chartData} shortfall={shortfall} real={showRealDollars}
               onGo={openSearchResult} onYear={inspectYear} onChanges={toggleChanges} changed={comparison?.changed && !changesOpen}/>}
           {activeTab==='plan' && !missingBudget && <div className="dashboard-tests">
-            <SpendingTest rows={results.yearlyData} search={spendingResult} summary={s} hasShock={hasShock} preview={planningProps.eventPreview}/>
             {!projection && spendingAnswer}
             <MarketOutlook result={mcResults} running={mcRunning} stale={mcStale} error={simulationError}
               onCompare={()=>navigate(marketCompare)} compareLabel={pageAction(marketCompare)}
@@ -4749,7 +4792,7 @@ export default function RetirementPlanner() {
         <EditContext.Provider value={activeTab==='settings'?{rows:results.yearlyData,gap:shortfall.firstShortfallYear,valid:!validationIssue && s.calculationValid && Number.isFinite(endingValue),
           issue:validationIssue || reviewItems[0]?.hint || reviewItems[0]?.message,
           start:currentYear,end:chartData.at(-1)?.year,ending:endingValue,basis:dollarBasis.toLowerCase(),spending:!missingBudget}:null}>
-        <SettingsWorkspace page={settingsPage} setPage={setSettingsPage} setSetupFooter={setSetupFooter} onBeforeReview={trail.remember} onPage={openSettingsPage}
+        <SettingsWorkspace page={settingsPage} setPage={setSettingsPage} setSetupFooter={setSetupFooter} onBeforeReview={trail.remember} onTool={openSetting} onPage={openSettingsPage}
           onCloseReview={closeReview} reviewPrompt={!compactSettings && reviewPrompt} guided={guided} inputs={inputs} onSection={openSection}
           active={activeTab === 'settings'} sectionRequest={settingsTarget} onSections={updateMenuSections} reviewRequest={reviewRequest} setReviewRequest={setReviewRequest}
           reviews={reviewItems} onYear={year => {setShowAllYears(false); setSelectedYear(year); navigate('years');}}>
@@ -5623,6 +5666,8 @@ export default function RetirementPlanner() {
         </SettingsWorkspace>
         </EditContext.Provider>
         </BalanceContext.Provider>
+        {/* A phone shows the settings first, then the setup checklist. */}
+        <div className="setup-below" ref={setSetupBelow}/>
         </div>
 
         {/* Results area */}
@@ -5665,12 +5710,16 @@ export default function RetirementPlanner() {
 
           <div className={activeTab === 'plan' || activeTab === 'years' ? 'plan-report space-y-6' : 'plan-report hidden print:block'}>
           <div className="dashboard-charts space-y-6">
-          <ExploreDetails onNavigate={navigate} reviews={reviewItems} />
-          {/* Annual cash flow chart */}
-          <div className="annual-flow-chart space-y-6">
-          {(printing || !projection) && accountSplit}
-          <div className="bg-surface">
-            <FundingExplanation row={inspectedRow} rows={results.yearlyData} onSelect={setSelectedYear}
+          {(printing || !projection) && accountSplit && <div className="annual-flow-chart">{accountSplit}</div>}
+          {/* These repeat or explain the results above, so Summary shows them closed. */}
+          <div className="summary-more">
+          {activeTab==='plan' && !missingBudget && !validationIssue && <Fold className="spending-fold" title="Everyday spending in retirement" {...everydayRow(planningProps.eventPreview)} check={s.calculationValid===false && 'Could change'}>
+            <h3 className="hidden print:block">Everyday spending in retirement</h3>
+            <SpendingTest rows={results.yearlyData} search={spendingResult} summary={s} hasShock={hasShock} preview={planningProps.eventPreview}/>
+          </Fold>}
+          <Fold className="funding-fold" title="How expenses are covered"
+            {...fundingRow({row:inspectedRow,real:showRealDollars,inflation:displayInputs.inflation,firstYear:currentYear,provisional:s.calculationValid===false,missingBudget})}>
+            <FundingExplanation folded row={inspectedRow} rows={results.yearlyData} onSelect={setSelectedYear}
               real={showRealDollars} inflation={displayInputs.inflation} firstYear={currentYear}
               onSettings={openWithdrawalSettings} provisional={s.calculationValid === false} missingBudget={missingBudget} />
             {isCouple && <SpendableCashLedger rows={adjustedSpendableRows} />}
@@ -5826,7 +5875,10 @@ export default function RetirementPlanner() {
           />
 
           </div></details>
-          </div>
+          </Fold>
+          <Fold className="explore-fold" title="Explore the details" value="Individual years, checks and market tests">
+            <ExploreDetails onNavigate={navigate} reviews={reviewItems} />
+          </Fold>
           </div>
           </div>
           {/* A temporarily invalid input can leave the projection without any years. */}
@@ -5841,16 +5893,15 @@ export default function RetirementPlanner() {
             {isCouple && <CoupleOwnerDetailGrid {...adjustRow(inspectedRow)} />}
           </YearInspector>
           <div className={`year-detail-table${showAllYears ? '' : ' is-closed'} bg-surface rounded-lg border border-line-soft shadow-sm print:shadow-none print:border-line-strong print-page-break`}>
-            <div className="all-years-heading">
+            <div className="all-years-heading tab-row">
               <div>
                 <h2>All years</h2>
                 <p>Projected retirement years in {dollarBasis.toLowerCase()}</p>
               </div>
-              <div className="control-switch year-view-switch print:hidden" role="group" aria-label="Year table view">
-                <button type="button" aria-pressed={!fullYearTable} onClick={() => setFullYearTable(false)}>{YEAR_TABLES.compact}</button>
-                <button type="button" aria-pressed={fullYearTable} onClick={() => setFullYearTable(true)}>{YEAR_TABLES.full}</button>
-              </div>
+              <PageTabs id="all-years" label="Year table view" className="year-view-switch" tabs={Object.entries(YEAR_TABLES)}
+                value={fullYearTable ? 'full' : 'compact'} onChange={key => setFullYearTable(key === 'full')}/>
             </div>
+            <div role="tabpanel" id="all-years-panel" aria-labelledby={fullYearTable ? 'all-years-full' : 'all-years-compact'}>
             <div className="all-years-links print:hidden">
               <MoneyKey/>
               <button className="text-action" type="button" onClick={() => openYear(inspectedRow.year)}>Back to {yearLabel(inspectedRow.year,inspectedRow)}</button>
@@ -5874,6 +5925,7 @@ export default function RetirementPlanner() {
             <FullYearTable visible={fullYearTable} rows={retirementRows} adjustRow={adjustRow} summary={results.summary}
               selectedYear={inspectedRow.year} onSelect={openYear} real={showRealDollars} maximum={retirementCompositionMaximum}
               couple={isCouple} hasPension={displayInputs.pensionIncome > 0} hasInherited={displayInputs.balanceInherited > 0} />
+            </div>
           </div>
 
           </div> : activeTab==='years' && <p className="notice preview-note">
@@ -5881,12 +5933,14 @@ export default function RetirementPlanner() {
             <button className="text-action" onClick={()=>navigate('history')}>Open Things to check</button>
           </p>}
           <div className="report-notes space-y-6">
+          <div className="summary-more">
           {/* Explaining the ending balance / inheritance — only when the
               plan actually ends above today's total, otherwise it reads as
               mockery of a struggling plan */}
           {s.portfolioAtEnd > s.currentTotal && (
-          <section className="portfolio-explanation print-avoid-break">
-            <h2>
+          <Fold className="portfolio-explanation print-avoid-break" title={`Why might I have a larger portfolio at age ${displayInputs.planThroughAge} than I have today?`}
+            value={fmtMoney(s.portfolioAtEnd)+(showRealDollars ? ' in today’s dollars' : ' in future dollars')}>
+            <h2 className="hidden print:block">
               Why might I have a larger portfolio at age {displayInputs.planThroughAge} than I have today?
             </h2>
             <p className="portfolio-intro">
@@ -5898,7 +5952,7 @@ export default function RetirementPlanner() {
                 <span className="portfolio-figure" aria-hidden="true">{fmtPct(displayInputs.postReturn)} a year</span>
                 <h3>1. Withdrawals and growth</h3>
                 <p>
-                  Your plan assumes investments grow by {fmtPct(displayInputs.postReturn)} a year after retirement.
+                  Your plan assumes investments grow by {fmtPct(displayInputs.postReturn)} a year after retirement.{' '}
                   {rateAvailable ? 'Your first year’s withdrawals come to '+fmtPct(s.year1WithdrawalRate)+' of your starting portfolio.'
                     : 'The first-year withdrawal rate is unavailable because your portfolio starts retirement at $0 or less.'}{' '}
                   Taxes and the timing of market gains and losses can change how much you keep.
@@ -5940,12 +5994,12 @@ export default function RetirementPlanner() {
                 : 'Your plan currently has no Roth conversions.'}
               {' '}Use Roth conversions to compare the taxes you might pay along the way and your remaining portfolio value.
             </p>
-          </section>
+          </Fold>
           )}
 
           {/* Notes */}
-          <section className="estimate-notes print-avoid-break">
-            <h2>How we estimate your results and what to double-check</h2>
+          <Fold className="estimate-notes print-avoid-break" title="How we estimate your results and what to double-check">
+            <h2 className="hidden print:block">How we estimate your results and what to double-check</h2>
             <div className="estimate-columns">
               <ul>
                 <li><strong>Each year</strong> starts with your balances. We count income and withdrawals before applying investment growth. We use your inflation estimate for future federal thresholds beyond published years and the state schedule for New York.</li>
@@ -5962,7 +6016,8 @@ export default function RetirementPlanner() {
               </ul>
             </div>
             <p>Actual returns, future laws and care costs can change how long your money lasts. Review important decisions and the details of your tax return with a qualified professional.</p>
-          </section>
+          </Fold>
+          </div>
 
           <footer className="plan-actions">
             {activeTab === 'plan' && <NextSteps tab="plan" onGo={openSearchResult} simple={reading.simple}/>}
@@ -6051,22 +6106,21 @@ export default function RetirementPlanner() {
         </div>
         {changesOpen && <aside className="changes-panel print:hidden" aria-label="Quick edits" onKeyDown={event => { if (event.key === 'Escape') closeChanges(); }}>
           <div className="changes-heading"><h2 ref={focusOnOpen} tabIndex={-1}>Quick edits</h2><button type="button" className="secondary-action" onClick={closeChanges}>Close</button></div>
-          <p className="notice"><strong>Edits apply now.</strong> Undo them below. Your saved plan stays the same until you save.</p>
-          <button type="button" className="text-action" onClick={editCurrentBudget}>Edit retirement costs in <span className="whitespace-nowrap">Spending</span></button>
-          <p className="muted">Spending uses today’s prices and excludes healthcare.</p>
-          <KeyLevers inputs={inputs} isCouple={isCouple} update={update} updateCouple={updateCouple} />
-          <BaselineControls comparison={comparison} baseline={baseline} inputs={inputs} results={results} previewing={previewing} onGo={leaveChanges(openSearchResult)} onSetting={leaveChanges(openSetting)}
+          <BaselineControls real={showRealDollars} comparison={comparison} baseline={baseline} inputs={inputs} results={results} previewing={previewing} onGo={leaveChanges(openSearchResult)} onSetting={leaveChanges(openSetting)}
             savedInputs={activeScenario && !activeScenario.isBase ? saveBaseline : null}
             onEdit={next=>{applyWorkingEdit(next);setMcResults(null);setDiagnostics(null);}}
             simulationStatus={mcResults && mcStale ? 'Run the market test again to include these changes.' : undefined}
             onCapture={() => setBaselineInputs(captureBaseline(inputs))}
             onRestore={async() => {
-              if (editingRates && !await confirmAction('Undo the changes since your starting point and discard your unapplied forecast rates? Cancel to keep editing.', 'Undo and discard rates')) return;
+              if (editingRates && !await confirmAction('Undo everything listed under Your edits and discard your unapplied forecast rates? Cancel to keep editing.', 'Undo and discard rates')) return;
               resetForecast();
               setEstateDraft(null);
               setInputs(captureBaseline(baselineInputs));
               setMcResults(null);
-            }} />
+            }}>
+            <KeyLevers inputs={inputs} isCouple={isCouple} update={update} updateCouple={updateCouple} onBudget={reviewSpending}
+              onSpending={amount => { const next = annualBudget(inputs, amount); if (next) applyWorkingEdit(next); }} />
+          </BaselineControls>
         </aside>}
       </div>
       <PlannerChat

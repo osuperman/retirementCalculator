@@ -1,5 +1,5 @@
 /* One header, first on every page.
-   Row one: arrows, recent pages and the title, then the page tools on the right.
+   Row one: the title, then the page tools on the right.
    Row two: tabs, on pages that show the same thing in different ways.
    A tool with no use on a page leaves its slot empty, so its neighbors never move. */
 .workspace-heading .overview-heading {
@@ -21,7 +21,7 @@
 .page-navigation :is(button,.page-sections li button):where(:not(.dollar-switch button)):hover {background:var(--brand-tint);text-decoration:underline;text-underline-offset:3px}
 .page-navigation button:focus-visible {outline:3px solid var(--focus);outline-offset:1px}
 .page-navigation svg {flex:none}
-.page-navigation .dollar-switch {margin-left:12px;--switch-gap:18px;white-space:nowrap}
+.page-navigation .dollar-switch {margin-left:12px;white-space:nowrap}
 .page-navigation [data-unused],.page-sections[data-tools-only] {visibility:hidden}
 .page-sections > button[aria-expanded=true] svg {transform:rotate(180deg)}
 .page-sections ul:not([hidden]) {
@@ -41,10 +41,9 @@
 .page-tool-choice {display:none}
 
 /* The views stand on the rule that closes the page header. */
-.page-views {display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:4px;border-bottom:1px solid var(--line)}
+.page-views {display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:6px;border-bottom:1px solid var(--line)}
 /* The button fits the height of the views, so they stay put with or without it. */
 .page-views > .setup-shortcut {margin:-2px 0 2px auto}
-.planner-app .plan-views button {margin-bottom:-1px}
 .setup-shortcut:empty {display:none}
 .plan-views {display:flex;max-width:100%}
 
@@ -61,21 +60,16 @@
   .page-sections[data-tools-only] {visibility:visible}
   .page-tool-choice {display:block}
   .page-navigation .dollar-switch {flex-shrink:1;min-width:0;margin-left:auto;white-space:normal}
-  .plan-views {width:100%}
+  .plan-views {width:100%;--tab-pad-x:2px}
   .plan-views button {flex:1 1 0;min-width:0}
 }
 /* On a phone the list keeps the right end of the title row. */
 @media (max-width:760px) {
-  /* Two title lines fill the row. A third runs below it, so the arrows and the list never move. */
+  /* Two title lines fill the row. A third runs below it, so the list never moves. */
   .workspace-heading .overview-heading {flex-wrap:nowrap;align-items:flex-start;column-gap:4px}
   .planner-app .workspace-heading .overview-heading h2 {font-size:18px}
-  @media (max-width:380px) {.planner-app .workspace-heading .overview-heading h2 {font-size:16px}}
   .page-views {margin-top:8px}
-  .trail-heading > :is(.return-path,.return-recent),.page-navigation {align-self:flex-start;margin-top:2px}
-  @media (max-width:360px) {
-    /* Too narrow for a long page name beside the list. */
-    .workspace-heading .overview-heading {flex-wrap:wrap}
-  }
+  .page-navigation {align-self:flex-start;margin-top:2px}
   .planner-app .page-navigation {flex:none}
   .page-navigation > .page-sections > button {width:4.6em;padding:0;white-space:normal;text-align:left;font-size:14px;line-height:1.2}
   .page-sections > button svg {position:absolute;right:0;top:calc(50% - .6em)}

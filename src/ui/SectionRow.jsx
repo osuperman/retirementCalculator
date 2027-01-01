@@ -23,6 +23,11 @@ export function ValueLine({ text, amount, role }) {
   return <>{parts}{rest}</>;
 }
 
+// A closed section on a results page. Its row keeps the main figure in view.
+export function Fold({className, children, ...row}) {
+  return <details className={className}><SectionRow {...row}/><div className="fold-body">{children}</div></details>;
+}
+
 export function SectionRow({
   as = 'summary', title, description, shared, section, owner, check, checkAsValue,
   value: answer, detail, amount, detailAmount, role = 'out', ...props

@@ -20,8 +20,7 @@ async function checkBasics(page, compact) {
     const { height } = await page.locator(selector).boundingBox();
     assert.equal(height, 36, selector);
   }
-  assert.equal(await header.locator('.return-path').count(),0);
-  const arrows=page.locator('.overview-heading .return-path button');
+  const arrows=header.locator('.return-path button');
   assert.equal(await arrows.count(),2);
   const [back,forward]=await arrows.evaluateAll(b=>b.map(el=>[el.offsetWidth,el.offsetHeight,el.offsetTop]));
   assert.deepEqual(back,forward);
@@ -187,7 +186,8 @@ async function check(primaryPointer) {
     await review.press('Space');
     await p.locator('.plan-review').waitFor({state:'hidden'});
     await p.locator('.panel-review-link:focus').waitFor();
-    await panel.getByRole('button',{name:'Mark as reviewed'}).press('Enter');
+    await p.getByRole('button',{name:'Mark Basics as reviewed'}).press('Enter');
+    await p.getByRole('button',{name:'Basics reviewed. Undo'}).and(p.locator(':focus')).waitFor();
     await p.locator('#planner-sidebar').getByRole('button',{name:'Summary',exact:true}).press('Enter');
     await shortcut.waitFor();
     assert.match(await shortcut.innerText(),/Continue with Accounts/);

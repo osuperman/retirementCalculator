@@ -1,4 +1,4 @@
-import { getDisplayInputs, simulatePlan } from '../finance/engine.js';
+import { fmtMoneyFull, getDisplayInputs, simulatePlan } from '../finance/engine.js';
 import { scaledBudget } from '../finance/fundingStatus.js';
 import { budgetAtAge, budgetError, budgetScale, setBudget } from '../finance/lifestyle.js';
 import { carriedBudget, categoryName } from '../finance/spendingCategories.js';
@@ -6,6 +6,18 @@ import { propertyDebtPlan, propertyHousehold, propertyDebtYear } from '../financ
 import { inputError } from '../finance/inputValidation.js';
 import { confirmedZeroSpending, hasRetirementSpending } from './planStories.js';
 import { stressedPlan } from './stressModel.js';
+
+export function inPlan({levels,extras,only}) {
+  return levels[extras!=null && !only ? 1 : 0];
+}
+
+// What the closed row on Summary shows.
+export function everydayRow({inputs,results,spendingResult}) {
+  const data=spendingLevels(inputs,results,spendingResult);
+  if (!data) return {};
+  const {annual}=inPlan(data);
+  return {value:fmtMoneyFull(annual)+' a year',amount:annual,detail:'At today’s prices'};
+}
 
 export function spendingLevels(inputs, results, search) {
   if (!hasRetirementSpending(inputs,results)) return null;

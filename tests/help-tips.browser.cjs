@@ -111,7 +111,7 @@ async function phone(browser) {
   await icon.tap();
   await open(page).waitFor({state:'hidden'});
   await icon.tap();
-  await page.locator('h1:visible').first().tap();
+  await page.locator('.overview-heading h2').tap();
   await open(page).waitFor({state:'hidden'});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.emulateMedia({media:'print'});

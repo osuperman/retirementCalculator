@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import { Area, Bar, CartesianGrid, ComposedChart, Line, ReferenceDot, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 import { AgeRoad } from './AgeRoad.jsx';
+import { PageTabs } from './PageTabs.jsx';
 import { ROAD_EDGE, roadLeft } from './ageRoad.js';
 import { YearPlot } from './YearPlot.jsx';
 import { ChartTooltip } from './ChartTooltip.jsx';
@@ -90,6 +91,7 @@ export function ProjectionExplorer({rows,raw,summary,selectedYear,onSelect,onYea
   const index=Math.max(0,rows.findIndex(row=>row.year===selectedYear));
   const selected=rows[index];
   const tableBox=useRef(null);
+  const id=useId();
 
   useLayoutEffect(()=>{
     const box=tableBox.current;
@@ -120,18 +122,16 @@ export function ProjectionExplorer({rows,raw,summary,selectedYear,onSelect,onYea
   const tip=value=>(value===year?'Selected':'Preview')+', '+yearLabel(value,rows)+', '+basis;
   const plot={margin:{top:22,right:ROAD_EDGE,bottom:0,left},onClick:pick,onMouseDown:(_,event)=>event.preventDefault(),barCategoryGap:1};
   return <section className={'projection-view print:hidden'+(expanded?' pv-large':'')} aria-label="Explore your portfolio">
-    <div className="pv-toolbar">
+    <div className="pv-toolbar tab-row">
       <h3>How could my portfolio change over time?</h3>
       <div className="pv-display">
-        <div className="control-switch pv-selector" role="group" aria-label="Portfolio view">
-          <button aria-pressed={!table} onClick={()=>setTable(false)}>Chart</button>
-          <button aria-pressed={table} onClick={()=>setTable(true)}>Table</button>
-        </div>
         <button className="text-action" onClick={()=>expand(!expanded)}>{expanded?'Close':'Expand'} {table?'table':'chart'}</button>
         <button className="text-action" onClick={()=>onGo({tab:'reports',reportRange:{from:rows[0].year,to:rows.at(-1).year,year,section:'spending'}})}>Open in Reports</button>
+        <PageTabs id={id} label="Portfolio view" className="pv-selector" tabs={[['chart','Chart'],['table','Table']]}
+          value={table?'table':'chart'} onChange={key=>setTable(key==='table')}/>
       </div>
     </div>
-    <div className="pv-trip">
+    <div className="pv-trip" role="tabpanel" id={id+'-panel'} aria-labelledby={id+(table?'-table':'-chart')}>
       <YearControls rows={rows} index={index} onSelect={onSelect} label="Portfolio detail year" heading=""/>
       <AgeRoad rows={raw} summary={summary} year={year} onSelect={onSelect} missingBudget={missingBudget} events={events}/>
       <div className="pv-worth">
@@ -139,7 +139,7 @@ export function ProjectionExplorer({rows,raw,summary,selectedYear,onSelect,onYea
           <h4>Year-end portfolio value<span className="sr-only">, {yearLabel(year,selected)}</span></h4>
           <strong className="pv-value">{money(selected.total)}</strong>
         </div>
-        {compare && <p className="pv-start">Starting point <b>{money(selected.Baseline)}</b></p>}
+        {compare && <p className="pv-start">Before changes <b>{money(selected.Baseline)}</b></p>}
         {selected.homeSale && <p role="status">Your plan adds <b data-money={moneyRole(sale.amount,'in')}>{money(sale.amount)}</b> from the home sale to cash in January. Spending, transfers and returns can change the balance by year end.</p>}
         <PortfolioBreakdown row={selected} basis={basis}/>
       </div>
@@ -157,7 +157,7 @@ export function ProjectionExplorer({rows,raw,summary,selectedYear,onSelect,onYea
         {askWorking('list')}
       </div>
       {table?<div ref={tableBox} className="pv-table" role="region" tabIndex={0} aria-label="Projected portfolio values">
-        <table><thead><tr><th>Year</th><th>Age{selected.spouseAge!=null?'s':''}</th>{sale && <th>{saleColumn}</th>}<th>Year-end portfolio value</th>{compare && <th>Starting point</th>}</tr></thead>
+        <table><thead><tr><th>Year</th><th>Age{selected.spouseAge!=null?'s':''}</th>{sale && <th>{saleColumn}</th>}<th>Year-end portfolio value</th>{compare && <th>Before changes</th>}</tr></thead>
           <tbody>{rows.map(r=><tr key={r.year} className={r===selected?'pv-chosen':''}>
             <th><button className="text-action" aria-pressed={r===selected} onClick={()=>onSelect(r.year)}>{r.year}</button><InheritanceAmount deposit={r.inheritanceDeposit}/></th>
             <td>{r.age}{r.spouseAge!=null?' / '+r.spouseAge:''}</td>
@@ -175,7 +175,7 @@ export function ProjectionExplorer({rows,raw,summary,selectedYear,onSelect,onYea
               {/* An unseen bar gives this chart the same yearly spacing as the bars below. */}
               <Bar dataKey="year" hide/>
               <Area dataKey="total" name="Year-end portfolio value" fill="var(--chart-fill)" fillOpacity={1} type="linear" stroke="var(--chart-savings)" strokeWidth={2.5} isAnimationActive={false}/>
-              {compare && <Line type="linear" dataKey="Baseline" name="Starting point" stroke="var(--chart-comparison)" strokeDasharray="6 4" dot={false} strokeWidth={2} isAnimationActive={false}/>}
+              {compare && <Line type="linear" dataKey="Baseline" name="Before changes" stroke="var(--chart-comparison)" strokeDasharray="6 4" dot={false} strokeWidth={2} isAnimationActive={false}/>}
               {dollarAxis(rows,compare?['total','Baseline']:['total'],[],2)}
               <ReferenceDot x={year} y={selected.total} r={6} stroke="var(--paper)" strokeWidth={2.5} fill="var(--marker)" isFront/>
             </ComposedChart>

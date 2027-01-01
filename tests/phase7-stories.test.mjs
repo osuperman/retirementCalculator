@@ -5,7 +5,7 @@ import { computeShortfallInfo, normalizeInputs, simulatePlan, updatePerson } fro
 import { retirementBrief, comparisonStory } from '../src/ui/planStories.js';
 import { projectChoice, groupReport } from '../src/ui/savedComparison.js';
 import { baselineChanges } from '../src/ui/baselineChanges.js';
-import { changeGroups, effectDescription, testSetting } from '../src/ui/changeEffects.js';
+import { changeGroups, effectDescription, testSetting, undoSetting } from '../src/ui/changeEffects.js';
 
 const funded = {...zero,baseExpenses:3000,balanceCash:50000,planThroughAge:70};
 const projected = inputs => ({inputs,results:simulatePlan(inputs)});
@@ -74,12 +74,11 @@ test('one change can be tested and reversed while keeping all other edits', () =
   const before = structuredClone({source,edited});
   const groups = changeGroups(baselineChanges(funded,edited));
   const group = groups.find(group=>group.fields.includes('baseExpenses'));
-  const result = testSetting(source,edited,group);
-  assert.match(result.effect,/\$11,000 less in future dollars/);
-  assert.deepEqual(result.undo,{...edited,baseExpenses:3000});
+  assert.match(testSetting(source,edited,group).effect,/\$11K less in future dollars/);
+  assert.deepEqual(undoSetting(source,edited,group).undo,{...edited,baseExpenses:3000});
   assert.deepEqual({source,edited},before);
   const shorter = projected({...funded,planThroughAge:65});
-  assert.match(effectDescription(source.results,shorter.results),/dates differ/);
+  assert.match(effectDescription(source,shorter),/dates differ/);
 });
 
 test('changing households prevents partial transfers and a spouse edit stays with its owner', () => {
@@ -89,7 +88,7 @@ test('changing households prevents partial transfers and a spouse edit stays wit
   edited.couple.shared.baseExpenses = 5000;
   const groups = changeGroups(baselineChanges(plan,edited));
   const group = groups.find(group => group.owner==='spouse');
-  const result = testSetting(projected(plan),edited,group);
+  const result = undoSetting(projected(plan),edited,group);
   assert.equal(result.undo.couple.spouse.retirementAge,60);
   assert.equal(result.undo.couple.shared.baseExpenses,5000);
   assert.deepEqual(result.undo.couple.primary,plan.couple.primary);
@@ -106,11 +105,11 @@ test('automatic ages and linked salary metadata survive individual undo', () => 
   const edited = updatePerson(plan,{currentAge:65,salaryIncome:80000});
   const groups = changeGroups(baselineChanges(plan,edited));
   const age = groups.find(group=>group.fields.includes('currentAge'));
-  const resetAge = testSetting(projected(plan),edited,age);
+  const resetAge = undoSetting(projected(plan),edited,age);
   assert.equal(resetAge.undo.rmdStartAge,plan.rmdStartAge);
   assert.equal(resetAge.undo.salaryIncome,80000);
   const pay = groups.find(group=>group.fields.includes('salaryIncome'));
-  const resetPay = testSetting(projected(plan),edited,pay);
+  const resetPay = undoSetting(projected(plan),edited,pay);
   assert.equal(resetPay.undo.salaryConfirmed,false);
   assert.equal(resetPay.undo.currentAge,65);
 });
@@ -122,9 +121,9 @@ test('linked rows can be reverted together while private account and beneficiary
   const groups = changeGroups(baselineChanges(plan,edited));
   assert.equal(groups.length,2);
   const schedule = groups.find(group => group.fields.includes('rothSchedule'));
-  const reverted = testSetting(projected(plan),edited,schedule);
+  const reverted = undoSetting(projected(plan),edited,schedule);
   assert.equal(Object.hasOwn(reverted.undo,'rothSchedule'),false);
-  const total = testSetting(projected(plan),edited,groups.find(group => group.fields.includes('balanceCash')));
+  const total = undoSetting(projected(plan),edited,groups.find(group => group.fields.includes('balanceCash')));
   assert.equal(total.checkAccounts,true);
   assert.deepEqual(total.undo.accountList,plan.accountList);
   assert.notEqual(total.undo.accountList.balanceCash,plan.accountList.balanceCash);
@@ -138,7 +137,7 @@ test('an invalid individual undo is refused without mutating the plan', () => {
   const plan = {...funded,retirementAge:65};
   const edited = {...plan,retirementAge:61,planThroughAge:62};
   const group = changeGroups(baselineChanges(plan,edited)).find(group=>group.fields.includes('retirementAge'));
-  const result = testSetting(projected(plan),edited,group);
+  const result = undoSetting(projected(plan),edited,group);
   assert.equal(result.undo,undefined);
   assert.match(result.issue,/check the related entries/);
   assert.equal(edited.retirementAge,61);

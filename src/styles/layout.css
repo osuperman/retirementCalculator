@@ -77,11 +77,21 @@
   .scenario-toolbar select { min-width:0; max-width:160px; }
   .planner-header .forecast-toolbar,.planner-header .scenario-toolbar {gap:6px}
 }
+/* Make room for the arrows: the magnifier stands alone, and the plan name
+   narrows while Revert and Save are showing. */
+@media (min-width:971px) and (max-width:1400px) {
+  html:not([data-reading]) .search-launch > span {position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap}
+  html:not([data-reading]) .search-launch kbd {display:none}
+}
+@media (min-width:971px) and (max-width:1450px) {
+  .planner-app .planner-header:has(.plan-save[data-dirty=true]) #scenario-picker {max-width:150px}
+}
 @media (max-width:970px) {
-  .planner-app .planner-header {display:grid;grid-template-columns:minmax(0,1fr) auto auto}
+  .planner-app .planner-header {display:grid;grid-template-columns:auto minmax(0,1fr) auto auto}
+  .planner-header h1:not(:has(+ .trail-controls)) {grid-column:span 2}
   .planner-header .plan-save {grid-column:1/-1;justify-self:center}
-  .planner-header .forecast-toolbar {margin-left:0;grid-row:2}
-  .planner-header .scenario-toolbar {grid-column:2/-1;grid-row:2;justify-self:end}
+  .planner-header .forecast-toolbar {margin-left:0;grid-area:2/1/3/3}
+  .planner-header .scenario-toolbar {grid-column:3/-1;grid-row:2;justify-self:end}
 }
 /* A phone keeps the menu, search and Help in one bar that stays on screen.
    The plan, forecast and dollar choices share the gray band under it. */
@@ -89,7 +99,11 @@
   .planner-app .planner-header {
     position:sticky; top:0; z-index:35; display:flex; flex-wrap:nowrap; gap:0; min-height:52px; padding:4px 12px 4px 60px;
   }
-  .planner-app .planner-header h1 {flex:1; min-width:0; font-size:18px}
+  .planner-app .planner-header h1 {min-width:0; font-size:18px}
+  /* No room for the name beside the arrows. Screen readers still hear it. */
+  @media (max-width:520px) {
+    .planner-app .planner-header h1 {position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap}
+  }
   .planner-app .planner-header .search-launch {justify-content:center; width:44px; padding-inline:0; background:none; color:var(--interactive)}
   .planner-app .planner-header .search-launch > span,.plan-band #plan-actions-trigger > b {
     position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap;
@@ -116,7 +130,7 @@
   .plan-band .forecast-toolbar {grid-area:2/1; gap:6px; margin:0; min-width:0}
   .plan-band .forecast-toolbar label {display:block; font-size:14px; color:var(--ink-secondary)}
   .planner-app .plan-band .forecast-toolbar select {min-width:0}
-  .plan-band .dollar-switch {grid-area:2/2/3/4; display:flex; justify-content:end; --switch-gap:18px}
+  .plan-band .dollar-switch {grid-area:2/2/3/4; justify-self:end; align-self:end; border:0; --tab-pad-x:6px}
   .plan-band .dollar-switch[data-unused] {visibility:hidden}
 }
 @media (max-width:360px) {
@@ -150,7 +164,6 @@
 .changes-panel { position:sticky; top:calc(var(--workspace-header-height,0px) + 24px); max-height:calc(100vh - var(--workspace-header-height,0px) - 44px); overflow-y:auto; padding:16px; border:1px solid var(--line-strong); border-radius:var(--radius-notice); background:var(--surface); }
 .changes-heading { display:flex; align-items:center; justify-content:space-between; }
 .changes-heading h2 { font-size:18px; font-weight:700; }
-.changes-panel > .notice { margin-bottom:0; }
 .changes-panel > .text-action { margin-top:4px; text-align:left; text-wrap:balance; }
 .changes-panel > .muted { line-height:1.35; }
 .workspace-content > .dashboard-overview { padding:0 0 20px; }
@@ -163,7 +176,7 @@
 }
 
 .workspace-years .dashboard-charts,.workspace-years .plan-explanation,.workspace-years .report-notes { display:none; }
-.workspace-plan .report-notes { margin-top:24px; }
+@media screen { .workspace-plan .plan-report > * { margin-block:0; } }
 .workspace-plan .report-notes > div { box-shadow:none; }
 .settings-view .field-error {margin-top:6px;font-weight:600;color:var(--negative-ink)}
 @media (max-width:1100px) {

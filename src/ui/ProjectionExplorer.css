@@ -5,12 +5,11 @@
   .pv-update button {margin:0}
   .settings-editor .edit-result {margin:5px 0}
   .projection-view {container-type:inline-size;font-variant-numeric:tabular-nums}
-  .pv-toolbar,.pv-display,.pv-selector,.pv-years,.pv-panel dl>div {display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+  .pv-toolbar,.pv-display,.pv-years,.pv-panel dl>div {display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
   .pv-toolbar,.pv-panel dl>div {justify-content:space-between}
   .pv-toolbar {gap:0 18px;margin-bottom:6px}
   .pv-toolbar h3 {font:700 18px/1.3 var(--display-font);color:var(--ink)}
   .pv-display {gap:0 18px}
-  .pv-selector {flex-wrap:nowrap;gap:0 var(--switch-gap)}
   .pv-marks button {background:var(--paper);border:1px solid var(--line-strong)}
   .pv-content {display:grid;grid-template-columns:minmax(0,1fr) clamp(284px,26.3cqw,340px);column-gap:32px;align-items:start}
   .pv-content>div {min-width:0}
@@ -92,7 +91,7 @@
     @container (min-width:781px) {
       .projection-view:not(.pv-large) .year-plot.pv-curve {min-height:clamp(84px,100vh - 648px,104px)}
       .projection-view:not(.pv-large) .year-plot.pv-bars {min-height:116px}
-      .pv-toolbar {margin-bottom:2px}
+      .pv-toolbar {margin-bottom:4px}
       .pv-trip dl > div {padding-top:1px;line-height:1.22}
       html:not([data-reading],[data-space]) .pv-trip:has(> .pv-curve):has(.pv-breakdown:not([open])):not(:has(> .pv-worth > p)) {
         & > .pv-worth {grid-area:1/1/3/2;align-self:end;min-height:0;border-top:0}
@@ -194,7 +193,7 @@
   .year-plot .selected-year-line line {pointer-events:none;filter:drop-shadow(1px 0 var(--surface)) drop-shadow(-1px 0 var(--surface))}
   :is(.dashboard-charts,.annual-flow-chart,.projection-view) > div.bg-surface {padding:clamp(18px,3.1cqw,32px);container-type:inline-size;border-radius:var(--radius-panel)}
   .chart-heading {max-width:72ch;margin-bottom:12px}
-  .chart-heading h2,.annual-flow-chart .funding-heading h3 {font:600 clamp(24px,3cqw,28px)/1.15 var(--display-font);letter-spacing:-.02em;color:var(--ink)}
+  .chart-heading h2 {font:600 clamp(24px,3cqw,28px)/1.15 var(--display-font);letter-spacing:-.02em;color:var(--ink)}
   .chart-heading p {font-size:16px;color:var(--ink-muted);margin-top:6px}
   /* One chart by account. The year's amounts read down the left. */
   :is(.portfolio-chart,.account-split) {container-type:inline-size;font-variant-numeric:tabular-nums}
@@ -209,28 +208,32 @@
   .selected-accounts dt > :is(span,svg) {flex:none}
   .selected-accounts dt > span,.pv-breakdown i {width:14px;height:14px;flex:none;border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:var(--radius-mark)}
   .dashboard-charts .explore-details {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;border:0;padding:8px 0}
-  .explore-details h2 {grid-column:1/-1;font-size:22px;margin:0 8px 4px}
   .dashboard-charts .explore-details button {padding:20px 22px;background:var(--brand-tint);border:0;border-radius:var(--radius-card);gap:12px}
   .dashboard-charts .explore-details button:hover {background:var(--brand-tint-hover)}
   .dashboard-charts .explore-details small {display:block;margin:4px 0 0;color:var(--ink-tertiary)}
   .dashboard-charts .explore-details strong {font-size:16px}
   .plan-explanation {padding:0;margin-top:18px;border:0}
   .portfolio-explanation,.estimate-notes {color:var(--ink-secondary);font-size:15px;line-height:1.5;overflow-wrap:anywhere}
-  :is(.portfolio-explanation,.estimate-notes) h2 {font:600 clamp(24px,3cqw,28px)/1.15 var(--display-font);letter-spacing:-.02em;color:var(--ink)}
   :is(.portfolio-explanation,.estimate-notes) :is(h3,strong) {color:var(--ink)}
-  .portfolio-explanation {background:var(--canvas);padding:clamp(12px,3cqw,32px) 8px 8px}
-  .portfolio-intro {color:var(--ink-muted);font-size:16px;margin-top:6px}
+  .portfolio-intro {color:var(--ink-muted);font-size:16px}
+  /* Parts of Summary that repeat or explain the results stay closed until someone asks for them. */
+  .summary-more {border-block:1px solid var(--line-strong)}
+  .plan-report > .report-notes > .summary-more {border:0}
+  .summary-more > details + details {border-top:1px solid var(--line-soft)}
+  .plan-report > .report-notes > .summary-more > details:first-child {border-top:0}
+  .summary-more .section-label {font-size:18px;font-weight:600;color:var(--ink)}
+  .summary-more .section-value:not([data-muted=true]) {color:var(--ink)}
+  .fold-body {padding:4px 0 24px;container-type:inline-size}
   .portfolio-factors {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 28px;margin:28px 0 36px}
   .portfolio-figure {display:block;font:600 clamp(24px,3cqw,32px)/1.2 var(--display-font);letter-spacing:-.02em;color:var(--interactive);margin-bottom:8px}
   .portfolio-factors h3 {font-size:clamp(18px,1.54cqw,18px);line-height:1.3;font-weight:700;margin-bottom:6px}
-  .portfolio-explanation > h3 {font-size:20px;font-weight:700}
+  .portfolio-explanation .fold-body > h3 {font-size:20px;font-weight:700}
   .portfolio-questions,.estimate-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 36px;margin-top:12px}
   .portfolio-questions strong {display:block}
   .portfolio-roth {background:var(--brand-tint);border-radius:var(--radius-card);padding:20px 24px;margin-top:28px;font-size:16px}
-  .estimate-notes {background:var(--surface);border-radius:var(--radius-panel);padding:clamp(18px,3.1cqw,32px)}
-  .estimate-columns {margin-top:20px;column-gap:48px}
+  .estimate-columns {margin-top:4px;column-gap:48px}
   .estimate-columns li + li {margin-top:16px}
-  .estimate-notes > p {margin-top:8px;padding-top:16px;border-top:1px solid var(--line-soft);font-size:16px;font-weight:600}
+  .estimate-notes .fold-body > p {margin-top:8px;padding-top:16px;border-top:1px solid var(--line-soft);font-size:16px;font-weight:600}
   @container (max-width:860px) {
     .portfolio-factors {grid-template-columns:minmax(0,1fr)}
   }
@@ -244,7 +247,7 @@
   :is(.portfolio-explanation,.estimate-notes) h2 {font-size:16px;font-weight:700}
   .portfolio-explanation h3 {font-weight:700;margin-top:8px}
   .portfolio-figure {display:none}
-  .portfolio-roth,.estimate-notes > p {margin-top:8px}
+  .portfolio-roth,.estimate-notes .fold-body > p {margin-top:8px}
   .estimate-notes li {margin-top:6px;break-inside:avoid}
 }
 strong > .milestone-icon,.outlook-chart-panel p .milestone-icon {

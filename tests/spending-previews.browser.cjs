@@ -1,7 +1,7 @@
 // Run against a local production build. Only fictional plans in a fresh context.
 const { chromium }=require('playwright');
 const assert=require('node:assert/strict');
-const { openPlannerPage }=require('./menu-helpers.cjs');
+const { openPlannerPage, openFold }=require('./menu-helpers.cjs');
 const button=(scope,name)=>scope.getByRole('button',{name,exact:true});
 const built=process.env.SPENDING_BUILD || 'dist';
 const shot=async (target,name)=>{
@@ -33,7 +33,8 @@ async function run() {
     await page.evaluate(([key,data])=>localStorage.setItem(key,JSON.stringify(data)),[STORE_KEY,saved]);
     const read=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),STORE_KEY);
     await page.reload();
-    const panel=page.locator('.dashboard-tests .everyday-comparison:visible');
+    await openFold(page,'.spending-fold');
+    const panel=page.locator('.spending-fold .everyday-comparison:visible');
     await panel.getByText('$4,916.67',{exact:true}).waitFor({timeout:30000});
     assert.match(await panel.innerText(),/\$4,250\s+\$51,000/);
     await shot(panel,'spending-comparison');

@@ -18,4 +18,12 @@ async function openPageSection(page, name) {
   await sections.getByRole('button', {name, exact:true}).click();
 }
 
-module.exports = {openPlannerPage, openPageSection};
+// Open a closed section, such as one on Summary, by its class.
+async function openFold(page, fold) {
+  const section = page.locator(fold);
+  await section.waitFor();
+  if (!await section.evaluate(node => node.open)) await section.locator(':scope > summary').click();
+  return section;
+}
+
+module.exports = {openPlannerPage, openPageSection, openFold};

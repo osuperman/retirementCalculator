@@ -11,7 +11,7 @@ export function RetirementBrief({ inputs, results, rows, shortfall, real, change
     <div className="print:hidden">
       {story.year != null && <button className="text-action" type="button" onClick={() => onYear(story.year)}>See how you’d pay for {yearLabel(story.year,rows)}</button>}
       <button className="text-action" type="button" onClick={open}>{story.action}</button>
-      {changed && <button className="text-action" type="button" onClick={onChanges}>What changed and why?</button>}
+      {changed && <button className="text-action" type="button" onClick={onChanges}>Open Quick edits</button>}
     </div>
   </section>;
 }

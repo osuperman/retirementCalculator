@@ -85,7 +85,7 @@ export function yearAnswer(row, { money, closingMoney, couple = false, short = f
   // Long lists stop being readable, so group them.
   const describeSource = item => {
     const amount = figure(item.amount,flow.income.includes(item)?'in':'transfer');
-    if (item.key === 'cash') return [amount,' in cash'];
+    if (item.key === 'cash') return [amount,' from your cash and savings accounts'];
     if (item.key === 'taxable') return [amount,` from selling investments in your ${couple ? 'shared ' : ''}brokerage account`];
     const source = couple && item.key === 'k401' ? 'your pre-tax workplace plans' : SPOKEN[item.key] ?? item.label;
     return [amount,' from '+source];
@@ -94,12 +94,16 @@ export function yearAnswer(row, { money, closingMoney, couple = false, short = f
     : [...(flow.income.length ? [[figure(total(flow.income),'in'),' from income']] : []), [figure(drawn,'transfer'),' from your accounts']];
   if (flow.saved) highlight('Money left over','deposit',flow.saved.amount,'',` goes to ${flow.saved.destination} and stays in your portfolio.`,'transfer');
   const taxLabel = row.tax === row.stateTax ? 'state income tax' : row.earlyPenalty > 0 ? 'taxes and penalties' : 'taxes';
+  // Needs a real budget and no unpaid amount, even one too small to count as a shortfall.
+  const covered = row.spending > 0 && !missingBudget && !short && !flow.gap.length && sources.length > 0;
   const costs = row.spending > 0 && missingBudget ? ['This year’s projected costs total ',need,' before everyday retirement spending.']
+    : covered ? ['You’re covered this year. You’d need ',need]
     : row.spending > 0 ? ['You’d need ',need,' this year.']
     : row.tax > 0 ? ['This year’s projection includes ',need,` for ${taxLabel} and no living expenses.`]
     : ['Your plan shows no bills or taxes this year.'];
   if (!sources.length) return answer(...costs,flow.costs>0 ? ' Your plan shows no income or available funds to cover it.' : '');
   const funding = short ? [' Your plan can pay only ',figure(flow.received),', using ']
+    : covered ? [flow.saved ? ', and you’d receive ' : ', and your plan uses ']
     : [flow.saved ? ' You’d receive ' : ' Your plan uses '];
   return answer(...costs,...funding,...join(parts),'.');
 }

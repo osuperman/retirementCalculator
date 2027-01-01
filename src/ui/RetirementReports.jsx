@@ -69,26 +69,21 @@ function SectionNav({blocks,active,go,id,index}) {
 function ReportSection({block,report,props,year,pick}) {
   const [table,setTable]=useState(false);
   const [expanded,expand]=useState(false);
+  const id=useId();
   const {key,data,note}=block;
   const view=key==='timeline'?'Timeline':key==='actions'?'Checklist':key==='assumptions'?'Overview':'Chart';
   const {onGo,onYear}=props;
   return <div className={expanded?'rr-expanded':undefined}>
-    <div className="rr-line">
+    <div className={'rr-line'+(data.length?' tab-row':'')}>
       <h3>{headings[key]}</h3>
       {!!data.length && <div className="rr-buttons">
         {!table && hasChart(key) && (block.trend || data).length>1 &&
-          <button className="secondary-action" onClick={()=>expand(!expanded)}>{expanded?'Close chart':'Expand chart'}</button>}
-        <div role="group" aria-label="Display section" className="control-switch rr-switch">
-          <button aria-pressed={!table} onClick={()=>setTable(false)}>{view}</button>
-          <button aria-pressed={table} onClick={()=>setTable(true)}>Table</button>
-        </div>
+          <button className="text-action" onClick={()=>expand(!expanded)}>{expanded?'Close chart':'Expand chart'}</button>}
+        <PageTabs id={id} label="Display section" tabs={[['view',view],['table','Table']]}
+          value={table?'table':'view'} onChange={key=>setTable(key==='table')}/>
       </div>}
     </div>
-    <p className="rr-basis">{report.title}. {period(report)}, projected amounts in {dollars(report).toLowerCase()}.</p>
-    <SaleNotice sale={block.sale} onSelect={key==='estate' || data.length===1 ? onYear : pick}/>
-    <InheritanceNotice deposit={block.deposits} onSelect={data.length===1 ? onYear : pick}/>
-    {(block.sale || block.inheritance) && key==='spending' && <p>Deposits go to cash or your brokerage account. We show them separately from regular income and withdrawals. Spending and investment returns also affect your year-end balance.</p>}
-    {block.sale && key==='estate' && <p>After the sale, the estimate leaves out your main home and its mortgage. The portfolio already reflects the deposit.</p>}
+    <div {...(data.length ? {role:'tabpanel',id:id+'-panel','aria-labelledby':id+(table?'-table':'-view')} : {})}>
     {!data.length ? <div className="notice">
       <p>{key==='property'?'There are no additional properties or loans to show for these years.':
         key==='estate'?'We need your estate settings to show this estimate.':'There are no entries for these years.'}</p>
@@ -99,7 +94,15 @@ function ReportSection({block,report,props,year,pick}) {
       {block.trend && <><h4>Year-end portfolio value</h4>
         <ReportTable yearRows={report.yearRows} block={{heading:'Year-end portfolio value',columns:['Year','Year-end portfolio value'],data:block.trend,sale:block.sale}} {...{onYear,year}}/></>}
     </>:<SectionVisual {...{block,report,year,pick,onGo,onYear}}/>}
+    <div className="rr-events-after">
+      <SaleNotice sale={block.sale} onSelect={key==='estate' || data.length===1 ? onYear : pick}/>
+      <InheritanceNotice deposit={block.deposits} onSelect={data.length===1 ? onYear : pick}/>
+    </div>
+    {(block.sale || block.inheritance) && key==='spending' && <p>Deposits go to cash or your brokerage account. We show them separately from regular income and withdrawals. Spending and investment returns also affect your year-end balance.</p>}
+    {block.sale && key==='estate' && <p>After the sale, the estimate leaves out your main home and its mortgage. The portfolio already reflects the deposit.</p>}
+    <p className="rr-basis">{report.title}. {period(report)}, projected amounts in {dollars(report).toLowerCase()}.</p>
     {note && <p className="rr-note">{note}</p>}
+    </div>
   </div>;
 }
 

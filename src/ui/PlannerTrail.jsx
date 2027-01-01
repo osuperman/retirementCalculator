@@ -44,9 +44,9 @@ function capture(route,reading,last) {
   const toolbar = workspaceScrollOffset();
   let source = document.activeElement || document.body;
   const navigation = !source.closest('.workspace-content') || source.closest('.overview-heading,.page-views');
-  // Reaching the heading to use Forward can scroll the previous section
-  // offscreen. A round trip should still return to the same result.
-  if (source.closest('.trail-heading') && last?.top && window.scrollY<=toolbar &&
+  // On a short window the header scrolls away, so reaching Forward can move the
+  // previous section offscreen. A round trip should still return to the same result.
+  if (source.closest('.trail-controls') && last?.top && window.scrollY<=toolbar &&
       route.activeTab!=='settings' && route.activeTab===last.activeTab && route.anchor===last.anchor)
     return {...last,...route};
   let rowTitle, openRows, monthLabel, month;
@@ -158,13 +158,15 @@ export function usePlannerTrail(enabled,route,restore,heading) {
     if (route.anchor && !target.anchor) return target.top===0?'the top':'your previous spot';
     return label(target);
   };
-  const controls=<nav className="return-path print:hidden" aria-label="Page history">
-    <Direction name={prev && destination(prev)} go={go}/>
-    <Direction forward name={next && destination(next)} go={go}/>
-  </nav>;
-  const location=<RecentPages key={position} {...{entries,position,destination,go,reading}}
-    detail={route.activeTab==='settings' || pageLinks[route.activeTab]?.some(link=>link.anchor) ? null : currentSection}/>;
-  return {remember,controls,location,keep,reading,back:()=>go(-1)};
+  const controls=<div className="trail-controls">
+    <nav className="return-path" aria-label="Page history">
+      <Direction name={prev && destination(prev)} go={go}/>
+      <Direction forward name={next && destination(next)} go={go}/>
+    </nav>
+    <RecentPages key={position} {...{entries,position,destination,go,reading}}
+      detail={route.activeTab==='settings' || pageLinks[route.activeTab]?.some(link=>link.anchor) ? null : currentSection}/>
+  </div>;
+  return {remember,controls,keep,reading,back:()=>go(-1)};
 }
 
 function restoreLocation(target,heading) {

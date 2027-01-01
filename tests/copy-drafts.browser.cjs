@@ -64,7 +64,7 @@ async function check() {
     assert.equal(await activeAnnual.innerText(),'$57,000 a year');
     assert.match(await editor.locator('.rb-preview').innerText(),/57,000/);
     await openPlannerPage(page,'Quick edits','Edit my plan');
-    await button(page.locator('.changes-panel'),'Undo these changes').click();
+    await button(page.locator('.changes-panel'),'Undo all edits').click();
     await page.locator('.changes-heading button').click();
     await spending();
     assert.equal(await amount.inputValue(),'850');

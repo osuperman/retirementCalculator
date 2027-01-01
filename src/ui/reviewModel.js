@@ -232,14 +232,13 @@ export function startYearReview(inputs, now) {
   const couple = inputs.mode === 'couple';
   const start = (couple ? inputs.couple.shared : inputs).projectionStartYear;
   if (!(start < now)) return [];
-  const age = owner => ({owner,fields:['currentAge'],links:[{field:'currentAge',action:'Edit age now'}],
-    name:couple ? personName(inputs,owner) : undefined});
-  return [{id:'review-start-year',topic:'Update for '+now,impact:'the years in your plan',action:'Edit first year',
-    informational:false,blocking:false,
-    message:`This plan starts in ${start}. To update it for ${now}, change the first year, ${couple ? 'both ages' : 'your age'
-      } and your January 1 balances together. If you change only the age, retirement moves to a different year.`,
-    targets:[{owner:couple ? 'shared' : 'individual',fields:['projectionStartYear'],links:[{field:'projectionStartYear',action:'Edit first year'}],
-      name:couple ? 'Household' : undefined}, ...(couple ? ['primary','spouse'] : ['individual']).map(age)]}];
+  const age = owner => ({owner,fields:['currentAge'],name:couple ? personName(inputs,owner) : undefined});
+  return [{id:'review-start-year',topic:'Update for '+now,impact:'the years in your plan',action:'Update my plan for '+now,
+    tool:'newYear',informational:false,blocking:false,
+    message:`This plan starts in ${start}. Update the first year, ${couple ? 'both ages' : 'your age'
+      } and your January 1 balances in one window. If you change only the age, retirement moves to a different year.`,
+    targets:[{owner:couple ? 'shared' : 'individual',fields:['projectionStartYear'],name:couple ? 'Household' : undefined},
+      ...(couple ? ['primary','spouse'] : ['individual']).map(age)]}];
 }
 
 export function fieldReviews(items, owner, key) {

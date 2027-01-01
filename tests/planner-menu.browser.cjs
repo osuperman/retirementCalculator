@@ -34,10 +34,10 @@ async function check(viewport) {
     };
     const position = () => p.evaluate(()=>window.scrollY);
     await button('Summary').waitFor();
-    const back=p.locator('.overview-heading .return-back');
-    const forward=p.locator('.overview-heading .return-forward');
-    const recent=p.locator('.overview-heading .return-current');
-    assert.equal(await back.count(),1,'Every page heading reserves space for Back');
+    const back=p.locator('.planner-header .return-back');
+    const forward=p.locator('.planner-header .return-forward');
+    const recent=p.locator('.planner-header .return-current');
+    assert.equal(await back.count(),1,'The header reserves space for Back');
     assert.ok(await back.isDisabled() && await forward.isDisabled());
     const searchX=(await p.locator('.planner-header .search-launch').boundingBox()).x;
     const resize = p.getByRole('separator',{name:'Resize sidebar'});
@@ -95,7 +95,7 @@ async function check(viewport) {
 
     // The local section list leaves the global menu intact.
     await parts.click();
-    assert.equal(await local.locator('li button:visible').count(),13);
+    assert.equal(await local.locator('li button:visible').count(),14);
     assert.equal(await local.getByRole('button',{name:'Portfolio over time',exact:true}).count(),0);
     assert.equal(await local.locator('[aria-current=location]').count(),1);
     assert.ok(await local.locator('[aria-current=location]').getAttribute('aria-describedby'));
@@ -110,7 +110,8 @@ async function check(viewport) {
     assert.equal(await parts.getAttribute('aria-expanded'),'false');
     await openPageSection(p,'Annual cash flow');
     await expectLocation('Summary · Annual cash flow');
-    await scroll('.dashboard-charts .explore-details');
+    // The closed sections share the last screen, so choosing one from the list names it.
+    await openPageSection(p,'Explore the details');
     await expectLocation('Summary · Explore the details');
     await button('Expand groups').click();
     assert.equal(await sidebar.locator('.planner-destination:visible').count(),29);
@@ -223,6 +224,10 @@ async function check(viewport) {
     assert.equal(await toggle.locator('span').last().innerText(),'Spending');
     await p.locator('.healthcare-shortcut').click();
     await p.locator('.retirement-healthcare[open] > summary:focus').waitFor();
+    // A green tint marks the title, then clears.
+    const marked=count=>p.waitForFunction(n=>document.querySelector('.retirement-healthcare > summary').getAnimations().length===n,count);
+    await marked(1);
+    await marked(0);
     assert.equal(await back.getAttribute('aria-label'),'Back to Everyday costs in retirement');
     await recent.click();
     await p.locator('.return-list').getByRole('button',{name:'Back to Everyday costs in retirement',exact:true}).click();

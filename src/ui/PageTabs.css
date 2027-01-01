@@ -1,6 +1,13 @@
-.page-tabs {display:flex;flex-wrap:wrap;width:fit-content;max-width:100%;margin-bottom:16px}
-@media print {.page-tabs {display:none}}
+.page-tabs {display:flex;flex-wrap:wrap;margin-bottom:var(--tabs-gap,16px);border-bottom:1px solid var(--line)}
+/* Tabs beside a heading stand on the line under that heading. */
+.tab-row {--tabs-gap:0;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--line)}
+.tab-row .page-tabs {border:0}
+@media print {
+  .page-tabs {display:none}
+  .tab-row {border:0}
+}
 @media (max-width:760px) {
-  .page-tabs {width:100%}
+  /* One row, so every tab stands on the line. Larger text may need more rows. */
+  html:not([data-reading]) .page-tabs {flex-wrap:nowrap;--tab-pad-x:6px}
   .page-tabs button {flex:1 1 auto;text-wrap:balance}
 }

@@ -5,8 +5,6 @@
 .metric-detail summary { padding:4px 0; }
 .baseline-changes { margin:12px 0; padding-left:18px; list-style:disc; }
 .baseline-changes li { margin:6px 0; }
-.baseline-impact { display:grid; gap:8px; margin-top:12px; }
-.baseline-impact > div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; }
 /* Simulate different markets: the answer, the chart, then what sits behind them. */
 .risk-analysis :is(p,li,summary,.risk-run,.risk-assumptions) { font-size:var(--read-size,14px); line-height:1.5; }
 .risk-analysis h3 { font:700 18px/1.3 var(--display-font); color:var(--ink); }
@@ -56,7 +54,7 @@
   .risk-fixes li > span { text-align:left; }
 }
 .overview-heading h2 { font-weight:700; outline:none; }
-.dollar-switch { display:flex; flex-shrink:0; }
+.dollar-switch { display:flex; flex-shrink:0; border-bottom:1px solid var(--line); }
 .compact-metric { position:relative; padding:0 15px; border-right:1px solid var(--line); font-variant-numeric:tabular-nums; }
 .compact-metric:first-child { padding-left:0; }
 .compact-metric:last-child { border:0; }
@@ -70,15 +68,17 @@
 .quick-sidebar { position:sticky; top:24px; max-height:calc(100dvh - var(--workspace-header-height,0px) - var(--cue-height,0px) - 44px); overflow-y:auto; overflow-x:hidden; }
 .quick-controls { display:grid; gap:4px; margin-top:12px; }
 .quick-control {
-  display:grid; grid-template-columns:minmax(0,1fr) 5.25rem; column-gap:8px;
+  display:grid; grid-template-columns:minmax(0,1fr) 6.25rem; column-gap:8px;
   align-items:center; min-width:0;
 }
 .quick-control label { font-size:14px; font-weight:600; line-height:1.3; color:var(--ink-secondary); }
 .quick-control input { width:100%; min-width:0; }
 .quick-control input[type=number] { text-align:right; }
 .quick-control :is(input[type=range],[role=status]) { grid-column:1/-1; }
+.quick-spending p { font-size:var(--read-size,14px); line-height:1.4; color:var(--ink-secondary); }
+.quick-spending p strong { color:var(--ink); }
 @media (min-width:761px) {
-  html[data-reading] .quick-control { grid-template-columns:minmax(0,1fr) 6rem; }
+  html[data-reading] .quick-control { grid-template-columns:minmax(0,1fr) 7rem; }
 }
 .muted { font-size:14px; line-height:1.6; color:var(--ink-muted); }
 .baseline-controls { margin-top:18px; padding:16px 2px; border-top:1px solid var(--line); font-size:14px; line-height:1.6; }
@@ -88,7 +88,6 @@
 .chart-explainer { margin-top:4px; color:var(--ink-muted); font-size:14px; max-width:78ch; }
 .chart-explainer p { margin:8px 0; line-height:1.6; }
 .explore-details { border-top:1px solid var(--line); padding:18px 4px 0; }
-.explore-details h2 { font-size:16px; font-weight:700; margin-bottom:8px; }
 .explore-details button { width:100%; display:flex; align-items:center; justify-content:space-between; text-align:left; border-bottom:1px solid var(--line); padding:12px 6px; transition:background .15s; }
 .explore-details button:hover { background:var(--brand-tint); }
 .explore-details strong { font-size:14px; }
@@ -109,6 +108,7 @@
   .quick-control { grid-template-columns:minmax(0,1fr); grid-template-rows:1fr auto auto; }
   .quick-control label { margin-bottom:4px; align-self:end; }
   html[data-reading] .quick-controls { grid-template-columns:minmax(0,1fr); }
+  .quick-spending { grid-column:1/-1; }
   .baseline-controls { margin:10px 0 0; padding:8px 0 0; }
 
   .explore-details small { display:block; margin:4px 0 0; }

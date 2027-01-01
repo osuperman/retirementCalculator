@@ -6,6 +6,48 @@
   width:100%;
   margin-top:6px;
 }
-.baseline-controls .baseline-impact {font-variant-numeric:tabular-nums}
-.baseline-controls .single-change {margin-top:12px;border-block:1px solid var(--line);padding-block:4px}
+.baseline-controls .baseline-changes {padding:0;list-style:none}
+.change-row + .change-row {border-top:1px solid var(--line);padding-top:6px}
+.change-line {display:flex;align-items:start;justify-content:space-between;gap:12px}
+.change-line > div {min-width:0;padding-block:6px}
+.change-line .text-action {flex:none}
+/* Room for the longest usual result, so the first edit never moves the entry being changed. */
+.changes-panel {
+  --panel-pad:16px;
+  --panel-head:44px;
+  --result-room:calc(var(--read-size,14px) * 1.42 * 6 + 94px);
+  scroll-padding-top:var(--panel-head);
+}
+.compact-layout .changes-panel {--panel-pad:12px}
+/* Name and Close stay put, and cover the panel's own padding. */
+.changes-panel .changes-heading {
+  position:sticky;top:calc(-1 * var(--panel-pad));z-index:2;
+  min-height:var(--panel-head);background:var(--surface);
+}
+.changes-result {
+  min-height:var(--result-room);margin-bottom:10px;padding:10px 12px 8px;
+  background:var(--brand-tint);border-radius:var(--radius-notice);
+  font-size:var(--read-size,14px);line-height:1.42;overflow-wrap:anywhere;
+}
+.changes-result p + p {margin-top:6px}
+.result-bills {font-weight:600}
+.result-bills[data-short=true] {color:var(--negative-ink)}
+.result-change {display:block;font-size:max(20px,var(--read-size,14px));line-height:1.25;font-variant-numeric:tabular-nums}
+/* The same colors as the two lines in the portfolio chart. */
+.result-bars {
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:8px;
+  margin-block:4px;font-variant-numeric:tabular-nums;
+  & > div {display:contents}
+  & dd {display:grid;grid-template-columns:subgrid;grid-column:2/-1;align-items:center;text-align:right;font-weight:600}
+  & dd::before {content:'';width:var(--share);height:10px;border-radius:var(--radius-mark);background:var(--chart-savings)}
+  & > :first-child dd::before {background:var(--chart-comparison)}
+}
+@media (min-height:600px) and (min-width:761px),(min-height:700px) {
+  .changes-panel {scroll-padding-top:calc(var(--panel-head) + var(--result-room) + 4px)}
+  .changes-result {position:sticky;top:calc(var(--panel-head) - var(--panel-pad));z-index:1}
+}
+@media (max-width:760px) {
+  .changes-panel {--panel-head:52px;--result-room:calc(var(--read-size,14px) * 1.42 * 4 + 102px)}
+  .result-change {display:inline}
+}
 .baseline-controls .baseline-actions {gap:4px 12px}

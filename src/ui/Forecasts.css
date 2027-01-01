@@ -15,7 +15,7 @@
 .forecast-strip h3,.forecast-view h3 { font-size:16px; font-weight:650; }
 .forecast-view h3 { font-size:18px; }
 .forecast-strip p,.forecast-view p,.forecast-actions span { font-size:14px; color:var(--ink-tertiary); margin-top:8px; line-height:1.55; }
-.dashboard-overview .forecast-strip {border:0;border-radius:var(--radius-panel);padding:clamp(18px,3.1cqw,32px);margin:0}
+.dashboard-overview .forecast-strip {border:0;border-radius:var(--radius-panel);padding:clamp(18px,3.1cqw,32px) 0;margin:0}
 .forecast-strip .forecast-heading h3 {font:600 clamp(24px,3cqw,28px)/1.15 var(--display-font)}
 .forecast-strip > p {font-size:15px;margin-top:6px;color:var(--ink-muted)}
 .forecast-cases {display:grid;gap:22px;margin-top:24px;font-size:16px}

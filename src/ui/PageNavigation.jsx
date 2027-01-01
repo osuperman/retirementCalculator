@@ -88,7 +88,7 @@ export function PageViews({active,page,reviewing,navigate,onPage,setSetupSlot}) 
   const [label, tabs] = pageTabs.find(([,items])=>items.some(([id])=>id===current)) || [];
   if (!tabs) return null;
   return <div className="page-views">
-    <nav className="control-switch plan-views" aria-label={label}>
+    <nav className="control-tabs plan-views" aria-label={label}>
       {tabs.map(([id,name])=><button type="button" key={id} title={id==='savings' ? SETTING_HINTS.savings : PAGE_HINTS[id]}
         aria-current={current===id ? 'page' : undefined}
         onClick={()=>{ if (current!==id) (id==='savings' ? onPage : navigate)(id); }}>{name}</button>)}

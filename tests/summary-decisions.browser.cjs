@@ -16,6 +16,8 @@ async function check() {
     const viewport={width:1536,height:780};
     const page=await browser.newPage({viewport,reducedMotion:'reduce'});
     page.setDefaultTimeout(10000);
+    // The plan starts in 2026. In a later year it also gets a reminder to update.
+    await page.clock.setFixedTime(new Date(2026,5,15));
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     await page.route('**/*',route=>{

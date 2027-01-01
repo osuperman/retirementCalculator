@@ -73,7 +73,7 @@ async function check() {
         assert.ok(await notice.locator('svg').isVisible());
         assert.match(await sale.innerText(),/Home sale, 2030, age 56/);
         assert.match(await notice.innerText(),/Inheritance, 2030, age 56/);
-        assert.match(await notice.innerText(),/2030-09-15, Estate, \$90,000 to cash/);
+        assert.match(await notice.innerText(),/September 15, 2030, Estate, \$90,000 to cash/);
         assert.equal((await notice.innerText()).match(/\$90,000/g).length,1);
         assert.ok(await notice.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       }
@@ -106,7 +106,7 @@ async function check() {
     await search('Quick guide','Quick guide');
     await p.locator('.rx-guide > details[open]').waitFor();
     await search('Breakdown','How the estimate was calculated');
-    await p.locator('.estate-highlight + details[open]').waitFor();
+    await p.locator('[data-jump=estate-steps][open]').waitFor();
     await search('inheritance','Inheritances');
     await entry.waitFor();
     assert.equal(await expanded.count(),1);

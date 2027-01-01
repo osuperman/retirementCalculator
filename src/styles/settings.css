@@ -63,7 +63,9 @@
 .settings-editor .section-body > p,.settings-editor .section-body > section,.settings-editor .section-body > details,.settings-editor .section-body > .grid,.settings-editor .section-body > .flex,.settings-editor .section-body > div:has(>label.flex),.settings-editor .section-body > div:has(>.text-xs):not(:has(input)) { grid-column:1/-1; }
 .settings-editor label { font-size:14px; }
 .settings-editor p { line-height:1.6; }
-.settings-steps { display:flex; justify-content:space-between; gap:12px; margin-top:20px; }
+.settings-end { display:flex; flex-wrap:wrap; align-items:center; gap:6px 28px; margin-top:20px; }
+.settings-steps { flex:1 1 320px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; }
+.guided-steps { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px 12px; }
 .financial-details { padding:18px!important; background:var(--canvas)!important; }
 .financial-group { grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 24px; border-top:1px solid var(--line); padding-top:16px; }
 .financial-group legend { font-size:16px; font-weight:600; padding-right:12px; margin-bottom:10px; }

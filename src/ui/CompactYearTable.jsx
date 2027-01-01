@@ -1,5 +1,5 @@
 import { SaleAmount } from './HomeSale.jsx';
-import { ageLabel, yearLabel } from './yearLabels.js';
+import { ageLabel, plainDetail, yearLabel } from './yearLabels.js';
 import { fmtMoneyFull, isShortfallYear } from '../finance/engine.js';
 import { moneyRole } from './moneyRoles.js';
 
@@ -28,7 +28,7 @@ export function CompactYearTable({ rows, adjustRow, summary, selectedYear, onSel
           </tr>
           {(row.homeSale || row.inheritanceDeposit) && <tr className="compact-year-events"><td colSpan={5}>
             {row.homeSale && <SaleAmount sale={row.homeSale}/>}
-            {row.inheritanceDeposit && <span className="cash-deposit">Inheritance: {row.inheritanceDeposit.detail}</span>}
+            {row.inheritanceDeposit && <span className="cash-deposit">Inheritance: {plainDetail(row.inheritanceDeposit.detail)}</span>}
           </td></tr>}
         </tbody>;
       })}

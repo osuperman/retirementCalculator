@@ -30,7 +30,8 @@ export function HelpMenu({beginner,onView,onGuide,onExplain,onGlossary,onGo,onAs
 
 export function PageHelp({tab,page,beginner,expanded,onToggle,onGlossary,onGo,temporary,guided,collapsible}) {
   const inline = collapsible && expanded === 'inline';
-  const open = expanded == null ? beginner && !collapsible : !!expanded;
+  // A first answer comes before its guide. Help still opens it.
+  const open = expanded == null ? beginner && !collapsible && !(guided==='rough' && tab==='plan') : !!expanded;
   if (!open && !temporary && !collapsible) return null;
   const guide = pageGuide(tab,page);
   function closeGuide() {

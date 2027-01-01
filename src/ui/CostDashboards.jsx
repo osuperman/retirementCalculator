@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Bar, Line, ReferenceDot } from 'recharts';
 import { PaleBar } from './PaleBar.jsx';
-import { ChartTooltip } from './ChartTooltip.jsx';
+import { ChartTooltip, SeriesMark } from './ChartTooltip.jsx';
 import { getDisplayInputs } from '../finance/engine.js';
 import { personName } from '../finance/fieldLabels.js';
 import { conversionLinks } from './editSources.js';
@@ -48,7 +48,7 @@ const healthViews = [
     note:'Marketplace premium assistance reduces medical costs. Medicare surcharges raise them. Health savings account withdrawals pay part of the bill and do not reduce the expense itself.'},
 ];
 
-function History({rows,view,onYear,real,selectedYear,onSelectYear}) {
+function History({rows,view,onYear,real,selectedYear,onSelectYear,metrics,shown}) {
   const fields = view.total ? [...view.series,view.total] : view.series;
   const {totals} = costSummary(rows,fields[0][0]);
   // Grouped bars can shrink to fractions of a pixel over long periods.
@@ -62,21 +62,22 @@ function History({rows,view,onYear,real,selectedYear,onSelectYear}) {
   const [local,pickLocal]=useState(selectedYear);
   const selected=rows.find(row=>row.year===(onSelectYear?selectedYear:local)) || rows[0];
   const pick=onSelectYear || pickLocal;
-  const legend=<>
-    <p>Totals for {yearSpan(first,last,rows)}, in {real ? 'today’s dollars' : 'future dollars'}</p>
-    {view.lines?<div className="cost-series" role="group" aria-label="Choose an amount to view on its own">
+  // The graph comes first, whole. Its totals follow, without repeating a figure.
+  const span=yearSpan(first,last,rows);
+  const marks=view.lines && <>
+    <div className="cost-series" role="group" aria-label="Choose an amount to view on its own">
       <button type="button" aria-pressed={!solo} onClick={()=>setFocus(null)}>{showAll}</button>
       {series.map(({key,label,index})=><span className="cost-choice" key={key}><button type="button" aria-pressed={solo===key} onClick={()=>setFocus(solo===key?null:key)}>
         <svg width="32" height="12" aria-hidden="true">{rows.length>1?<line x1="0" x2="32" y1="6" y2="6" stroke={palette[index]} strokeWidth="3" strokeDasharray={strokes[index]}/>:<circle cx="12" cy="6" r="5" fill={palette[index]}/>}</svg>
         <span>{label}</span> <b>{money(totals[key])}</b>
       </button><CostTip name={key}>{label}</CostTip></span>)}
-    </div>:<div className="cost-key">{series.map(({key,label,index})=>
-      <div key={key}><i aria-hidden="true" style={{color:palette[index]}}/><span>{label}<CostTip name={key}>{label}</CostTip></span><b>{money(totals[key])}</b></div>)}</div>}
-    {view.lines && <p>{view.note} Select a label to see its {mark} on its own.</p>}
+    </div>
+    <p>Amounts on these labels are totals for {span}. Select a label to see its {mark} on its own. {view.note}</p>
   </>;
   return <>
-    <MoneyYearPanel title={view.label} rows={rows} year={selected.year} pick={pick} legend={legend} real={real} onYear={onYear}
-      amounts={<dl>{fields.map(([key,label])=><div key={key} className="option-value"><dt>{label}</dt>
+    <MoneyYearPanel title={view.label} rows={rows} year={selected.year} pick={pick} marks={marks} real={real} onYear={onYear}
+      amounts={<dl>{fields.map(([key,label],i)=><div key={key} className="option-value">
+        <dt>{i<series.length && <SeriesMark color={palette[i]} line={view.lines} pale={!view.lines} dash={strokes[i]}/>}{label}</dt>
         <dd data-money={costRole(key,selected[key])}>{money(selected[key])}</dd></div>)}</dl>}
       empty={empty && <p className="pv-curve cost-empty" role="status">{solo?visible[0].label:view.label}: $0 in {rows.length===1?yearLabel(first,rows):'every year in this period'}. {solo?'Choose '+showAll+' to see the other amounts.':'Try a different period to see other years.'}</p>}
       label={(solo?visible[0].label:view.label)+' by year. Pick a year for its breakdown.'}
@@ -90,6 +91,12 @@ function History({rows,view,onYear,real,selectedYear,onSelectYear}) {
       {view.lines && visible.map(({key,index,hasAmount})=>hasAmount && <ReferenceDot key={key} x={selected.year}
         y={selected[key]} r={5} stroke="var(--surface)" strokeWidth={2} fill={palette[index]} isFront/>)}
     </MoneyYearPanel>
+    <section className="cost-totals">
+      <h3>Totals for {span}, in {real ? 'today’s dollars' : 'future dollars'}</h3>
+      {metrics}
+      {!view.lines && !series.every(({key})=>shown.includes(key)) && <div className="cost-key">{series.map(({key,label,index})=>
+        <div key={key}><i aria-hidden="true" style={{color:palette[index]}}/><span>{label}<CostTip name={key}>{label}</CostTip></span><b>{money(totals[key])}</b></div>)}</div>}
+    </section>
     {!view.lines && <p>{view.note}</p>}
     <details className="cost-ledger">
       <summary>Annual breakdown ({rows.length} {rows.length === 1 ? 'year' : 'years'})</summary>
@@ -177,15 +184,14 @@ function CostDashboard({health=false,inputs,results,real,onPage,onYear,onSetting
       </div>
       {gaps.length > 0 && <div className="notice cost-missing" data-level="warning">
         <strong>Some healthcare estimates are missing.</strong> The plan counts each blank amount as $0. Enter a yearly estimate or enter 0 if you expect no costs.
-        {gaps.map(target=><div key={target.owner+target.fields[0]}>
-          <button className="text-action" type="button" onClick={()=>onSetting(target)}>{target.label}</button>
-        </div>)}
+        <div>{gaps.map(target=>
+          <button key={target.owner+target.fields[0]} className="text-action" type="button" onClick={()=>onSetting(target)}>{target.label}</button>)}</div>
       </div>}
-      <dl className="cost-metrics">
-        {metrics.map(([key,label])=><div key={key}><dt>{label}</dt><dd data-money={costRole(key,totals[key])}>{money(totals[key])}</dd></div>)}
-        <div><dt>Highest year</dt><dd>{peak ? <button onClick={()=>inspect(peak.year)}><b data-money={costRole(totalKey,peak[totalKey])}>{money(peak[totalKey])}</b> <span>in {yearLabel(peak.year,rows)}</span></button> : 'None'}</dd></div>
-      </dl>
-      <History key={view.label} rows={rows} view={view} real={real} onYear={inspect} selectedYear={selectedYear} onSelectYear={onSelectYear}/>
+      <History key={view.label} rows={rows} view={view} real={real} onYear={inspect} selectedYear={selectedYear} onSelectYear={onSelectYear}
+        shown={metrics.map(([key])=>key)} metrics={<dl className="cost-metrics">
+          {metrics.map(([key,label])=><div key={key}><dt>{label}<CostTip name={key}>{label}</CostTip></dt><dd data-money={costRole(key,totals[key])}>{money(totals[key])}</dd></div>)}
+          <div><dt>Highest year</dt><dd>{peak ? <button onClick={()=>inspect(peak.year)}><b data-money={costRole(totalKey,peak[totalKey])}>{money(peak[totalKey])}</b> <span>in {yearLabel(peak.year,rows)}</span></button> : 'None'}</dd></div>
+        </dl>}/>
       <ProjectionNotices className="cost-notices" shown={gaps} {...{inputs,results,notices,onSetting,onGo,onYear}}/>
       </TabPanel>
     </section>

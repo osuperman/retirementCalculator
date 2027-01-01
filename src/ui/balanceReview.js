@@ -50,9 +50,9 @@ export function balanceRows(inputs) {
   return rows;
 }
 
-function readAmount(value) {
+export function readAmount(value,blank='Enter a balance, including 0 for an empty account.') {
   const text=String(value??'').trim();
-  if (!text) return {error:'Enter a balance, including 0 for an empty account.'};
+  if (!text) return {error:blank};
   const amount=Number(text.replace(/[$,]/g,''));
   if (!/^\$?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(text) ||
     !Number.isSafeInteger(cents(amount)) || cents(amount)/100!==amount)

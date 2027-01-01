@@ -9,17 +9,13 @@ import { dollars } from './moneyFormat.js';
 import { moneyRole } from './moneyRoles.js';
 import { yearInText, yearLabel, yearSpan } from './yearLabels.js';
 import { hasRetirementSpending } from './planStories.js';
-import { eventPreview, existingCost, spendingLevels, travelPeriod } from './spendingPreviews.js';
+import { eventPreview, existingCost, inPlan, spendingLevels, travelPeriod } from './spendingPreviews.js';
 import './SpendingPreviews.css';
 
 const money=dollars.format;
 const months=Array.from({length:12},(_,i)=>new Date(2026,i,1).toLocaleString('en-US',{month:'long'}));
 const kinds={expense:'One-time cost',gift:'Cash gift',property:'Additional property',travel:'Extra travel'};
 const cost=value=><span data-money={moneyRole(value*100,'out')}>{money(value)}</span>;
-
-function inPlan({levels,extras,only}) {
-  return levels[extras!=null && !only ? 1 : 0];
-}
 
 function BudgetNotes({preview,data}) {
   const {levels,phase,only,extras}=data;
@@ -82,7 +78,7 @@ export function BudgetTest({preview}) {
   </details>;
 }
 
-export function EverydayComparison({preview,editor=false}) {
+export function EverydayComparison({preview,editor=false,heading=true}) {
   const {inputs,results,spendingResult:search}=preview;
   const data=spendingLevels(inputs,results,search);
   if (!data) return editor ? null : <details className="budget-test notice" data-budget-test="">
@@ -122,7 +118,7 @@ export function EverydayComparison({preview,editor=false}) {
     </tr>;
   }
   return <div className="everyday-comparison">
-    <h3>Everyday spending in retirement</h3>
+    {heading && <h3>Everyday spending in retirement</h3>}
     {context}
     <table aria-label="Everyday costs at the start of retirement">
       <thead><tr><th scope="col">Budget</th><th scope="col">Monthly</th><th scope="col">Annual</th></tr></thead>

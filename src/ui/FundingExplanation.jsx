@@ -1,7 +1,7 @@
 import { yearLabel } from './yearLabels.js';
 import { useId, useState } from 'react';
 import { fmtMoneyFull } from '../finance/engine.js';
-import { buildFundingExplanation, withdrawalSummary } from './fundingModel.js';
+import { buildFundingExplanation, isCovered, withdrawalSummary } from './fundingModel.js';
 import { moneyRole } from './moneyRoles.js';
 import { accountSections } from './accountSections.js';
 import './FundingExplanation.css';
@@ -26,7 +26,7 @@ function WithdrawalOrder({ model }) {
   </>;
 }
 
-export function FundingExplanation({ row, rows, onSelect, real, inflation, firstYear, onSettings, provisional = false, missingBudget = false, title = 'How expenses are covered' }) {
+export function FundingExplanation({ row, rows, onSelect, real, inflation, firstYear, onSettings, provisional = false, missingBudget = false, title = 'How expenses are covered', folded = false }) {
   const id = useId();
   const [showUnused, setShowUnused] = useState(false);
   const model = buildFundingExplanation(row);
@@ -38,17 +38,17 @@ export function FundingExplanation({ row, rows, onSelect, real, inflation, first
   const basis = real ? 'Today’s dollars' : 'Future dollars';
   const yearRows = rows?.filter(item => item.phase !== 'accumulation') ?? [];
   const visibleAccounts = model.accounts.filter(a => showUnused || a.used > 0.01);
-  const costsCovered = !missingBudget && !provisional && !model.provisional && model.cost > 0
-    && row.unmetCashFlow === 0 && Math.abs(model.reconciliation) <= 2;
+  const costsCovered = isCovered(model,{provisional,missingBudget});
+  const paidBy = [model.incomeTotal > 0 && 'income', model.withdrawn > 0 && 'account withdrawals'].filter(Boolean).join(' and ');
   const counted = [
     ['required withdrawals', model.required],
     ['scheduled SEPP payments', model.scheduled],
     ['HSA withdrawals for eligible healthcare', model.medical],
   ].filter(([,amount]) => amount > 0);
-  return <section className="funding-explanation" aria-labelledby={id}>
+  return <section className="funding-explanation" aria-labelledby={folded ? undefined : id} aria-label={folded ? title : undefined}>
     <header className="funding-heading">
       <div>
-        <h3 id={id}>{title}</h3>
+        {!folded && <h3 id={id}>{title}</h3>}
         {!onSelect && <p>{yearLabel(row.year,row)}. {basis}</p>}
         <p className="funding-method">The planner has applied your withdrawal settings and recalculated taxes for the projected withdrawals. A different withdrawal order could change your lifetime costs.</p>
       </div>
@@ -72,7 +72,8 @@ export function FundingExplanation({ row, rows, onSelect, real, inflation, first
         <div className="funding-total"><dt>Total funding</dt><dd>{money(model.incomeTotal+model.withdrawn)}</dd></div>
       </dl></section>
     </div>
-    {model.surplus > 0 && <p className="funding-outcome">After spending and taxes, your plan would add <strong>{amount(model.surplus,'transfer')}</strong> to {model.surplusDestination === 'brokerage' ? 'your brokerage account' : 'Cash'}.</p>}
+    {costsCovered && !model.surplus && <p className="funding-outcome"><strong>You’re covered this year.</strong> Your {paidBy} would pay the full {amount(model.cost,'out')}.</p>}
+    {model.surplus > 0 && <p className="funding-outcome">{costsCovered && <><strong>You’re covered this year.</strong> </>}After spending and taxes, your plan would add <strong>{amount(model.surplus,'transfer')}</strong> to {model.surplusDestination === 'brokerage' ? 'your brokerage account' : 'Cash'}.</p>}
     {model.shortfall > 0 && <p className="notice" data-level="warning">After income and all withdrawals your plan allows, <strong>you’d still need {amount(model.shortfall,'gap')}</strong> to cover this year’s costs.</p>}
     {Math.abs(model.reconciliation) > 2 && <p className="notice" data-level="warning">The amounts available and the costs differ by {money(Math.abs(model.reconciliation))}, more than rounding can explain. Check the figures for this year.</p>}
     <section className="funding-priority">

@@ -1,5 +1,6 @@
 import { plainDetail, yearInText, yearLabel } from './yearLabels.js';
 import { TIMELINE_SECTIONS } from './navigation.js';
+import { PageTabs, TabPanel } from './PageTabs.jsx';
 import { useEffect, useState } from 'react';
 import { readTracking } from './trackingStore.js';
 import { roadmap } from './roadmap.js';
@@ -20,11 +21,8 @@ export function RetirementRoadmap({inputs,results,real,onGo,scenarioId,draftKey}
   const {items,first}=roadmap({inputs,results,real,horizon,actions:journal.group.actions});
   return <section className="retirement-roadmap print:hidden" aria-label={TIMELINE_SECTIONS.roadmap}>
     <h3>{TIMELINE_SECTIONS.roadmap}</h3>
-    <div className="control-switch" role="group" aria-label="How far ahead to look">
-      {[1,3,5].map(n=><button key={n} aria-pressed={horizon===n} onClick={()=>setHorizon(n)}>
-        {n===1?'Next 12 months':n+' years'}
-      </button>)}
-    </div>
+    <PageTabs id="roadmap" label="How far ahead to look" tabs={[[1,'Next 12 months'],[3,'3 years'],[5,'5 years']]} value={horizon} onChange={setHorizon}/>
+    <TabPanel id="roadmap" value={horizon}>
     {journal.error && <p role="alert" className="notice" data-level="problem">{journal.error}</p>}
     {!items.length && <p>Your plan doesn’t cover these dates. It starts in {yearInText(first,results)} and ends in {yearInText(results.yearlyData.at(-1)?.year,results)}. <button className="text-action" onClick={()=>onGo({tab:'settings',page:'basics'})}>Check my dates</button></p>}
     {items.map(group=><div className="roadmap-year" key={group.year}>
@@ -38,5 +36,6 @@ export function RetirementRoadmap({inputs,results,real,onGo,scenarioId,draftKey}
       </p>}
     </div>)}
     {items.length>0 && <p className="tl-quiet">Some events have only a year, so check the month before making arrangements.</p>}
+    </TabPanel>
   </section>;
 }

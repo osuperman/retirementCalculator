@@ -9,7 +9,7 @@ const controls = {
   dollars:'.page-navigation .dollar-switch',
 };
 
-async function check({name,width,height,touch,quick}) {
+async function check({name,width,height,touch,quick,size}) {
   const { PLANNER_MENU } = await import('../src/ui/navigation.js');
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
@@ -21,6 +21,7 @@ async function check({name,width,height,touch,quick}) {
       const path = new URL(route.request().url()).pathname;
       return route.fulfill({path:'dist'+(path==='/'?'/index.html':path)});
     });
+    if (size) await page.addInitScript(size=>localStorage.setItem('retirement-reading-v1',JSON.stringify({size})),size);
     await page.goto('http://localhost/');
     await page.getByText(/Explore the sample plan/).first().click();
     await page.locator('.overview-heading').waitFor();
@@ -41,6 +42,16 @@ async function check({name,width,height,touch,quick}) {
         }));
       },controls);
       for (const key of ['back','recent','title']) assert.ok(boxes[key],label+' needs '+key);
+      const hidden = await page.evaluate(()=>{
+        window.scrollTo(0,document.documentElement.scrollHeight);
+        return ['.return-back','.return-forward','.return-current'].filter(selector=>{
+          const {left,right,top,bottom} = document.querySelector(selector).getBoundingClientRect();
+          return top<0 || left<0 || bottom>innerHeight || right>innerWidth;
+        });
+      });
+      assert.deepEqual(hidden,[],`${name}: ${label} scrolls the history controls off the screen`);
+      // Larger text wraps the header differently from page to page.
+      if (size) return;
       for (const [key,box] of Object.entries(boxes)) {
         seen[key] ??= {box,label};
         const moved = box.map((n,i)=>Math.abs(n-seen[key].box[i]));
@@ -56,7 +67,7 @@ async function check({name,width,height,touch,quick}) {
       if (item.tab==='accounts') await visit('Edit balances & contributions',()=>page.locator('.plan-views').getByRole('button',{name:'Edit balances & contributions',exact:true}).click());
     }
     if (quick) assert.ok(await page.locator('.changes-heading').isVisible(),'Quick edits stays open from page to page');
-    assert.ok(Object.keys(seen).length>=(touch?5:8),'Found '+Object.keys(seen));
+    if (!size) assert.ok(Object.keys(seen).length>=(touch?5:8),'Found '+Object.keys(seen));
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); }
 }
@@ -67,5 +78,6 @@ Promise.all([
   {name:'Laptop with Quick edits',width:1536,height:780,quick:true},
   {name:'Phone',width:390,height:844,touch:true},
   {name:'Small phone',width:360,height:740,touch:true},
-].map(check)).then(()=>console.log('Every header control keeps one position on every page.'))
+  {name:'Laptop with larger text',width:1430,height:732,size:'large'},
+].map(check)).then(()=>console.log('Every header control keeps one position on every page, and the history controls stay on screen.'))
   .catch(error=>{ console.error(error); process.exitCode=1; });

@@ -32,8 +32,8 @@ async function check() {
       const [summary,timeline,portfolio,years] = paths;
       if (width===1536) {
         await page.evaluate(()=>document.fonts.ready);
-        const [back,dollars] = await Promise.all(['.return-back','.dollar-switch'].map(name=>page.locator(name+':visible').boundingBox()));
-        assert.ok(Math.abs(back.y+back.height/2-dollars.y-dollars.height/2)<2,'Keep the page tools in the title row on a laptop');
+        const [title,dollars] = await Promise.all(['.overview-heading h2','.dollar-switch'].map(name=>page.locator(name+':visible').boundingBox()));
+        assert.ok(Math.abs(title.y+title.height/2-dollars.y-dollars.height/2)<2,'Keep the page tools in the title row on a laptop');
       }
       await activate(views,years);
       const year = page.locator('.year-inspector h2');

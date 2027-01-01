@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { Area, Bar, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from 'recharts';
 import { AccountChart } from './AccountChart.jsx';
 import { PaleBar } from './PaleBar.jsx';
-import { yearLabel, yearTick } from './yearLabels.js';
+import { plainDetail, yearLabel, yearTick } from './yearLabels.js';
 import { reportHeading, reportInsight, reportSeries } from './reportView.js';
 import { ChartTooltip, SeriesMark } from './ChartTooltip.jsx';
 import { saleMarker, inheritanceMarkers } from './saleMarker.jsx';
@@ -34,7 +34,7 @@ export function ReportTable({block,onYear,year,yearRows}) {
   // Bring the one-time deposit beside its year without moving existing CSV fields.
   const fields=block.columns.map((_,index)=>index).slice(1);
   if (block.columns.at(-1)===saleColumn) fields.unshift(fields.pop());
-  const display=value=>block.key==='outlook' && typeof value==='string'?reportHeading(value,yearRows):format(value);
+  const display=value=>block.key==='outlook' && typeof value==='string'?reportHeading(value,yearRows):typeof value==='string'?plainDetail(value):format(value);
   const scroll=useRef(null);
   useLayoutEffect(()=>{
     const box=scroll.current;
@@ -178,7 +178,7 @@ export function SectionVisual({block,report,year,pick,onYear,onGo}) {
     <button className="text-action" onClick={()=>onGo({tab:'settings',page:'basics'})}>Open Basics</button>
   </>;
   if (key==='timeline') return <ol className="rr-events">{data.map(([date,label],i)=>
-    <li key={i}><button onClick={()=>onYear(Number(date))}><strong>{yearLabel(date,yearRows)}</strong> {label}</button></li>)}</ol>;
+    <li key={i}><button onClick={()=>onYear(Number(date))}><strong>{yearLabel(date,yearRows)}</strong> {plainDetail(label)}</button></li>)}</ol>;
   if (key==='actions') {
     const done=data.filter(([status])=>status==='Done').length;
     return <>
@@ -197,12 +197,11 @@ export function SectionVisual({block,report,year,pick,onYear,onGo}) {
   const selected=rows.find(row=>Number(row.Year)===year) || rows[0];
   const current=Number(selected.Year);
   const events=report.blocks.find(b=>b.key==='timeline')?.data || [];
-  const milestones=events.filter(([date,label])=>Number(date)===current && !(block.sale && label.startsWith('Home sale: '))).map(([,label])=>label);
+  const milestones=events.filter(([date,label])=>Number(date)===current && !(block.sale && label.startsWith('Home sale: '))).map(([,label])=>plainDetail(label));
   if (block.sale?.year===current && !block.columns.includes(saleColumn)) milestones.push('Home sale: '+format(block.sale.amount)+' added to cash');
   const insight=reportInsight(key,rows,format,yearRows);
   const amounts=<YearAmounts {...{model,selected,yearRows,onYear,milestones}} section={key}/>;
   return <>
-    {key==='outlook' && <Metrics block={block} yearRows={yearRows} onYear={onYear}/>}
     {insight && <p className="rr-insight">{insight}</p>}
     {rows.length>1 ? <ReportChart {...{model,year:current,pick,yearRows}} real={report.real}>{amounts}</ReportChart>
     : <div className="rr-split">
@@ -210,5 +209,6 @@ export function SectionVisual({block,report,year,pick,onYear,onGo}) {
         <div><h4>Breakdown for {yearLabel(current,yearRows)}</h4><Breakdown rows={model.series.map(s=>[s.field,selected[s.field]])}/></div>}
       <div className="rr-inspect">{amounts}</div>
     </div>}
+    {key==='outlook' && <Metrics block={block} yearRows={yearRows} onYear={onYear}/>}
   </>;
 }

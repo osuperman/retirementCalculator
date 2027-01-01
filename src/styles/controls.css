@@ -126,8 +126,28 @@
       &.destructive-action {--link-ink:var(--negative-ink)}
     }
 
-    /* One treatment for tabs, view choices and unit selectors: underlined words,
-       so a choice never looks like a button. The heavier selected word is drawn
+    /* Tabs that change what the page or card below shows look like folder tabs: gray until chosen,
+       then white and open to what's below. The page draws the line they stand on. */
+    & .control-tabs {
+      gap:4px;
+      & > button {
+        margin-bottom:-1px;padding:var(--button-pad-y) var(--tab-pad-x,var(--button-pad-x));
+        background:var(--surface-muted);border:var(--control-line) var(--line);
+        border-radius:var(--control-corner) var(--control-corner) 0 0;
+        color:var(--ink-secondary);text-align:center;
+        font:400 var(--read-size,15px)/1.25 var(--body-font);
+        text-decoration:none;
+        &:where(:enabled):hover {background:var(--brand-tint-hover);color:var(--ink)}
+        &:is([aria-selected=true],[aria-pressed=true],[aria-current=page]) {
+          background:var(--surface);border-bottom-color:var(--surface);box-shadow:inset 0 var(--switch-line) var(--ink);
+          color:var(--ink);-webkit-text-stroke:.5px currentColor;
+        }
+        &:focus-visible {position:relative;z-index:1;outline-color:var(--focus)}
+      }
+    }
+
+    /* One treatment for settings and choices inside a form: underlined words,
+       so a choice never looks like a button or a tab. The heavier selected word is drawn
        with a stroke because bold letters would move the choices after it. */
     & .control-switch {
       gap:0 var(--switch-gap);
@@ -160,7 +180,7 @@
   }
 
   @media (forced-colors:active) {
-    .control-switch > button:is([aria-selected=true],[aria-pressed=true],[aria-current=page]) {
+    :is(.control-switch,.control-tabs) > button:is([aria-selected=true],[aria-pressed=true],[aria-current=page]) {
       outline:2px solid Highlight;outline-offset:-3px;text-decoration:underline;
     }
   }
@@ -176,6 +196,9 @@
   }
   :root[data-contrast] .control-switch > button:is([aria-selected=true],[aria-pressed=true],[aria-current=page]) {
     border-bottom-color:var(--ink);text-decoration:underline;
+  }
+  :root[data-contrast] .control-tabs > button:is([aria-selected=true],[aria-pressed=true],[aria-current=page]) {
+    border-bottom-color:var(--surface);text-decoration:underline;
   }
 }
 

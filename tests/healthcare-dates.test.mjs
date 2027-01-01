@@ -6,7 +6,7 @@ import { planCoverage } from '../src/ui/planCoverage.js';
 import { buildReviewItems } from '../src/ui/reviewModel.js';
 import { healthcareSummary, sectionCheck } from '../src/ui/sectionSummaries.js';
 import { baselineChanges } from '../src/ui/baselineChanges.js';
-import { changeGroups, testSetting } from '../src/ui/changeEffects.js';
+import { changeGroups, undoSetting } from '../src/ui/changeEffects.js';
 import { healthcareDates } from '../src/ui/healthcareDates.js';
 import { startPlan } from '../src/ui/startPlan.js';
 
@@ -110,7 +110,7 @@ test('an explicit zero is distinct from blank through save, import, clearing and
   assert.match(healthcareSummary(cleared).detail,/Not entered/);
   const changes=baselineChanges(pre,entered);
   assert.deepEqual(changes.map(c=>[c.path,c.before,c.after]),[['healthcarePost65','Not entered','$0.00']]);
-  const {undo}=testSetting({inputs:pre,results:original},entered,changeGroups(changes)[0]);
+  const {undo}=undoSetting({inputs:pre,results:original},entered,changeGroups(changes)[0]);
   assert.deepEqual(undo,pre);
   const imported=parseSettingsText('Yearly healthcare costs with Medicare: $0',pre);
   assert.equal(review({...pre,...imported.updates}).status,'Entered');

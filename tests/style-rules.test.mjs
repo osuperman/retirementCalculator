@@ -79,7 +79,7 @@ test('screen text uses the approved sizes',()=>{
 test('pages place shared controls and boxes without restyling them',()=>{
   const shared = ['styles/tokens.css','styles/base.css','styles/controls.css','styles/notices.css','styles/reading.css'];
   const look = /^(?:color|background(?:-color)?|border(?:-color|-style|-width|-radius)?|font(?:-family|-size|-weight)?|opacity|text-decoration.*)$/;
-  const control = /^(?:&?(?:input|select|textarea)\b|[^:]*\.(?:primary-action|secondary-action|text-action|destructive-action|notice|control-switch|year-stepper)\b)/;
+  const control = /^(?:&?(?:input|select|textarea)\b|[^:]*\.(?:primary-action|secondary-action|text-action|destructive-action|notice|control-switch|control-tabs|year-stepper)\b)/;
   // These boxes have their own frame around the field, or stop phones from zooming in while someone types.
   const exceptions = ['.search-entry input','.ra-currency input','input:read-write'];
   clean(all.filter(item=>!shared.includes(item.file) && !printed(item) && look.test(item.name)
@@ -90,6 +90,12 @@ test('pages place shared controls and boxes without restyling them',()=>{
   clean(code.flatMap(file=>[...read(file).matchAll(/<button\b[^>]*?className="([^"]*)"/g)]
     .filter(([,names])=>/(?:^|\s)(?:underline|font-\w+|bg-[\w-]+|border(?:-[\w-]+)?|text-(?:xs|sm|base|lg|ink[\w-]*|interactive))(?=\s|$)/.test(names)).map(([,names])=>file+' '+names)),
   'Use primary-action, secondary-action or text-action on the button.');
+});
+
+test('a choice that changes what shows below it is a tab',()=>{
+  // Settings, form choices and shortcuts to a year. Everything else uses PageTabs.
+  const settings = ['App.jsx','ui/ExplainNumbers.jsx','ui/PageHelp.jsx','ui/PlanStart.jsx','ui/ReadingPreferences.jsx','ui/RetirementBudget.jsx','ui/RothAmountEditor.jsx'];
+  clean(code.filter(file=>/["' ]control-switch\b/.test(read(file)) && !settings.includes(file)),'Use PageTabs in ui/PageTabs.jsx.');
 });
 
 test('windows share one frame and backdrop',()=>{

@@ -69,6 +69,9 @@
   font-size:14px;
   font-weight:700;
 }
+.menu-panel-icon {flex:none;color:var(--ink-secondary)}
+/* On a phone Quick edits opens from the bottom. */
+@media (max-width:760px) {.menu-panel-icon {display:none}}
 .planner-navigation .planner-destination:disabled {color:var(--ink-muted)}
 /* The page you are on is the white lane between two lines. Its heavier name is
    drawn with a stroke because bold letters could wrap and move the rows below. */
@@ -128,7 +131,10 @@
 
 @media (max-width:760px) {
   /* The phone layout uses block flow. */
-  .settings-editor > :is(.panel-review-link,.plan-review) {margin-top:24px}
+  .settings-editor > .plan-review {margin-top:24px}
+  /* Two short lines, so the first setting stays in view. */
+  .settings-editor > .panel-review-link {grid-template-columns:minmax(0,1fr) auto; column-gap:12px; margin-block:12px 4px; padding-block:8px}
+  .settings-editor > .panel-review-link > :nth-child(2) {grid-column:1/-1; grid-row:2}
   /* The menu button sits in the header bar, which stays on screen. */
   .planner-app .planner-workspace > .quick-sidebar {
     position:fixed;

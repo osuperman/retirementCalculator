@@ -14,7 +14,7 @@ export function PageTabs({id,label,tabs,value,onChange,view,className='',panel=(
     target.click();
     target.focus();
   }
-  return <div role="tablist" className={'control-switch page-tabs '+className} data-page-view={view} aria-label={label} onKeyDown={move}>
+  return <div role="tablist" className={'control-tabs page-tabs '+className} data-page-view={view} aria-label={label} onKeyDown={move}>
     {tabs.map(([key,name,disabled=false])=><button type="button" role="tab" key={key} id={id+'-'+key} disabled={disabled}
       aria-selected={key===value} aria-controls={panel(key)} tabIndex={key===value ? 0 : -1} onClick={()=>onChange(key)}>{name}</button>)}
   </div>;

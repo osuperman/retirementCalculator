@@ -39,14 +39,14 @@ async function test() {
     for(const [key,value] of Object.entries(ages)) await blank.locator('[name="primary'+key+'"]').fill(String(value));
     await blank.getByText(/Continue to Basics/).press('Enter');
     const setup=blank.locator('.plan-setup');
-    await button(setup,/Mark Basics reviewed and continue/).waitFor();
+    await button(blank,/Mark Basics reviewed and continue/).waitFor();
     await capture(blank,'setup');
     await button(blank,/Skip review for now/).press('Enter');
-    await button(setup,/Mark Accounts/).waitFor();
+    await button(blank,/Mark Accounts/).waitFor();
     assert.match(await setup.innerText(),/0 of 6 pages reviewed/);
     await blank.locator('.return-back').press('Enter');
-    await button(setup,/Mark Basics reviewed and continue/).press('Enter');
-    await button(setup,/Mark Accounts/).waitFor();
+    await button(blank,/Mark Basics reviewed and continue/).press('Enter');
+    await button(blank,/Mark Accounts/).waitFor();
     assert.match(await setup.innerText(),/1 of 6 pages reviewed/);
     await openPlannerPage(blank,'Spending','Edit my plan');
     const toggle=blank.locator('details[data-settings-title="Everyday costs in retirement"] > summary');
@@ -78,7 +78,7 @@ async function test() {
     const changes=blank.locator('.pv-update');
     assert.match(await changes.innerText(),/Groceries: \$850 a month; \$10,200 a year/);
     assert.doesNotMatch(await changes.innerText(),/and \d+ more/);
-    await button(changes,'Review or undo edits').click();
+    await button(changes,'Open Quick edits').click();
     const review=blank.locator('.changes-panel .baseline-controls');
     assert.match(await review.innerText(),/Groceries: \$850 a month/);
     assert.doesNotMatch(await review.innerText(),/Items: 0|Entry unit|Not entered → Not entered/);

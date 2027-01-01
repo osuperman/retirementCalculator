@@ -53,13 +53,14 @@ function measure(expected) {
       || style.textAlign !== 'center' || el.offsetWidth < expected)) {
       problem('year arrow size or alignment');
     }
-    const action = arrow || el.matches('.primary-action,.secondary-action,.control-switch > button,.edit-action,.search-launch,.changes-heading button,'+
+    const action = arrow || el.matches('.primary-action,.secondary-action,.control-switch > button,.control-tabs > button,.edit-action,.search-launch,.changes-heading button,'+
       '.revert-changes,#save-current-plan,.outlook-actions button:first-child');
     if (field || action) {
       if (style.fontFamily !== tokens.fontFamily) problem('unexpected font '+style.fontFamily);
-      // Choices are underlined words. The parts of a year picker join into one control.
+      // Choices are underlined words and tabs are rounded on top. The parts of a year picker join into one control.
       const corner = tokens.getPropertyValue('--control-corner').trim();
       const wanted = el.matches('.control-switch > button') ? ['0px']
+        : el.matches('.control-tabs > button') ? [`${corner} ${corner} 0px 0px`]
         : arrow ? [`${corner} 0px 0px ${corner}`,`0px ${corner} ${corner} 0px`]
           : el.matches('.year-stepper > *') ? ['0px'] : [corner];
       if (!wanted.includes(style.borderRadius)) problem('corners '+style.borderRadius);
@@ -78,6 +79,11 @@ function measure(expected) {
       if (el.matches('.control-switch > button:is([aria-current=page],[aria-selected=true],[aria-pressed=true])')) {
         color.color = tokens.getPropertyValue('--ink');
         if (style.borderBottomColor !== color.color || style.backgroundColor !== 'rgba(0, 0, 0, 0)' || style.boxShadow !== 'none') problem('selected choice');
+      }
+      if (el.matches('.control-tabs > button')) {
+        const open = el.matches('[aria-current=page],[aria-selected=true],[aria-pressed=true]');
+        color.color = tokens.getPropertyValue(open ? '--surface' : '--surface-muted');
+        if (style.backgroundColor !== color.color || (style.boxShadow !== 'none') !== open) problem('tab');
       }
       const pad = tokens.getPropertyValue(field ? '--field-pad-y' : '--button-pad-y').trim();
       const after = el.matches('.control-switch > button') && el.nextElementSibling;
@@ -153,9 +159,9 @@ async function checkQuickEdits(page, inspect) {
   assert.deepEqual(appearance.revert,appearance.close,'Revert and Close share the secondary action style');
   assert.equal(appearance.revert.background,appearance.surface);
   assert.equal(appearance.revert.color,appearance.link);
-  assert.deepEqual(appearance.views,appearance.dollars,'The two selected choices share the same appearance');
-  assert.equal(appearance.views.line,appearance.ink,'A line under the word marks the selected choice');
-  assert.equal(appearance.views.background,'rgba(0, 0, 0, 0)','A choice never looks like a button');
+  assert.deepEqual(appearance.dollars,appearance.views,'The dollar choice looks like the page tabs');
+  assert.equal(appearance.views.line,appearance.surface,'The open tab joins the page below it');
+  assert.ok(appearance.views.shadow.startsWith(appearance.ink),'A line on top marks the open tab');
 
   const link = panel.getByRole('button',{name:/Edit retirement costs/});
   const orphan = await link.evaluate(button => {
@@ -176,13 +182,15 @@ async function checkQuickEdits(page, inspect) {
   assert.equal(orphan,false,'Keep the arrow with the last word in Quick edits');
   const rows = await panel.locator('.quick-controls input[type=number]').evaluateAll(fields=>fields.map(field=>{
     const rect = field.getBoundingClientRect();
-    return {top:rect.top,label:field.labels[0].getBoundingClientRect().right,left:rect.left};
+    // Yearly spending has a note and a link under its slider, so measure from the end of its block.
+    const block = [...field.closest('.quick-controls').children].find(node=>node.contains(field)).getBoundingClientRect();
+    return {top:rect.top,start:block.top,end:block.bottom,label:field.labels[0].getBoundingClientRect().right,left:rect.left};
   }));
   assert.ok(rows.length>1);
   for (const [i,row] of rows.entries()) {
     assert.equal(row.left,rows[0].left,'Quick edits numbers form one column');
     assert.ok(row.label<row.left,'Keep the label clear of the field');
-    if (i) assert.ok(row.top-rows[i-1].top<=84,'Avoid excess spacing between Quick edits rows');
+    if (i) assert.ok(row.start-rows[i-1].end<=24 && row.top-row.start<=24,'Avoid excess spacing between Quick edits rows: '+JSON.stringify([rows[i-1],row]));
   }
   const desktop = page.viewportSize();
   await page.setViewportSize({width:375,height:812});
@@ -241,7 +249,7 @@ async function check() {
     const checkBackup = async expected => {
       await dialog.getByLabel('Protect this file with a password').check();
       await inspect('Backup',expected);
-      await dialog.getByRole('button',{name:'Restore from a file'}).click();
+      await dialog.getByRole('tab',{name:'Restore from a file'}).click();
       await dialog.getByLabel('Backup file',{exact:true}).waitFor();
       await inspect('Restore',expected);
       await page.keyboard.press('Escape');
@@ -301,12 +309,6 @@ async function check() {
           }
         }
         await inspect(label);
-        if (item.tab === 'changes') {
-          await page.locator('.changes-panel').getByRole('button',{name:/Edit retirement costs/}).click();
-          await dialog.locator('.budget-source').waitFor();
-          await inspect('Budget dialog');
-          await dialog.getByRole('button',{name:'Cancel'}).click();
-        }
         if (item.tab === 'history') await page.keyboard.press('Escape');
         if (item.tab === 'years') {
           await openPageSection(page,'All years: Full detail');
@@ -322,6 +324,10 @@ async function check() {
       }
     }
     await openPlannerPage(page,'Summary');
+    await page.locator('.spending-answer').getByRole('button',{name:'Edit annual amount'}).click();
+    await dialog.locator('.budget-source').waitFor();
+    await inspect('Budget dialog');
+    await dialog.getByRole('button',{name:'Cancel'}).click();
     await page.setViewportSize({width:1536,height:780});
     await page.locator('.planner-app.compact-layout').waitFor();
     await inspect('Laptop');

@@ -372,10 +372,12 @@ test('a plan from an earlier year asks for the year, ages and balances together'
   assert.equal(item.topic,'Update for 2027');
   assert.equal(item.blocking,false);
   assert.match(item.message,/^This plan starts in 2026\./);
-  assert.deepEqual(item.targets.flatMap(t=>t.links.map(l=>[t.owner,l.field])),
+  // One button opens the window that holds all three, and both sections still show the reminder.
+  assert.deepEqual([item.tool,item.action],['newYear','Update my plan for 2027']);
+  assert.deepEqual(item.targets.map(t=>[t.owner,...t.fields]),
     [['individual','projectionStartYear'],['individual','currentAge']]);
   const couple={mode:'couple',couple:{shared:{projectionStartYear:2026},primary:{name:'Ana'},spouse:{name:'Ben'}}};
   const [both]=startYearReview(couple,2028);
-  assert.deepEqual(both.targets.flatMap(t=>t.links.map(l=>[t.owner,l.field])),
+  assert.deepEqual(both.targets.map(t=>[t.owner,...t.fields]),
     [['shared','projectionStartYear'],['primary','currentAge'],['spouse','currentAge']]);
 });

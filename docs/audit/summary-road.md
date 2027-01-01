@@ -12,6 +12,7 @@ Checked on December 31, 2026. These entries cover how the planner draws figures 
 - **Worked example:** a plan runs from 60 to 70 with retirement at 62. Bills go unpaid from 67 to 70. The road reads "Before retirement" for 60 to 61, "Covered" for 62 to 66 and "3 more years of expenses to cover" from 67, because 70 − 67 = 3.
 - **No effect:** a $1 rounding gap at 66 leaves the road unchanged. A gap at 64 alone that closes at 65 reads "Not covered" with no count.
 - **Tolerance:** exact.
+- **Sentence on Year by year:** “You’re covered this year” follows the same rule and is stricter. The year also needs living costs, a named source and less than $1 unpaid. Spending of $54,000 and taxes of $6,000 need $60,000. With $60,000 from cash the year is covered. With $59,988 and $12 unpaid, the sentence makes no claim. Code: `yearAnswer` in `src/ui/yearAnswer.js`. Test: “only a year with a budget and every bill paid is called covered” in `tests/year-answer.test.mjs`.
 - **Test ID:** SR01 in `tests/age-road.test.mjs`.
 
 ## SR02 · Where each year sits
@@ -91,3 +92,15 @@ Checked on December 31, 2026. These entries cover how the planner draws figures 
 - **No effect:** an account with money in every year draws every year.
 - **Tolerance:** exact.
 - **Test ID:** SR08, “an account that stays at $0 draws no line” in `tests/age-road.test.mjs`.
+
+## SR09 · Amounts on Summary’s closed rows
+
+- **Shown as:** the figures beside “Everyday spending in retirement” and “How expenses are covered” while each section is closed, and yearly spending in Quick edits.
+- **Formula:** everyday spending = the yearly amount the plan uses in the first retirement year, at today’s prices. Expenses = spending plus tax for the chosen year, or the amount still needed when that year falls short. In today’s dollars, divide by (1 + inflation) ^ (year − first year).
+- **Inputs and units:** the same funding record and spending levels the open sections show, in US dollars.
+- **Code:** `firstLifestyle` in `src/finance/lifestyle.js`, `everydayRow` in `src/ui/spendingPreviews.js` and `fundingRow` in `src/ui/fundingModel.js`.
+- **Worked example:** a retired plan spends $20,000 a year from cash with no tax. The row reads “$20,000 covered”. If the budget is missing or the calculation is unfinished, it reads “$20,000 needed”. With $50,000 of cash, the third year has $10,000, so the row reads “$10,000 still needed”. At 10% inflation the second year needs $22,000, or $20,000 in today’s dollars.
+- **Worked example, later category:** groceries of $2,000 a month and travel of $1,000 a month from 70 make a $36,000 budget. Someone who retires at 60 starts with $24,000, so both places show $24,000.
+- **No effect:** before retirement the row asks for a retirement year and shows no amount. Without a budget, the spending row stays hidden.
+- **Tolerance:** one cent.
+- **Test ID:** SR09 in `tests/summary-rows.test.mjs`. `tests/spending-controls.browser.cjs` compares Quick edits with Summary.

@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { memo, useState, useSyncExternalStore } from 'react';
 import { ArrowLeft, ArrowRight, History } from 'lucide-react';
 import { healthcareHeading, healthcareSection } from './navigation.js';
 import { useHeaderMenu } from './useHeaderMenu.js';
@@ -17,21 +17,14 @@ export function Direction({forward=false,name,go}) {
 export function RecentPages({entries,position,destination,go,reading,detail}) {
   const {open,rootProps,triggerProps,panelProps}=useHeaderMenu();
   const [menuLocation,setMenuLocation]=useState(null);
-  const {id,ref:panel}=panelProps;
+  const {id}=panelProps;
   const {section,openSection}=useSyncExternalStore(reading.subscribe, reading.getSnapshot);
   const subtitle=menuLocation || detail || openSection || section;
   const current=subtitle===healthcareSection ? healthcareHeading : subtitle;
-  useLayoutEffect(()=>{
-    if (!open) return;
-    const bottom=panel.current.getBoundingClientRect().bottom;
-    const cue=parseFloat(document.documentElement.style.getPropertyValue('--cue-height')) || 0;
-    const overflow=bottom+cue+12-window.innerHeight;
-    if (overflow>0) window.scrollBy({top:overflow,behavior:'instant'});
-  },[open,panel]);
   const recent=entries.flatMap((entry,i)=>entry && i!==position && Math.abs(i-position)<=5
     ? [{step:i-position,name:(i<position?'Back':'Forward')+' to '+destination(entry)}] : []);
   // Taking focus from a section must not shrink the trigger under the pointer.
-  return <div className="return-recent print:hidden" {...rootProps} onFocus={event=>{
+  return <div className="return-recent" {...rootProps} onFocus={event=>{
     if (!event.currentTarget.contains(event.relatedTarget)) setMenuLocation(subtitle);
   }} onBlur={event=>{
     if (!event.currentTarget.contains(event.relatedTarget)) setMenuLocation(null);

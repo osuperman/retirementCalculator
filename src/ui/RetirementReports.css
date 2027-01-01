@@ -14,7 +14,7 @@
 .rr-line,.rr-buttons,.rr-progress label,.rr-key {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
 .rr-line {justify-content:space-between}
 .rr-line>*,.rr-split>*,.rr-estate>*,.rr-controls>* {min-width:0}
-.rr-editor {margin-bottom:12px;scroll-margin-top:calc(var(--workspace-header-height,75px) + var(--workspace-save-height,0px) + 12px)}
+.rr-editor {margin-bottom:6px;scroll-margin-top:calc(var(--workspace-header-height,75px) + var(--workspace-save-height,0px) + 12px)}
 .rr-controls {display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px}
 .rr-controls label,.rr-edit label,.rr-jump {font-size:14px;font-weight:600}
 .rr-controls label {flex:1 0 185px;max-width:215px}
@@ -28,7 +28,7 @@
 .rr-edit legend {font-weight:700;margin-bottom:6px}
 .rr-edit fieldset label {cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:500;min-height:var(--control-height)}
 .rr-edit input[type=checkbox] {accent-color:var(--primary);flex-shrink:0}
-.rr-tools {margin:14px 0 4px}
+.rr-tools {margin:10px 0 2px}
 .rr-feedback {flex:1 1 260px;min-height:40px;align-items:center}
 .rr-feedback:has(button) {background:var(--positive-bg);color:var(--positive-ink);border-radius:var(--radius-notice)}
 .rr-privacy,.rr-hint,.rr-note,.rr-basis,.rr-document>p,.rr-document section>p,.rr-tasks p {font-size:14px;color:var(--ink-tertiary);line-height:1.55}
@@ -40,9 +40,14 @@
 .rr-panel h3,.rr-document h2 {font:bold 28px/1.24 var(--display-font);color:var(--brand-header)}
 .rr-panel h4,.rr-document h3,.rr-page .rr-notes h3 {font-size:18px;font-weight:700}
 .rr-document h2 {margin:5px 0}
-.rr-switch {display:flex}
-.rr-basis {margin:5px 0 15px}
-.rr-insight {margin-bottom:14px;background:var(--surface-muted);border-inline-start:4px solid var(--chart-milestone);padding:12px 16px;color:var(--ink);font-weight:600;line-height:1.5}
+.rr-basis {margin:12px 0}
+.rr-events-after {display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:16px}
+.rr-events-after:empty {display:none}
+.rr-page .option-chart {margin:10px 0 18px}
+@media screen {
+  .rr-page > .rr-panel > div > div:not(.rr-expanded) .account-trip > .year-plot.account-graph.pv-curve {min-height:clamp(260px,100vh - 470px,460px)}
+}
+.rr-insight {margin:8px 0 10px;background:var(--surface-muted);border-inline-start:4px solid var(--chart-milestone);padding:8px 16px;color:var(--ink);font-weight:600;line-height:1.5}
 .rr-panel .rr-note {border-top:1px solid var(--line-soft);padding-top:14px;margin-top:18px}
 .rr-notes {margin-top:15px;padding-top:16px;border-top:1px solid var(--line)}
 .rr-notes ul {list-style:disc;margin-left:22px}

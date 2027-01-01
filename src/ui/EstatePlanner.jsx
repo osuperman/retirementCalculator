@@ -21,29 +21,6 @@ const money=n=>dollars.format(n);
 const number=s=>s===''?'':Number(s);
 const estateHelp={exitRate:fieldHelp.exitRate,costs:fieldHelp.settlementCosts};
 
-function Projection({rows,onPick,row,setYear,real,sale,deposits}) {
-  return <section data-jump="estate-years">
-    <h3>How the amount changes over time</h3>
-    <p>Each year shows what you could leave behind at that point. We deduct gifts and settlement costs once for the year you choose.</p>
-    <OptionChart title="Estimated legacy" rows={rows} real={real} selectedYear={row.year} onSelectYear={setYear}
-      sales={sale?[sale]:[]} deposits={deposits}
-      series={[['available','For beneficiaries'],['downside','After a decline'],...(rows.some(r=>r.target)?[['target','Goal']]:[])]}
-      details={row=>!row.target && <p>Goal: Not set</p>}
-      onYear={onPick} link={year=>'See the estimate for '+yearLabel(year,rows)}/>
-    <details>
-      <summary>Annual estimates</summary>
-      <div role="region" aria-label="Annual estate estimates" tabIndex={0} className="estate-scroll">
-        <table><thead><tr><th>Year</th><th>Net estate</th><th>Charity</th><th>For beneficiaries</th><th>After a decline</th><th>Goal</th></tr></thead>
-          <tbody>{rows.map(row=><tr key={row.year}>
-            <th scope="row"><button className="text-action" type="button" onClick={()=>onPick(row.year)}>{yearLabel(row.year,row)}</button>{sale?.year===row.year && <SaleAmount sale={sale}/>}</th>
-            {['net','charity','available','downside','target'].map(key=><td key={key}>{money(row[key])}</td>)}
-          </tr>)}</tbody>
-        </table>
-      </div>
-    </details>
-  </section>;
-}
-
 // Locate the entry behind the validator's first message, including the
 // second of two duplicate nicknames or the share that takes the sum over 100%.
 function estateCorrection(draft,issue,invalid) {
@@ -96,7 +73,7 @@ function Split({settings,change,allocation,issue,correction,errorId}) {
   </section>;
 }
 
-function Estimate({sale,row,balances,shared,settings,real,onYear,onGo,onHomeValue,onGoal}) {
+function Estimate({sale,deposits,rows,row,balances,settings,real,setYear,onGo,onHomeValue,onGoal}) {
   const gap=row.margin;
   const hasGoal=settings.target>0;
   const status=!row.funded?<>Your income and portfolio may fall short of expenses.{' '}
@@ -106,54 +83,67 @@ function Estimate({sale,row,balances,shared,settings,real,onYear,onGo,onHomeValu
     :!hasGoal?'How much would you like to leave behind? Enter a goal to see how close you are.'
     :row.goalsMet?'You could meet your goal with '+money(gap)+' to spare.'
     :money(-gap)+' below the legacy goal.';
-  const steps=estateSteps(row);
-  return <>
-    <div className="estate-highlight">
-      <p>End of {yearLabel(row.year,row)}, in {real?'today’s dollars':'future dollars'}</p>
-      <dl className="estate-metrics">
-        <div><dt>For beneficiaries</dt><dd>{money(row.available)}</dd></div>
-        <div><dt>Legacy goal</dt><dd>{hasGoal?money(row.target):<>
-          <span className="hidden print:inline">Not set</span>
-          <button type="button" className="text-action print:hidden" onClick={onGoal}>Enter a goal</button>
-        </>}</dd></div>
-        <div><dt>Charitable gift</dt><dd>{money(row.charity)}</dd></div>
-        <div><dt>After a {settings.shock}% investment decline</dt><dd>{money(row.downside)}</dd></div>
-      </dl>
-      <p className="estate-status" role="status">{status}</p>
-      {settings.shock>0 && !PORTFOLIO_KEYS.some(key=>key!=='cash' && balances[key]>0) &&
-        <p>The estimate stays the same because no investments remain at year-end. The decline leaves cash and property values unchanged.</p>}
-      {row.funded && row.goalsMet && !row.downsideMet && <p>The decline leaves too little for the same costs, gift or legacy goal.</p>}
-      {!settings.homeValue && row.mortgage>0 && <p role="alert" className="notice" data-level="problem">We’ve subtracted your mortgage, but your home value is still $0. Enter what your home is worth so we can include your equity.{' '}
-        <button type="button" className="text-action print:hidden" onClick={onHomeValue}>Enter home value</button></p>}
+  return <div className="estate-highlight" data-jump="estate-years">
+    <p className="estate-status" role="status">{status}</p>
+    {settings.shock>0 && !PORTFOLIO_KEYS.some(key=>key!=='cash' && balances[key]>0) &&
+      <p>The estimate stays the same because no investments remain at year-end. The decline leaves cash and property values unchanged.</p>}
+    {row.funded && row.goalsMet && !row.downsideMet && <p>The decline leaves too little for the same costs, gift or legacy goal.</p>}
+    {!settings.homeValue && row.mortgage>0 && <p role="alert" className="notice" data-level="problem">We’ve subtracted your mortgage, but your home value is still $0. Enter what your home is worth so we can include your equity.{' '}
+      <button type="button" className="text-action print:hidden" onClick={onHomeValue}>Enter home value</button></p>}
+    <OptionChart title="Estimated legacy" picker="Year to review" rows={rows} real={real} selectedYear={row.year} onSelectYear={setYear}
+      sales={sale?[sale]:[]} deposits={deposits}
+      series={[['available','For beneficiaries'],['downside','After a '+settings.shock+'% investment decline'],...(rows.some(r=>r.target)?[['target','Legacy goal']]:[])]}
+      details={year=><dl>
+        {!hasGoal && <div className="option-value"><dt>Legacy goal</dt><dd><span className="hidden print:inline">Not set</span>
+          <button type="button" className="text-action print:hidden" onClick={onGoal}>Enter a goal</button></dd></div>}
+        <div className="option-value"><dt>Charitable gift</dt><dd>{money(year.charity)}</dd></div>
+      </dl>}/>
+  </div>;
+}
+
+function Steps({sale,row,shared,onYear,onGo}) {
+  return <details data-jump="estate-steps">
+    <summary>How the estimate was calculated for {yearLabel(row.year,row)}</summary>
+    <p>Read from the top down. Each step adds to or subtracts from what you could leave. Amounts are rounded to the nearest dollar.</p>
+    <dl className="estate-steps">{estateSteps(row).map(({label,value,total,left,width,zero})=>
+      <div key={label} className={total?'estate-total':''}>
+        <dt>{label}</dt>
+        <dd>
+          <span aria-hidden="true" className="estate-track">
+            <i style={{left:zero+'%'}}/>
+            <b style={{left:left+'%',width:width+'%',background:total?'var(--chart-comparison)':value<0?'var(--chart-milestone)':'var(--chart-savings)'}}/>
+          </span>
+          <span>{!total && value>0?'+':''}{money(value)}</span>
+        </dd>
+      </div>)}
+    </dl>
+    {shared.saleYear>0 && row.year>=shared.saleYear && <p>{sale && <>Home sale, {sale.date}: {saleDetail(sale)}. </>}The main home and mortgage are no longer counted here.</p>}
+    <div className="estate-actions">
+      <button className="text-action" type="button" onClick={()=>onYear(row.year,'accounts')}>See accounts in {yearLabel(row.year,row)}</button>
+      <button className="text-action" type="button" onClick={()=>onGo({tab:'budget',section:COST_SECTIONS[0]})}>Edit mortgage and home sale in Spending</button>
+      <button className="text-action" type="button" onClick={()=>onGo({tab:'property'})}>Edit additional properties in Spending</button>
     </div>
-    <details>
-        <summary>How the estimate was calculated for {yearLabel(row.year,row)}</summary>
-      <p>Read from the top down. Each step adds to or subtracts from what you could leave. Amounts are rounded to the nearest dollar.</p>
-      <dl className="estate-steps">{steps.map(({label,value,total,left,width,zero})=>
-        <div key={label} className={total?'estate-total':''}>
-          <dt>{label}</dt>
-          <dd>
-            <span aria-hidden="true" className="estate-track">
-              <i style={{left:zero+'%'}}/>
-              <b style={{left:left+'%',width:width+'%',background:total?'var(--chart-comparison)':value<0?'var(--chart-milestone)':'var(--chart-savings)'}}/>
-            </span>
-            <span>{!total && value>0?'+':''}{money(value)}</span>
-          </dd>
-        </div>)}
-      </dl>
-      {shared.saleYear>0 && row.year>=shared.saleYear && <p>{sale && <>Home sale, {sale.date}: {saleDetail(sale)}. </>}The main home and mortgage are no longer counted here.</p>}
-      <div className="estate-actions">
-        <button className="text-action" type="button" onClick={()=>onYear(row.year,'accounts')}>See accounts in {yearLabel(row.year,row)}</button>
-        <button className="text-action" type="button" onClick={()=>onGo({tab:'budget',section:COST_SECTIONS[0]})}>Edit mortgage and home sale in Spending</button>
-        <button className="text-action" type="button" onClick={()=>onGo({tab:'property'})}>Edit additional properties in Spending</button>
-      </div>
-    </details>
-  </>;
+  </details>;
+}
+
+function AnnualEstimates({rows,onPick,sale}) {
+  return <details>
+    <summary>Annual estimates</summary>
+    <p>Each year shows what you could leave behind at that point. We deduct gifts and settlement costs once for the year you choose.</p>
+    <div role="region" aria-label="Annual estate estimates" tabIndex={0} className="estate-scroll">
+      <table><thead><tr><th>Year</th><th>Net estate</th><th>Charity</th><th>For beneficiaries</th><th>After a decline</th><th>Goal</th></tr></thead>
+        <tbody>{rows.map(row=><tr key={row.year}>
+          <th scope="row"><button className="text-action" type="button" onClick={()=>onPick(row.year)}>{yearLabel(row.year,row)}</button>{sale?.year===row.year && <SaleAmount sale={sale}/>}</th>
+          {['net','charity','available','downside','target'].map(key=><td key={key}>{money(row[key])}</td>)}
+        </tr>)}</tbody>
+      </table>
+    </div>
+  </details>;
 }
 
 function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,setYear,initialEstate,incomplete,onIncomplete,saveAction}) {
   const draft=incomplete ?? shared.estatePlan ?? estateDefaults();
-  const picker=useRef(null);
+  const view=useRef(null);
   const home=useRef(null);
   const goal=useRef(null);
   const errorId=useId();
@@ -184,20 +174,25 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
     innerRef={key==='homeValue' ? home : key==='target' ? goal : null}>
     <input id={errorId+key} {...correction(key)} type="number" min={min} max={max} step="any" value={label.includes('($)') ? draft[key] || '' : draft[key]} onChange={e=>change({[key]:label.includes('($)') ? Number(e.target.value) : number(e.target.value)})}/>
   </HelpField>;
-  return <div className="estate-view">
+  return <div className="estate-view" ref={view}>
     <section>
       <h3>What could you leave behind?</h3>
-      <p>Choose a year to estimate what your household could pass on after debt, taxes, costs and giving. These settings affect this estimate only. They do not change retirement withdrawals or spending.</p>
+      <p>Choose a year to estimate what your household could pass on after debt, taxes, costs and giving.</p>
       <div className="estate-fields">
-        <label>Year to review<select ref={picker} value={year} onChange={e=>setYear(Number(e.target.value))}>
-          {results.yearlyData.map(r=><option key={r.year} value={r.year}>{yearLabel(r.year,r)}</option>)}
-        </select></label>
         {field('target','Goal for beneficiaries ($)')}
         {field('charity','Gift to charity ($)')}
+        <p>Enter amounts in today’s dollars. The goal is the total for all beneficiaries after the charitable gift.</p>
       </div>
-      <p>Enter amounts in today’s dollars. The goal is the total for all beneficiaries after the charitable gift.</p>
+      {invalid ? <p id={errorId} role="alert" className="notice" data-level="problem">{invalid} {fix}</p> : !row ? <p role="alert" className="notice" data-level="problem">We couldn’t finish the estimate. Check the home growth rate and the years in your plan.{' '}
+        <button type="button" className="text-action" onClick={()=>onGo({tab:'settings',page:'basics'})}>Edit plan dates</button></p> :
+        <Estimate sale={sale} row={row} rows={report.rows} balances={results.yearlyData.find(item=>item.year===row.year)}
+          deposits={inheritancesFor(inputs,results,real)}
+          onHomeValue={()=>revealSection(home.current,true)}
+          onGoal={()=>revealSection(goal.current,true)}
+          settings={draft} {...{real,setYear,onGo}}/>}
       <details>
         <EditSummary>Home value, estimated taxes, settlement costs and investment decline</EditSummary>
+        <p>These settings affect this estimate only. They do not change retirement withdrawals or spending.</p>
         <div className="estate-fields">
         {field('homeValue','Main home value today ($)')}
         {field('homeGrowth','Annual home growth (%)',100,-100)}
@@ -208,12 +203,15 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
       </div>
       <p>Fees use the positive estate value after estimated tax and debt, before fixed costs. A decline reduces noncash financial assets once at year-end. Earlier returns and home values stay unchanged.</p>
       </details>
-      {invalid ? <p id={errorId} role="alert" className="notice" data-level="problem">{invalid} {fix}</p> : !row ? <p role="alert" className="notice" data-level="problem">We couldn’t finish the estimate. Check the home growth rate and the years in your plan.{' '}
-        <button type="button" className="text-action" onClick={()=>onGo({tab:'settings',page:'basics'})}>Edit plan dates</button></p> :
-        <Estimate sale={sale} row={row} balances={results.yearlyData.find(item=>item.year===row.year)}
-          onHomeValue={()=>revealSection(home.current,true)}
-          onGoal={()=>revealSection(goal.current,true)}
-          settings={draft} shared={shared} real={real} onYear={onYear} onGo={onGo}/>}
+      {row && <>
+        <Steps {...{sale,row,shared,onYear,onGo}}/>
+        <AnnualEstimates sale={sale} rows={report.rows} onPick={value=>{
+          setYear(value);
+          const select=view.current.querySelector('.estate-highlight select');
+          select?.scrollIntoView({block:'center'});
+          select?.focus({preventScroll:true});
+        }}/>
+      </>}
     </section>
     <Split settings={draft} change={change} allocation={!issue && row} issue={!invalid && issue} {...{correction,errorId}}/>
     <section data-jump="save-legacy">
@@ -233,12 +231,6 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
         }}>Clear estate assumptions</button>}
       </div>
     </section>
-    {report && <Projection sale={sale} deposits={inheritancesFor(inputs,results,real)} rows={report.rows} {...{row,setYear,real}} onPick={value=>{
-      setYear(value);
-      const select=picker.current;
-      select?.scrollIntoView({block:'center'});
-      select?.focus({preventScroll:true});
-    }}/>}
     <section>
       <h3>What this estimate assumes</h3>
       <p>You can adjust the estimated tax rate. As in Roth conversions, it applies to pre-tax workplace balances and the amounts in traditional IRAs and inherited accounts above the after-tax contributions you’ve recorded. HSA, brokerage and Roth balances use their projected values. Separate estate taxes, sales costs and beneficiary-specific taxes are excluded unless you allow for them in costs.</p>

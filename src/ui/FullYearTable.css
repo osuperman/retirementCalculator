@@ -8,9 +8,9 @@
 .all-years-heading,.all-years-links,.projection-options {
   display:flex; align-items:center; flex-wrap:wrap; gap:4px 24px;
 }
-.all-years-heading { padding-top:20px; justify-content:space-between; gap:12px }
+.all-years-heading { padding-top:20px; align-items:flex-end; justify-content:space-between; gap:12px }
 .all-years-heading h2 { font:700 24px/1.2 var(--display-font); color:var(--brand-header) }
-.all-years-heading p { color:var(--ink-tertiary); margin-top:4px; font-size:15px }
+.all-years-heading p { color:var(--ink-tertiary); margin-block:4px 6px; font-size:15px }
 .all-years-links { padding-block:4px 8px }
 .all-years-links > button {
   padding:10px 0; text-align:left;

@@ -18,10 +18,17 @@
 .start-ages {grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}
 .start-ages label {font-size:14px;font-weight:550}
 .start-ages input {display:block;padding:10px;width:100%;margin-top:5px}
+.start-amounts {display:grid;gap:14px 18px;margin:12px 0;grid-template-columns:repeat(2,minmax(0,1fr))}
+.start-amounts label {font-size:14px;font-weight:550}
+.start-amounts small {display:block;margin-top:4px;font-weight:400;font-size:14px;color:var(--ink-muted)}
+.start-money {display:flex;align-items:center;gap:8px;margin-top:5px}
+.start-money input {padding:10px;width:100%;min-width:0}
+.start-error {display:block;margin-top:4px;font-weight:400;color:var(--negative-ink)}
 .start-layout fieldset {margin-top:24px;min-width:0}
 .start-layout legend {font-size:16px;font-weight:650}
 .start-layout p {font-size:15px}
 .start-layout .primary-action {margin:22px 0 12px;width:100%}
+.start-layout form .secondary-action {margin-top:10px}
 .start-layout aside ul {padding-left:18px;list-style:disc;margin:12px 0}
 .start-layout li {margin-top:8px}
 .start-layout li::marker {color:var(--primary)}
@@ -34,6 +41,7 @@
   .start-intro {margin-bottom:16px}
 }
 @media(max-width:480px) {
+  .start-amounts {grid-template-columns:minmax(0,1fr)}
   .start-ages {grid-template-columns:1fr;gap:9px}
   .start-ages label {display:flex;align-items:center;justify-content:space-between}
   .start-ages input {margin:0;max-width:38%}

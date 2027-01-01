@@ -12,17 +12,23 @@
 .cost-report strong, .cost-key b { color:var(--ink); font-weight:650; }
 .cost-toolbar,.cost-key,.cost-key div,.cost-links { display:flex; align-items:center; flex-wrap:wrap; gap:6px 16px; }
 .cost-toolbar label { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; font-weight:600; }
-.cost-missing { margin-top:16px; }
-.cost-missing button { padding:8px 0; }
-.cost-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; margin:20px 0; }
+.cost-missing { margin-top:8px; }
+.cost-missing > div { display:flex; flex-wrap:wrap; gap:0 24px; }
+.cost-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; margin:8px 0 20px; }
+.cost-totals { margin-top:18px; padding-top:12px; border-top:1px solid var(--line); }
+.cost-report .option-chart { margin:8px 0 0; }
+.cost-report .option-chart-head { margin-bottom:8px; }
+@media screen {
+  .cost-report .account-trip > .year-plot.account-graph.pv-curve { min-height:clamp(260px,100vh - 440px,460px); }
+}
 .cost-metrics dd { margin-top:4px; font:600 clamp(20px,2.6cqw,28px)/1.2 var(--display-font); letter-spacing:-.02em; color:var(--brand-header); overflow-wrap:anywhere; }
 .cost-report button { text-align:left; }
 .cost-metrics button span { display:block; margin-top:4px; font:600 14px/1.4 var(--body-font); letter-spacing:0; }
-.cost-key { margin:6px 0 14px; }
+.cost-key { margin:0 0 14px; }
 .cost-ledger tr[aria-current] > * {background:var(--brand-tint)}
 .cost-key div { gap:6px; }
 .cost-key i { width:14px; height:14px; border-top:3px solid; background:color-mix(in srgb,currentColor 20%,var(--surface)); }
-.cost-series { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+.cost-series { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 8px; }
 .cost-choice { display:inline-flex; align-items:center; max-width:100%; }
 .cost-series button:not(.help-mark) {
   display:flex; align-items:center; flex-wrap:wrap; gap:7px;

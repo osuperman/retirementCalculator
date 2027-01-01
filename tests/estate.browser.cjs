@@ -18,7 +18,7 @@ const assert=require('node:assert/strict');
     const saved=()=>actions.getByText('All changes saved',{exact:true}).waitFor();
     const openEstate=()=>openPlannerPage(page,'Estate & beneficiaries');
     const estate=page.locator('.estate-view');
-    const year=estate.getByLabel('Year to review');
+    const year=estate.getByLabel('Year to review',{exact:true});
     const goal=estate.getByLabel('Goal for beneficiaries ($)');
     const gift=estate.getByLabel('Gift to charity ($)');
     const name=estate.getByLabel('Beneficiary 1',{exact:true});

@@ -23,3 +23,19 @@ Count each completed flexible test with any positive annual spending reduction o
 At zero interest, inflation, tax and fees, two $51,000 bills from $100,000 leave $2,000 unpaid. A decline over 10% triggers a 10% cut for year two. Each of seven identical tests then cuts $5,100 for one year and ends at $3,100. With $11,400 protected, $600 optional and $4,000 healthcare, a 100% cut of extras leaves $68,600 after two years. Essentials alone give no cut. Require exact counts and dollars for these fixtures. Display rates and average years to one decimal and total spending to the nearest dollar.
 
 The 2026–2061 fictional plan in the December 30 review is a reproducibility check. Without cuts 352 of 500 tests covered bills (70.4%). With cuts allowed 368 did (73.6%). Of 500 completed flexible tests, 388 had cuts averaging 4.2 years and $41,414 in total. The browser regression checks those displayed values and the selected year.
+
+## QE01 · What an edit in Quick edits changes
+
+Reviewed January 1, 2027. The price date follows [HH01](household.md#hh01--year-end-purchasing-power). No projection, rate or timing rule changed, and no new source applies. Until this date the panel always showed future dollars, even with Today’s dollars selected, so it disagreed with Summary.
+
+- **Shown as:** the result above the entries in Quick edits, and “On its own” beside one of several edits. Before any edit, the same box shows the open plan’s closing value.
+- **Formula:** closing value = projected closing portfolio ÷ `(1 + i) ^ (last year − first year + 1)` in today’s dollars, or the projected closing portfolio in future dollars. Round each closing value to the dollar, then subtract the plan before the edits from the edited plan. Show each amount rounded to $0.01 million from $1 million, to $1,000 from $10,000, and to the dollar below that. Rounding can make the change differ from the two amounts by one unit. Summary shows both to the dollar. Each bar’s length is its amount divided by the larger of the two, with nothing below $0.
+- **Inputs and units:** both plans’ closing portfolios in US dollars and each plan’s own inflation `i` as a decimal. “Before” is the plan opened or the last “Start comparing from here”. “Last save” is the saved plan.
+- **Assumptions:** constant inflation. Show no amount when the two plans cover different years, a projection is incomplete or everyday costs are missing. Name a shortfall only when a plan has one, using the first year from `computeShortfallInfo`.
+- **Code:** `planEffect`, `planStanding`, `effectDescription` and `testSetting` in [changeEffects](../../src/ui/changeEffects.js), shown by [ChangeReview](../../src/ui/ChangeReview.jsx).
+- **Worked example:** two retirement years at 10% inflation with no growth, tax or income. $123,100 pays $1,000 and $1,100 and closes at $121,000. Divide by 1.21 for $100,000. Adding $12,100 of cash closes at $133,100, or $110,000. Expect $12,100 more in future dollars, shown as $12K, and $10,000 more in today’s dollars, shown as $10K.
+- **Different inflation:** changing 10% to 0% makes the second year cost $1,000 and closes at $121,100. Expect $21,100 more than $100,000 in today’s dollars.
+- **Shortfall threshold:** $1,500 pays 2026 and falls short in 2027. $500 falls short in 2026 instead. $123,100 removes the shortfall.
+- **No effect:** at 0% inflation both dollar views show the same amounts. An edit that leaves the closing value unchanged says the ending value would stay about the same.
+- **Tolerance:** exact to the dollar before display rounding. Bars within 1%.
+- **Test ID:** QE01 in `tests/quick-edits.test.mjs`. `tests/quick-edits.browser.cjs` compares the panel with Summary in both dollar views.

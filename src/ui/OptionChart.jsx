@@ -23,7 +23,7 @@ const looks=[
 /* Up to four plans or balances on one chart. Uses the exact rows shown in each
    comparison table, so a missing year stays blank. A road needs the full
    projection behind the rows in `source`. */
-export function OptionChart({title,real,rows:years,series,moneyField,initialYear,details,onYear,link,road,selectedYear,onSelectYear,source,labelYear,tickAge,sales=[],deposits=[]}) {
+export function OptionChart({title,picker=title+' year',real,rows:years,series,moneyField,initialYear,details,onYear,link,road,selectedYear,onSelectYear,source,labelYear,tickAge,sales=[],deposits=[]}) {
   const [localYear,setLocalYear]=useState(null);
   const raw=source?.yearlyData;
   const ages=new Map(raw?.map(row=>[row.year,{age:row.age,spouseAge:row.spouseAge}]));
@@ -41,7 +41,7 @@ export function OptionChart({title,real,rows:years,series,moneyField,initialYear
   const keys=series.map(([key])=>key);
   const filled=series.length<3 && rows.every(row=>!(row[keys[0]]<0));
   const [first]=keys;
-  return <MoneyYearPanel title={title} real={real} rows={rows} raw={road?raw:rows} year={selected.year} pick={setYear}
+  return <MoneyYearPanel title={title} picker={picker} real={real} rows={rows} raw={road?raw:rows} year={selected.year} pick={setYear}
     formatYear={labelYear} tick={tickAge && <YearAgeAxisTick ages={tickAge}/>} top={Math.max(22,12+gifts.space)} lines={keys}
     note={road && <>The bar of ages shows “{series[1][1]}”.</>}
     road={road && {summary:source.summary,missingBudget:road.missingBudget,events:[...road.events,

@@ -1,8 +1,11 @@
 import { yearLabel, ageLabel } from './yearLabels.js';
+import { AgeRoad } from './AgeRoad.jsx';
+import { plateText } from './ageRoad.js';
 import { Fragment, useRef } from 'react';
 import { homeSaleFor } from './homeSale.js';
 import { SaleNotice } from './HomeSale.jsx';
 import { costDates } from './projectionView.js';
+import { hasRetirementSpending } from './planStories.js';
 import { revealSection } from './revealSection.js';
 import './PlanDetails.css';
 import { NumericField } from './PlannerWorkspace.jsx';
@@ -114,12 +117,19 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
         <p>We calculate principal and interest from your loan terms. Enter taxes and insurance in yearly bills even if you pay them through escrow.</p>
       </div>}
     </details></Fragment>)}
-    {!!dates.length && <div className="cost-dates">
-      {dates.map(({label,year,field,amount,basis})=><button className="text-action" key={field} onClick={()=>edit(field)}>
-        <strong>{yearLabel(year,inputs)}</strong>{label}{amount!=null && <small>{amountText(amount,dateRoles[field])} {basis}</small>}
-        <span className="block underline underline-offset-4">{field==='mortgageMonths'?'Edit months left':'Edit year'}</span>
-      </button>)}
-    </div>}
+    {!!dates.length && <section className="cost-dates" aria-label="When these happen">
+      <h3>When these happen</h3>
+      {valid && <AgeRoad rows={rows} summary={results.summary} missingBudget={!hasRetirementSpending(inputs,results)}
+        events={dates.map(({year,label})=>({year,label,type:'cost'}))}/>}
+      <ul>{dates.map(({label,year,field,amount,basis})=>{
+        const text=field==='mortgageMonths'?'Edit months left':'Edit year';
+        return <li key={field}>
+          <span className="tl-plate" aria-hidden="true"><b>{plateText(year,inputs)}</b></span>
+          <span><strong>{label}</strong>, {yearLabel(year,inputs)}{amount!=null && <span className="cost-date-amount">{amountText(amount,dateRoles[field])} {basis}</span>}</span>
+          <button type="button" className="text-action" aria-label={text+' for '+label} onClick={()=>edit(field)}>{text}</button>
+        </li>;
+      })}</ul>
+    </section>}
     <p className="cost-links"><button className="text-action" onClick={()=>onGo({tab:'timeline'})}>Open Financial timeline</button></p>
     {first && <>
       <h3>Check the numbers</h3>

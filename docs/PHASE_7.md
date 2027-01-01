@@ -9,7 +9,7 @@ You can mark estimates, confirm what you’ve checked or mark optional items as 
 ## What do the numbers mean for me?
 
 - **Summary** shows the projection. **Your retirement at a glance** uses your ages, spending and projected balances to explain one thing worth checking next. If the budget falls short, open the year to see what you could pay. Savings can still be left when a bill goes unpaid.
-- **Try changes → What changed and why?** compares edits with your starting point or the last save of an editable plan. Try **Test this change alone** to see its effect. Some settings need to move together. The effects of individual changes may overlap. You can undo an eligible change and redo it before making another edit. Use Save to keep edits.
+- **Quick edits → Your edits** compares edits with the plan before them or the last save of an editable plan. Try **Test this change alone** to see its effect. Some settings need to move together. The effects of individual changes may overlap. You can undo an eligible change and redo it before making another edit. Use Save to keep edits.
 - **Compare plans** explains differences between Plan A and the alternative you select. Look at retirement age, spending and unpaid bills alongside taxes and ending savings. Check the years covered before comparing balances.
 
 ## Where can I try an idea?

@@ -13,7 +13,7 @@ async function checkChanges(page) {
   const table=panel.getByRole('region',{name:'Compare outcomes'});
   const row=table.locator('tbody tr').first();
   await row.waitFor();
-  assert.match(await panel.innerText(),/dollar switch changes the chart and its annual balances/);
+  assert.match(await panel.innerText(),/dollars tabs change the chart and its annual balances/);
   assert.match(await panel.locator('.dc-highlight').innerText(),/Bills covered.*below target/s);
   assert.equal(await row.locator('td').first().innerText(),'Yes');
   assert.equal(await row.locator('td').nth(2).innerText(),'$0');
@@ -85,7 +85,7 @@ async function check() {
       await highlight.waitFor();
       assert.equal((await highlight.innerText()).includes('no investments remain'),!invested);
       const values=await highlight.locator('dd').allTextContents();
-      assert.equal(values[0]===values[3],!invested);
+      assert.equal(values[0]===values[1],!invested);
       await openPlannerPage(page,'Roth conversions','Tax & healthcare projections');
       await page.locator('.rx-start').getByRole('button',{name:/Compare Roth options/}).click();
       const result=page.locator('.rx-result-text');

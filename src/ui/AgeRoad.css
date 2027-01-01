@@ -50,3 +50,10 @@ button.road-plate::before {content:"";position:absolute;inset:-2px 0}
   .age-road :is(.road-plate b,.road-names b,.road-bar > span) {border:1px solid CanvasText}
   :is(.road-year,.road-plate::after,.pv-year-line) {background:CanvasText;forced-color-adjust:none}
 }
+/* The same plate beside a row in a list. */
+.planner-app .tl-plate {min-width:36px;padding:0;text-align:left}
+.tl-plate b {
+  display:block;min-width:30px;padding-inline:6px;border-radius:var(--radius-mark);
+  background:var(--primary);color:var(--ink-inverse);font-size:var(--read-size,15px);line-height:1.47;text-align:center;
+}
+@media (forced-colors:active) {.tl-plate b {border:1px solid CanvasText}}

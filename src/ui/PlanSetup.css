@@ -11,7 +11,8 @@
   font-size:15px;
   overflow-wrap:anywhere;
 }
-.dashboard-overview.is-secondary .plan-setup {margin-bottom:20px;padding-inline:0}
+.dashboard-overview .plan-setup {padding-inline:0}
+.dashboard-overview.is-secondary .plan-setup {margin-bottom:20px}
 .plan-setup:has(> .preview-note) {
   grid-template-columns:minmax(220px,1.1fr) minmax(184px,.8fr) minmax(230px,1.2fr) auto;
   padding-block:12px;
@@ -71,11 +72,12 @@
 .coverage-review .needs-check {color:var(--warning-ink)}
 
 @container workspace (max-width:960px) {
-  .dashboard-overview .plan-setup {grid-template-columns:minmax(0,1fr) auto;gap:12px 18px}
-  .dashboard-overview .plan-setup > :is(.coverage-review,.preview-note) {grid-column:1/-1;grid-row:auto}
+  :is(.dashboard-overview,.setup-below) .plan-setup {grid-template-columns:minmax(0,1fr) auto;gap:12px 18px}
+  :is(.dashboard-overview,.setup-below) .plan-setup > :is(.coverage-review,.preview-note) {grid-column:1/-1;grid-row:auto}
 }
 @container workspace (max-width:550px) {
-  .dashboard-overview .plan-setup {display:flex;flex-direction:column;align-items:stretch;padding:16px;gap:10px}
+  :is(.dashboard-overview,.setup-below) .plan-setup {display:flex;flex-direction:column;align-items:stretch;padding:16px 0;gap:10px}
+  .setup-below .plan-setup {margin-top:20px;padding:14px 0 0;border-top:1px solid var(--line-strong);border-radius:0}
   .setup-bar > button:not(.setup-toggle) {order:2;width:100%}
   .setup-path button:not([aria-current=step]) {display:none}
   .setup-list strong {display:block}

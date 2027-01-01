@@ -83,14 +83,14 @@ test('a required withdrawal goes to taxes and a separate deposit, with precise t
 test('a funded year names each source and amount',()=>{
   const row=plan.yearlyData.find(item=>item.phase!=='accumulation');
   const {text,notes}=answer(row);
-  assert.equal(text,`You’d need ${money(row.spending+row.tax)} this year. Your plan uses ${money(row.fromCash)} in cash and ${money(row.fromTaxable)} from selling investments in your brokerage account.`);
+  assert.equal(text,`You’re covered this year. You’d need ${money(row.spending+row.tax)}, and your plan uses ${money(row.fromCash)} from your cash and savings accounts and ${money(row.fromTaxable)} from selling investments in your brokerage account.`);
   assert.deepEqual(notes,[]);
 });
 
 test('brokerage sales, remaining investments and taxes are distinct amounts',()=>{
   const row={phase:'retired',spending:48000,tax:2000,fromCash:5000,fromTaxable:45000,realizedGain:7000,taxable:130000};
   const {flow,text}=answer(row,{couple:true});
-  assert.match(text,/\$5,000 in cash and \$45,000 from selling investments in your shared brokerage account/);
+  assert.match(text,/\$5,000 from your cash and savings accounts and \$45,000 from selling investments in your shared brokerage account/);
   assert.deepEqual(flow.withdrawals.map(item=>[item.label,item.amount]),[
     ['Cash and savings accounts',5000],['Brokerage account sales',45000],
   ]);
@@ -106,7 +106,18 @@ test('a shortfall year states what can be paid and what is not covered',()=>{
   const row=plan.yearlyData.find(item=>isShortfallYear(item,plan.summary));
   const {text,notes}=answer(row,{short:true});
   assert.match(text,/can pay only/);
+  assert.doesNotMatch(text,/covered/);
   assert.ok(notes[0].startsWith(`${money(row.unmetCashFlow)} is not covered`));
+});
+
+test('only a year with a budget and every bill paid is called covered',()=>{
+  const row={phase:'retired',spending:54000,tax:6000,fromCash:60000};
+  assert.equal(answer(row).text,'You’re covered this year. You’d need $60,000, and your plan uses $60,000 from your cash and savings accounts.');
+  assert.equal(answer({...row,ss:20000,surplusToCash:20000}).text,
+    'You’re covered this year. You’d need $60,000, and you’d receive $20,000 from Social Security and $60,000 from your cash and savings accounts.');
+  // A gap too small to count as a shortfall still shows as unpaid in the bars.
+  for (const [changes,options] of [[{fromCash:59988,unmetCashFlow:12}],[{},{missingBudget:true}],[{},{short:true}],[{fromCash:0}],[{spending:0,tax:0,fromCash:0}]])
+    assert.doesNotMatch(answer({...row,...changes},options).text,/covered/);
 });
 
 test('working years do not claim a spending need, and long source lists are grouped',()=>{

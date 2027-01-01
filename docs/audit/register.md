@@ -98,3 +98,21 @@ The redesign moves and redraws figures the planner already had. Income, account 
 ## Review schedule
 
 Check IRS brackets, inflation adjustments and contribution limits, SSA wage and earnings limits, CMS premiums, HHS poverty guidelines, IRS premium credit percentages, New York instructions, the market dataset and December CPI when new publications appear. Distinguish the year of publication from the applicable income or coverage year. Keep checked editions and identify any extrapolated values explicitly. Review the sources at least quarterly and immediately after a rule change. Document the date, new and unchanged rules and resulting tests before moving the review date forward.
+
+## Quick edits result, January 1, 2027
+
+| Area | Calculation ID | Executable evidence |
+| --- | --- | --- |
+| The change in the closing portfolio and the first year with a shortfall, in the dollars chosen for the page | [QE01](summary-decisions.md#qe01--what-an-edit-in-quick-edits-changes) | [Both dollar views, different inflation and shortfalls](../../tests/quick-edits.test.mjs) and [the panel beside Summary](../../tests/quick-edits.browser.cjs) |
+
+## Yearly update, first answer and closed rows, January 1, 2027
+
+| Area | Calculation ID | Executable evidence |
+| --- | --- | --- |
+| Moving a plan’s first year, ages, loans, property and inherited cash together | [YU01](year-update.md#yu01--moving-a-plan-to-a-new-first-year) | [Schedules, payoff dates and a repeated projection](../../tests/year-update.test.mjs) |
+| Entered balances against the plan, and the result before and after | [YU02–YU03](year-update.md#yu02--entered-balances-against-the-plan) | [Totals with card debt and a separate preview](../../tests/year-update.test.mjs) and [cancel, apply, save and copy](../../tests/yearly-update.browser.cjs) |
+| Where the first few amounts go in a new plan | [QS01](year-update.md#qs01--the-first-answer-from-a-few-amounts) | [Limits, couples and retirees](../../tests/quick-start.test.mjs) and [the start page](../../tests/first-answer.browser.cjs) |
+| The amounts on Summary’s closed rows | [SR09](summary-road.md#sr09--amounts-on-summarys-closed-rows) | [A covered year, a shortfall and both dollar views](../../tests/summary-rows.test.mjs) |
+| When Year by year says “You’re covered this year” | [SR01](summary-road.md#sr01--which-years-are-covered) | [Paid in full, $12 unpaid, a shortfall and no budget](../../tests/year-answer.test.mjs) |
+
+Summary’s closed sections, the dates on Spending, yearly spending in Quick edits and the review links move or repeat figures the planner already had. No projection, rate, unit or timing rule changed.

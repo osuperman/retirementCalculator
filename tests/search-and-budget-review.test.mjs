@@ -4,7 +4,7 @@ import { startPlan } from '../src/ui/startPlan.js';
 import { applyForecast } from '../src/ui/forecasts.js';
 import { searchIndex, predict } from '../src/ui/predictiveSearch.js';
 import { baselineChanges } from '../src/ui/baselineChanges.js';
-import { changeGroups, testSetting } from '../src/ui/changeEffects.js';
+import { changeGroups, undoSetting } from '../src/ui/changeEffects.js';
 import { simulatePlan } from '../src/finance/engine.js';
 import { setBudget } from '../src/finance/lifestyle.js';
 import { fieldLabel } from '../src/finance/fieldLabels.js';
@@ -56,7 +56,7 @@ for (const household of ['individual','couple']) {
     const groups=changeGroups(baselineChanges(original,edited));
     assert.equal(groups.length,2);
     const selected=groups.find(group=>group.fields.includes('lifestyleBudget'));
-    const result=testSetting({inputs:original,results:simulatePlan(original)},edited,selected);
+    const result=undoSetting({inputs:original,results:simulatePlan(original)},edited,selected);
     assert.equal(result.issue,undefined);
     const expected=structuredClone(original);
     shared(expected).balanceCash=125000;

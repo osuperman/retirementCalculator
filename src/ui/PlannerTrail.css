@@ -13,26 +13,27 @@
   gap:8px;justify-content:center;
 }
 :is(.planner-actions,.plan-save) svg {flex:none}
-.planner-actions:not(:has(.plan-save)) {
+.planner-actions:not(:has(.plan-save,.trail-controls)) {
   padding:0; height:0; border:0;
 }
 .planner-header .plan-save { margin-left:auto; color:var(--ink-tertiary); border:0; padding:0; max-width:100% }
 .planner-header .plan-save + .plan-selectors .forecast-toolbar { margin-left:0 }
 .plan-save .save-state:focus { outline:3px solid var(--focus); outline-offset:3px }
-/* Keep the arrows in the same two slots, even on the first page. */
-.trail-heading {
-  --trail-size:var(--control-height);
-  position:relative; display:flex; flex:1 1 30em; gap:6px; align-items:center; min-width:0;
-}
+.trail-heading {display:flex;flex:1 1 30em;gap:6px;align-items:center;min-width:0}
+/* Back, Forward and Recent pages sit in the bar that stays on screen.
+   Keep the arrows in the same two slots, even on the first page. */
+.trail-controls {position:relative;display:flex;flex:none;align-items:center;gap:2px}
 .return-path {display:flex;flex:none;gap:2px}
-.trail-heading button {
-  display:flex;align-items:center;justify-content:center;min-width:var(--trail-size);
+.planner-actions > .trail-controls,.planner-actions > .trail-controls + .plan-save {margin-right:auto}
+.trail-controls button {
+  display:flex;align-items:center;justify-content:center;min-width:var(--control-height);
   border-radius:var(--radius-notice);color:var(--interactive);
   font:400 15px/1.35 var(--body-font);
+  scroll-margin:0; /* Already on screen, so focus never moves the page. */
 }
-.trail-heading button:enabled:is(:hover,:focus-visible) {background:var(--brand-tint)}
-.trail-heading button:focus-visible {outline:2px solid var(--focus);outline-offset:1px}
-.planner-app .trail-heading .return-path button {width:var(--trail-size);height:var(--trail-size)}
+.trail-controls button:enabled:is(:hover,:focus-visible) {background:var(--brand-tint)}
+.trail-controls button:focus-visible {outline:2px solid var(--focus);outline-offset:1px}
+.planner-app .trail-controls .return-path button {width:var(--control-height);height:var(--control-height)}
 .planner-app .return-path button:disabled {color:var(--ink-disabled)}
 .return-hint,.return-list {
   position:absolute;z-index:28;top:calc(100% + 4px);left:0;
@@ -73,6 +74,11 @@
 @media(max-width:760px) {
   .planner-actions {flex-wrap:nowrap}
   .trail-heading {gap:3px}
+  .planner-header .trail-controls {margin-right:auto}
+  .planner-app .planner-header :is(.return-path button,.return-current) {width:min(44px,12vw); min-width:0}
+  /* The list opens under the whole bar, so it fits the narrowest phone. */
+  .planner-header .trail-controls,.planner-header .return-recent {position:static}
+  .planner-header :is(.return-list,.return-hint) {left:16px; max-width:calc(100vw - 32px)}
   .planner-actions {font-size:14px;padding:6px 10px}
   .plan-save {text-align:center}
 }

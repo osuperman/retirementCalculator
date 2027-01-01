@@ -1,0 +1,40 @@
+/* The January window: ages, balances and the result in one place. */
+.year-update {display:grid;gap:16px;font-size:var(--read-size,15px)}
+.year-update p {margin:0}
+.tool-content .year-update input {margin:0;padding:8px 10px}
+.yu-ages {display:flex;flex-wrap:wrap;gap:12px 24px}
+.tool-content .yu-ages input {margin-top:6px;max-width:110px}
+.yu-row {
+  display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.8fr) minmax(0,1fr);align-items:center;gap:4px 16px;
+  padding:8px 0;border-bottom:1px solid var(--line-soft);
+}
+.yu-row > :nth-child(2),.yu-row > strong:last-child {text-align:right;font-variant-numeric:tabular-nums}
+.yu-row small {display:block;font-weight:400;color:var(--ink-muted)}
+.yu-heading {font-weight:600;color:var(--ink-muted);font-size:14px}
+.yu-heading > :last-child {text-align:right}
+.yu-total {border-bottom:0}
+.yu-money {display:flex;align-items:center;gap:10px}
+.yu-money input {text-align:right;font-variant-numeric:tabular-nums}
+.yu-error {color:var(--negative-ink);font-weight:400;font-size:14px}
+.yu-row > .yu-error {grid-column:1/-1;text-align:right}
+.yu-ages .yu-error {display:block;margin-top:4px}
+.yu-result {padding:14px 16px;background:var(--surface-muted);border-radius:var(--radius-notice)}
+.yu-answer {display:block;font:700 20px/1.25 var(--display-font);color:var(--brand-header)}
+.yu-result p {margin-top:4px}
+.yu-compare {width:100%;margin-top:10px;font-variant-numeric:tabular-nums}
+.yu-compare :is(th,td) {padding:6px 0;text-align:right;border-top:1px solid var(--line)}
+.yu-compare thead th {border-top:0;font-weight:600;color:var(--ink-muted);font-size:14px}
+.yu-compare :is(th:first-child) {text-align:left}
+.yu-compare tbody th {font-weight:400}
+.yu-compare td:last-child {font-weight:700}
+.yu-moved h3 {font-weight:700}
+.yu-moved dl > div {display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;padding:6px 0;border-bottom:1px solid var(--line-soft)}
+.yu-moved dd {font-variant-numeric:tabular-nums}
+.yu-note {color:var(--ink-muted);font-size:14px}
+.year-update .dialog-actions {margin-top:0}
+@media(max-width:540px) {
+  .yu-row {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .yu-row > :first-child {grid-column:1/-1}
+  .yu-heading > :first-child {display:none}
+  .yu-row > :nth-child(2) {text-align:left}
+}
