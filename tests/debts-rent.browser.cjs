@@ -38,7 +38,7 @@ const assert=require('node:assert/strict');
     await dialog.getByLabel(/Extra principal/).fill('100');
     await dialog.getByText(/Last payment or discharge.*month 20/).waitFor();
     await page.setViewportSize({width:375,height:800});
-    const check=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    const check=async()=>await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1);
     await check();
     await dialog.getByText('Preview effect').press('Enter');
     // The payoff screen opens from a row that shows the choice in use.

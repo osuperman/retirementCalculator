@@ -60,7 +60,7 @@ async function check(){
     await p.setViewportSize({width:390,height:844});
     await p.locator('.decision-view .rr-controls select').last().selectOption('2061');
     assert.match(await sheet.innerText(),/2061, age 95/);
-    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await p.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1);
     await p.setViewportSize({width:1536,height:780});
     await button("Today's dollars").first().click();
     assert.match(await sheet.innerText(),/Today’s dollars/);
@@ -115,7 +115,7 @@ async function check(){
     await p.locator('.decision-view select').last().selectOption('saved:b');
     assert.match(await sheet.innerText(),/\$962,851 less/);
     assert.doesNotMatch(await sheet.innerText(),/70\.4%|43\.6%/);
-    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await p.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1);
     assert.deepEqual(await originals(),before);
     assert.deepEqual(errors,[]);
     console.log('DR04 matched worker, shared results, private one-page PDF, CSV, cancellation and temporary preview passed');

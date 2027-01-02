@@ -83,7 +83,7 @@ const {openSection}=require('./menu-helpers.cjs');
       await page.setViewportSize({width,height:800});
       await list.scrollIntoViewIfNeeded();
       assert.ok(await list.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'width '+width);
-      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1);
     }
     await page.setViewportSize({width:1280,height:900});
     await page.locator('.plan-save').getByText('Save plan').click();

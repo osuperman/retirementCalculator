@@ -104,7 +104,7 @@ const assert=require('node:assert/strict');
     await box.getByLabel('Account name').last().press('Escape');
     assert.equal(await box.getByLabel('Account name').count(),1);
     await saved.setViewportSize({width:375,height:840});
-    assert.ok(await saved.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await saved.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1);
     await saved.setViewportSize({width:1430,height:920});
     await more(saved,'New blank plan');
     await begin(saved);

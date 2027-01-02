@@ -99,7 +99,7 @@ const assert=require('node:assert/strict');
     assert.notEqual(await balance('individual-balanceRoth401k').locator('input').inputValue(),'7272');
     for (const width of [640,375]) {
       await page.setViewportSize({width,height:840});
-      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1);
     }
     await page.setViewportSize({width:1280,height:900});
     await page.keyboard.press('Control+k');

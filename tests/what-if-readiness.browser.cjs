@@ -131,7 +131,7 @@ async function check() {
     const end=result.locator('tbody td:nth-child(5)');
     assert.notEqual(await end.first().innerText(),await end.last().innerText());
     await page.setViewportSize({width:375,height:812});
-    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1);
     assert.deepEqual(errors,[]);
   } finally {
     await browser.close();

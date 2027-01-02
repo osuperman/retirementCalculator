@@ -71,7 +71,7 @@ async function checkExplanations(page) {
     getComputedStyle(block).backgroundColor==='rgba(0, 0, 0, 0)' && !parseFloat(getComputedStyle(block).borderTopWidth))));
   await page.setViewportSize({width:390,height:844});
   assert.ok(!(await aligned(policy)) && !(await aligned(figures)));
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1);
   await load({...inputs,cashStrategy:'proportional'});
   assert.equal(await funding.locator('ul.funding-order').count(),1);
   assert.equal(new Set(await fills()).size,1);

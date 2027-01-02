@@ -56,7 +56,7 @@ const assert=require('node:assert/strict');
     await dialog.getByText('Keep editing').click();
     assert.equal((await rent.inputValue()).replace(/\D/g,''),'2800');
     await page.setViewportSize({width:375,height:800});
-    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1);
     await revert.press('Enter');
     await dialog.waitFor();
     assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1));

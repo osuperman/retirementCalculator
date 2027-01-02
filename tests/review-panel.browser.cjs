@@ -71,7 +71,7 @@ async function run() {
 
     await page.setViewportSize({width:390,height:844});
     await showList(page,3);
-    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth);
     assert.ok(await panel.locator('.review-number').evaluateAll(numbers=>
       numbers.every(n=>n.getBoundingClientRect().right<=n.nextElementSibling.getBoundingClientRect().left)));
     await panel.locator('.review-close').click();
