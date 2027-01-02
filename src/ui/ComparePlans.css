@@ -16,6 +16,8 @@
 }
 .cp-choices select { display:block; margin-top:5px; width:100%; }
 .cp-view section { border-top:1px solid var(--line); margin-top:20px; padding-top:20px; }
+/* A closed row at the end of a section shares the next section's rule. */
+.cp-view .fold:has(+ section),.cp-view section:has(+ section) > .fold:last-child { border-bottom:0; margin-bottom:-20px; }
 .cp-view .comparison-story { break-inside:avoid; }
 .comparison-story h3 { font:700 20px/1.25 var(--display-font); color:var(--brand-header); }
 .comparison-story p { color:var(--ink-secondary); font-size:16px; line-height:1.55; max-width:82ch; }
@@ -98,6 +100,8 @@
 @media print {
   .workspace-savedCompare .dashboard-overview,.workspace-savedCompare .workspace-main .plan-report,
   .cp-view .cp-choices,.cp-view .cp-actions,.cp-view button,.cp-view progress { display:none!important; }
+  .cp-view .fold > summary { display:flex; justify-content:space-between; font-weight:bold; margin-top:12px; }
+  .cp-view .section-detail { display:block; font-weight:normal; }
   .cp-print-title { display:block; font-weight:bold; font-size:18px; }
   .cp-view { container-type:normal; padding:0; border:0; }
   .cp-view .cp-market,.cp-view table:not(.cp-scroll table) { break-inside:avoid; }

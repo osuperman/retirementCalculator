@@ -37,14 +37,13 @@ export function timelineEvents(inputs, results, real=false) {
       add(type, year, couple ? who + ': ' + label : label, target, edit);
     };
     const ages = section('Your ages','ages');
-    const income = section('Income','income');
     const roth = {rothOwner:owner, conversionYear:first('conversion')};
     const retirement = yearAt(person.retirementAge);
     milestone('retirement', Math.max(start,retirement), retirement < start ? 'Already retired' : 'Retirement', ages,
       retirement < start ? null : ageEdit('retirementAge'));
-    if (person.pensionIncome > 0) milestone('pension', yearAt(person.pensionStartAge), 'Pension starts', income, ageEdit('pensionStartAge'));
-    if (person.ssIncome > 0) milestone('social', yearAt(Math.min(70,person.ssAge)), 'Social Security claim', income, ageEdit('ssAge'));
-    if (person.partTimeIncome > 0 && person.partTimeYears > 0) milestone('workEnd', retirement + person.partTimeYears, 'Part-time income ends', income);
+    if (person.pensionIncome > 0) milestone('pension', yearAt(person.pensionStartAge), 'Pension starts', section('Pension (if you have one)','pension'), ageEdit('pensionStartAge'));
+    if (person.ssIncome > 0) milestone('social', yearAt(Math.min(70,person.ssAge)), 'Social Security claim', section('Social Security','Social Security'), ageEdit('ssAge'));
+    if (person.partTimeIncome > 0 && person.partTimeYears > 0) milestone('workEnd', retirement + person.partTimeYears, 'Part-time income ends', section('Pay','pay'));
     milestone('medicare', person.medicareStartYear ?? yearAt(65), 'Medicare enrollment', {setting:{owner, fields:['medicareStartYear']}}, {owner,field:'medicareStartYear'});
     milestone('roth', first('conversion'), 'First projected Roth conversion', roth);
     milestone('rmd', first('rmdAmount'), 'First projected required withdrawal', section('Advanced tax settings','required withdrawals and Roth conversions'));

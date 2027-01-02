@@ -114,5 +114,6 @@ Check IRS brackets, inflation adjustments and contribution limits, SSA wage and 
 | Where the first few amounts go in a new plan | [QS01](year-update.md#qs01--the-first-answer-from-a-few-amounts) | [Limits, couples and retirees](../../tests/quick-start.test.mjs) and [the start page](../../tests/first-answer.browser.cjs) |
 | The amounts on Summary’s closed rows | [SR09](summary-road.md#sr09--amounts-on-summarys-closed-rows) | [A covered year, a shortfall and both dollar views](../../tests/summary-rows.test.mjs) |
 | When Year by year says “You’re covered this year” | [SR01](summary-road.md#sr01--which-years-are-covered) | [Paid in full, $12 unpaid, a shortfall and no budget](../../tests/year-answer.test.mjs) |
+| The value on each section’s row, including account totals, yearly contributions and counts | [SR10](summary-road.md#sr10--figures-on-the-section-rows) | [Shared and personal totals, $0, blanks and a partner without an HSA](../../tests/section-summaries.test.mjs) |
 
 Summary’s closed sections, the dates on Spending, yearly spending in Quick edits and the review links move or repeat figures the planner already had. No projection, rate, unit or timing rule changed.

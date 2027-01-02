@@ -5,6 +5,7 @@ import { TrackingPanel } from './TrackingPanel.jsx';
 import { groupActions } from './projectionView.js';
 import { yearInText } from './yearLabels.js';
 import { YearControls } from './ProjectionExplorer.jsx';
+import { Fold } from './SectionRow.jsx';
 import { ProjectionBlocker } from './ProjectionNotices.jsx';
 
 function Checklist({tasks,record,year,date,save,onGo,onYear}) {
@@ -67,10 +68,9 @@ function Checklist({tasks,record,year,date,save,onGo,onYear}) {
     <div ref={list}>
       {tasks.every(t=>t.done) && <p>You’ve finished your checklist for {date}.</p>}
       {groups.map(({month,done,items,past})=>done?
-        <details key="complete" className="track-complete">
-          <summary>Completed actions ({items.length})</summary>
+        <Fold key="complete" className="track-complete" title="Completed actions" value={items.length+(items.length===1?' action':' actions')}>
           {entries(items)}
-        </details>:
+        </Fold>:
         <section key={month || 'any'} className="track-group">
           <h4>{month?months[month-1]:'Any time this year'} ({items.length}){' '}
             {past && <span>Past due</span>}</h4>

@@ -1,7 +1,7 @@
 // Exercise real section disclosures, field focus, and saved data in the built app.
 const assert = require('node:assert/strict');
 const {chromium}=require('playwright');
-const {openPlannerPage}=require('./menu-helpers.cjs');
+const {openPlannerPage,openSection}=require('./menu-helpers.cjs');
 
 async function run() {
   const {startPlan}=await import('../src/ui/startPlan.js');
@@ -29,16 +29,20 @@ async function run() {
   };
   const edit=(page,name)=>openPlannerPage(page,name,'Edit my plan');
   const saved=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)).scenarios[0].inputs,STORE_KEY);
-  const health=page=>page.locator('.retirement-healthcare');
+  // The yearly costs and the dates, HSA and Marketplace details are two sections.
+  const costs='Healthcare in retirement',details='Medicare start, HSA and Marketplace help';
+  const row=(page,title)=>page.locator('[data-section-row="'+title+'"]');
+  const health=page=>page.locator('[data-settings-title="'+details+'"]');
   const field=(page,key)=>page.locator('[data-review-field="'+key+'"] input:focus');
   const actions=page=>health(page).locator('.section-issues');
   try {
     const page=await open({...startPlan(ages),...shared,...medical});
     await edit(page,'Spending');
-    const header=health(page).locator(':scope > summary');
+    const header=row(page,details);
     const original=await saved(page);
-    assert.match(await header.innerText(),/HSA payments/);
+    assert.match(await header.innerText(),/To check/);
     assert.doesNotMatch(await header.innerText(),/1 to check/);
+    assert.doesNotMatch(await row(page,costs).innerText(),/To check|Must fix/);
     assert.ok(await actions(page).isHidden());
     await header.press('Enter');
     assert.match(await actions(page).innerText(),/tax-free/);
@@ -54,20 +58,22 @@ async function run() {
     await bills.fill('1200');
     await actions(page).waitFor({state:'detached'});
     assert.ok(await bills.isVisible());
-    assert.match(await header.innerText(),/18,000.*before Medicare/);
-    assert.match(await header.innerText(),/10,000.*with Medicare/);
+    assert.doesNotMatch(await header.innerText(),/To check/);
+    const yearly=(await openSection(page,costs)).locator('.section-heading .section-value');
+    assert.match(await yearly.innerText(),/18,000.*before Medicare/);
+    assert.match(await yearly.innerText(),/10,000.*with Medicare/);
     await page.locator('#save-current-plan').click();
     await page.locator('.save-state[data-dirty=false]').waitFor();
     await page.reload();
     await edit(page,'Spending');
     assert.equal((await saved(page)).hsaQualifiedExpenses,1200);
-    assert.doesNotMatch(await header.innerText(),/HSA payments/);
+    assert.doesNotMatch(await header.innerText(),/To check/);
     await page.close();
 
     // Someone who won't use their HSA can say so. The alert clears and their amounts survive.
     const off=await open({...startPlan(ages),...shared,...medical});
     await edit(off,'Spending');
-    await health(off).locator(':scope > summary').press('Enter');
+    await openSection(off,details);
     await actions(off).getByRole('button',{name:/HSA payments/}).press('Enter');
     await field(off,'useHsaPayments').waitFor();
     const choice=off.getByRole('checkbox',{name:'Pay some healthcare costs from an HSA'});
@@ -81,7 +87,7 @@ async function run() {
     assert.equal(await amount.count(),0);
     assert.equal(await health(off).locator('[data-needs-review]').count(),0);
     assert.ok(await choice.evaluate(el=>el===document.activeElement));
-    assert.match(await hsaRow.innerText(),/: Off/);
+    assert.match(await hsaRow.innerText(),/\bOff\b/);
     assert.match(await health(off).getByRole('status').filter({hasText:'HSA payments are off'}).innerText(),/taxe?s?.*income/);
     await choice.press('Space');
     await actions(off).waitFor();
@@ -110,7 +116,7 @@ async function run() {
     const kept=await saved(off);
     assert.deepEqual([kept.useHsaPayments,kept.hsaQualifiedExpenses],[false,1200]);
     await edit(off,'Spending');
-    assert.doesNotMatch(await health(off).locator(':scope > summary').innerText(),/HSA payments/);
+    assert.doesNotMatch(await row(off,details).innerText(),/To check/);
     await off.close();
 
     const pair=startPlan(ages,ages);
@@ -119,9 +125,12 @@ async function run() {
     Object.assign(pair.couple.spouse,medical,{name:'Lee'});
     const phone=await open(pair,375);
     await edit(phone,'Enter healthcare costs');
+    await phone.locator('.section-back:visible').click();
+    assert.match(await row(phone,details).innerText(),/Must fix/);
+    await openSection(phone,details);
     const issues=actions(phone);
     await issues.waitFor();
-    assert.match(await health(phone).locator(':scope > summary').innerText(),/Must fix.*benchmark premium.*1 more/i);
+    assert.match(await issues.innerText(),/benchmark premium/i);
     assert.equal(await issues.locator('li').count(),2);
     assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     assert.equal(await phone.getByRole('checkbox',{name:'Pay some healthcare costs from an HSA',includeHidden:true}).count(),2);
@@ -139,8 +148,7 @@ async function run() {
     assert.equal(before.spouse.hsaQualifiedExpenses,800);
     assert.equal(before.primary.hsaQualifiedExpenses,0);
     assert.equal(before.shared.acaBenchmarkPremium,9000);
-    const spouse=phone.locator('.financial-details[data-review-owner=spouse]');
-    await spouse.locator(':scope > summary').press('Enter');
+    const spouse=await openSection(phone,'Lee: Social Security details');
     await spouse.locator('[data-review-field=ssBirthMonth] input').fill('14');
     await phone.locator('#plan-validation').waitFor();
     assert.match(await phone.locator('#plan-validation').innerText(),/Lee.*1 to 12.*Birth month/);

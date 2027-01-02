@@ -9,9 +9,10 @@ import { propertyMilestones } from './propertyMilestones.js';
 import { ageLabel, yearInText, yearLabel } from './yearLabels.js';
 import { moneyRole } from './moneyRoles.js';
 import { Dialog } from './Dialog.jsx';
+import { Fold } from './SectionRow.jsx';
 import './PropertyDebt.css';
 import {loanTimeline,borrowers,loanKinds,loanYearDetail,isCommitment} from '../finance/loanSchedule.js';
-import {DebtSummary,PayoffOptions} from './DebtSummary.jsx';
+import {DebtSummary,MonthlyPayments,PayoffOptions} from './DebtSummary.jsx';
 import {debtConflict,inheritanceConflict,isCard} from '../finance/entryConflicts.js';
 import {inputError} from '../finance/inputValidation.js';
 
@@ -234,8 +235,7 @@ function AnnualLedger({data,plan,projection,real,onYear,changed,selectedYear,onS
     ...(hasLoan?[['loans','Other loans left']]:[]),
     ['open','Net value'],
   ];
-  return <section data-jump="property-years">
-    <h3>Annual schedule</h3>
+  return <>
     <label>Show schedule for<select value={choice?.key ?? 'all'} onChange={e=>select(e.target.value)}>
       <option value="all">All additional properties and debts</option>
       {items.map(({item,key,list})=><option key={key} value={key}>{item.name} ({list==='properties'?'property':'debt'})</option>)}
@@ -249,8 +249,7 @@ function AnnualLedger({data,plan,projection,real,onYear,changed,selectedYear,onS
       <b>Purchase, sale and payoff dates</b>
       <div>{events.map(([year,label])=><button key={year} type="button" aria-pressed={selectedYear===year} onClick={()=>onSelectYear(year)}>{yearLabel(year,rows)}: {label}</button>)}</div>
     </div>}
-    <details>
-    <summary>See all annual figures</summary>
+    <h4>All annual figures</h4>
     <div className="pd-table" role="region" aria-label="Annual property and debt schedule" tabIndex={0}>
       <table><thead><tr><th scope="col">Year</th>{columns.map(([title])=><th scope="col" key={title}>{title}</th>)}</tr></thead>
         <tbody>{rows.map(({year,cells})=><tr key={year} aria-current={year===selectedYear?'true':undefined}>
@@ -259,8 +258,7 @@ function AnnualLedger({data,plan,projection,real,onYear,changed,selectedYear,onS
         </tr>)}</tbody>
       </table>
     </div>
-    </details>
-  </section>;
+  </>;
 }
 function editorFields(data,debtPage) {
   if (!debtPage) return {properties:data.properties};
@@ -276,6 +274,7 @@ function Editor({inputs,results,real,onApply,onSave,cardBalance,onCost,onYear,ex
   const update=next=>setLocal(editorFields(next,debtPage));
   const draft=useMemo(()=>({...existing,...local}),[existing,local]);
   const [editing,edit]=useState(null);
+  const preview=useRef(null);
   const changed=JSON.stringify(existing)!==JSON.stringify(draft);
   // A purchase from the timeline would otherwise remount this editor
   // with a different property list, losing any uncommitted changes.
@@ -302,16 +301,21 @@ function Editor({inputs,results,real,onApply,onSave,cardBalance,onCost,onYear,ex
   const timeline=useMemo(()=>loanTimeline(draft,start),[draft,start]);
   function group(list) {
     const property=list==='properties';
-    return <section data-jump={list}>
-      <h3>{property?'Additional properties':'Your loans'}</h3>
-      <p>{property?'Enter a second home, rental or future purchase here with its mortgage.':'Add individual loans, cards, leases and support payments. Your home and any other properties have their own mortgage fields.'}</p>
+    return <div data-jump={list}>
+      <div className="pd-head">
+        <h4>{property?'Your properties':'Your loans'}</h4>
+        <button className="secondary-action" type="button" disabled={draft[list].length>=50} onClick={()=>edit({list,index:draft[list].length})}>
+          + Add {property?'property':'loan or card'}
+        </button>
+      </div>
+      <p>{property?'Enter a second home, rental or future purchase here with its mortgage. The annual schedule also shows loans from '+spendingSections.debts+'.':'Add loans, cards, leases and support payments. Your home and other properties have their own mortgage fields.'}</p>
       {draft[list].map((row,index)=>{
         const first=row.startYear ?? start;
         const term=property?row.months:timeline[index].months.length;
         const lastPayment=first+Math.floor((term-1)/12);
         return <div key={index} className="pd-item">
           <div>
-            <b>{row.name}</b>{row.kind && <>: {row.kind}, {row.borrower}</>}
+            <b>{row.name}</b>{row.kind && <>: {[row.kind,row.borrower].filter(Boolean).join(', ')}</>}
             <p>{row.startYear==null?'Already held':'Starts '+yearLabel(first,plan)}
               {property && <>. {money(row.value)} {row.startYear==null?'value':'purchase'}{row.saleYear!=null?', sale in '+yearInText(row.saleYear,plan):''}</>}
               {isCommitment(row.kind)?<>. {payment(row.payment||row.balance/row.months)} a month, ends in {yearInText(lastPayment,plan)}</>:
@@ -325,55 +329,58 @@ function Editor({inputs,results,real,onApply,onSave,cardBalance,onCost,onYear,ex
           </div>
         </div>;
       })}
-      <button className="secondary-action pd-add" type="button" disabled={draft[list].length>=50} onClick={()=>edit({list,index:draft[list].length})}>
-        + Add {property?'property':'loan or card'}
-      </button>
-    </section>;
+    </div>;
   }
+  const outcome=(changed || draft.properties.length+draft.debts.length>0) && <div ref={preview} tabIndex={changed?-1:undefined} className={changed?'pd-preview':undefined}>
+    <h4>{changed?'Preview changes':'Effect on your plan'}</h4>
+    {valid ? <>
+      <dl>
+        <div><dt>First year you could fall short</dt><dd>{gap(projection)}</dd>{changed && <small>Current plan: {gap(results)}</small>}</div>
+        <div><dt>Portfolio value in {yearLabel(last.year,last)}</dt><dd>{money(endValue(projection))}</dd>{changed && <small>Current plan: {money(endValue(results))}</small>}</div>
+        <div><dt>Extra net value in {yearLabel(last.year,last)}</dt><dd>{money(held/discount**projection.yearlyData.length)}</dd><small>Outside the portfolio</small></div>
+      </dl>
+      <p>{real?'Today’s dollars':'Future dollars'}. Unsold property and loans are separate from your portfolio. This assumes you pay every bill.</p>
+      {gap(projection)!=='None' && <p className="notice" data-level="warning">Your income and portfolio might fall short of expenses in {gap(projection)}. The equity estimate assumes you make every loan payment. It leaves out default, late fees and foreclosure.</p>}
+    </> : <p role="alert" className="notice" data-level="problem">We couldn’t finish this projection. {problem || projection.summary.blockers?.[0]?.message || projection.summary.modelNotices?.[0]}{' '}
+      <button type="button" className="text-action" onClick={()=>onGo({tab:'history'})}>Open Things to check</button></p>}
+    {changed && <p role="status">This is a preview. To keep it, apply your changes or save a copy before you leave.</p>}
+  </div>;
   return <div className="pd-panel">
-    {debtPage?<><DebtSummary {...{projection,display,plan,changed,onCost,onGo,valid}}/>
-      {!changed && cardBalance}
-      {draft.debts.some(isCard) && <p>You’re using individual cards. To use a combined balance, remove all individual cards and apply the changes first.</p>}
-    </>:<div className="pd-intro">
-      <h3>Plan for another property</h3>
+    {group(debtPage?'debts':'properties')}
+    {!debtPage && <>
       <SaleNotice sale={homeSaleFor(inputs,results,real)} onSelect={changed?undefined:onYear}/>
-      <p>Preview a second home or rental property here. The annual schedule also shows loans from {spendingSections.debts}.</p>
       {!changed && <div className="pd-actions">
         <button className="text-action" type="button" onClick={()=>onCost(COST_SECTIONS[0])}>Main home and mortgage</button>
         <button className="text-action" type="button" onClick={()=>onGo({tab:'debts'})}>Edit loans and credit cards</button>
       </div>}
-    </div>}
-    {group(debtPage?'debts':'properties')}
-    {(changed || draft.properties.length+draft.debts.length>0) && <>
-      <section>
-        <h3>{changed?'Preview changes':'Effect on your plan'}</h3>
-        {valid ? <>
-          <dl>
-            <div><dt>First year you could fall short</dt><dd>{gap(projection)}</dd>{changed && <small>Current plan: {gap(results)}</small>}</div>
-          <div><dt>Portfolio value in {yearLabel(last.year,last)}</dt><dd>{money(endValue(projection))}</dd>{changed && <small>Current plan: {money(endValue(results))}</small>}</div>
-          <div><dt>Extra net value in {yearLabel(last.year,last)}</dt><dd>{money(held/discount**projection.yearlyData.length)}</dd><small>Outside the portfolio</small></div>
-          </dl>
-          <p>{real?'Today’s dollars':'Future dollars'}. We keep unsold property and loans separate from your portfolio. The payment schedule assumes you pay every bill.</p>
-          {gap(projection)!=='None' && <p className="notice" data-level="warning">Your income and portfolio might fall short of expenses in {gap(projection)}. The equity estimate assumes you make every loan payment. It leaves out default, late fees and foreclosure.</p>}
-        </> : <p role="alert" className="notice" data-level="problem">We couldn’t finish this projection. {problem || projection.summary.blockers?.[0]?.message || projection.summary.modelNotices?.[0]}{' '}
-          <button type="button" className="text-action" onClick={()=>onGo({tab:'history'})}>Open Things to check</button></p>}
-        {changed && <>
-          <p role="status">This is a preview. To keep it, apply your changes or save a copy before you leave.</p>
-          <div className="pd-actions">
-            <button type="button" disabled={!!problem} className="primary-action" onClick={()=>onApply(plan)}>Apply changes</button>
-            <button className="text-action" type="button" disabled={!!problem} onClick={()=>onSave(plan,debtPage?'Debt payoff alternative':'Property and debt alternative')}>Save as new plan</button>
-            <button className="text-action" type="button" onClick={()=>update(existing)}>Discard preview</button>
-          </div>
-        </>}
-      </section>
-      {debtPage && valid && draft.debts.some(d=>!isCommitment(d.kind)) && <PayoffOptions {...{draft,update,plan,display,onSave}}/>}
-      {valid && !!(draft.properties.length+draft.debts.length) && <AnnualLedger key={JSON.stringify(draft)} {...{data:draft,plan,projection,real,onYear,changed,selectedYear,onSelectYear}}/>}
     </>}
-    <details>
-      <summary>How purchases, loans and rent affect your portfolio</summary>
+    {changed ? <>
+      {outcome}
+      <div className="pd-actions pd-apply">
+        <button type="button" disabled={!!problem} className="primary-action" onClick={()=>onApply(plan)}>Apply changes</button>
+        <button className="text-action" type="button" disabled={!!problem} onClick={()=>onSave(plan,debtPage?'Debt payoff alternative':'Property and debt alternative')}>Save as new plan</button>
+        <button className="text-action" type="button" onClick={()=>update(existing)}>Discard preview</button>
+      </div>
+    </> : cardBalance}
+    {debtPage && <>
+      {draft.debts.some(isCard) && <p>You’re using individual cards. To use a combined balance, remove all individual cards and apply the changes first.</p>}
+      <DebtSummary {...{projection,display,plan,changed,onCost,onGo,valid}}/>
+    </>}
+    {!changed && outcome}
+    {debtPage && valid && draft.debts.some(d=>!isCommitment(d.kind)) && <PayoffOptions {...{draft,plan,display,onSave}} onPreview={next=>{
+      update(next);
+      requestAnimationFrame(()=>preview.current?.focus());
+    }}/>}
+    {debtPage && valid && <MonthlyPayments projection={projection}/>}
+    {valid && !!(draft.properties.length+draft.debts.length) && <Fold data-jump="property-years" title="Annual schedule"
+      value={projection.yearlyData.length+(projection.yearlyData.length===1?' year':' years')}>
+      <AnnualLedger key={JSON.stringify(draft)} {...{data:draft,plan,projection,real,onYear,changed,selectedYear,onSelectYear}}/>
+    </Fold>}
+    <Fold data-jump="property-method" title="How purchases, loans and rent affect your portfolio" value="Sales, interest, rent and taxes">
       <p>When you buy, the plan takes the down payment from cash. A sale in January ends ownership costs and rent. We add what’s left after fees and the loan payoff to cash. If the sale doesn’t cover those costs, the difference becomes a bill.</p>
       <p>Loans use monthly interest and the payment terms you enter. Yearly ownership costs and after-tax rent follow plan inflation. The yearly model credits rent to cash upfront. The monthly view spreads it across the year. Include any taxes in rent and sale assumptions. Separate rental tax, depreciation, deductions and benefit effects are outside this estimate.</p>
-    </details>
+      {debtPage && <p>The combined card balance reduces portfolio value. Individual cards follow their own loan schedules outside portfolio value.</p>}
+    </Fold>
     {editing && <EntryDialog {...editing} data={draft} first={start} last={end} plan={plan}
       onClose={()=>edit(null)} onAccept={next=>{update(next);edit(null);}}/>}
   </div>;

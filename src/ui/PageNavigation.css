@@ -6,9 +6,6 @@
   position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0;
 }
 .workspace-heading .overview-heading h2 {flex:0 1 auto;min-width:0;line-height:1.2;overflow-wrap:anywhere;letter-spacing:-.02em}
-.open-section {
-  flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ink-secondary);font-size:15px;
-}
 .page-navigation {display:flex;flex:none;align-items:center;gap:2px;margin-left:auto}
 .page-navigation > button,.page-sections > button {
   display:inline-flex;align-items:center;justify-content:center;gap:6px;

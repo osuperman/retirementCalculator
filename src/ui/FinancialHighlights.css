@@ -3,6 +3,7 @@
   border-left:5px solid var(--positive);background:var(--positive-bg);color:var(--positive-ink);border-radius:var(--control-corner);
   font-variant-numeric:tabular-nums;text-align:left;overflow-wrap:anywhere;break-inside:avoid;
 }
+.inheritance-years {grid-column:1/-1;flex:1 0 100%}
 button.inheritance-notice strong {text-decoration:underline;text-underline-offset:3px}
 .inheritance-notice span {font-weight:600}
 .cash-deposit {

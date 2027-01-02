@@ -24,7 +24,7 @@ export function RetirementRoadmap({inputs,results,real,onGo,scenarioId,draftKey}
     <PageTabs id="roadmap" label="How far ahead to look" tabs={[[1,'Next 12 months'],[3,'3 years'],[5,'5 years']]} value={horizon} onChange={setHorizon}/>
     <TabPanel id="roadmap" value={horizon}>
     {journal.error && <p role="alert" className="notice" data-level="problem">{journal.error}</p>}
-    {!items.length && <p>Your plan doesn’t cover these dates. It starts in {yearInText(first,results)} and ends in {yearInText(results.yearlyData.at(-1)?.year,results)}. <button className="text-action" onClick={()=>onGo({tab:'settings',page:'basics'})}>Check my dates</button></p>}
+    {!items.length && <p>Your plan doesn’t cover these dates. It starts in {yearInText(first,results)} and ends in {yearInText(results.yearlyData.at(-1)?.year,results)}. <button className="text-action" onClick={()=>onGo({setting:'planThroughAge'})}>Check my dates</button></p>}
     {items.map(group=><div className="roadmap-year" key={group.year}>
       <h4>{yearLabel(group.year,group)}{group.period && <span> {group.period}</span>}</h4>
       {group.dates.map((date,i)=><p key={i}><b>{plainDetail(date.label)}.</b> {plainDetail(date.detail)}</p>)}

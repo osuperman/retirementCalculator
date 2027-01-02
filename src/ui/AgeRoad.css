@@ -10,16 +10,16 @@
 /* The tap area fills the gap between two rows of plates. */
 button.road-plate {cursor:pointer}
 button.road-plate::before {content:"";position:absolute;inset:-2px 0}
-.age-road :is(.road-plate,.road-names) b {
+:is(.road-plate,.road-names) b {
   flex:none;min-width:30px;padding-inline:6px;border-radius:var(--radius-mark);text-align:center;
-  background:var(--primary);color:var(--ink-inverse);font-size:calc(1em + 2px);line-height:var(--plate);
+  background:var(--primary);color:var(--ink-inverse);font-size:calc(1em + 2px);line-height:var(--plate,1.4);
 }
 .age-road .road-plate b {width:calc(2 * var(--half));padding-inline:0}
-.age-road :is([data-tone=end] b,b[data-tone=end]) {background:var(--ink-secondary)}
-.age-road :is([data-tone=short] b,b[data-tone=short]) {background:var(--negative)}
+:is(.road-plate[data-tone=end] b,.road-names b[data-tone=end]) {background:var(--ink-secondary)}
+:is(.road-plate[data-tone=short] b,.road-names b[data-tone=short]) {background:var(--negative)}
 .road-plate[data-tone=short] > span {color:var(--negative-ink);font-weight:700}
-.age-road [aria-pressed=true] b {box-shadow:0 0 0 2.5px var(--ink)}
-.age-road button:hover > span {text-decoration:underline;text-underline-offset:3px}
+:is(.road-plate,.road-names button)[aria-pressed=true] b {box-shadow:0 0 0 2.5px var(--ink)}
+:is(.age-road,.road-names) button:hover > span {text-decoration:underline;text-underline-offset:3px}
 .road-plate::after {
   content:"";position:absolute;top:var(--plate);left:calc(var(--half) - .5px);width:1px;height:var(--stem);background:var(--ink-secondary);
 }
@@ -40,14 +40,15 @@ button.road-plate::before {content:"";position:absolute;inset:-2px 0}
 .road-ages span::before {content:"";position:absolute;left:calc(50% + var(--off,0px));top:-5px;height:5px;border-left:1px solid var(--line-strong)}
 .road-ages [data-selected] {font-weight:700;color:var(--ink)}
 .road-year {position:absolute;top:calc(var(--road-top) - 3px);width:3px;height:calc(var(--plate) + 8px);margin-left:-1.5px;background:var(--marker);pointer-events:none}
-.road-names {margin-bottom:6px}
-.road-names ul {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:0 18px;margin:4px 0 10px;padding:0;list-style:none}
+.road-names {margin:10px 0 6px;font-size:var(--read-size,14px);color:var(--ink)}
+.road-names h4 {font:700 16px/1.3 var(--body-font)}
+.road-names ul {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:0 18px;margin:6px 0 10px;padding:0;list-style:none}
 .planner-app .road-names li > * {
   display:flex;align-items:center;gap:9px;width:100%;padding-block:3px;border-radius:0;
   text-align:left;line-height:1.3;border-top:1px solid var(--line);
 }
 @media (forced-colors:active) {
-  .age-road :is(.road-plate b,.road-names b,.road-bar > span) {border:1px solid CanvasText}
+  :is(.road-plate b,.road-names b,.road-bar > span) {border:1px solid CanvasText}
   :is(.road-year,.road-plate::after,.pv-year-line) {background:CanvasText;forced-color-adjust:none}
 }
 /* The same plate beside a row in a list. */

@@ -8,7 +8,7 @@
 .sg-view section {padding-block:var(--panel-pad,20px)}
 .sg-view section+section {border-top:1px solid var(--line)}
 .sg-view h3 {font-size:18px;font-weight:700}
-.sg-view p,.sg-line span,.sg-view details {font-size:14px;color:var(--ink-tertiary)}
+.sg-view p,.sg-line span {font-size:14px;color:var(--ink-tertiary)}
 .sg-view p,.sg-view details {margin-top:8px}
 .sg-line,.sg-actions {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
 .sg-line {justify-content:space-between}
@@ -33,7 +33,6 @@
 .sg-view thead {background:var(--surface-muted);color:var(--ink-tertiary)}
 .sg-view tbody th,.sg-view .sg-cut {font-weight:600}
 .sg-view .sg-cut {background:var(--brand-tint);color:var(--brand-emphasis)}
-.sg-view details ul {padding:8px 18px;list-style:disc}
 .sg-view .sg-numbers strong {font-family:var(--display-font);color:var(--brand-header)}
 @container(max-width:550px) {
   .sg-numbers {grid-template-columns:1fr;gap:6px}
@@ -42,7 +41,4 @@
 @container(max-width:425px) {
   .sg-grid label {flex-basis:100%;max-width:none}
   .sg-numbers>div {display:block}
-}
-@media print {
-  .sg-results details::details-content {content-visibility:visible}
 }

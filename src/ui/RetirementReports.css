@@ -20,8 +20,7 @@
 .rr-controls label {flex:1 0 185px;max-width:215px}
 .rr-controls label:first-child {flex-basis:170px;max-width:240px}
 .rr-controls select {margin-top:4px;display:block;width:100%}
-.rr-controls button {flex:1 1 auto}
-.rr-edit {padding:12px 16px;background:var(--surface-muted);border-radius:var(--control-corner);margin-top:12px}
+.rr-edit {margin-top:8px}
 .rr-edit .rr-line label {display:flex;gap:10px;align-items:center;flex:1 1 290px}
 .rr-edit input[type=text],.rr-edit input:not([type]) {flex:1}
 .rr-edit fieldset {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(178px,100%),1fr));gap:0 12px;margin-top:10px}
@@ -29,6 +28,7 @@
 .rr-edit fieldset label {cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:500;min-height:var(--control-height)}
 .rr-edit input[type=checkbox] {accent-color:var(--primary);flex-shrink:0}
 .rr-tools {margin:10px 0 2px}
+.rr-edit + .rr-tools {margin:0}
 .rr-feedback {flex:1 1 260px;min-height:40px;align-items:center}
 .rr-feedback:has(button) {background:var(--positive-bg);color:var(--positive-ink);border-radius:var(--radius-notice)}
 .rr-privacy,.rr-hint,.rr-note,.rr-basis,.rr-document>p,.rr-document section>p,.rr-tasks p {font-size:14px;color:var(--ink-tertiary);line-height:1.55}
@@ -45,7 +45,7 @@
 .rr-events-after:empty {display:none}
 .rr-page .option-chart {margin:10px 0 18px}
 @media screen {
-  .rr-page > .rr-panel > div > div:not(.rr-expanded) .account-trip > .year-plot.account-graph.pv-curve {min-height:clamp(260px,100vh - 470px,460px)}
+  .rr-page > .rr-panel > div > div:not(.rr-expanded) .account-trip > .year-plot.account-graph.pv-curve {min-height:clamp(244px,100vh - 520px,460px)}
 }
 .rr-insight {margin:8px 0 10px;background:var(--surface-muted);border-inline-start:4px solid var(--chart-milestone);padding:8px 16px;color:var(--ink);font-weight:600;line-height:1.5}
 .rr-panel .rr-note {border-top:1px solid var(--line-soft);padding-top:14px;margin-top:18px}
@@ -111,7 +111,7 @@
   .rr-split,.rr-estate {grid-template-columns:1fr;gap:12px}
   .rr-inspect dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));column-gap:18px}
   .rr-controls {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .rr-controls label:first-child {grid-column:span 2}
+  .rr-controls :is(label:first-child,button) {grid-column:span 2}
   .rr-controls label,.rr-controls label:first-child {max-width:none}
   .rr-tabs {display:none}
   .rr-jump {display:flex;gap:5px 14px;flex-wrap:wrap;align-items:center;margin:14px 0}
@@ -119,7 +119,6 @@
 }
 @container(max-width:550px) {
   .rr-controls {gap:8px}
-  .rr-controls button {grid-column:auto}
   .rr-tools,.rr-tools .rr-buttons {justify-content:center}
   .rr-tools .rr-buttons {gap:6px 10px}
   .rr-tools .primary-action {padding-inline:8px}

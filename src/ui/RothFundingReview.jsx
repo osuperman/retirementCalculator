@@ -4,6 +4,7 @@ import { reserveOutlook, reserveStatus, reviewFunding } from './rothFunding.js';
 import { inheritedFundingName } from './rothFundingLabels.js';
 import { yearLabel, yearInText } from './yearLabels.js';
 import { moneyRole } from './moneyRoles.js';
+import { Fold } from './SectionRow.jsx';
 import './RothFundingReview.css';
 
 const changed = amount => Math.abs(amount) >= 0.5;
@@ -93,8 +94,7 @@ function FundingDetails({row,baseline}) {
   const remaining = [...next.rothOrder];
   if (next.reserveAllowed && next.reserve > 0) remaining.push('your cash reserve');
   remaining.push('available employer Roth accounts', 'health savings accounts for other costs from age 65');
-  return <details>
-    <summary>Review withdrawal order and annual totals</summary>
+  return <Fold title="Withdrawal order and annual totals" value={next.strategy} detail={yearLabel(row.year, next)}>
     <p>{next.strategy}. Your plan counts income, required withdrawals, scheduled payments and eligible health savings account withdrawals first. {next.proportional ? 'These accounts then cover a share based on their available balances.' : 'It then checks these accounts in order.'}</p>
     <Order className="funding-order">
       {next.order.map((name,i) => <li key={i}>{!next.proportional && (i+1)+'. '}{name}</li>)}
@@ -112,7 +112,7 @@ function FundingDetails({row,baseline}) {
       ['Total income and withdrawals',before.income+before.withdrawn,next.income+next.withdrawn],
     ]}/>
     <p>Taxes and other bills share the year’s funding. The comparison shows how each withdrawal differs. It doesn’t assign an individual tax payment to an account. Amounts are rounded separately.</p>
-  </details>;
+  </Fold>;
 }
 
 function CashReview({row,baseline}) {
@@ -205,8 +205,7 @@ function ReserveOutlook({rows,real,plan,compared,onPick}) {
 }
 
 function FundingTable({rows, selected, onPick,compared}) {
-  return <details>
-    <summary>Review funding for all years</summary>
+  return <Fold title="Funding for all years" value={rows.length+(rows.length===1?' year':' years')}>
     <p>Select a year to see how you’d pay the tax. Amounts compare this schedule with {compared}. “At reserve” means all remaining cash is set aside.</p>
     <div className="rf-years" role="region" tabIndex={0} aria-label="Funding in each retirement year">
       <table>
@@ -229,7 +228,7 @@ function FundingTable({rows, selected, onPick,compared}) {
         })}</tbody>
       </table>
     </div>
-  </details>;
+  </Fold>;
 }
 
 export function RothFundingReview({current,choice,real,year,onYear,onBack,onEdit,actions}) {

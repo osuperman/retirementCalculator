@@ -1,6 +1,10 @@
+/* One row between the page's own rules. Its arrow points to a window, not down. */
+.balance-review > .fold {border:0;margin-block:-10px}
+.balance-review > .fold > .section-row {width:100%}
+.balance-review > .fold > .section-row::after {margin-bottom:0;transform:rotate(-45deg)}
+.br-dialog {--dialog-width:900px}
 .br-form {
   container-type:inline-size;
-  margin-top:8px;
   font-size:var(--read-size,15px);
 }
 .br-form .track-row {align-items:flex-end;margin-bottom:10px}

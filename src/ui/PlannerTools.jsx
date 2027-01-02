@@ -31,7 +31,7 @@ function QuickTest({id,inputs,results,real,blocked,onGo,onSetting}) {
   if (gift && shared.expenseAmount>0) return <p>Your plan already includes a one-time expense. A second test here would replace it.{' '}
     <button className="text-action" onClick={()=>onSetting({owner:couple?'shared':'individual',fields:['expenseAmount']})}>Edit the one-time expense</button></p>;
   if (gift && year>results.yearlyData.at(-1).year) return <p>This plan ends before the current year.{' '}
-    <button className="text-action" onClick={()=>onGo({tab:'settings',page:'basics'})}>Edit ages and dates in Basics</button></p>;
+    <button className="text-action" onClick={()=>onGo({setting:'planThroughAge'})}>Edit ages and dates in Basics</button></p>;
   function run(event) {
     event.preventDefault();
     try {
@@ -96,11 +96,11 @@ export function RetirementQuestions({initial,inputs,results,real,blocked,spendin
   </ToolDialog>;
 }
 
-export function NextSteps({tab,onGo,simple}) {
-  const actions=<div className="next-actions">{nextSteps(tab).map(({label,route})=><button className="text-action" key={label} onClick={()=>onGo(route)}>{label}</button>)}
-      <button className="text-action" onClick={()=>onGo({tool:'questions'})}>Explore another question</button>
-    </div>;
+export function NextSteps({tab,onGo}) {
   return <nav className="next-steps print:hidden" aria-label="Next steps">
-    {simple?<details><summary>Explore next steps</summary>{actions}</details>:<><h3>What would you like to do next?</h3>{actions}</>}
+    <h3>What would you like to do next?</h3>
+    <div className="next-actions">{nextSteps(tab).map(({label,route})=><button className="text-action" key={label} onClick={()=>onGo(route)}>{label}</button>)}
+      <button className="text-action" onClick={()=>onGo({tool:'questions'})}>Explore another question</button>
+    </div>
   </nav>;
 }

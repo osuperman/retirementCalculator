@@ -1,7 +1,7 @@
 import { accountSections } from './accountSections.js';
 import { reportSections } from './retirementReport.js';
 import {fieldLabel} from '../finance/fieldLabels.js';
-import { healthcareHeading, healthcareHint, healthcareSection, projectionStartSection, rothSettingsTitle, spendingSections } from './navigation.js';
+import { healthcareHeading, healthcareHelpSection, healthcareHint, healthcareSection, projectionStartSection, rothSettingsTitle, spendingSections, taxSections } from './navigation.js';
 
 // The same title can mean different things on different pages. Keep the
 // question independent of the link's accessible name and navigation target.
@@ -198,6 +198,7 @@ const hints = {
     'Investment fees and share in stocks':'What do I pay in fees and how much is in stocks?',
     'Contributions we count this year':'How much goes into my accounts this year?',
     'Your budget month by month':'Which months could be tight?',
+    'When these costs happen':'Which years will these costs start and end?',
   },
   settings: {
     'Who this plan is for':'Am I planning alone or with a spouse?',
@@ -205,28 +206,33 @@ const hints = {
     'Your ages':'When will I retire and how far ahead should I plan?',
     'Growth and inflation':'How fast might investments and prices grow?',
     ...Object.fromEntries(Object.values(accountSections).map(({title,question})=>[title,question])),
-    Income:'What will I earn and when will I start Social Security?',
+    Pay:'What will I earn before and after I retire?',
+    'Social Security':'How much is the benefit and when does it start?',
     'Pension (if you have one)':'When will my pension start and how much will I get?',
     'Pay available for household bills':'How much pay goes toward household bills?',
     'Everyday costs and healthcare before retirement':'What do I spend while working?',
     'Everyday costs in retirement':'How much will I need to live on?',
     [healthcareSection]:healthcareHint,
+    [healthcareHelpSection]:'When does Medicare start and what could lower my costs?',
     'Surviving spouse':'How would expenses change for one person?',
     [spendingSections.debts]:'What do I owe on loans and credit cards?',
     'Additional properties':'Where do I enter a second home or rental?',
     'Your tax return':'Who’s included on our return?',
     [rothSettingsTitle]:'When and how much do I want to convert?',
     'Advanced tax settings':'When will required withdrawals start?',
-    'Tax and account details':'Which tax and healthcare details affect my estimates?',
-    'Household: Tax and account details':'How does our household income affect Medicare?',
+    [taxSections.accounts]:'When did I start my Roth accounts and do I take money out early?',
+    [taxSections.hsa]:'Can I add money to an HSA?',
+    [taxSections.benefits]:'Which month do benefits start and will I still be working?',
+    [taxSections.survivor]:'What changes if this person dies first?',
+    [taxSections.medicare]:'How does past income affect Medicare costs?',
     'Inherited retirement account / BCO':'When do I need to take money out?',
     'Market ups and downs':'How much might my investments fluctuate?',
     'Possible spending and Social Security cuts':'What if I spend less or my benefits drop?',
     'Inheritances':'What might I inherit and when could I use it?',
     'Privacy and calculator test':'Where is my data and how can I check the math?',
     ages:'When will this person retire?',
-
-    income:'What will each of us earn and when will we start Social Security?',
+    pay:'What will this person earn?',
+    pension:'When does this person’s pension start and how much is it?',
     'healthcare costs':'How much should we budget for this person’s care?',
     'required withdrawals and Roth conversions':'When will this person take withdrawals or convert money?',
   },
@@ -238,5 +244,5 @@ export function sectionHint(page,title) {
   if (page==='accounts') title=title.replace(/^Primary: /,'');
   // A person's name can itself contain punctuation, including a colon.
   if (page==='settings' && !Object.hasOwn(hints.settings,title)) title=title.split(': ').at(-1);
-  return hints[page]?.[title];
+  return hints[page]?.[title] ?? (page==='settings' ? hints.settings[title[0].toUpperCase()+title.slice(1)] : undefined);
 }

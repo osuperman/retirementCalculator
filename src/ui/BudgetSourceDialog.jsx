@@ -1,15 +1,15 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getDisplayInputs, updatePerson } from '../finance/engine.js';
 import { propertyDebtPlan } from '../finance/propertyDebt.js';
 import { inputError } from '../finance/inputValidation.js';
-import { MarketplaceAssistance } from '../FinancialDetails.jsx';
+import { HsaPayments, HsaPaymentsHelp, MarketplaceAssistance } from '../FinancialDetails.jsx';
 import { ToolDialog } from './PlannerTools.jsx';
 import { CalendarCategories } from './RetirementBudget.jsx';
 import { annualBudget } from './budgetDraft.js';
 import { AnnualExpenses } from './AnnualExpenses.jsx';
 import { CostFields } from './CashFlowPanel.jsx';
 import { costGroup } from './costFields.js';
-import { HealthcareCosts } from './RetirementHealthcare.jsx';
+import { HealthcareCosts, MedicareStart } from './RetirementHealthcare.jsx';
 import { EntryDialog } from './PropertyDebt.jsx';
 import { personName } from './sectionSummaries.js';
 import { confirmedZeroSpending } from './planStories.js';
@@ -138,8 +138,11 @@ export function BudgetSourceDialog({request,inputs,onApply,onCancel,NumberInput,
         field==='workingExpenses'||field==='survivorBaseExpenses' ?
           <AnnualExpenses inputs={draft} field={field} onApply={setDraft}/> :
         field==='acaAnnualPremium' ? <MarketplaceAssistance household={couple} values={shared} onChange={household}/> :
-        people.map(role=><HealthcareCosts key={role} inputs={draft} person={couple?draft.couple[role]:draft}
-          change={key=>change(role,key)} owner={role} NumberInput={NumberInput}/>)}
+        people.map(role=>{
+          const props={inputs:draft,person:couple?draft.couple[role]:draft,change:key=>change(role,key),owner:role,NumberInput};
+          return <Fragment key={role}><HealthcareCosts {...props}/><MedicareStart {...props}/>
+            <h4>Paying bills from a health savings account (HSA)</h4><HsaPaymentsHelp/><HsaPayments values={props.person} onChange={props.change} owner={role}/></Fragment>;
+        })}
       {error && <p role="alert" className="notice" data-level="problem">{error}</p>}
       {!categories && <div className="source-actions">
         <button type="button" className="secondary-action" onClick={onCancel}>Cancel</button>

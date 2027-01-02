@@ -1,17 +1,16 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { coverageKey, planCoverage, readCoverage } from './planCoverage.js';
 import { readChecks, savingDraft, setupKey, steps } from './planSetup.js';
 import { healthcareSection } from './navigation.js';
+import { Dialog } from './Dialog.jsx';
 import './PlanSetup.css';
 
 export function PlanSetup({ active, page, onPage, onNavigate, onCost, onSetting, scenarioId, mode, draftKey, saved, guided, inputs, invalid, coverageRequest, spending, shortcut, footer, below }) {
-  const id = useId();
   const [review, setReview] = useState(null);
-  const [open, setOpen] = useState(false);
+  const [view, setView] = useState(null);
   const key = setupKey(scenarioId, mode);
   const noteKey=coverageKey(scenarioId,mode);
-  const coverage=useRef(null);
   const lastRequest=useRef(0);
   const ready = review?.scenarioId === scenarioId && review?.mode === mode && review?.draftKey === draftKey;
 
@@ -30,16 +29,14 @@ export function PlanSetup({ active, page, onPage, onNavigate, onCost, onSetting,
       else if (noteKey) notes=readCoverage(localStorage.getItem(noteKey));
     } catch { storageError=true; }
     setReview({ scenarioId, mode, draftKey, checked, notes, storageError });
-    setOpen(false);
+    setView(null);
   }, [ready, review, key, noteKey, scenarioId, mode, draftKey]);
 
   useEffect(()=>{
-    if (!coverageRequest || !ready || !coverage.current || lastRequest.current===coverageRequest) return;
+    if (!coverageRequest || !ready || lastRequest.current===coverageRequest) return;
     lastRequest.current=coverageRequest;
-    coverage.current.open=true;
-    coverage.current.querySelector('summary').focus({preventScroll:true});
-    coverage.current.scrollIntoView({block:'center'});
-  },[coverageRequest,ready,active]);
+    setView('coverage');
+  },[coverageRequest,ready]);
 
   if (!ready || !['plan', 'settings', 'budget'].includes(active)) return null;
 
@@ -62,8 +59,7 @@ export function PlanSetup({ active, page, onPage, onNavigate, onCost, onSetting,
   const nextPage = steps[steps.indexOf(current)+1];
   const unreviewed = current && !checked.includes(current.id);
   function visit(step, target=step.targets?.[0]) {
-    setOpen(false);
-    if (coverage.current) coverage.current.open=false;
+    setView(null);
     if (target) onSetting(target);
     else if (step.id==='healthcare') onCost(healthcareSection);
     else onPage(step.page ?? step.id);
@@ -86,12 +82,15 @@ export function PlanSetup({ active, page, onPage, onNavigate, onCost, onSetting,
   };
   const panel = <section aria-label="Plan setup" className={'plan-setup print:hidden'+(guided && next?' guided-setup':'')}>
     <div className="setup-bar">
-      <button type="button" aria-expanded={open} aria-controls={id} className="setup-toggle" onClick={() => setOpen(!open)}>
-        <span aria-hidden="true">›</span> Plan setup
+      <button type="button" aria-haspopup="dialog" className="setup-toggle" onClick={() => setView('setup')}>
+        <strong>Plan setup</strong>
         {active==='plan' ? <span className="setup-progress" aria-hidden="true">
           {steps.map(step=><i key={step.id} data-reviewed={checked.includes(step.id)}/>)}
         </span> : <progress aria-hidden="true" value={checked.length} max={steps.length} />}
         <span aria-live="polite">{checked.length} of {steps.length} pages reviewed</span>
+      </button>
+      <button type="button" aria-haspopup="dialog" className="text-action coverage-toggle" onClick={() => setView('coverage')}>
+        How complete is my plan? <span>{warnings.length ? warnings.length+' '+(warnings.length===1?'detail':'details')+' to confirm' : 'Review your estimates'}</span>
       </button>
       {!current && next && (shortcut ? createPortal(nextAction, shortcut) : nextAction)}
     </div>
@@ -104,13 +103,13 @@ export function PlanSetup({ active, page, onPage, onNavigate, onCost, onSetting,
     </> : <button className="text-action" type="button" onClick={()=>toggle(current)}>
       {unreviewed ? 'Mark '+current.label+' as reviewed' : current.label+' reviewed. Undo'}
     </button>,footer)}
-    {guided && next && !open && <div className="setup-path">
+    {guided && next && <div className="setup-path">
       {steps.map((step,i)=><button key={step.id} onClick={()=>visit(step)} aria-current={step===current?'step':undefined}>
         {checked.includes(step.id)?'✓':i+1} {step.label}
       </button>)}
     </div>}
     {review.storageError && <p role="status">This browser couldn’t save your checklist. Check marks may reset when you switch plans.</p>}
-    <div className="setup-list" id={id} hidden={!open}>
+    {view==='setup' && <Dialog title="Plan setup" dismissible onClose={()=>setView(null)}><div className="setup-list">
       <p>Mark each page after you’ve reviewed it. Skipping leaves it unchecked. Reviewing a page keeps plan alerts and details to confirm visible until you address them.</p>
       <ol>{steps.map(step => <li key={step.id}>
         <input type="checkbox" aria-label={step.label + ' reviewed'} checked={checked.includes(step.id)} onChange={() => toggle(step)} />
@@ -118,9 +117,8 @@ export function PlanSetup({ active, page, onPage, onNavigate, onCost, onSetting,
           <strong>{step.label}</strong> {step.detail}
         </button>
       </li>)}</ol>
-    </div>
-    <details className="coverage-review" ref={coverage} key={JSON.stringify([scenarioId,mode,draftKey])}>
-      <summary>How complete is my plan? <span>{warnings.length ? warnings.length+' '+(warnings.length===1?'detail':'details')+' to confirm':'Review your estimates'}</span></summary>
+    </div></Dialog>}
+    {view==='coverage' && <Dialog title="How complete is my plan?" dismissible onClose={()=>setView(null)}><div className="coverage-review">
       <p>Check the amounts you’ve entered and tell us which ones are estimates. Your answers here don’t change the numbers. {key?'These notes stay with this plan in your browser.':'Save this plan to keep your answers.'}</p>
       <ul>{checks.map(item=><li key={item.id}>
         <div><button className="text-action" onClick={()=>visit(item)}>{item.name}</button>
@@ -137,7 +135,7 @@ export function PlanSetup({ active, page, onPage, onNavigate, onCost, onSetting,
           {item.optional && <option value="na">Doesn’t apply</option>}
         </select>
       </li>)}</ul>
-    </details>
+    </div></Dialog>}
     {spending}
   </section>;
   return below ? createPortal(panel, below) : panel;

@@ -26,4 +26,15 @@ async function openFold(page, fold) {
   return section;
 }
 
-module.exports = {openPlannerPage, openPageSection, openFold};
+// Choose a section beside its list on an Edit my plan page. On a phone the list and
+// the section take turns, so go back to the list first.
+async function openSection(page, title) {
+  const back = page.locator('.section-back:visible');
+  if (await back.count()) await back.click();
+  await page.locator(`[data-section-row="${title}"]`).click();
+  const section = page.locator(`[data-settings-title="${title}"]`);
+  await section.waitFor();
+  return section;
+}
+
+module.exports = {openPlannerPage, openPageSection, openFold, openSection};

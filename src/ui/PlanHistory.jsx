@@ -11,6 +11,7 @@ import { localDate } from './trackingStore.js';
 import { captureSnapshot, comparisonRows, money, projectionFigures, saveBalance } from './trackingModel.js';
 import { TrackingPanel } from './TrackingPanel.jsx';
 import { BalanceReview } from './BalanceReview.jsx';
+import { Fold } from './SectionRow.jsx';
 import { hasSeparateCards, separateCardNote } from './balanceReview.js';
 import { yearLabel, yearSpan, yearTick, ageLabel } from './yearLabels.js';
 
@@ -225,8 +226,7 @@ function SnapshotComparison({first,second,onYear}) {
         details={row=><p>Difference: {signed(row.difference)}</p>}
         onYear={second.id?undefined:onYear} link={value=>'See '+yearLabel(value,second.inputs)+' in your current plan'}/>
       <p>You’re comparing year-end portfolio values for the years both plans cover. Each plan keeps its own assumptions.</p>
-      <details>
-        <summary>Compare all {rows.length} shared {rows.length===1?'year':'years'}</summary>
+      <Fold title="Compare all shared years" value={rows.length+(rows.length===1?' year':' years')}>
         <div className="track-scroll" role="region" tabIndex={0} aria-label="Annual comparisons"><table>
           <thead><tr><th>Year</th><th>{first.title}</th><th>{second.title}</th><th>Difference</th></tr></thead>
           <tbody>{rows.map(({year,before,after,difference})=><tr key={year} aria-current={current.year===year?'true':undefined}>
@@ -235,16 +235,15 @@ function SnapshotComparison({first,second,onYear}) {
             <td>{money(after)}{sales.filter(s=>s.year===year && s.plan===second.title).map(s=><SaleAmount key={s.plan} sale={s}/>)}</td><td>{signed(difference)}</td>
           </tr>)}</tbody>
         </table></div>
-      </details>
+      </Fold>
     </> : <p>These plans cover different years. Choose a snapshot that overlaps this one to compare balances.</p>}
-    {changes.length>0 ? <details>
-      <summary>Review {changes.length} changed {changes.length===1?'setting':'settings'}</summary>
+    {changes.length>0 ? <Fold title="Changed settings" value={changes.length+(changes.length===1?' setting':' settings')}>
       <div className="track-scroll" role="region" tabIndex={0} aria-label="Changed settings">
         <table><thead><tr><th>Setting</th><th>{first.title}</th><th>{second.title}</th></tr></thead>
           <tbody>{changes.map(({path,label,before,after})=><tr key={path}><th>{label}</th><td>{settingValue(path,before,first)}</td><td>{settingValue(path,after,second)}</td></tr>)}</tbody>
         </table>
       </div>
-    </details> : <p>Both plans use the same financial details.</p>}
+    </Fold> : <p>Both plans use the same financial details.</p>}
   </div>;
 }
 

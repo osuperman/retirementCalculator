@@ -30,7 +30,7 @@
 .stress-lab .option-chart dialog {color:var(--ink)}
 .stress-lab .stress-impact {margin-top:14px}
 .stress-gap { color:var(--negative); }
-.stress-results details { margin-top:12px; color:var(--warning-ink); }
+.stress-results details { margin-top:12px; color:var(--ink); }
 .stress-results ul { list-style:disc; padding:8px 18px; }
 .stress-choice { display:flex; gap:6px 14px; align-items:center; flex-wrap:wrap; }
 .stress-choice { margin-top:16px; font-weight:600; }
@@ -46,7 +46,6 @@
 .stress-matched { border-top:1px solid var(--line); margin-top:16px; }
 .stress-years { max-height:375px; }
 .stress-years thead { position:sticky; top:0; background:var(--surface-muted); }
-.stress-impact details { color:var(--ink-secondary); }
 @container (max-width:640px) {
   .stress-choices { grid-template-columns:1fr; }
   .stress-option:nth-child(odd) { border-right:0; }

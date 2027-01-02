@@ -1,4 +1,4 @@
-// Exercise the compact review preview, keyboard return and field links in the built app.
+// Exercise the review link, keyboard return and field links in the built app.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { openPlannerPage, openPageSection } = require('./menu-helpers.cjs');
@@ -32,12 +32,17 @@ async function run() {
     await openPlannerPage(page,'Spending','Edit my plan');
     return page;
   }
+  // The status line under every title says how many items to review. Its tooltip names them.
+  const reviewLink = (page,count) => page.locator('.workspace-status').getByRole('button',
+    {name:count ? 'Review '+count+(count===1?' item':' items') : /^Review \d/,exact:true});
   async function showList(page,count) {
-    const preview = page.locator('.panel-review-link:visible');
-    await preview.filter({hasText:count+(count===1?' item':' items')+' to review'}).press('Enter');
+    // On a phone the open section has the screen to itself, so go back to its list first.
+    const back = page.locator('.section-back:visible');
+    if (await back.count()) await back.click();
+    await reviewLink(page,count).press('Enter');
     const panel = page.locator('.plan-review:visible');
     await page.locator('.workspace-heading h2:focus').filter({hasText:'Things to check'}).waitFor();
-    assert.equal(await preview.count(),0);
+    assert.equal(await reviewLink(page).count(),0);
     assert.equal(await panel.locator('h2').innerText(),count===1 ? '1 item to review' : count+' items to review');
     assert.equal(await panel.locator('.review-item').count(),count);
     assert.deepEqual(await panel.locator('ol.review-list > li .review-number').allInnerTexts(),
@@ -49,11 +54,9 @@ async function run() {
   try {
     const page = await open(inputs);
     const original = await saved(page);
-    const preview = page.locator('.panel-review-link:visible');
     const topics = ['Workplace retirement plan','First Roth IRA contribution year','HSA payments'];
     assert.ok(await page.locator('.plan-review').isHidden());
-    const text = await preview.innerText();
-    assert.match(text,/3 items to review/);
+    const text = await reviewLink(page,3).getAttribute('title');
     assert.ok(text.includes(topics[0]) && text.includes(topics[1]));
     assert.match(text,/and 1 more/);
     assert.doesNotMatch(text,/HSA payments|Check your work plan|Open Things to check/);
@@ -63,7 +66,7 @@ async function run() {
     assert.match(await panel.innerText(),/previous employer/i);
     assert.match(await panel.innerText(),/first year of your plan/i);
     await page.keyboard.press('Escape');
-    await page.locator('.panel-review-link:focus').waitFor();
+    await reviewLink(page,3).and(page.locator(':focus')).waitFor();
     assert.equal(await panel.count(),0);
 
     await page.setViewportSize({width:390,height:844});
@@ -72,7 +75,7 @@ async function run() {
     assert.ok(await panel.locator('.review-number').evaluateAll(numbers=>
       numbers.every(n=>n.getBoundingClientRect().right<=n.nextElementSibling.getBoundingClientRect().left)));
     await panel.locator('.review-close').click();
-    await page.locator('.panel-review-link:focus').waitFor();
+    await reviewLink(page,3).and(page.locator(':focus')).waitFor();
     await page.setViewportSize({width:1536,height:780});
     await showList(page,3);
     await panel.getByRole('button',{name:'Enter first Roth IRA year'}).press('Enter');
@@ -81,8 +84,8 @@ async function run() {
     assert.equal(await panel.count(),0);
     assert.deepEqual(await saved(page),original);
     await roth.fill('2005');
-    await preview.filter({hasText:'2 items to review'}).waitFor();
-    assert.doesNotMatch(await preview.innerText(),/Roth|more/);
+    await reviewLink(page,2).waitFor();
+    assert.doesNotMatch(await reviewLink(page,2).getAttribute('title'),/Roth|more/);
     // The removed issue must not pass focus to the next issue at the same index.
     await page.getByRole('button',{name:/Back to Things to check/}).click();
     await page.locator('.workspace-heading h2:focus').filter({hasText:'Things to check'}).waitFor();
@@ -94,20 +97,21 @@ async function run() {
     const employer = field(page,'currentEmployerPlan');
     assert.equal(await employer.isChecked(),false);
     await employer.press('Space');
-    await preview.filter({hasText:'1 item to review'}).waitFor();
-    assert.match(await preview.innerText(),/HSA payments/);
-    assert.doesNotMatch(await preview.innerText(),/employer|Workplace|more/);
+    await reviewLink(page,1).waitFor();
+    assert.match(await reviewLink(page,1).getAttribute('title'),/HSA payments/);
+    assert.doesNotMatch(await reviewLink(page,1).getAttribute('title'),/employer|Workplace|more/);
     await showList(page,1);
     await panel.getByRole('button',{name:'Review HSA payments'}).click();
     await field(page,'useHsaPayments').waitFor();
     await page.locator('[data-review-field=hsaQualifiedExpenses] input').fill('500');
-    await preview.waitFor({state:'hidden'});
+    await reviewLink(page).waitFor({state:'detached'});
     assert.equal(await panel.count(),0);
     await page.locator('#save-current-plan').click();
     await page.locator('.save-state[data-dirty=false]').waitFor();
     await page.reload();
     await openPlannerPage(page,'Spending','Edit my plan');
-    assert.equal(await preview.count(),0);
+    await page.locator('.workspace-status:visible').waitFor();
+    assert.equal(await reviewLink(page).count(),0);
     assert.equal(await panel.count(),0);
     const corrected = await saved(page);
     assert.equal(corrected.rothFirstContributionYear,2005);
@@ -138,25 +142,28 @@ async function run() {
       await onScreen(right,choice);
       assert.equal(await choice.isChecked(),false);
       await choice.press('Space');
-      await right.locator('.panel-review-link').filter({hasText:3-index+' item'}).waitFor({state:'detached'});
+      await reviewLink(right,3-index).waitFor({state:'detached'});
       assert.ok(await choice.isChecked() && await choice.evaluate(el=>el===document.activeElement),box+' keeps focus');
       await choice.press('Space');
-      await right.locator('.panel-review-link').filter({hasText:3-index+' item'}).waitFor();
+      await reviewLink(right,3-index).waitFor();
       assert.ok(!await choice.isChecked() && await choice.evaluate(el=>el===document.activeElement),box+' can be undone in place');
       await choice.press('Space');
-      await right.locator('.panel-review-link').filter({hasText:3-index+' item'}).waitFor({state:'detached'});
+      await reviewLink(right,3-index).waitFor({state:'detached'});
     }
-    assert.equal(await right.locator('.panel-review-link:visible').count(),0);
+    await right.locator('.workspace-status:visible').waitFor();
+    assert.equal(await reviewLink(right).count(),0);
     await right.locator('#save-current-plan').click();
     await right.locator('.save-state[data-dirty=false]').waitFor();
     await right.reload();
     await openPlannerPage(right,'Tax, Roth & HSA settings','Edit my plan');
     const kept = await saved(right);
     for (const [,,box] of boxes) assert.equal(kept[box],true,box);
-    assert.equal(await right.locator('.panel-review-link:visible').count(),0);
+    await right.locator('.workspace-status:visible').waitFor();
+    assert.equal(await reviewLink(right).count(),0);
     await openPageSection(right,'Advanced tax settings');
     await right.getByLabel('Age required withdrawals start (RMD)',{exact:true}).fill('74');
-    await right.locator('.panel-review-link:visible').filter({hasText:'Required withdrawal age'}).waitFor();
+    await reviewLink(right,1).waitFor();
+    assert.match(await reviewLink(right,1).getAttribute('title'),/Required withdrawal age/);
     assert.equal(await right.locator('[data-review-field=rmdAgeChecked] input').isChecked(),false);
     await right.close();
 
@@ -184,16 +191,18 @@ async function run() {
 
     // A recorded change can still need a correction when no new payments are scheduled.
     const blocked = await open({...corrected,useSepp:false,seppModificationYear:2028,seppRecaptureTax:0,seppRecaptureInterest:null});
-    assert.match(await blocked.locator('.panel-review-link:visible').innerText(),/Must fix/);
     const list = await showList(blocked,1);
+    const flagged = blocked.locator('.section-list .section-row[aria-current] .section-check');
     assert.match(await list.innerText(),/Must fix/);
     assert.equal(await list.getByRole('button',{name:'Enter penalty tax'}).count(),0);
     await list.getByRole('button',{name:'Enter interest owed'}).press('Enter');
     const interest = field(blocked,'seppRecaptureInterest');
     await interest.waitFor();
+    assert.equal(await flagged.innerText(),'Must fix');
     assert.equal(await blocked.locator('[data-review-field=useSepp] input').isChecked(),false);
     await interest.fill('0');
-    await blocked.locator('.panel-review-link').waitFor({state:'hidden'});
+    await reviewLink(blocked).waitFor({state:'detached'});
+    assert.equal(await flagged.count(),0);
     await blocked.locator('#save-current-plan').click();
     await blocked.locator('.save-state[data-dirty=false]').waitFor();
     const completed = await saved(blocked);

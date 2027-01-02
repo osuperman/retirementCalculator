@@ -11,7 +11,7 @@ import {editAccountsTitle} from './accountSections.js';
 // The dates that shape a conversion: when pay stops, coverage and benefits start, and withdrawals become required.
 const dates=new Set(['retirement','medicare','social','rmd','shortfall']);
 
-export function RothStart({inputs,results,onCompare,onEdit,onCurrent,onPage,ready,real,missingBudget}) {
+export function RothStart({inputs,results,onCompare,onEdit,onCurrent,onPage,onGo,ready,real,missingBudget}) {
   const [manual,setManual]=useState(false);
   const owners=ownersFor(inputs);
   const display=getDisplayInputs(inputs);
@@ -37,7 +37,7 @@ export function RothStart({inputs,results,onCompare,onEdit,onCurrent,onPage,read
     </div>
     {ready && <AgeRoad rows={results.yearlyData} summary={results.summary} missingBudget={missingBudget}
       events={timelineEvents(inputs,results,real).filter(event=>dates.has(event.type))}/>}
-    {!years.length ? <p className="notice" data-level="warning">Extend your plan through retirement to compare conversions. <button className="text-action" onClick={()=>onPage('basics')}>Review ages</button></p> :
+    {!years.length ? <p className="notice" data-level="warning">Extend your plan through retirement to compare conversions. <button className="text-action" onClick={()=>onGo({setting:'planThroughAge'})}>Review ages</button></p> :
       <p>The planner can test conversions {owners.length===2?'from each person’s retirement year. The first available year is ':'starting in '}{yearInText(years[0].year,inputs)}.</p>}
     {!funds && ready && <p className="notice" data-level="warning">The plan shows no pre-tax retirement funds. Check your balances and future contributions before comparing schedules. <button className="text-action" onClick={()=>onPage('savings')}>{editAccountsTitle}</button></p>}
     {ready && years.length>0 && <form onSubmit={e=>{e.preventDefault();if(manual) onEdit(); else onCompare();}}>

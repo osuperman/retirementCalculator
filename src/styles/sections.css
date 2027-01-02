@@ -27,7 +27,7 @@
     .scenario-grid-panel,.tracking-panel,section.planning-study,.stress-lab,.estate-view,section.risk-analysis,div.risk-analysis > .bg-surface
   ) { padding:var(--panel-pad,clamp(18px,3.1cqw,32px)) 0 }
   .planner-workspace :is(
-    .accounts-line,.accounts-rules,.library-heading,.dc-head,.rx-guide,
+    .accounts-line,.accounts-rules,.library-heading,.dc-head,
     .sg-view > section:first-child .sg-line,.forecast-view > .forecast-heading,.track-checklist
   ) h3,
   .planner-workspace :is(.cp-view,.forecast-view,.scenario-grid-panel,.stress-results) > h3:first-child,
@@ -43,7 +43,7 @@
     font-size:var(--read-size,15px);
     line-height:1.5;
   }
-  .planner-workspace :is(.rr-inspect,.rx-guide,.stress-first) {
+  .planner-workspace :is(.rr-inspect,.stress-first) {
     background:var(--surface-muted); border:0; border-radius:var(--radius-card);
     padding:var(--inset-pad,clamp(16px,2cqw,22px));
   }
@@ -57,8 +57,7 @@
     border:0; background:var(--brand-tint); border-radius:var(--radius-notice);
   }
   .planner-workspace .track-progress { border-radius:var(--radius-notice) }
-  .settings-section, :is(.settings-editor,.cost-sections) [data-settings-title],
-  :is(.rx-view,.pd-panel,.dc-panel) > section:has(> h3:first-child) {
+  :is(.rx-view,.dc-panel) > section:has(> h3:first-child) {
     margin-block: var(--section-gap,24px);
     border: 0;
     border-radius: var(--radius-card);
@@ -66,10 +65,7 @@
     box-shadow: none;
     min-width: 0;
   }
-  .settings-section:first-child { margin-top: 0 }
-  .settings-section > [data-section-toggle],
-  :is(.settings-editor,.cost-sections) details[data-settings-title] > summary,
-  :is(.rx-view,.pd-panel,.dc-panel) > section > h3:first-child,
+  :is(.rx-view,.dc-panel) > section > h3:first-child,
   .rr-document > section > h3:first-child {
     padding: 16px var(--section-pad,20px);
     background: var(--surface);
@@ -80,18 +76,6 @@
     line-height: 1.35;
     overflow-wrap: anywhere;
   }
-  .settings-section > [data-section-toggle],
-  :is(.settings-editor,.cost-sections) details[data-settings-title] > summary {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    text-align: left;
-    cursor: pointer;
-  }
-  .settings-section > [aria-expanded=false],
-  :is(.settings-editor,.cost-sections) details[data-settings-title]:not([open]) > summary { border-radius: var(--radius-card) }
   .section-row:hover .section-label > :first-child { text-decoration:underline; text-underline-offset:3px }
   .section-label { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; min-width:0 }
   .section-label .section-description {
@@ -101,23 +85,10 @@
     line-height:1.45;
     color:var(--ink-secondary);
   }
-  .section-badge { font-size: .9375rem; font-weight: 400; color: var(--ink-tertiary) }
-  /* Spending includes a second list of costs within the same white panel. */
-  .spending-editor .cost-sections > h3,
-  .spending-editor > h3 {
-    font-size:1.2rem; font-weight:700; color:var(--ink); margin-top:28px;
-  }
-  .spending-editor > h3:first-child { margin-top:0 }
-  :is(.spending-editor,.cost-sections) > h3 + p { color:var(--ink-secondary); margin-top:4px }
-  .settings-editor .spending-editor details[data-settings-title] {
-    margin-block:0; border-top:1px solid var(--line-soft); border-radius:0;
-  }
-  .settings-editor :is(.spending-editor,.cost-sections) > :is(p,h3) + details[data-settings-title],
-  .settings-editor .spending-editor > p + .cost-sections { margin-top:12px }
-
-  :is(.settings-editor [data-settings-title]:has(> .section-row),.summary-more > details) { container:section / inline-size }
-  :is(.settings-editor [data-settings-title],.summary-more > details) > .section-row:is(button,summary) {
+  .fold { container:section / inline-size }
+  .fold > .section-row {
     display:grid;
+    width:100%;
     grid-template-columns:minmax(0,1fr) fit-content(55%) auto;
     gap:4px 16px;
     align-items:center;
@@ -125,19 +96,30 @@
     padding:12px 0;
     text-align:left;
     overflow-wrap:anywhere;
+    font-size:var(--read-size,1rem);
+    font-weight:600;
   }
-  :is(.settings-editor [data-settings-title],.summary-more > details) > .section-row::after {
+  .fold > .section-row::after {
     content:"" / ""; grid-column:3; grid-row:1; width:8px; height:8px;
     margin:0 2px 4px 4px; border:solid var(--interactive); border-width:0 2.5px 2.5px 0;
     transform:rotate(45deg);
   }
-  :is(.settings-editor [data-settings-title],.summary-more > details)[open] > .section-row::after,
-  .settings-editor .section-row[aria-expanded=true]::after {
+  .fold[open] > .section-row::after {
     margin-bottom:-4px; transform:rotate(225deg);
   }
-  html[data-space] :is(.settings-editor [data-settings-title],.summary-more > details) > .section-row {
+  /* This row opens a window, not the space below it. */
+  .fold > .section-row[aria-haspopup=dialog]::after {
+    margin:0 6px 0 0; transform:rotate(-45deg);
+  }
+  html[data-space] :is(.fold > .section-row,.section-list .section-row) {
     min-height:64px; padding-block:16px;
   }
+  /* A section that opens below its row, on results pages and inside a chosen section. */
+  .fold { border-block:1px solid var(--line-soft) }
+  .fold + .fold { border-top:0 }
+  .summary-more > .fold { border-block:0 }
+  .summary-more > .fold + .fold { border-top:1px solid var(--line-soft) }
+  .fold-body { padding:4px 0 24px; container-type:inline-size }
   .section-row .section-label { gap:4px 8px }
   .section-row .section-label > span { min-width:0; text-wrap:pretty }
   .section-check {
@@ -169,27 +151,20 @@
   .section-value[data-muted=true], .section-detail { color:var(--ink-muted) }
   .section-detail { display:block; font-size:var(--read-size,.875rem); font-weight:400 }
   @container section (max-width:580px) {
-    :is(.settings-editor [data-settings-title],.summary-more > details) > .section-row:is(button,summary) {
+    .fold > .section-row {
       grid-template-columns:minmax(0,1fr) auto; column-gap:8px;
     }
-    :is(.settings-editor [data-settings-title],.summary-more > details) > .section-row::after {
+    .fold > .section-row::after {
       grid-column:2; align-self:start; margin-top:.35em;
     }
     .section-value { grid-column:1 / -1; text-align:left }
   }
-  .settings-editor .settings-section .section-body { gap:16px 24px }
   .settings-editor .section-body > * { min-width:0 }
   :is(.settings-editor,.cost-sections) label { color:var(--ink-secondary); font-weight:600 }
   :is(.settings-editor,.cost-sections) input[type=checkbox] { accent-color:var(--primary) }
   .estate-view > section:first-child { padding-top:0 }
   .estate-view > section:last-child { padding-bottom:0 }
-  :is(.rx-view,.pd-panel,.dc-panel) > section:has(> h3:first-child) { padding-bottom:16px }
-  :is(.rx-view,.pd-panel,.dc-panel) > section > h3:first-child { padding-inline:0 }
+  :is(.rx-view,.dc-panel) > section:has(> h3:first-child) { padding-bottom:16px }
+  :is(.rx-view,.dc-panel) > section > h3:first-child { padding-inline:0 }
   .rr-document > section > h3:first-child { margin-bottom:12px; padding-inline:0 }
-  @media (max-width:600px) {
-    .settings-section > [data-section-toggle], :is(.settings-editor,.cost-sections) details[data-settings-title] > summary {
-      padding:14px 0; font-size:1rem;
-    }
-    .section-badge { font-size:.875rem }
-  }
 }

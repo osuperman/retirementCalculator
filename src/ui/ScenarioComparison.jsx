@@ -145,18 +145,18 @@ export default function ScenarioComparison({ scenarios, inputs, results, real, o
     </table>
     <div className="scenario-side">
       {!custom && preview(selected ?? base)}
-      {changes.length>0 && <details className="scenario-one">
-        <summary>If you change one thing</summary>
-        <ul className="scenario-changes">{changes.map(([title, s]) => <li key={title}>
-          <strong>{title}</strong><span>Preview: {difference(s)}</span><span>{scenarioChange(base, s, { value, money: fmtMoney, until })}</span>
-        </li>)}</ul>
-      </details>}
       <dl className="scenario-key">
         <div><dt><i className="scenario-road" aria-hidden="true"><i/></i> Money lasts</dt><dd>Your bills are paid at these ages. Each road ends at age {until}.</dd></div>
         {!zero && <div><dt>! Low ending balance</dt><dd>Your bills are covered, but the balance at age {until} is less than five years of the everyday budget in that column, measured at today’s prices.</dd></div>}
         <div><dt><i className="scenario-road" aria-hidden="true"><i data-kind="short"/></i> You may need more to cover expenses</dt><dd>The age in the box is when your income and available funds could first fall short.</dd></div>
       </dl>
     </div>
+    {changes.length>0 && <div className="scenario-one">
+      <h3>If you change one thing</h3>
+      <ul className="scenario-changes">{changes.map(([title, s]) => <li key={title}>
+        <strong>{title}</strong><span>Preview: {difference(s)}</span><span>{scenarioChange(base, s, { value, money: fmtMoney, until })}</span>
+      </li>)}</ul>
+    </div>}
     <p className="muted">This comparison assumes steady growth. To try years with gains and losses,{' '}
       <button type="button" className="text-action" onClick={()=>onGo({tab:'risk'})}>simulate different markets</button>.
       To change how long your plan runs,{' '}

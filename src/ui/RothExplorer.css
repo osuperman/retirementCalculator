@@ -5,17 +5,11 @@
 .rx-view :where(h3) {font:700 clamp(20px,2.35vw,30px)/1.2 var(--display-font);letter-spacing:-.02em}
 .rx-view :where(h4) {font-size:18px;font-weight:700}
 .rx-view :where(p) {margin:10px 0;color:var(--ink-secondary)}
-.rx-view :where(summary) {padding:12px 0}
-.rx-view > :where(details,.rx-guide),.rx-details section {border-top:1px solid var(--line);padding-block:4px}
-.rx-view > :where(.rx-guide,details,.rx-next) {
-  margin-block:0 16px;padding:clamp(16px,3cqi,32px) 0;
-}
-.rx-view > :where(details,.rx-guide) {padding-block:6px}
-.rx-view > .rx-guide {padding-bottom:16px}
-.rx-shortcut {padding:6px 0 16px;color:var(--ink)}
+/* The guide is the last of the closed rows, without an inset of its own. */
+.rx-view > .fold + .rx-guide > .fold {border-top:0}
 .rx-start,.rx-results {margin-bottom:16px}
 .rx-view .rx-intro {margin-top:0;max-width:78ch}
-.rx-current,.rx-controls,.rx-actions,.rx-shortcut {
+.rx-current,.rx-controls,.rx-actions {
   display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px
 }
 .rx-current {margin-bottom:14px}
@@ -38,10 +32,9 @@
 .rx-paths label strong {display:block;font-size:18px;color:var(--ink)}
 .rx-paths input {appearance:auto;flex:none;margin-top:3px;accent-color:var(--primary)}
 .rx-actions {color:var(--ink-secondary);font-size:15px}
-.rx-actions :is(.primary-action,.rx-outline),.rx-shortcut .primary-action {
+.rx-actions :is(.primary-action,.rx-outline) {
   display:inline-flex;gap:10px;align-items:center;justify-content:center
 }
-.rx-shortcut strong {font-size:20px;margin-right:auto}
 .rx-controls {justify-content:space-between}
 .rx-controls > * {min-width:0;max-width:100%}
 .rx-guide a {color:var(--interactive);text-decoration:underline}
@@ -59,9 +52,9 @@
 .rx-choices small {grid-column:2 / -1;font-weight:500;font-size:.9em;color:var(--ink-secondary)}
 .rx-choices small span {display:block}
 .rx-match {display:block;color:var(--primary);font-size:.9em;margin-top:3px}
-.rx-view .rx-next {margin-top:16px;padding-block:16px}
+.rx-view .rx-next {margin-block:16px;padding-block:16px}
 .rx-next > span {flex:1 1 310px}
-.rx-details section {margin-top:14px;padding-top:16px}
+.rx-charts section + section {margin-top:14px;padding-top:16px;border-top:1px solid var(--line)}
 .rx-view .rx-all td:last-child {min-width:170px;max-width:240px;white-space:normal;text-align:left}
 @container(max-width:740px) {
   .rx-choices {grid-auto-flow:row}

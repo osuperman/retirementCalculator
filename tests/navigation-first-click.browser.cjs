@@ -1,7 +1,7 @@
 // Run after building. Use the sample in a fresh browser with all requests local.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { openPlannerPage } = require('./menu-helpers.cjs');
+const { openPlannerPage, openSection } = require('./menu-helpers.cjs');
 
 // Allow the reading position or field blur to update while the pointer
 // is down, as during a physical click. Don't let automation retry a miss.
@@ -26,12 +26,10 @@ async function run() {
     await page.getByText(/Explore the sample plan/).first().click();
     await openPlannerPage(page,'Spending','Edit my plan');
     await page.evaluate(()=>document.fonts.ready);
-    const summary=page.locator('[data-settings-title="Everyday costs in retirement"] > summary');
     const recent=page.getByRole('button',{name:'Recent pages'});
-    await summary.click();
-    await summary.click();
+    await openSection(page,'Everyday costs in retirement');
     await recent.locator('span').filter({hasText:'Everyday costs in retirement'}).waitFor();
-    // Moving focus from a closed row onto the chevron can remove the label.
+    // Moving focus from the open section onto the chevron can remove the label.
     await pressOnce(page,recent,14);
     assert.equal(await recent.getAttribute('aria-expanded'),'true','Recent pages must open on the first click');
     await page.locator('.return-list').getByRole('button',{name:'Back to Summary'}).click();
@@ -41,7 +39,7 @@ async function run() {
     // button can wrap the header just as the person presses Plan actions.
     await page.setViewportSize({width:1200,height:680});
     await openPlannerPage(page,'Income','Edit my plan');
-    await page.locator('[data-settings-title="Income"] > .section-row').click();
+    await openSection(page,'Social Security');
     const benefit=page.getByRole('spinbutton',{name:/Yearly Social Security at full retirement age/});
     assert.equal(await benefit.inputValue(),'24000');
     await benefit.fill('');

@@ -23,6 +23,7 @@
   }
   .pv-trip > .pv-years {grid-area:pick;align-self:end;margin-bottom:18px}
   .pv-trip > .age-road {grid-area:road}
+  .pv-trip > .road-names {grid-column:1/-1}
   .pv-worth,.pv-flow,.pv-curve,.pv-bars {border-top:1px solid var(--line);padding-top:8px}
   .pv-worth {grid-area:worth;min-height:128px;padding-bottom:10px}
   .pv-flow {grid-area:flow}
@@ -76,27 +77,21 @@
   /* A short laptop screen still shows the answer, both charts and the four figures. */
   @media (max-height:830px) {
     @container (min-width:781px) {
-      .projection-view:not(.pv-large) .year-plot.pv-curve,.pv-worth {min-height:92px}
+      .projection-view:not(.pv-large) .year-plot.pv-curve {min-height:92px}
     }
     .pv-worth,.pv-flow {padding-top:4px}
-    .pv-breakdown {margin:0}
     .outlook-metrics {margin-top:6px}
     .outlook-metrics .compact-metric {padding-top:4px}
-    .pv-worth {padding-bottom:0}
+    .pv-worth {min-height:0;padding-bottom:0}
     .pv-trip dl > div {padding-top:2px}
     .pv-trip > .pv-years {margin-bottom:10px}
   }
-  /* Shorter still: a value with nothing under it moves up beside the age plates. Larger text needs that room itself. */
   @media (max-height:760px) {
     @container (min-width:781px) {
       .projection-view:not(.pv-large) .year-plot.pv-curve {min-height:clamp(84px,100vh - 648px,104px)}
       .projection-view:not(.pv-large) .year-plot.pv-bars {min-height:116px}
       .pv-toolbar {margin-bottom:4px}
       .pv-trip dl > div {padding-top:1px;line-height:1.22}
-      html:not([data-reading],[data-space]) .pv-trip:has(> .pv-curve):has(.pv-breakdown:not([open])):not(:has(> .pv-worth > p)) {
-        & > .pv-worth {grid-area:1/1/3/2;align-self:end;min-height:0;border-top:0}
-        & > .pv-years {margin-bottom:22px}
-      }
     }
   }
   .pv-foot {display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;margin-top:14px;font-size:14px;color:var(--ink-secondary)}
@@ -126,9 +121,13 @@
   .pv-panel dl>div {border-top:1px solid var(--line);padding-block:8px}
   .pv-panel dd {font-weight:650}
   .pv-panel p {font-size:14px;color:var(--ink-tertiary)}
-  .pv-breakdown {margin:2px 0 6px}
+  .pv-breakdown {margin-top:14px}
+  .pv-breakdown .fold-body {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px 48px;font-size:14px;color:var(--ink-secondary)}
+  .pv-breakdown dl {color:var(--ink)}
+  .pv-breakdown dl > div {display:flex;justify-content:space-between;gap:8px;padding-block:5px;border-bottom:1px solid var(--line-soft)}
+  .pv-breakdown dd {font-weight:700}
   .pv-breakdown p {margin:0 0 10px}
-  .pv-breakdown i {display:inline-block;width:10px;height:10px;border-radius:var(--radius-mark);margin-right:7px}
+  .pv-breakdown i {display:inline-block;margin-right:8px;vertical-align:-2px}
   .pv-total,.pv-panel h4 {font-weight:700;color:var(--ink)}
   .pv-panel dd {margin-left:auto}
   .pv-gap {color:var(--negative-ink);font-weight:600}
@@ -139,6 +138,7 @@
 @container(max-width:780px) {
   .pv-trip {display:flex;flex-direction:column}
   .pv-trip > :is(.pv-worth,.pv-flow,.pv-curve,.pv-bars,.pv-table) {border:0;order:3}
+  .pv-trip > .road-names {order:4}
   .pv-trip > .age-road {order:1}
   .pv-trip > .pv-curve {order:2}
   .pv-trip > .pv-years {order:3;align-self:stretch;margin:14px 0 6px}
@@ -207,23 +207,22 @@
   .selected-accounts dt {display:flex;align-items:center;gap:8px;min-width:0}
   .selected-accounts dt > :is(span,svg) {flex:none}
   .selected-accounts dt > span,.pv-breakdown i {width:14px;height:14px;flex:none;border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:var(--radius-mark)}
-  .dashboard-charts .explore-details {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;border:0;padding:8px 0}
-  .dashboard-charts .explore-details button {padding:20px 22px;background:var(--brand-tint);border:0;border-radius:var(--radius-card);gap:12px}
-  .dashboard-charts .explore-details button:hover {background:var(--brand-tint-hover)}
-  .dashboard-charts .explore-details small {display:block;margin:4px 0 0;color:var(--ink-tertiary)}
-  .dashboard-charts .explore-details strong {font-size:16px}
-  .plan-explanation {padding:0;margin-top:18px;border:0}
+  .explore-fold .explore-details {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;border:0;padding:8px 0}
+  .explore-fold .explore-details button {padding:20px 22px;background:var(--brand-tint);border:0;border-radius:var(--radius-card);gap:12px}
+  .explore-fold .explore-details button:hover {background:var(--brand-tint-hover)}
+  .explore-fold .explore-details small {display:block;margin:4px 0 0;color:var(--ink-tertiary)}
+  .explore-fold .explore-details strong {font-size:16px}
+  .explore-fold {padding-block:24px 8px}
+  .explore-fold > h3 {font-size:18px;font-weight:600;color:var(--ink)}
   .portfolio-explanation,.estimate-notes {color:var(--ink-secondary);font-size:15px;line-height:1.5;overflow-wrap:anywhere}
   :is(.portfolio-explanation,.estimate-notes) :is(h3,strong) {color:var(--ink)}
   .portfolio-intro {color:var(--ink-muted);font-size:16px}
   /* Parts of Summary that repeat or explain the results stay closed until someone asks for them. */
   .summary-more {border-block:1px solid var(--line-strong)}
   .plan-report > .report-notes > .summary-more {border:0}
-  .summary-more > details + details {border-top:1px solid var(--line-soft)}
-  .plan-report > .report-notes > .summary-more > details:first-child {border-top:0}
+  .plan-report > .report-notes > .summary-more > .fold:first-child {border-top:0}
   .summary-more .section-label {font-size:18px;font-weight:600;color:var(--ink)}
   .summary-more .section-value:not([data-muted=true]) {color:var(--ink)}
-  .fold-body {padding:4px 0 24px;container-type:inline-size}
   .portfolio-factors {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 28px;margin:28px 0 36px}
   .portfolio-figure {display:block;font:600 clamp(24px,3cqw,32px)/1.2 var(--display-font);letter-spacing:-.02em;color:var(--interactive);margin-bottom:8px}
   .portfolio-factors h3 {font-size:clamp(18px,1.54cqw,18px);line-height:1.3;font-weight:700;margin-bottom:6px}

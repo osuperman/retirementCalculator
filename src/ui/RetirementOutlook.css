@@ -19,7 +19,7 @@
   .workspace-content {container:workspace / inline-size}
   /* Keep the same checklist mounted on Summary and the entry pages. */
   .workspace-content > .dashboard-overview.is-secondary {display:contents}
-  .dashboard-overview.is-secondary > :not(.setup-panel) {display:none}
+  .dashboard-overview.is-secondary > :not(.plan-setup) {display:none}
   .dashboard-overview:not(.is-secondary) {display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
   .dashboard-overview .page-help {margin-bottom:0}
   .dashboard-overview .preview-note {margin:0}

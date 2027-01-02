@@ -104,3 +104,21 @@ Checked on December 31, 2026. These entries cover how the planner draws figures 
 - **No effect:** before retirement the row asks for a retirement year and shows no amount. Without a budget, the spending row stays hidden.
 - **Tolerance:** one cent.
 - **Test ID:** SR09 in `tests/summary-rows.test.mjs`. `tests/spending-controls.browser.cjs` compares Quick edits with Summary.
+
+## SR10 · Figures on the section rows
+
+- **Shown as:** the value at the right of each row on the Edit my plan pages, beside the open section’s heading and in Accounts & contributions.
+- **Formula:** each value repeats or adds entries from the plan. Nothing is projected.
+  - Cash and brokerage accounts = cash + brokerage. Retirement accounts and HSA = one person’s workplace, IRA and HSA balances. Named accounts are counted one by one. A combined balance above $0 counts as one account.
+  - Workplace and HSA contributions = 401(k) or similar + employer match + HSA. Additional contributions = traditional IRA + Roth IRA + brokerage, for one person.
+  - HSA payments = yearly bills + eligible premiums, for each person who uses an HSA. “Up to” shows that the HSA balance can limit it.
+  - Medicare start = the date each person’s Medicare coverage begins in the plan.
+  - Counts such as “3 phases”, “2 accounts” or “43 years” = the number of items inside.
+- **Other pages:** a row repeats the first or main figure found inside it, in the same dollars. Examples are the portfolio total, the estate amount at the end of the plan, the yearly total for home costs and the first month of loan payments. “Lasted in X of Y” counts the past periods in the test results that paid every bill.
+- **Inputs and units:** whole entries in US dollars, at the yearly or opening amount the person typed. Inheritances, credit cards and the Roth cost basis are left out of account totals.
+- **Code:** `balancesSummary`, `workplaceSummary`, `additionalSummary`, `hsaPaymentsSummary` and `medicareSummary` in `src/ui/sectionSummaries.js`. `phaseCount` in `src/App.jsx`.
+- **Worked example:** a couple shares $10,000 in cash and $300,000 in a brokerage account, so that row reads “$310,000 total” and “2 accounts”. One person has $500,000 in a 401(k) and $90,000 in an IRA, so that person’s row reads “$590,000 total”. They add $15,000, a $6,000 match and $3,000 to an HSA, so contributions read “$24,000 a year”.
+- **Worked example, HSA payments:** one person enters $2,000 of bills and $1,000 of premiums. Their partner enters $4,000 but turned HSA payments off. The row reads “Up to $3,000 a year”.
+- **No effect:** nothing entered reads “Not entered”, and a named account holding $0 reads “$0 total”. Opening or closing a section changes no entry or result.
+- **Tolerance:** exact.
+- **Test ID:** SR10 in `tests/section-summaries.test.mjs`.

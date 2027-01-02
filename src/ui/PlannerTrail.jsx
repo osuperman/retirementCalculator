@@ -30,10 +30,8 @@ function label(route) {
   return PAGE_TITLES[route.activeTab];
 }
 
-const settingsRows = () => [...document.querySelectorAll('[data-settings-page]:not([hidden]) [data-settings-title]')]
-  .filter(node=>!node.parentElement.closest('[data-settings-title]'));
-const toggleFor = node => node?.querySelector(':scope > summary, :scope > [data-section-toggle]');
-const expanded = node => node.open || toggleFor(node)?.getAttribute('aria-expanded')==='true';
+const shownSection = () => document.querySelector('[data-settings-page]:not([hidden]) .list-section:not([hidden])');
+const sectionHeading = section => section?.querySelector('.section-heading > h3');
 
 // Save screen context only. Browser history receives a session marker and
 // position, never the working plan, a saved plan ID, or a financial value.
@@ -49,25 +47,20 @@ function capture(route,reading,last) {
   if (source.closest('.trail-controls') && last?.top && window.scrollY<=toolbar &&
       route.activeTab!=='settings' && route.activeTab===last.activeTab && route.anchor===last.anchor)
     return {...last,...route};
-  let rowTitle, openRows, monthLabel, month;
+  let rowTitle, monthLabel, month;
   if (route.activeTab==='settings' && !reviewOpen) {
-    // A menu choice or the history arrows can take focus and scroll back to
-    // the heading. Keep the actual open editor even in a short form.
-    const rows=settingsRows();
-    const open=rows.filter(expanded);
-    openRows=open.map(row=>row.dataset.settingsTitle);
-    const row=rows.find(el=>el.contains(source)) || open.find(el=>el.dataset.settingsTitle===section)
-      || (open.length===1 ? open[0] : rows.find(el=>el.dataset.settingsTitle===section));
-    rowTitle=row?.dataset.settingsTitle;
+    const row=shownSection();
+    // A page someone has just opened shows its first section. Name the page until they choose one.
+    if (route.sectionView.open) rowTitle=row?.dataset.settingsTitle;
     const opener=row?.querySelector('[data-budget-month][aria-expanded=true]');
     if (opener && (navigation || source.closest('[data-month-detail],[data-budget-month]'))) {
       source=opener;
       month=opener.dataset.budgetMonth;
       monthLabel=opener.dataset.trailLocation;
-    } else if (navigation && row) source=toggleFor(row);
+    } else if (navigation && rowTitle) source=sectionHeading(row);
   }
   if (!source?.closest('.workspace-content') || source.closest('.overview-heading,.page-views')) source=null;
-  return {...route,readingSection,toolbar,rowTitle,openRows,monthLabel,month,
+  return {...route,readingSection,toolbar,rowTitle,monthLabel,month,
     top:window.scrollY,focus:source && window.WeakRef ? new window.WeakRef(source) : null};
 }
 
@@ -166,22 +159,16 @@ export function usePlannerTrail(enabled,route,restore,heading) {
     <RecentPages key={position} {...{entries,position,destination,go,reading}}
       detail={route.activeTab==='settings' || pageLinks[route.activeTab]?.some(link=>link.anchor) ? null : currentSection}/>
   </div>;
-  return {remember,controls,keep,reading,back:()=>go(-1)};
+  return {remember,controls,keep,reading,previous:prev,back:()=>go(-1)};
 }
 
 function restoreLocation(target,heading) {
   requestAnimationFrame(()=>{
-    const rows=target.openRows ? settingsRows() : [];
-    for (const row of rows) {
-      const open=target.openRows.includes(row.dataset.settingsTitle);
-      if (row.tagName==='DETAILS') row.open=open;
-      else if (expanded(row)!==open) toggleFor(row)?.click();
-    }
     requestAnimationFrame(()=>{
-      const row=rows.find(el=>el.dataset.settingsTitle===target.rowTitle);
+      const row=target.activeTab==='settings' ? shownSection() : null;
       const month=target.month && row?.querySelector('[data-budget-month="'+target.month+'"]');
       const source=target.focus?.deref();
-      const focus=month || (source?.getClientRects().length ? source : toggleFor(row) || heading.current);
+      const focus=month || (source?.getClientRects().length ? source : target.rowTitle && sectionHeading(row) || heading.current);
       focus?.focus({preventScroll:true});
       const toolbar=workspaceScrollOffset();
       const top=target.top ? target.top+toolbar-target.toolbar : 0;

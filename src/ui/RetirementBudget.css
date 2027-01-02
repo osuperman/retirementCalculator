@@ -1,9 +1,10 @@
 /* Keep the viewport as the scroll container for the sticky budget bar. */
-.spending-editor details[data-settings-title]:has(> .rb-editor) {overflow:clip;overflow-clip-margin:12px}
+.list-section:has(.rb-editor) {overflow:clip;overflow-clip-margin:12px}
 .rb-editor {
   container-type:inline-size;
   font-size:14px;
   padding:0 clamp(14px,2vw,26px);
+  background:none;
   overflow-wrap:anywhere;
 }
 .rb-editor section {padding:20px 0}
@@ -11,27 +12,28 @@
 .rb-source {margin-bottom:12px;padding:10px 14px;background:var(--brand-tint);border-radius:var(--radius-card)}
 .rb-source strong {font-size:16px}
 .rb-editor .rb-source p,.rb-editor .rb-heading+p {margin:2px 0 0}
-.rb-disclosure {border-top:1px solid var(--line); min-width:0}
-.rb-disclosure[open]:not(.budget-experiment) {padding-bottom:12px}
-/* The amount sits at the right, so this label draws its own triangle. */
-.planner-app .rb-editor .rb-disclosure > summary {
-  display:flex; align-items:center; gap:6px 10px; flex-wrap:wrap; width:auto; list-style:none;
+/* Categories and phases open on their own screen, which keeps the draft total in view. */
+.rb-dialog {
+  --dialog-width:900px;
+  & .dialog-body {container-type:inline-size;padding-bottom:0}
+  & .dialog-body > section {padding:0}
+  & .dialog-actions {
+    position:sticky;bottom:0;z-index:2;align-items:center;margin-top:16px;padding:10px 0;
+    background:var(--surface);border-top:1px solid var(--line-soft);
+  }
+  & .dialog-actions > p {flex:1 1 12em;margin:0;padding:0;color:var(--ink);font-weight:400}
+  & :is(input,select,button) {scroll-margin-block:112px 110px}
 }
-.rb-disclosure > summary::-webkit-details-marker {display:none}
-.rb-disclosure > summary::before {
-  content:''; width:0; height:0; border-left:.52em solid currentColor;
-  border-block:.34em solid transparent; margin-left:2px;
+@media (max-height:540px) {
+  .rb-dialog .dialog-actions {position:static}
 }
-.rb-disclosure[open] > summary::before {transform:rotate(90deg)}
-.planner-app .rb-editor .rb-disclosure > summary > span {margin-left:auto}
-.planner-app .rb-editor .rb-disclosure[data-jump=categories] > summary > span {font-weight:650;color:var(--warning-ink)}
 .rb-heading {font-size:var(--read-size,16px); margin-bottom:4px}
 .rb-units {display:inline-grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:100%}
 .rb-units button {text-wrap:balance}
-.rb-disclosure > .rb-coverage,.rb-disclosure > [data-jump=age-budget] {padding-bottom:0}
-.rb-disclosure .rb-coverage h3,.rb-disclosure [data-jump=age-budget] h3 {font-size:var(--read-size,16px)}
-.rb-disclosure .rb-line > label {display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
-.rb-disclosure .rb-line > label select {min-width:0}
+.rb-editor section section {padding-bottom:0}
+.rb-editor section section h3 {font-size:var(--read-size,16px)}
+.rb-editor .rb-line > label:has(select) {display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+.rb-editor .rb-line > label select {min-width:0}
 .rb-editor .rb-single {padding:8px 0}
 .rb-editor [data-jump=apply-budget] {padding:12px 0;border-top:1px solid var(--line)}
 .rb-editor .rb-actions[data-idle] {position:static;box-shadow:none;border-top:1px solid var(--line)}
@@ -95,9 +97,9 @@
 /* On compact laptops the horizontal scroll controls sit under the menu. */
 .compact-layout .rb-editor {--rb-bottom:env(safe-area-inset-bottom,0px)}
 .rb-actions {
-  position:sticky;bottom:max(var(--rb-bottom),var(--rb-keyboard,0px));z-index:3;
+  position:sticky;bottom:var(--rb-bottom);z-index:3;
   display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;
-  padding:8px 0;background:var(--surface);border-top:1px solid var(--line-strong);
+  padding:8px 0;background:var(--shoulder);border-top:1px solid var(--line-strong);
   box-shadow:0 -6px 10px -8px var(--shadow-menu);
 }
 .rb-feedback {container:budget-feedback / inline-size;font-size:var(--read-size,14px);line-height:1.35}
@@ -111,20 +113,14 @@
 }
 .rb-issue {color:var(--warning-ink)}
 .rb-actions button {min-width:0}
-.rb-actions[data-inline] {position:static}
-/* The phone scroll controls hide during text entry. Use that space for the
-   form instead of leaving a gap under its action bar. */
-@media screen and (max-width:760px) {
-  .rb-editor:has(input:read-write:is(:focus,[data-ending-edit])) {--rb-bottom:env(safe-area-inset-bottom,0px)}
+@container workspace (max-width:760px) {
+  .rb-actions {background:var(--surface)}
 }
 .rb-actions .rb-primary {padding-inline:12px}
-html:has(.rb-editor :is(section,details):focus-within) {
+html:has(.rb-editor > :is(section,.fold):focus-within) {
   scroll-padding-bottom:calc(var(--budget-bar-height,64px) + max(var(--cue-height,0px),env(safe-area-inset-bottom,0px)) + 10px);
 }
-.rb-editor :is(input,select,button,summary) {scroll-margin-top:calc(var(--workspace-header-height,0px) + 12px)}
-.rb-editor :is(label,.rb-range) :is(input,select,button) {
-  scroll-margin-top:calc(var(--workspace-header-height,0px) + 2em + 12px);
-}
+.rb-editor :is(select,button) {scroll-margin-top:calc(var(--workspace-header-height,0px) + 12px)}
 @media print {.rb-actions {display:none}}
 .rb-band {display:grid;grid-template-columns:1fr 1.4fr auto;gap:12px;align-items:center}
 .rb-band b {color:var(--ink)}

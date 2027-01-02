@@ -1,7 +1,7 @@
 // Run after npm run build with Playwright on NODE_PATH. Uses the sample plan only.
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
-const {openPlannerPage} = require('./menu-helpers.cjs');
+const {openPlannerPage, openSection} = require('./menu-helpers.cjs');
 
 const open = page => page.locator('.help-bubble:visible');
 const box = locator => locator.evaluate(node=>node.getBoundingClientRect().toJSON());
@@ -20,7 +20,7 @@ async function start(browser, options) {
   await page.evaluate(()=>document.fonts.ready);
   await openPlannerPage(page,'Tax, Roth & HSA settings','Edit my plan');
   const field = page.getByLabel('Year you first put money in a Roth IRA',{exact:true}).filter({visible:true}).first();
-  if (!await field.count()) await page.getByText('Tax and account details').filter({visible:true}).first().click();
+  await openSection(page,'Retirement account details');
   await field.scrollIntoViewIfNeeded();
   const icon = page.getByRole('button',{name:'About Year you first put money in a Roth IRA',exact:true}).filter({visible:true}).first();
   return {page,errors,field,icon};
@@ -111,7 +111,7 @@ async function phone(browser) {
   await icon.tap();
   await open(page).waitFor({state:'hidden'});
   await icon.tap();
-  await page.locator('.overview-heading h2').tap();
+  await page.locator('.section-heading > h3:visible').tap();
   await open(page).waitFor({state:'hidden'});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.emulateMedia({media:'print'});

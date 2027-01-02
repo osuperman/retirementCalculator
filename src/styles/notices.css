@@ -44,4 +44,5 @@
   & details.notice {padding-block:2px}
   & details.notice[open] {padding-bottom:10px}
   & details.notice::before {top:calc(2px + var(--control-height) / 2 - 9px)}
+  & details.notice.fold::before {top:17px}
 }

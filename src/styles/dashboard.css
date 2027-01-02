@@ -18,8 +18,9 @@
 .risk-chart h3 { margin-bottom:8px; }
 .risk-chart .account-trip > .year-plot.account-graph.pv-curve { min-height:clamp(240px,100vh - 460px,460px); }
 .risk-chart .pv-worth .text-action { text-align:left; }
-.risk-chart details { margin-top:8px; }
-.risk-chart details ul { padding:6px 0 0 20px; list-style:disc; }
+.risk-guide { margin-top:8px; }
+.risk-guide h4 { font-size:inherit; font-weight:600; }
+.risk-guide ul { padding:6px 0 0 20px; list-style:disc; }
 .risk-results { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:18px; border-top:1px solid var(--line-strong); }
 .risk-results > div { padding:8px 16px 0; }
 .risk-results > div:first-child { padding-left:0; }
@@ -43,8 +44,8 @@
 .risk-reasons h4 { font-size:15px; font-weight:700; }
 .risk-reasons li > span { font-size:14px; color:var(--ink-secondary); }
 .risk-good p { max-width:90ch; margin-top:2px; }
-.risk-methodology { margin-top:16px; color:var(--ink-tertiary); }
-.risk-methodology p { margin-top:10px; max-width:90ch; }
+.risk-methodology { margin-top:16px; }
+.risk-methodology p { margin-top:10px; max-width:90ch; color:var(--ink-tertiary); }
 .risk-note { color:var(--ink-muted); }
 @container (max-width:700px) {
   .risk-results { grid-template-columns:minmax(0,1fr); }
@@ -86,14 +87,13 @@
 .baseline-controls p { margin:7px 0; }
 .baseline-actions { display:flex; flex-wrap:wrap; gap:12px; margin:12px 0 6px; }
 .chart-explainer { margin-top:4px; color:var(--ink-muted); font-size:14px; max-width:78ch; }
+.chart-explainer h3 { font-size:inherit; font-weight:600; color:var(--ink); }
 .chart-explainer p { margin:8px 0; line-height:1.6; }
 .explore-details { border-top:1px solid var(--line); padding:18px 4px 0; }
 .explore-details button { width:100%; display:flex; align-items:center; justify-content:space-between; text-align:left; border-bottom:1px solid var(--line); padding:12px 6px; transition:background .15s; }
 .explore-details button:hover { background:var(--brand-tint); }
 .explore-details strong { font-size:14px; }
 .explore-details small { color:var(--ink-muted); margin-left:22px; font-size:14px; }
-.plan-explanation { border-top:1px solid var(--line); padding:15px 0; }
-.explanation-body { margin-top:20px; }
 @media (max-width:1100px) {
   .explore-details small { display:block; margin:4px 0 0; }
 }

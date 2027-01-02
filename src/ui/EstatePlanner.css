@@ -6,6 +6,7 @@
 }
 .estate-view section {padding:20px 0}
 .estate-view section+section {border-top:1px solid var(--line)}
+.estate-view section > .fold:last-child {border-bottom:0}
 .estate-view h3 {font-size:18px;font-weight:700}
 .estate-view p {color:var(--ink-tertiary);font-size:14px;line-height:1.65;margin-top:8px}
 .estate-view button:not(.primary-action) {text-align:left}
@@ -21,7 +22,6 @@
 .estate-highlight .option-chart-head {margin-bottom:8px}
 .estate-highlight .option-amounts dl:first-of-type > div:first-child dd {font:700 22px/1.2 var(--display-font)}
 .estate-highlight .option-amounts .option-value:has(button) {align-items:center}
-.estate-view section > details {padding:4px 0}
 @media screen {
   .estate-highlight .account-trip > .year-plot.account-graph.pv-curve {min-height:clamp(260px,100vh - 460px,460px)}
 }

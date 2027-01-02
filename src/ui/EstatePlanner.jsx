@@ -10,7 +10,7 @@ import { PORTFOLIO_KEYS } from './accountPalette.js';
 import { estateDefaults, estateError, estateReport, setEstate } from '../finance/estate.js';
 import { hasSettingsChanges } from './saveState.js';
 import { COST_SECTIONS } from './navigation.js';
-import { EditSummary } from './EditSummary.jsx';
+import { Fold } from './SectionRow.jsx';
 import { revealSection } from './revealSection.js';
 import { HelpField } from './HelpTip.jsx';
 import { fieldHelp } from './fieldHelp.js';
@@ -102,8 +102,7 @@ function Estimate({sale,deposits,rows,row,balances,settings,real,setYear,onGo,on
 }
 
 function Steps({sale,row,shared,onYear,onGo}) {
-  return <details data-jump="estate-steps">
-    <summary>How the estimate was calculated for {yearLabel(row.year,row)}</summary>
+  return <Fold data-jump="estate-steps" title="How the estimate was calculated" value={money(row.available)} detail={yearLabel(row.year,row)}>
     <p>Read from the top down. Each step adds to or subtracts from what you could leave. Amounts are rounded to the nearest dollar.</p>
     <dl className="estate-steps">{estateSteps(row).map(({label,value,total,left,width,zero})=>
       <div key={label} className={total?'estate-total':''}>
@@ -123,12 +122,11 @@ function Steps({sale,row,shared,onYear,onGo}) {
       <button className="text-action" type="button" onClick={()=>onGo({tab:'budget',section:COST_SECTIONS[0]})}>Edit mortgage and home sale in Spending</button>
       <button className="text-action" type="button" onClick={()=>onGo({tab:'property'})}>Edit additional properties in Spending</button>
     </div>
-  </details>;
+  </Fold>;
 }
 
 function AnnualEstimates({rows,onPick,sale}) {
-  return <details>
-    <summary>Annual estimates</summary>
+  return <Fold title="Annual estimates" value={rows.length+(rows.length===1?' year':' years')}>
     <p>Each year shows what you could leave behind at that point. We deduct gifts and settlement costs once for the year you choose.</p>
     <div role="region" aria-label="Annual estate estimates" tabIndex={0} className="estate-scroll">
       <table><thead><tr><th>Year</th><th>Net estate</th><th>Charity</th><th>For beneficiaries</th><th>After a decline</th><th>Goal</th></tr></thead>
@@ -138,7 +136,7 @@ function AnnualEstimates({rows,onPick,sale}) {
         </tr>)}</tbody>
       </table>
     </div>
-  </details>;
+  </Fold>;
 }
 
 function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,setYear,initialEstate,incomplete,onIncomplete,saveAction}) {
@@ -184,25 +182,12 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
         <p>Enter amounts in today’s dollars. The goal is the total for all beneficiaries after the charitable gift.</p>
       </div>
       {invalid ? <p id={errorId} role="alert" className="notice" data-level="problem">{invalid} {fix}</p> : !row ? <p role="alert" className="notice" data-level="problem">We couldn’t finish the estimate. Check the home growth rate and the years in your plan.{' '}
-        <button type="button" className="text-action" onClick={()=>onGo({tab:'settings',page:'basics'})}>Edit plan dates</button></p> :
+        <button type="button" className="text-action" onClick={()=>onGo({setting:'planThroughAge'})}>Edit plan dates</button></p> :
         <Estimate sale={sale} row={row} rows={report.rows} balances={results.yearlyData.find(item=>item.year===row.year)}
           deposits={inheritancesFor(inputs,results,real)}
           onHomeValue={()=>revealSection(home.current,true)}
           onGoal={()=>revealSection(goal.current,true)}
           settings={draft} {...{real,setYear,onGo}}/>}
-      <details>
-        <EditSummary>Home value, estimated taxes, settlement costs and investment decline</EditSummary>
-        <p>These settings affect this estimate only. They do not change retirement withdrawals or spending.</p>
-        <div className="estate-fields">
-        {field('homeValue','Main home value today ($)')}
-        {field('homeGrowth','Annual home growth (%)',100,-100)}
-        {field('exitRate','Tax on deferred funds (%)',100)}
-        {field('costs','Fixed settlement costs ($)')}
-        {field('feeRate','Additional fees (%)',100)}
-        {field('shock','Investment decline (%)',100)}
-      </div>
-      <p>Fees use the positive estate value after estimated tax and debt, before fixed costs. A decline reduces noncash financial assets once at year-end. Earlier returns and home values stay unchanged.</p>
-      </details>
       {row && <>
         <Steps {...{sale,row,shared,onYear,onGo}}/>
         <AnnualEstimates sale={sale} rows={report.rows} onPick={value=>{
@@ -212,6 +197,19 @@ function Planner({inputs,shared,results,real,onGo,onYear,onApply,onSave,year,set
           select?.focus({preventScroll:true});
         }}/>
       </>}
+    </section>
+    <section>
+      <h3>Home value, taxes, costs and investment decline</h3>
+      <p>These settings affect this estimate only. They do not change retirement withdrawals or spending.</p>
+      <div className="estate-fields">
+        {field('homeValue','Main home value today ($)')}
+        {field('homeGrowth','Annual home growth (%)',100,-100)}
+        {field('exitRate','Tax on deferred funds (%)',100)}
+        {field('costs','Fixed settlement costs ($)')}
+        {field('feeRate','Additional fees (%)',100)}
+        {field('shock','Investment decline (%)',100)}
+      </div>
+      <p>Fees use the positive estate value after estimated tax and debt, before fixed costs. A decline reduces noncash financial assets once at year-end. Earlier returns and home values stay unchanged.</p>
     </section>
     <Split settings={draft} change={change} allocation={!issue && row} issue={!invalid && issue} {...{correction,errorId}}/>
     <section data-jump="save-legacy">

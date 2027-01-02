@@ -77,17 +77,10 @@ async function check() {
           const road=document.querySelector('.age-road'),last=road?.querySelector('.road-bar').lastElementChild;
           return last && Math.abs(parseFloat(last.style.left)+parseFloat(last.style.width)-road.clientWidth)<1;
         }); // The road fits its names after each change of width.
-        const names = savings.locator('.road-names');
-        if (await names.count()) {
-          if (!await names.evaluate(el=>el.open)) await names.locator('summary').click();
-          await names.locator('button').first().waitFor();
-        }
         await savings.locator('button.road-plate,.road-names button').filter({hasText:/Retirement(?! plan)/}).first().click();
         await checkRoad(savings,events,2029,2);
         await savings.getByRole('button',{name:'Open Portfolio over time'}).click();
         await accounts.locator('.road-plate').first().waitFor();
-        const more = accounts.locator('.road-names summary');
-        if (await more.count()) await more.click();
         await checkRoad(accounts,events,2029,1);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
         await openPlannerPage(page,'Summary');

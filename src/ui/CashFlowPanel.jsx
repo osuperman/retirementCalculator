@@ -1,7 +1,7 @@
 import { yearLabel, ageLabel } from './yearLabels.js';
 import { AgeRoad } from './AgeRoad.jsx';
 import { plateText } from './ageRoad.js';
-import { Fragment, useRef } from 'react';
+import { Fragment, useContext, useRef } from 'react';
 import { homeSaleFor } from './homeSale.js';
 import { SaleNotice } from './HomeSale.jsx';
 import { costDates } from './projectionView.js';
@@ -12,8 +12,11 @@ import { NumericField } from './PlannerWorkspace.jsx';
 import { mortgageYear } from '../finance/schedule.js';
 import { fmtMoneyFull, getDisplayInputs } from '../finance/engine.js';
 import { moneyRole } from './moneyRoles.js';
-import { COST_SECTIONS } from './navigation.js';
-import { SectionRow } from './SectionRow.jsx';
+import { COST_SECTIONS, costGroups } from './navigation.js';
+import { ListSection } from './SectionList.jsx';
+import { Fold } from './SectionRow.jsx';
+import { EventPreviewButton } from './SpendingPreviews.jsx';
+import { ReviewLinkContext } from './ReviewContext.js';
 import { MonthlyCalendar } from './MonthlyCalendar.jsx';
 import { annualHomeBills, contributionEntries, contributionsSummary, budgetSummary } from './sectionSummaries.js';
 import { sections } from './costFields.js';
@@ -67,7 +70,7 @@ function BudgetActivity({ row }) {
 }
 
 export default function CashFlowPanel({ inputs, results, update, selectedYear:year, onSelectYear:setYear, onGo, onYear, onSetting, children,
-  selectedMonth, onSelectMonth, onMonthlySource, monthlyFeedback }) {
+  selectedMonth, onSelectMonth, onMonthlySource, monthlyFeedback, eventPreview }) {
   const couple = inputs.mode === 'couple';
   const plan = couple ? inputs.couple.shared : inputs;
   const root=useRef(null);
@@ -87,15 +90,15 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
   const contributions = key => owners.reduce((sum, owner) =>
     sum + ((couple ? row?.ownerDetails?.[owner] : row)?.[key] || 0), 0);
   const dates=costDates(plan,first?.year);
+  const openSetting=useContext(ReviewLinkContext);
   const edit=field=>revealSection(root.current.querySelector('[data-cost-field="'+field+'"]'),true);
   return <div ref={root} className="cost-sections">
     {sections.map(([title, summarize, description, fields],index) => <Fragment key={title}>
       {index===1 && children}
-      {index===2 && <h3>Moving, giving and investment fees</h3>}
-      <details data-settings-title={title} className="planning-study my-3 rounded-lg border border-line-soft">
-      <SectionRow title={title} {...summarize(inputs)}/>
-      <p>{description}</p>
+      <ListSection title={title} group={index<2 ? costGroups.both : costGroups.moving} className="cost-section" {...summarize(inputs)}>
+      <p>{index<2 && 'Enter each bill once. We use its dates to include it in the right years. '}{description}</p>
       <CostFields {...{fields,inputs,update}}/>
+      {index===1 && eventPreview && <EventPreviewButton preview={eventPreview}/>}
       {title===COST_SECTIONS[0] && <>
         {plan.monthlyRent>0 && <p role="status">Rent is separate from your working and retirement budgets. {homeBills+mortgage>0 && (!plan.saleYear || (plan.rentStartYear||first?.year)<plan.saleYear) && 'You also entered ownership costs. Both apply during overlapping years.'}</p>}
         <SaleNotice sale={sale} onSelect={onYear}/>
@@ -111,14 +114,16 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
             {couple ? 'Enter salary for '+personName(inputs,owner) : 'Enter your salary'}
           </button>)}
       </p>}
-      {title === COST_SECTIONS[0] && <div className="notice" role="status">
-        {!alreadySold && homeBills + mortgage > 0 && <p><strong>Your home costs {amountText(homeBills + mortgage,'out')} in the first year:</strong> {amountText(homeBills,'out')} in bills and {amountText(mortgage,'out')} in mortgage payments.</p>}
+      {title === COST_SECTIONS[0] && !alreadySold && homeBills + mortgage > 0 && <div className="notice" role="status">
+        <p><strong>Your home costs {amountText(homeBills + mortgage,'out')} in the first year:</strong> {amountText(homeBills,'out')} in bills and {amountText(mortgage,'out')} in mortgage payments.</p>
+      </div>}
+      {title === COST_SECTIONS[0] && <Fold title="How home costs are counted" value="Inflation, sale and taxes">
         <p>The yearly bills rise with inflation and continue after the mortgage is paid off. Mortgage payments stay the same. Both stop at the start of the year you sell. For the sale, enter what you keep after taxes, paying off the loan and buying your next home. If you plan to rent after selling, enter your monthly rent and first rental year above. We don’t lower your income tax for property taxes or mortgage interest.</p>
         <p>We calculate principal and interest from your loan terms. Enter taxes and insurance in yearly bills even if you pay them through escrow.</p>
-      </div>}
-    </details></Fragment>)}
-    {!!dates.length && <section className="cost-dates" aria-label="When these happen">
-      <h3>When these happen</h3>
+      </Fold>}
+    </ListSection></Fragment>)}
+    {!!dates.length && <ListSection title={COST_SECTIONS[6]} group={costGroups.check} className="cost-section cost-dates"
+      value={dates.length+(dates.length===1 ? ' date' : ' dates')}>
       {valid && <AgeRoad rows={rows} summary={results.summary} missingBudget={!hasRetirementSpending(inputs,results)}
         events={dates.map(({year,label})=>({year,label,type:'cost'}))}/>}
       <ul>{dates.map(({label,year,field,amount,basis})=>{
@@ -126,18 +131,13 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
         return <li key={field}>
           <span className="tl-plate" aria-hidden="true"><b>{plateText(year,inputs)}</b></span>
           <span><strong>{label}</strong>, {yearLabel(year,inputs)}{amount!=null && <span className="cost-date-amount">{amountText(amount,dateRoles[field])} {basis}</span>}</span>
-          <button type="button" className="text-action" aria-label={text+' for '+label} onClick={()=>edit(field)}>{text}</button>
+          <button type="button" className="text-action" aria-label={text+' for '+label} onClick={()=>openSetting({owner:couple?'shared':'individual',fields:[field]})}>{text}</button>
         </li>;
       })}</ul>
-    </section>}
-    <p className="cost-links"><button className="text-action" onClick={()=>onGo({tab:'timeline'})}>Open Financial timeline</button></p>
-    {first && <>
-      <h3>Check the numbers</h3>
-      <p>These show what we calculated. There’s nothing to enter.</p>
-    </>}
-    {first && <details data-settings-title={COST_SECTIONS[4]} className="planning-study my-3 rounded-lg border border-line-soft">
-      <SectionRow title={COST_SECTIONS[4]} {...valid && contributionsSummary(entries)}/>
-      <p>Some accounts have contribution limits. Compare what you entered with the amounts the planner counted for {yearLabel(first.year,first)}.</p>
+      <p className="cost-links"><button className="text-action" onClick={()=>onGo({tab:'timeline'})}>Open Financial timeline</button></p>
+    </ListSection>}
+    {first && <ListSection title={COST_SECTIONS[4]} group={costGroups.check} className="cost-section" {...valid && contributionsSummary(entries)}>
+      <p>We calculate this from your entries. Some accounts have contribution limits. Compare what you entered with the amounts the planner counted for {yearLabel(first.year,first)}.</p>
       <div className="planning-scroll"><table>
         <thead><tr><th>Contribution</th><th>You entered</th><th>We count</th></tr></thead>
         <tbody>{entries.map(([label, request, applied], index) =>
@@ -145,9 +145,9 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
             <td>{amountText(request || 0,'transfer')}</td><td>{amountText(applied || 0,'transfer')}</td></tr>
         )}</tbody>
       </table></div>
-    </details>}
-    {row && <details data-settings-title={COST_SECTIONS[5]} className="planning-study my-3 rounded-lg border border-line-soft">
-      <SectionRow title={COST_SECTIONS[5]} {...valid && budgetSummary(row)}/>
+    </ListSection>}
+    {row && <ListSection title={COST_SECTIONS[5]} group={costGroups.check} className="cost-section" {...valid && budgetSummary(row)}>
+      <p>We calculate this from your entries.</p>
       <div className="flex flex-wrap items-center gap-3 mt-3">
         <strong>Year</strong>
         <select aria-label="Budget year" value={row.year} onChange={event => {
@@ -161,8 +161,7 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
       </div>
       <p>The calendar stays in future dollars when you change the dollar setting. A negative amount under “Withdrawal needed” means income left over.</p>
       <MonthlyCalendar {...{inputs,plan,row,rows,sale,selectedMonth,onSelectMonth,onMonthlySource,monthlyFeedback}}/>
-      {row.grossSalary>0 && <details className="my-3">
-        <summary>Your pay for the year</summary>
+      {row.grossSalary>0 && <Fold title="Your pay for the year" value={fmtMoneyFull(row.netSalary || 0)+' take-home pay'} amount={row.netSalary || 0} role="in">
         <p>Take-home pay is what’s left after taxes and any contributions deducted from your paycheck.</p>
         <dl className="grid grid-cols-2 gap-1">{[
           ['Salary before tax',row.grossSalary,'in'], ['Social Security and Medicare tax',row.ficaTax,'out'],
@@ -177,7 +176,7 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
           ['Credit card payments',row.debtPayment,'out'], ['Card payment you could not make',row.unpaidInstallment,'gap'],
           ['Bills you could not pay',row.unmetCashFlow,'gap'],
         ].map(([name,value,role])=><div className="contents" key={name}><dt>{name}</dt><dd>{amountText(value || 0,role)}</dd></div>)}</dl>
-      </details>}
+      </Fold>}
       {row.excludedEstate>0 && <p>{fmtMoneyFull(row.excludedEstate)} in retirement accounts is left out after a death, until you choose who gets it.</p>}
       {couple && ['primary','spouse'].map(key=>{
         const detail=row.ownerDetails?.[key], b=detail?.benefits;
@@ -188,6 +187,6 @@ export default function CashFlowPanel({ inputs, results, update, selectedYear:ye
       {row.surplusToTaxable > 0 && <p>Your plan adds {amountText(row.surplusToTaxable,'transfer')} of leftover money to your brokerage account.</p>}
       {row.schedule.rentPaid>0 && <p>Rent paid this year: {amountText(row.schedule.rentPaid,'out')}</p>}
       <p>Home bills {amountText(row.schedule.home,'out')}, mortgage payments {amountText(row.schedule.payment,'out')}, mortgage still owed {fmtMoneyFull(row.schedule.mortgageBalance)}, gifts from IRAs {amountText(row.qcd || 0,'out')}, card interest {amountText(row.debtInterest,'out')}, card debt left {fmtMoneyFull(row.debtBalance)}</p>
-    </details>}
+    </ListSection>}
   </div>;
 }

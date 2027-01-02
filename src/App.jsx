@@ -11,7 +11,7 @@ import { NextSteps, RetirementQuestions } from './ui/PlannerTools.jsx';
 import { ReadingPreferences } from './ui/ReadingPreferences.jsx';
 import { readPreferences, readingKey } from './ui/readingPreferences.js';
 import { HelpMenu, PageHelp } from './ui/PageHelp.jsx';
-import { OpenSection, PageTools, PageViews } from './ui/PageNavigation.jsx';
+import { PageTools, PageViews } from './ui/PageNavigation.jsx';
 import { ExplainNumbers } from './ui/ExplainNumbers.jsx';
 import { FinancialGlossary } from './ui/FinancialGlossary.jsx';
 import { focusTopic, readView, rememberView } from './ui/learningMode.js';
@@ -54,15 +54,16 @@ import { RothExplorer } from './ui/RothExplorer.jsx';
 import { RetirementBudget } from './ui/RetirementBudget.jsx';
 import { BudgetSourceDialog } from './ui/BudgetSourceDialog.jsx';
 import { budgetAnchor, monthFeedback } from './ui/budgetLinks.js';
-import { COST_SECTIONS, healthcareSection } from './ui/navigation.js';
+import { COST_SECTIONS, costGroups, healthcareSection } from './ui/navigation.js';
 import { EventPreviewButton } from './ui/SpendingPreviews.jsx';
 import { everydayRow } from './ui/spendingPreviews.js';
 import { dollars } from './ui/moneyFormat.js';
 import { budgetScale, firstLifestyle } from './finance/lifestyle.js';
-import { Fold, SectionRow } from './ui/SectionRow.jsx';
+import { Fold } from './ui/SectionRow.jsx';
+import { ListSection } from './ui/SectionList.jsx';
 import {
   householdSummary, agesSummary, growthSummary, balancesSummary, reserveSummary, workplaceSummary,
-  incomeSummary, pensionSummary, annualSummary, debtsSummary, propertiesSummary, retirementSummary,
+  paySummary, socialSecuritySummary, pensionSummary, annualSummary, debtsSummary, propertiesSummary, retirementSummary,
   rothSummary, advancedTaxSummary, personTaxSummary, taxReturnSummary, marketSummary, reviewTopics,
 } from './ui/sectionSummaries.js';
 import { buildReviewItems, startYearReview } from './ui/reviewModel.js';
@@ -89,7 +90,6 @@ import { RetirementHealthcare } from './ui/RetirementHealthcare.jsx';
 import { ChartTooltip, SeriesMark } from "./ui/ChartTooltip.jsx";
 import { homeSaleFor, saleColor, saleDash } from './ui/homeSale.js';
 import { InheritanceEntry, InheritanceList, InheritanceWarning } from './ui/InheritanceList.jsx';
-import { EditSummary } from './ui/EditSummary.jsx';
 import { InheritanceNotice, InheritanceAmount } from './ui/InheritanceNotice.jsx';
 import { continuationChoices, inheritancesFor } from './ui/inheritance.js';
 import { inheritanceTypes, invalidNyExclusion, nyInheritedLimit } from './finance/inheritances.js';
@@ -107,7 +107,7 @@ import { moneyMetric } from './ui/metricPresentation.js';
 import { FundingExplanation } from './ui/FundingExplanation.jsx';
 import { fundingRow } from './ui/fundingModel.js';
 import { PageTabs } from './ui/PageTabs.jsx';
-import { NumericField, PlanMenu, WorkspaceNav, ScenarioDialog, SettingsPage, SettingsWorkspace, ReviewPrompt, BaselineControls, ExploreDetails, YearInspector, CompactMetric } from './ui/PlannerWorkspace.jsx';
+import { NumericField, PlanMenu, WorkspaceNav, ScenarioDialog, SettingsPage, SettingsWorkspace, BaselineControls, ExploreDetails, YearInspector, CompactMetric } from './ui/PlannerWorkspace.jsx';
 import { collapseSections, findSection, revealSection, scrollToWorkspaceElement, workspaceScrollOffset } from './ui/revealSection.js';
 import { PAGE_TITLES, SETTINGS_PAGES, YEAR_TABLES, pageAction, reviewTitle, spendingSections, rothSettingsTitle, taxSettingsTitle } from './ui/navigation.js';
 import { captureBaseline, baselineSeries, compareBaseline } from './ui/planComparison.js';
@@ -294,8 +294,8 @@ function InheritanceInputs({ plan, change, years, calendar=plan, children }) {
 
 function CardBalance({ plan, change }) {
   if (plan.propertyDebt?.debts.some(isCard) && !plan.creditCardDebt) return null;
-  return <details className="my-3">
-    <EditSummary>Combined credit card balance: {fmtMoneyFull(plan.creditCardDebt)}</EditSummary>
+  return <section>
+    <h4>Combined credit card balance</h4>
     <p>Use one total for all cards or list individual cards under Your loans. With a combined balance, the plan pays from cash and brokerage money first.</p>
     <NumberInput label="Credit card debt" value={plan.creditCardDebt} onChange={change('creditCardDebt')} prefix="$" step={100}/>
     {plan.creditCardDebt>0 && <>
@@ -303,7 +303,7 @@ function CardBalance({ plan, change }) {
       <NumberInput label="Card payment per year" prefix="$" value={plan.debtAnnualPayment || 0}
         onChange={change('debtAnnualPayment')} hint="Interest applies to the balance left after the first payment. Enter 0 to pay off the rest at once." />
     </>}
-  </details>;
+  </section>;
 }
 
 function Spending({ planning, editorKey, update, updateCouple, onTest, onBudgetPending, onPropertyPending, saveAction }) {
@@ -313,29 +313,18 @@ function Spending({ planning, editorKey, update, updateCouple, onTest, onBudgetP
   const household = couple ? key=>updateCouple('shared', key) : update;
   return <div className="spending-editor">
     <WorkingBudget key={'working'+editorKey} {...{inputs,results,onApply,onTest}} update={household} />
-    <h3>In retirement</h3>
-    <p>{couple ? 'Everyday costs start when the first of you retires. Healthcare starts separately when each of you retires.' :
-      'Everyday costs and healthcare start the month you retire.'}</p>
-    <details data-settings-title={spendingSections.lifestyle}>
-      <RetirementBudget {...planning} plan={plan} title={spendingSections.lifestyle} summary={retirementSummary(plan)} onPending={onBudgetPending} saveAction={saveAction}/>
-    </details>
+    <RetirementBudget {...planning} group={costGroups.after} plan={plan} title={spendingSections.lifestyle} summary={retirementSummary(plan)} onPending={onBudgetPending} saveAction={saveAction}/>
     <RetirementHealthcare key={'health'+editorKey} {...{inputs,update,updateCouple,household,NumberInput}}/>
-    {couple && <details key={'survivor'+editorKey} data-settings-title="Surviving spouse" data-review-owner="shared">
-      <SectionRow title="Surviving spouse" section="survivor" owner="shared" {...annualSummary(plan.survivorBaseExpenses)}/>
+    {couple && <ListSection key={'survivor'+editorKey} title="Surviving spouse" group={costGroups.after} section="survivor" owner="shared" reviewOwner="shared" {...annualSummary(plan.survivorBaseExpenses)}>
       <AnnualExpenses {...{inputs,onApply}} field="survivorBaseExpenses"/>
-    </details>}
-    <h3>Costs that can span both periods</h3>
-    <p>Enter each bill once. We use its dates to include it in the right years.</p>
-    <EventPreviewButton preview={planning.eventPreview}/>
+    </ListSection>}
     <CashFlowPanel key={'costs'+editorKey} {...planning} update={household}>
-      <details data-settings-title={spendingSections.debts} data-review-owner={couple?'shared':'individual'}>
-        <SectionRow title={spendingSections.debts} section="debts" {...debtsSummary(inputs, results)}/>
+      <ListSection title={spendingSections.debts} group={costGroups.both} section="debts" reviewOwner={couple?'shared':'individual'} {...debtsSummary(inputs, results)}>
         <PropertyDebt debtPage {...planning} onPending={planning.onDebtPending} cardBalance={<CardBalance plan={plan} change={household}/>}/>
-      </details>
-      <details data-settings-title={spendingSections.property}>
-        <SectionRow title={spendingSections.property} {...propertiesSummary(inputs)}/>
+      </ListSection>
+      <ListSection title={spendingSections.property} group={costGroups.both} {...propertiesSummary(inputs)}>
         <PropertyDebt {...planning} onPending={onPropertyPending}/>
-      </details>
+      </ListSection>
     </CashFlowPanel>
   </div>;
 }
@@ -419,22 +408,7 @@ function SelectInput({ label, value, onChange, options, hint, info }) {
   );
 }
 
-function Section({ title, owner, children, ...summary }) {
-  const [open, setOpen] = useState(false);
-  const sectionId = useId();
-  return (
-    <section id={sectionId} data-settings-title={title} data-search-owner={owner} className="settings-section">
-      <SectionRow as="button" title={title} owner={owner} {...summary}
-        onClick={() => setOpen(!open)}
-        data-section-toggle
-        aria-expanded={open}
-        aria-controls={`${sectionId}-body`}
-        type="button"
-      />
-      <div id={`${sectionId}-body`} hidden={!open} className="section-body">{children}</div>
-    </section>
-  );
-}
+const Section = props => <ListSection fields {...props}/>;
 
 // Always-visible plan-health banner. Red when the projection runs out of
 // money (with the exact age), amber when the plan is tight, slim green
@@ -1292,14 +1266,12 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
               </div>
             ))}
           </div>
-          <details
+          <Fold
             className="mt-4 print:hidden"
+            title="Show as plain text" value="For email, chat or copying"
             open={plainTextOpen}
             onToggle={(event) => setPlainTextOpen(event.currentTarget.open)}
           >
-            <summary>
-              Show as plain text (for email / chat / manual copy)
-            </summary>
             <textarea
               id="settings-export-textarea"
               aria-label="Complete plan export"
@@ -1308,7 +1280,7 @@ function SettingsExport({ inputs, sourceInputs = inputs }) {
               className="mt-2 w-full plan-text"
               onClick={(e) => e.target.select()}
             />
-          </details>
+          </Fold>
       </div>
     </div>
   );
@@ -2360,7 +2332,7 @@ function scaleOwnerDetails(ownerDetails, factor) {
   };
 }
 
-function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth }) {
+function CouplePersonInputs({ title, person, payGap, onChange, shared, onSetting, onRoth }) {
   const contributionLimits = getContributionLimits(
     person.currentAge,
     shared.projectionStartYear ?? PROJECTION_START_YEAR,
@@ -2372,8 +2344,8 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
   const variant = title === "Spouse" ? "spouse" : "primary";
   return (
     <>
-      <SettingsPage id="taxes"><FinancialDetails values={person} onChange={onChange} personOnly scope={title} onSetting={onSetting} /></SettingsPage>
-      <SettingsPage id="basics"><Section owner={variant} title={`${who}: ages`} {...agesSummary(person)}>
+      <SettingsPage id="taxes"><FinancialDetails values={person} onChange={onChange} personOnly who={who} scope={title} onSetting={onSetting} /></SettingsPage>
+      <SettingsPage id="basics"><Section owner={variant} who={who} group="" title="ages" {...agesSummary(person)}>
       <TextInput label="Name" value={person.name} onChange={onChange("name")} />
       <NumberInput
         label={fieldLabel('currentAge')}
@@ -2391,8 +2363,8 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
         onChange={onChange("planThroughAge")}
       />
       </Section></SettingsPage>
-      <SettingsPage id="savings"><Section owner={variant} title={`${who}: ${accountSections.person.title}`}
-        description={accountSections.person.description} {...balancesSummary(person, variant)}>
+      <SettingsPage id="savings"><Section owner={variant} who={who} title={accountSections.retirement.title}
+        description={accountSections.retirement.description} {...balancesSummary(person)}>
       <BalanceInstructions/>
       <TextInput
         label="Name of the work retirement account"
@@ -2443,6 +2415,9 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
         step={1000}
         info={fieldHelp.balanceHsa}
       />
+      </Section></SettingsPage>
+      <SettingsPage id="savings"><Section owner={variant} who={who} title={accountSections.workplace.title}
+        description={accountSections.workplace.description} {...workplaceSummary(person)}>
       <NumberInput
         label={`${employerPlanLabel} contributions per year`}
         value={person.contrib401k}
@@ -2469,7 +2444,10 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
         step={500}
       />
       </Section></SettingsPage>
-      <SettingsPage id="income"><Section owner={variant} title={`${who}: income`} section="income" {...incomeSummary(person, true)}>
+      <SettingsPage id="income"><Section owner={variant} who={who} title="pay" section="income" {...paySummary(person)} check={payGap > 0 ? 'Enter pay' : undefined}>
+      {payGap > 0 && <div className="notice" data-level="warning">
+        <strong>Check {who}’s pay.</strong> {who} plans to work {payGap} more year{payGap === 1 ? "" : "s"} after the first retirement. The plan counts no salary for that time. If you expect pay, enter it below.
+      </div>}
       <WorkTiming person={person} change={onChange} />
       <div data-review-owner={title.toLowerCase()}><div data-review-field="salaryIncome">
       <NumberInput
@@ -2495,6 +2473,8 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
         value={person.partTimeYears}
         onChange={onChange("partTimeYears")}
       />
+      </Section></SettingsPage>
+      <SettingsPage id="income"><Section owner={variant} who={who} title="Social Security" {...socialSecuritySummary(person)}>
       <NumberInput
         label="Yearly Social Security at full retirement age"
         value={person.ssIncome}
@@ -2504,6 +2484,8 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
         info={fieldHelp.ssIncome}
       />
       <SocialSecurityTiming person={person} start={shared.projectionStartYear} onChange={onChange("ssAge")} />
+      </Section></SettingsPage>
+      <SettingsPage id="income"><Section owner={variant} who={who} title="pension" {...pensionSummary(person)}>
       <NumberInput
         label="Pension per year"
         value={person.pensionIncome}
@@ -2541,7 +2523,7 @@ function CouplePersonInputs({ title, person, onChange, shared, onSetting, onRoth
         </label>
       </div>
       </Section></SettingsPage>
-      <SettingsPage id="taxes"><Section owner={variant} section="required" title={`${who}: required withdrawals and Roth conversions`}
+      <SettingsPage id="taxes"><Section owner={variant} section="required" who={who} title="required withdrawals and Roth conversions"
         {...personTaxSummary(person, shared)}>
       <NumberInput
         label="Age required withdrawals start (RMD)"
@@ -2855,22 +2837,20 @@ function CashStrategyInputs({
   );
 }
 
-function CoupleInputs({ couple, updateCouple, onSetting, onRoth, penaltyImpact = null }) {
+function CoupleInputs({ couple, updateCouple, onSetting, onRoth, cards, penaltyImpact = null }) {
   const { primary, spouse, shared } = normalizeCoupleInputs(couple);
+  // The household starts drawing down when the first spouse retires. With no salary
+  // entered for the other, the projection pays every bill from the accounts while
+  // still counting that spouse's contributions.
+  const yearsLeft = person => person.retirementAge - person.currentAge;
+  const gap = (person, other) => person.salaryIncome > 0 ? 0 : Math.max(0, yearsLeft(person) - yearsLeft(other));
   const sharedChange = (key) => updateCouple("shared", key);
   return (
     <>
       <SettingsPage id="taxes"><FinancialDetails values={shared} onChange={sharedChange} household /></SettingsPage>
-      <SettingsPage id="basics">
-        <div className="notice">
-          Boxes marked “Shared” are for both of you. Each person also has their own boxes. We assume you file taxes together.
-          <span className="mt-1 block">
-            Retirement spending starts when the first of you retires. Healthcare costs start when each person retires. To see what happens if one of you dies first, enter that person’s year of death under “{taxSettingsTitle}”.
-          </span>
-        </div>
-      </SettingsPage>
-      <SettingsPage id="savings"><Section title={accountSections.shared.title}
-        description={accountSections.shared.description} {...balancesSummary(shared, 'shared')}>
+      <SettingsPage id="savings"><Section title={accountSections.cash.title}
+        description={accountSections.cash.description} group="Shared" {...balancesSummary(shared, 'shared')}>
+        {cards}
         <BalanceInstructions/>
         <BalanceInput owner="shared" field="balanceCash"
           label={fieldLabel('balanceCash')}
@@ -2890,30 +2870,11 @@ function CoupleInputs({ couple, updateCouple, onSetting, onRoth, penaltyImpact =
         />
         <BrokerageBasis value={shared.taxableBasisPct} onChange={sharedChange("taxableBasisPct")}/>
       </Section></SettingsPage>
-      {(() => {
-        // Staggered retirement: the household starts drawing down when the
-        // FIRST spouse retires. If the other spouse keeps working but has no
-        // salary entered, the projection funds full household spending from
-        // the portfolio while still crediting that spouse's contributions.
-        const primaryYears = primary.retirementAge - primary.currentAge;
-        const spouseYears = spouse.retirementAge - spouse.currentAge;
-        if (primaryYears === spouseYears) return null;
-        const later = primaryYears > spouseYears ? primary : spouse;
-        const laterLabel =
-          (later === primary ? primary.name : spouse.name) ||
-          (later === primary ? "Primary" : "Spouse");
-        if ((later.salaryIncome || 0) > 0) return null;
-        const gap = Math.abs(primaryYears - spouseYears);
-        return (
-          <SettingsPage id="income"><div className="notice" data-level="warning">
-            <strong>Check {laterLabel}’s pay.</strong> {laterLabel} plans to work {gap} more year{gap === 1 ? "" : "s"} after the first retirement. The plan counts no salary for that time. If you expect pay, enter it below.
-          </div></SettingsPage>
-        );
-      })()}
       <CouplePersonInputs
         title="Primary"
         onRoth={onRoth}
         person={primary}
+        payGap={gap(primary, spouse)}
         onSetting={onSetting}
         shared={shared}
         onChange={(key) => updateCouple("primary", key)}
@@ -2922,12 +2883,13 @@ function CoupleInputs({ couple, updateCouple, onSetting, onRoth, penaltyImpact =
         title="Spouse"
         onRoth={onRoth}
         person={spouse}
+        payGap={gap(spouse, primary)}
         onSetting={onSetting}
         shared={shared}
         onChange={(key) => updateCouple("spouse", key)}
       />
       <SettingsPage id="savings"><Section title={accountSections.reserve.title}
-        description={accountSections.reserve.description} shared {...reserveSummary(shared)}>
+        description={accountSections.reserve.description} group="Shared" {...reserveSummary(shared)}>
         <CashStrategyInputs
           values={shared}
           onChange={sharedChange}
@@ -2937,7 +2899,7 @@ function CoupleInputs({ couple, updateCouple, onSetting, onRoth, penaltyImpact =
           penaltyImpact={penaltyImpact}
         />
       </Section></SettingsPage>
-      <SettingsPage id="basics"><Section title="Growth and inflation" shared {...growthSummary(shared)}>
+      <SettingsPage id="basics"><Section title="Growth and inflation" {...growthSummary(shared)}>
         <PctInput
           label="Growth per year before you retire"
           value={shared.preReturn}
@@ -2963,7 +2925,17 @@ function CoupleInputs({ couple, updateCouple, onSetting, onRoth, penaltyImpact =
         />
         <SocialSecurityGrowth plan={shared} update={sharedChange} />
       </Section></SettingsPage>
-      <SettingsPage id="special"><Section title="Market ups and downs" shared {...marketSummary(shared)}>
+      <SettingsPage id="taxes"><Section title="Your tax return" group="Shared" {...taxReturnSummary(shared)}>
+        <NumberInput
+          label="People on your tax return"
+          value={shared.householdSize}
+          onChange={sharedChange("householdSize")}
+          hint="Count both of you and anyone you claim. We use this to estimate help with health insurance."
+        />
+      </Section></SettingsPage>
+      <SettingsPage id="special"><InheritanceInputs plan={shared} calendar={{mode:'couple',couple}} change={sharedChange}
+        years={Math.max(primary.planThroughAge - primary.currentAge, spouse.planThroughAge - spouse.currentAge)} /></SettingsPage>
+      <SettingsPage id="special"><Section title="Market ups and downs" {...marketSummary(shared)}>
         <PctInput
           label="How much your investments swing in a year"
           info={fieldHelp.portfolioVolatility}
@@ -2982,16 +2954,6 @@ function CoupleInputs({ couple, updateCouple, onSetting, onRoth, penaltyImpact =
           <BadYearChoice checked={shared.flexibleSpending !== false} onChange={sharedChange("flexibleSpending")}/>
         </div>
       </Section></SettingsPage>
-      <SettingsPage id="taxes"><Section title="Your tax return" shared {...taxReturnSummary(shared)}>
-        <NumberInput
-          label="People on your tax return"
-          value={shared.householdSize}
-          onChange={sharedChange("householdSize")}
-          hint="Count both of you and anyone you claim. We use this to estimate help with health insurance."
-        />
-      </Section></SettingsPage>
-      <SettingsPage id="special"><InheritanceInputs plan={shared} calendar={{mode:'couple',couple}} change={sharedChange}
-        years={Math.max(primary.planThroughAge - primary.currentAge, spouse.planThroughAge - spouse.currentAge)} /></SettingsPage>
     </>
   );
 }
@@ -3055,7 +3017,6 @@ export default function RetirementPlanner() {
   }
   const [showRealDollars, setShowRealDollars] = useState(false);
   const [activeTab, setActiveTab] = useState("plan");
-  const compactSettings = compact && activeTab === 'settings';
   const [printing, setPrinting] = useState(false);
   const [printSource, setPrintSource] = useState(null);
   const [draftMessage,setDraftMessage]=useState('');
@@ -3081,6 +3042,9 @@ export default function RetirementPlanner() {
   const [scenarioRequest, setScenarioRequest] = useState(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [settingsPage, setSettingsPage] = useState('basics');
+  // The section chosen on each Edit my plan page. `open` is false until someone picks one,
+  // so a narrow screen starts with the list.
+  const [sectionView, setSectionView] = useState({chosen:{}, open:false});
   const [visit, setVisit] = useState(0);
   // A fresh visit can reuse a mounted page. Leave its draft and form controls intact.
   // Back and Forward restore the previous view without starting another visit.
@@ -3095,14 +3059,12 @@ export default function RetirementPlanner() {
   const updateMenuSections = useCallback(next => setMenuSections(old => JSON.stringify(old) === JSON.stringify(next) ? old : next), []);
   const [changesOpen, setChangesOpen] = useState(false);
   const reviewing = activeTab==='settings' && reviewRequest>0;
-  const statusBeside = compactSettings && !reviewing && !changesOpen;
   const [saveProblem, setSaveError] = useState('');
   const saveError = saveProblem?.message ?? saveProblem;
   const workspaceRef = useRef(null);
-  const reviewTrigger = useRef(null);
   const [entry,setEntry] = useState('loading');
   const trail=usePlannerTrail(entry==='workspace',
-    {activeTab,settingsPage,reviewOpen:reviewing,selectedYear,selectedMonth,monthOrigin,selectedYearLabel:selectedYear?yearLabel(selectedYear,inputs):null,yearTab,showAllYears,fullYearTable,compareIds,searchTarget,changesOpen,anchor,reportSection},
+    {activeTab,settingsPage,sectionView,reviewOpen:reviewing,selectedYear,selectedMonth,monthOrigin,selectedYearLabel:selectedYear?yearLabel(selectedYear,inputs):null,yearTab,showAllYears,fullYearTable,compareIds,searchTarget,changesOpen,anchor,reportSection},
     previous=>{
       setSourceDialog(null);
       setSourceResult(null);
@@ -3114,6 +3076,7 @@ export default function RetirementPlanner() {
       setReviewRequest(previous.reviewOpen ? 1 : 0);
       setActiveTab(previous.activeTab);
       setSettingsPage(previous.settingsPage);
+      setSectionView(previous.sectionView);
       setSelectedYear(previous.selectedYear);
       setYearTab(previous.yearTab);
       setShowAllYears(previous.showAllYears);
@@ -3163,6 +3126,7 @@ export default function RetirementPlanner() {
     setJumpNote('');
     setSearchTarget(null);
     setSettingsTarget(null);
+    setSectionView(old=>({...old,open:false}));
     const expense = spendingSections[destination];
     if (expense) {
       setSettingsPage('spending');
@@ -3177,6 +3141,12 @@ export default function RetirementPlanner() {
     if (trail.back()) return;
     setReviewRequest(0);
     showHeading();
+  };
+  // Leaving a section on a narrow screen returns to the list it was opened from.
+  const leaveSection = () => {
+    const from = trail.previous;
+    if (from?.activeTab==='settings' && from.settingsPage===settingsPage && !from.reviewOpen && !from.sectionView.open && trail.back()) return;
+    setSectionView(old=>({...old,open:false}));
   };
   const openSettingsPage = page => {
     navigate(page ? 'settings' : 'plan',page && page!==settingsPage);
@@ -3348,7 +3318,7 @@ export default function RetirementPlanner() {
   }
   function fixBrokerageBasis() {
     openSearchResult({tab:'settings',page:'savings',anchor:'[data-brokerage-basis]',
-      section:isCouple ? accountSections.shared.title : accountSections.balances.title});
+      section:accountSections.cash.title});
   }
   function fixPlanEntry() {
     if (changesOpen) closeChanges();
@@ -3372,6 +3342,7 @@ export default function RetirementPlanner() {
       const element=document.querySelector('.settings-editor [data-inheritance-index="'+conflict.index+'"] input');
       if (element) {navigate('settings',true); setSettingsTarget({element}); return;}
     }
+    if (conflict?.tab==='lifestyle') return openBudgetEditor('fix');
     if (conflict?.tab) return navigate(conflict.tab);
     if (conflict?.page) return openSettingsPage(conflict.page);
     document.getElementById('plan-validation')?.focus();
@@ -4131,7 +4102,7 @@ export default function RetirementPlanner() {
     }
     const selector=budgetAnchor(part,index);
     const section=findSection(document,spendingSections.lifestyle);
-    if (activeTab==='settings' && settingsPage==='spending' && section?.open) {
+    if (activeTab==='settings' && !reviewing && section?.getClientRects().length) {
       const field=section.querySelector(selector);
       revealSection(field || section,!!field);
       return;
@@ -4173,7 +4144,8 @@ export default function RetirementPlanner() {
       button?.scrollIntoView({block:'nearest',inline:'nearest'});
     });
   }
-  function openSearchResult({tab,page,section,field,kind,yearTab,table,projectedYear,view,mode,stress,actionYear,reportRange,reportSection:requestedReport,tool,term,question,anchor,title,budgetPart,monthTopic}) {
+  function openSearchResult({tab,page,section,setting,owner,field,kind,yearTab,table,projectedYear,view,mode,stress,actionYear,reportRange,reportSection:requestedReport,tool,term,question,anchor,title,budgetPart,monthTopic}) {
+    if (setting) return openSetting({owner:owner || (isCouple ? 'primary' : 'individual'),fields:[setting]});
     if (budgetPart) return budgetPart==='current' ? editCurrentBudget() : openBudgetEditor(budgetPart);
     if (monthTopic) return openCalendar(monthTopic);
     if (tab==='lifestyle' && !field && !anchor) return openBudgetEditor();
@@ -4289,7 +4261,7 @@ export default function RetirementPlanner() {
         return;
       }
       for(let parent=node;parent;parent=parent.parentElement) if(parent.tagName==='DETAILS') parent.open=true;
-      const disclosure=node.querySelector(link.anchor===planExport.anchor ? '[data-collapse-on-visit]' : ':scope > .accounts-toggle');
+      const disclosure=node.querySelector(link.anchor===planExport.anchor ? '[data-collapse-on-visit]' : ':scope > .accounts-toggle, :scope > .fold > button.section-row');
       const folded=disclosure?.getAttribute('aria-expanded')==='false';
       if(folded) disclosure.click();
       const focus=disclosure || (node.matches('details')?node.querySelector('summary'):node);
@@ -4303,11 +4275,14 @@ export default function RetirementPlanner() {
     }
     requestAnimationFrame(revealTarget);
   }
+  const cardsLink = <p><button type="button" className="text-action" onClick={()=>navigate('debts')}>Edit credit cards in {spendingSections.debts}</button></p>;
   const openRoth = (mode,owner) => openSearchResult({tab:'roth',mode,view:owner});
   const inspectRoth = () => openSection('settings', isCouple
     ? `${inputs.couple.primary.name || 'Primary'}: required withdrawals and Roth conversions`
     : rothSettingsTitle);
   const finalYear = results.yearlyData.at(-1)?.year ?? currentYear;
+  // The phases shown under “Withdrawal order by phase”.
+  const phaseCount = [displayInputs.retirementAge < 60, displayInputs.retirementAge < 65, Math.max(62,displayInputs.ssAge) > 65, true].filter(Boolean).length;
   // The closing balance includes the final year's inflation, even in a one-year plan.
   const finalYearPrices = Math.pow(1 + displayInputs.inflation, finalYear - currentYear + 1);
   const endingValueFuture = Number.isFinite(s.portfolioAtEnd) ? s.portfolioAtEnd : null;
@@ -4471,23 +4446,19 @@ export default function RetirementPlanner() {
     compare={comparison?.changed && !comparison.provisional && baseline.inputs.mode===inputs.mode}>
     <OutlookNotices notices={s.modelNotices} inputs={inputs} results={results} onSetting={openSetting} onYear={inspectYear} onGo={openSearchResult}/>
   </ProjectionExplorer>;
+  const settingsStep = SETTINGS_PAGES.findIndex(([id])=>id===settingsPage) + 1;
+  const pageStep = activeTab==='settings' && !reviewing && (guided ? 'Step ' : 'Page ')+settingsStep+' of '+SETTINGS_PAGES.length;
   const planStatus = activeTab !== 'savedCompare' && !noExpenses && <CompactOutlook missingBudget={missingBudget} reviewItems={reviewItems}
     rows={chartData} shortfall={shortfall} summary={s} hasShock={hasShock} isCouple={isCouple} scenario={scenarioLabel}
-    onDashboard={() => navigate('plan')} onReview={activeTab==='settings' ? undefined : () => navigate('history')}
+    onDashboard={() => navigate('plan')} onReview={() => navigate('history')} reviewing={reviewing} lead={pageStep}
     simulationStatus={activeTab === 'risk' ? mcRunning ? 'Running the market test…' : mcStale ? 'Your plan changed. Run the market test again.' : mcResults ? 'Market test is up to date' : 'Market test not run yet' : undefined} />;
-  const reviewPrompt = activeTab==='settings' && reviewItems.length>0 &&
-    <ReviewPrompt reviews={reviewItems} triggerRef={reviewTrigger} hidden={reviewing} onOpen={()=>navigate('history')}/>;
   // One year leads with its money bars, so the status sits with the road below them.
   const yearOpen = activeTab==='years' && !showAllYears && Boolean(inspectedRow);
-  const planSetup = <div className="setup-panel contents">
-    {statusBeside && planStatus}
-    {compactSettings && reviewPrompt}
-    <PlanSetup active={activeTab} page={settingsPage} onPage={openSettingsPage} onCost={planningProps.onCost} onSetting={openSetting} guided={guided}
-      inputs={working} coverageRequest={coverageRequest} invalid={!!validationIssue || s.calculationValid===false}
-      onNavigate={navigate} scenarioId={activeScenarioId} mode={inputs.mode} draftKey={setupDraftKey} saved={savedScenarios}
-      footer={setupFooter} shortcut={activeTab==='plan' ? setupSlot : null} below={phone && activeTab==='settings' ? setupBelow : null}
-      spending={(activeTab==='plan' || (statusBeside && settingsPage!=='spending')) && spendingNotice} />
-  </div>;
+  const planSetup = <PlanSetup active={activeTab} page={settingsPage} onPage={openSettingsPage} onCost={planningProps.onCost} onSetting={openSetting} guided={guided}
+    inputs={working} coverageRequest={coverageRequest} invalid={!!validationIssue || s.calculationValid===false}
+    onNavigate={navigate} scenarioId={activeScenarioId} mode={inputs.mode} draftKey={setupDraftKey} saved={savedScenarios}
+    footer={setupFooter} shortcut={activeTab==='plan' ? setupSlot : null} below={activeTab==='settings' && !guided ? setupBelow : null}
+    spending={activeTab==='plan' && spendingNotice} />;
   const spendingAnswer = !missingBudget && <SpendingEstimate search={spendingResult} summary={s} age={displayInputs.planThroughAge} hasShock={hasShock}
     preview={planningProps.eventPreview} detailed={displayInputs.lifestyleBudget?.enabled}
     onSpending={editCurrentBudget} onReview={() => navigate('history')}/>;
@@ -4521,7 +4492,6 @@ export default function RetirementPlanner() {
     <div className="overview-heading">
       <div className="trail-heading">
         <h2 ref={workspaceRef} tabIndex={-1}>{sectionName || PAGE_TITLES[activeTab]}</h2>
-        {activeTab==='settings' && !reviewing && <OpenSection reading={trail.reading}/>}
       </div>
       <PageTools {...headerProps} sections={menuSections} reading={trail.reading}
         couple={isCouple} reportSection={reportSection} yearTab={yearTab} beginner={beginner}
@@ -4537,7 +4507,9 @@ export default function RetirementPlanner() {
     {!reviewing && pageHelp}
     {activeTab !== 'savedCompare' && noExpenses && !needsSpending && !(activeTab==='settings' && (guided || settingsPage==='spending')) &&
       !(activeTab==='years' && !showAllYears && inspectedRow && inspectedRow.phase!=='accumulation') && spendingPrompt}
-    {!statusBeside && !needsSpending && !yearOpen && planStatus}
+    {!needsSpending && !yearOpen && planStatus}
+    {pageStep && (needsSpending || !planStatus) && <p className="workspace-status"><strong>{pageStep}</strong>
+      {reviewItems.length>0 && <button type="button" className="text-action" onClick={()=>navigate('history')}>Review {reviewItems.length===1 ? '1 item' : reviewItems.length+' items'}</button>}</p>}
     {confirmedZeroSpending(displayInputs) && <p>Everyday retirement costs are confirmed at $0. Other expenses still count.</p>}
     </>}
   </div>;
@@ -4724,7 +4696,7 @@ export default function RetirementPlanner() {
             }}>Return to {monthOrigin.label}</button>
             {monthOrigin.deferred && <span>You already have a draft here. Review it before applying any changes.</span>}
           </div>}
-      {(activeTab==='settings' ? !statusBeside && !reviewing && settingsPage!=='spending' : ['compare','strategies'].includes(activeTab)) && spendingNotice}
+      {(activeTab==='settings' ? !reviewing && settingsPage!=='spending' : ['compare','strategies'].includes(activeTab)) && spendingNotice}
       {previewing && <div className="notice preview-note forecast-note">
         <span><strong>{forecastNames[forecast]} preview.</strong> {editingRates
           ? 'Save a copy in the header or save from Compare forecasts to include your edited rates. For budgets and other alternatives, choose Apply rates in Compare forecasts first.'
@@ -4792,11 +4764,10 @@ export default function RetirementPlanner() {
         <EditContext.Provider value={activeTab==='settings'?{rows:results.yearlyData,gap:shortfall.firstShortfallYear,valid:!validationIssue && s.calculationValid && Number.isFinite(endingValue),
           issue:validationIssue || reviewItems[0]?.hint || reviewItems[0]?.message,
           start:currentYear,end:chartData.at(-1)?.year,ending:endingValue,basis:dollarBasis.toLowerCase(),spending:!missingBudget}:null}>
-        <SettingsWorkspace page={settingsPage} setPage={setSettingsPage} setSetupFooter={setSetupFooter} onBeforeReview={trail.remember} onTool={openSetting} onPage={openSettingsPage}
-          onCloseReview={closeReview} reviewPrompt={!compactSettings && reviewPrompt} guided={guided} inputs={inputs} onSection={openSection}
+        <SettingsWorkspace page={settingsPage} setPage={setSettingsPage} view={sectionView} onView={setSectionView} onOpenSection={trail.remember} onLeaveSection={leaveSection} setSetupFooter={setSetupFooter} onBeforeReview={trail.remember} onTool={openSetting} onPage={openSettingsPage}
+          onCloseReview={closeReview} guided={guided} inputs={inputs}
           active={activeTab === 'settings'} sectionRequest={settingsTarget} onSections={updateMenuSections} reviewRequest={reviewRequest} setReviewRequest={setReviewRequest}
           reviews={reviewItems} onYear={year => {setShowAllYears(false); setSelectedYear(year); navigate('years');}}>
-          <div className="bg-surface rounded-lg border border-line-soft p-5 shadow-sm">
             <SettingsPage id="basics"><Section title="Who this plan is for" {...householdSummary(inputs)}>
               <div className="control-switch grid grid-cols-2" role="group" aria-label="Who this plan is for">
                 <button
@@ -4814,6 +4785,11 @@ export default function RetirementPlanner() {
                   Married Couple
                 </button>
               </div>
+              {isCouple && <p>
+                Entries under “Shared” are for both of you. Each person also has their own. We assume you file taxes together.
+                Retirement spending starts when the first of you retires. Healthcare costs start when each person retires.
+                To see what happens if one of you dies first, enter that person’s year of death under “{taxSettingsTitle}”.
+              </p>}
               {!isCouple && (
                 <div className="mt-3">
                   <span className="block text-xs font-medium text-ink-tertiary mb-1">
@@ -4847,14 +4823,6 @@ export default function RetirementPlanner() {
                 </div>
               )}
             </Section></SettingsPage>
-            <SettingsPage id="savings"><button type="button" className="text-action" onClick={()=>navigate('debts')}>Edit credit cards in {spendingSections.debts}</button></SettingsPage>
-            <SettingsPage id="taxes">
-              <div className="rx-shortcut">
-                <strong>Roth conversions</strong>
-                <button type="button" className="primary-action" onClick={()=>openRoth('compare')}>Compare Roth options</button>
-                <button type="button" className="text-action" onClick={()=>openRoth('edit')}>Edit yearly amounts</button>
-              </div>
-            </SettingsPage>
             <SettingsPage id="basics"><PlanStartYear inputs={inputs} update={isCouple ? key=>updateCouple('shared',key) : update} /></SettingsPage>
             <SettingsPage id="spending"><Spending editorKey={editorKey} planning={planningProps} {...{update,updateCouple}}
               onBudgetPending={setBudgetDraftStatus} saveAction={showSave ? saveLabel : null} onPropertyPending={setPropertyPending} onTest={()=>navigate('risk')}/></SettingsPage>
@@ -4862,6 +4830,7 @@ export default function RetirementPlanner() {
               <CoupleInputs
                 couple={inputs.couple}
                 onRoth={openRoth}
+                cards={cardsLink}
                 updateCouple={updateCouple}
                 onSetting={openSetting}
                 penaltyImpact={cashStrategyImpact}
@@ -4890,8 +4859,9 @@ export default function RetirementPlanner() {
               />
             </Section></SettingsPage>
 
-            <SettingsPage id="savings"><Section title={accountSections.balances.title}
-              description={accountSections.balances.description} {...balancesSummary(inputs)}>
+            <SettingsPage id="savings"><Section title={accountSections.cash.title}
+              description={accountSections.cash.description} {...balancesSummary(inputs, 'shared')}>
+              {cardsLink}
               <BalanceInstructions/>
               <BalanceInput field="balanceCash"
                 label={fieldLabel('balanceCash')}
@@ -4911,6 +4881,11 @@ export default function RetirementPlanner() {
                 step={1000}
               />
               <BrokerageBasis value={inputs.taxableBasisPct} onChange={update("taxableBasisPct")}/>
+            </Section></SettingsPage>
+
+            <SettingsPage id="savings"><Section title={accountSections.retirement.title}
+              description={accountSections.retirement.description} {...balancesSummary(inputs)}>
+              <BalanceInstructions/>
               <BalanceInput field="balance401k"
                 label="Pre-tax 401(k) or similar workplace balance"
                 info={fieldHelp.balance401k}
@@ -4957,10 +4932,8 @@ export default function RetirementPlanner() {
             </Section></SettingsPage>
 
             <SettingsPage id="special"><InheritanceInputs plan={inputs} change={update} years={inputs.planThroughAge - inputs.currentAge}>
-              {(inputs.balanceInherited>0 || restorePoint.balanceInherited>0 || inputs.accountList?.balanceInherited?.length>0) && <InheritanceEntry summary={<>
-                <strong>{inputs.inheritedContractLabel || inputs.accountList?.balanceInherited?.[0]?.name || 'Account already in your plan'}</strong>
-                <span><small>Starting balance</small>{fmtMoneyFull(inputs.balanceInherited)}</span>
-              </>}>
+              {(inputs.balanceInherited>0 || restorePoint.balanceInherited>0 || inputs.accountList?.balanceInherited?.length>0) && <InheritanceEntry title={inputs.inheritedContractLabel || inputs.accountList?.balanceInherited?.[0]?.name || 'Account already in your plan'}
+                value={fmtMoneyFull(inputs.balanceInherited)} detail="Starting balance">
               <p className="notice">This opening balance follows your plan’s withdrawal order. You can use it for spending as well as required payments. Enter it only once.</p>
               {inputs.accountList?.balanceInherited?.[0] && <div className="notice">
                 {inputs.accountList.balanceInherited[0].name}, {inputs.accountList.balanceInherited[0].institution || 'No institution listed'}
@@ -5377,7 +5350,7 @@ export default function RetirementPlanner() {
             </Section></SettingsPage>
 
 
-            <SettingsPage id="income"><Section title="Income" section="income" {...incomeSummary(inputs)}>
+            <SettingsPage id="income"><Section title="Pay" section="income" {...paySummary(inputs)}>
               <WorkTiming person={inputs} change={update} />
               <div data-review-owner="individual"><div data-review-field="salaryIncome">
               <NumberInput
@@ -5403,6 +5376,9 @@ export default function RetirementPlanner() {
                 onChange={update("partTimeYears")}
                 hint="Counted from the month you retire."
               />
+            </Section></SettingsPage>
+
+            <SettingsPage id="income"><Section title="Social Security" {...socialSecuritySummary(inputs)}>
               <NumberInput
                 label="Yearly Social Security at full retirement age"
                 value={inputs.ssIncome}
@@ -5569,12 +5545,11 @@ export default function RetirementPlanner() {
             )}
             <SettingsPage id="savings"><AccountRules rows={results.yearlyData} inputs={inputs} onChange={applyWorkingEdit} /></SettingsPage>
             <SettingsPage id="special"><RiskRules inputs={inputs} onChange={applyWorkingEdit} /></SettingsPage>
-          </div>
 
           {/* Utilities: privacy note + self-test runner. Scenario switching
               moved to the always-visible header bar. */}
-          <SettingsPage id="special"><details data-settings-title="Privacy and calculator test" className="mt-4">
-            <SectionRow title="Privacy and calculator test"/>
+          <SettingsPage id="special"><ListSection title="Privacy and calculator test"
+            value={diagnostics ? diagnostics.passed+' of '+diagnostics.total+' tests passed' : 'Not run yet'}>
             <div className="flex items-start justify-between gap-3">
               <p className="text-xs text-ink-muted leading-relaxed">
                 Your saved plans stay in this browser, with one backup. {chatApiUrl && 'If you use Ask AI, your question and parts of your plan are sent to our chat service and OpenAI. Don’t include private details.'}
@@ -5662,7 +5637,7 @@ export default function RetirementPlanner() {
                 </div>
               </div>
             )}
-          </details></SettingsPage>
+          </ListSection></SettingsPage>
         </SettingsWorkspace>
         </EditContext.Provider>
         </BalanceContext.Provider>
@@ -5698,12 +5673,12 @@ export default function RetirementPlanner() {
             </div>
             <div className="pv-foot">
               <p>Year-end balances in {dollarBasis.toLowerCase()}.</p>
-              <details className="chart-explainer"><summary>Where does the money go?</summary><p>
+              <section className="chart-explainer"><h3>Where does the money go?</h3><p>
                 Follow each account as you save and then start taking money out.
                 {isCouple && ' This chart adds your accounts together. Year by year shows each person’s share.'}
                 {' '}If a required withdrawal is more than you need, your settings decide whether the extra money goes to cash or your brokerage account.
                 {comparison?.changed && ' The dashed comparison line shows your earlier plan for the years both versions cover.'}
-              </p></details>
+              </p></section>
             </div>
           </div>
           </div>)}
@@ -5723,8 +5698,9 @@ export default function RetirementPlanner() {
               real={showRealDollars} inflation={displayInputs.inflation} firstYear={currentYear}
               onSettings={openWithdrawalSettings} provisional={s.calculationValid === false} missingBudget={missingBudget} />
             {isCouple && <SpendableCashLedger rows={adjustedSpendableRows} />}
-          <details className="plan-explanation"><summary>Withdrawal order by phase</summary>
-          <div className="space-y-6 explanation-body">
+          </Fold>
+          <Fold className="plan-explanation" title="Withdrawal order by phase" value={phaseCount+(phaseCount===1 ? ' phase' : ' phases')}>
+          <div className="space-y-6">
           <p className="text-sm text-ink-tertiary">The phase guide below is general background. “How expenses are covered” on Summary and the Account activity tab in Year by year show the projected withdrawals, required distributions and withdrawal order for your selected year.</p>
           {(!missingBudget || shortfall.status==='danger') && <>
             <PlanStatusBanner shortfall={shortfall} zeroFailed={spendingResult?.zeroFailed} planThroughAge={displayInputs.planThroughAge} isCouple={isCouple} maxSustainableSpending={maxSustainableSpending} plannedSpending={displayInputs.baseExpenses} />
@@ -5874,10 +5850,7 @@ export default function RetirementPlanner() {
             cashStrategyImpact={cashStrategyImpact}
           />
 
-          </div></details>
-          </Fold>
-          <Fold className="explore-fold" title="Explore the details" value="Individual years, checks and market tests">
-            <ExploreDetails onNavigate={navigate} reviews={reviewItems} />
+          </div>
           </Fold>
           </div>
           </div>
@@ -5889,6 +5862,7 @@ export default function RetirementPlanner() {
             onSelect={setSelectedYear} onOpen={openYear} deposit={deposits.get(inspectedRow.year)} status={!needsSpending && planStatus} onShowAll={() => { trail.remember(); setShowAllYears(true); window.scrollTo({top:0}); }}
             real={showRealDollars} inflation={displayInputs.inflation} firstYear={currentYear}
             composition={inspectedRow.total > 0 && <><YearComposition row={adjustRow(inspectedRow)} maximum={retirementCompositionMaximum} real={showRealDollars} /><CompositionLegend rows={[inspectedRow]} /></>}
+            funding={inspectedRow.phase !== 'accumulation' && fundingRow({row:inspectedRow,real:showRealDollars,inflation:displayInputs.inflation,firstYear:currentYear,provisional:s.calculationValid===false,missingBudget})}
             fundingExplanation={inspectedRow.phase !== 'accumulation' && <FundingExplanation row={inspectedRow} real={showRealDollars} inflation={displayInputs.inflation} firstYear={currentYear} onSettings={openWithdrawalSettings} provisional={s.calculationValid === false} missingBudget={missingBudget} />}>
             {isCouple && <CoupleOwnerDetailGrid {...adjustRow(inspectedRow)} />}
           </YearInspector>
@@ -5905,18 +5879,15 @@ export default function RetirementPlanner() {
             <div className="all-years-links print:hidden">
               <MoneyKey/>
               <button className="text-action" type="button" onClick={() => openYear(inspectedRow.year)}>Back to {yearLabel(inspectedRow.year,inspectedRow)}</button>
-              <details>
-                <summary>How to read this table</summary>
-                <div>
-                  <p>Choose a year to see exact amounts. Compare spending and taxes with income and account withdrawals. A shortfall shows how much more you’d need to cover expenses.</p>
-                  <p>Income includes spendable pay, Social Security and pensions. A Roth conversion moves money between accounts. It can affect taxes, but it doesn’t pay bills.</p>
-                  <p>In Full detail, select a bar to see year-end balances by account and any credit card debt. Longer bars mean more assets. A dash means there’s no amount to show.</p>
-                  <p>RMD means required minimum distribution. <HelpWord help={fieldHelp.irmaaSurcharge}>IRMAA</HelpWord> is a Medicare surcharge. <HelpWord help={fieldHelp.acaSubsidy}>Marketplace premium assistance</HelpWord> reduces your insurance premiums. Tax includes any early withdrawal penalties.</p>
-                  {displayInputs.balanceInherited > 0 && <p>Inherited accounts include withdrawals under a <HelpWord about="Beneficiary Continuation Options" help={fieldHelp.inheritedPlan}>Beneficiary Continuation Option (BCO)</HelpWord>.</p>}
-                  {isCouple && <p>Your age appears first, followed by your spouse’s. In Full detail, choose “Show figures by person” for each person’s income, withdrawals and transfers.</p>}
-                </div>
-              </details>
             </div>
+            <Fold className="table-guide print:hidden" title="How to read this table" value="Bars, dashes and terms">
+              <p>Choose a year to see exact amounts. Compare spending and taxes with income and account withdrawals. A shortfall shows how much more you’d need to cover expenses.</p>
+              <p>Income includes spendable pay, Social Security and pensions. A Roth conversion moves money between accounts. It can affect taxes, but it doesn’t pay bills.</p>
+              <p>In Full detail, select a bar to see year-end balances by account and any credit card debt. Longer bars mean more assets. A dash means there’s no amount to show.</p>
+              <p>RMD means required minimum distribution. <HelpWord help={fieldHelp.irmaaSurcharge}>IRMAA</HelpWord> is a Medicare surcharge. <HelpWord help={fieldHelp.acaSubsidy}>Marketplace premium assistance</HelpWord> reduces your insurance premiums. Tax includes any early withdrawal penalties.</p>
+              {displayInputs.balanceInherited > 0 && <p>Inherited accounts include withdrawals under a <HelpWord about="Beneficiary Continuation Options" help={fieldHelp.inheritedPlan}>Beneficiary Continuation Option (BCO)</HelpWord>.</p>}
+              {isCouple && <p>Your age appears first, followed by your spouse’s. In Full detail, choose “Show figures by person” for each person’s income, withdrawals and transfers.</p>}
+            </Fold>
             <div className="all-years-notices">
               <SaleNotice sale={flowSale?.homeSale} onSelect={openYear}/>
               <InheritanceNotice deposit={flowDeposits} onSelect={openYear}/>
@@ -5998,7 +5969,7 @@ export default function RetirementPlanner() {
           )}
 
           {/* Notes */}
-          <Fold className="estimate-notes print-avoid-break" title="How we estimate your results and what to double-check">
+          <Fold className="estimate-notes print-avoid-break" title="How we estimate your results and what to double-check" value="9 topics">
             <h2 className="hidden print:block">How we estimate your results and what to double-check</h2>
             <div className="estimate-columns">
               <ul>
@@ -6018,9 +5989,13 @@ export default function RetirementPlanner() {
             <p>Actual returns, future laws and care costs can change how long your money lasts. Review important decisions and the details of your tax return with a qualified professional.</p>
           </Fold>
           </div>
+          <section className="explore-fold">
+            <h3>Explore the details</h3>
+            <ExploreDetails onNavigate={navigate} reviews={reviewItems} />
+          </section>
 
           <footer className="plan-actions">
-            {activeTab === 'plan' && <NextSteps tab="plan" onGo={openSearchResult} simple={reading.simple}/>}
+            {activeTab === 'plan' && <NextSteps tab="plan" onGo={openSearchResult}/>}
             {!invalidForSave && <SettingsExport inputs={displayInputs} sourceInputs={inputs} />}
           </footer>
           </div>
@@ -6068,7 +6043,7 @@ export default function RetirementPlanner() {
             onCost={title=>openSection('budget',title)} onStress={()=>navigate('stress')}/>}</PlannerPage>
           <PlannerPage id="decisions" {...pageProps}>{!validationIssue && !missingBudget && <DecisionCenter key={editorKey+(searchTarget?.revision ?? '')} initialMode={searchTarget?.mode} onGo={openSearchResult} budgetPending={budgetPending} {...planningProps}/>}</PlannerPage>
           <PlannerPage id="stress" {...pageProps}>{!validationIssue && !missingBudget && <StressLab key={editorKey+(searchTarget?.revision ?? '')} initialMode={searchTarget?.mode} initialStress={searchTarget?.stress} inputs={inputs} results={results}
-            real={showRealDollars} onYear={inspectYear} onGo={openSearchResult} onSetting={openSetting} onIncome={()=>openSettingsPage('income')} onApply={applyWorkingEdit} onSave={saveSnapshot}/>}</PlannerPage>
+            real={showRealDollars} onYear={inspectYear} onGo={openSearchResult} onSetting={openSetting} onIncome={()=>openSearchResult({setting:'ssIncome'})} onApply={applyWorkingEdit} onSave={saveSnapshot}/>}</PlannerPage>
           <PlannerPage id="compare" {...pageProps}>{!validationIssue && !missingBudget && (
             <ScenarioComparison results={results} onGo={openSearchResult} onSetting={openSetting}
               onPreview={(age,amount)=>compareScenarios(inputs,[age],[amount])[0]}
@@ -6102,7 +6077,7 @@ export default function RetirementPlanner() {
           <PlannerPage id="risk" {...pageProps}>{!validationIssue && !missingBudget && <RiskPanel key={editorKey} inputs={inputs} age={displayInputs.planThroughAge} onSetting={openSetting} onReview={() => navigate('history')} />}</PlannerPage>
 
                 </main>
-                {activeTab !== 'plan' && !needsSpending && <NextSteps tab={activeTab} onGo={openSearchResult} simple={reading.simple}/>}
+                {activeTab !== 'plan' && !needsSpending && <NextSteps tab={activeTab} onGo={openSearchResult}/>}
         </div>
         {changesOpen && <aside className="changes-panel print:hidden" aria-label="Quick edits" onKeyDown={event => { if (event.key === 'Escape') closeChanges(); }}>
           <div className="changes-heading"><h2 ref={focusOnOpen} tabIndex={-1}>Quick edits</h2><button type="button" className="secondary-action" onClick={closeChanges}>Close</button></div>
@@ -6356,9 +6331,9 @@ function PlannerChat({
         <label className="text-xs text-ink-secondary mt-1 block leading-relaxed">
           <input type="checkbox" checked={authorized} onChange={e=>setAuthorized(e.target.checked)} /> Allow sending questions, up to four recent messages, selected financial inputs and summary figures to {new URL(chatApiUrl,window.location.href).host} and OpenAI. Names and plan notes are excluded. Keep identifying details out of messages.
         </label>
-        <details className="text-xs mt-1"><summary>Review financial data to send</summary>
+        <Fold className="mt-1" title="Review financial data to send" value="Inputs and summary figures">
           <pre className="max-h-40 overflow-auto">{JSON.stringify(profile,null,2)}</pre>
-        </details>
+        </Fold>
         {needsCode && <label className="block text-xs">Private chat access code
           <input className="block w-full" type="password" value={code} autoComplete="off" onChange={e=>setCode(e.target.value)} />
         </label>}
@@ -6650,14 +6625,14 @@ function RiskAnalysis({
                 <Line type="linear" dataKey="Middle result" stroke="var(--chart-savings)" strokeWidth={3} dot={chartData.length===1} isAnimationActive={false}/>
               </AccountChart>
               <ul className="chart-key" aria-hidden="true"><li><i data-line="middle"/>Middle result</li><li><i data-line="range"/>Weaker to stronger markets</li></ul>
-              <details>
-                <summary>How to read this chart</summary>
+              <div className="risk-guide">
+                <h4>How to read this chart</h4>
                 <ul>
                   <li>The <strong>dark line</strong> shows the middle result for each year. Half the tests ended that year with at least that much.</li>
                   <li>The <strong>shaded area</strong> shows where most results fell. The lower edge marks the bottom 10% of results and the upper edge marks the top 10%.</li>
                   <li>The wider the shaded area, the more the results varied in that year.</li>
                 </ul>
-              </details>
+              </div>
               {(sale || deposits.length>0) && <div className="pv-marks"><SaleNotice sale={sale} onSelect={setMarketYear}/><InheritanceNotice deposit={deposits} onSelect={setMarketYear}/></div>}
             </section>}
 
@@ -6702,11 +6677,11 @@ function RiskAnalysis({
           <p>Many planners are comfortable when the money lasts to the end of the plan in about 85% to 90% of tests or more. Well above 90% <em>may</em> mean you could retire earlier or spend more. Check first: lower your growth rate by 1% and run the test again.</p>
         </section>
 
-        <details className="risk-methodology"><summary>How this test works</summary>
+        <Fold className="risk-methodology" title="How this test works" value={(mcResults?.numSims ?? 500)+' random markets'}>
           <p>Your plan assumes your investments grow by {fmtPct(inputs.postReturn)} every year in retirement. Each test picks random yearly growth while you work and after you retire. It then runs your whole plan, with taxes, required withdrawals, Medicare charges, early withdrawal penalties and your choices about cash.</p>
           <p>The growth rates you entered are used as averages. When growth jumps around, the ending portfolio value is usually a bit lower than with steady growth. Each year is picked on its own, so long market slumps and extreme crashes happen less often here than they can in real life.</p>
           <p>Bad years early in retirement hurt the most. You sell more investments while prices are low, so less is left to grow back.</p>
-        </details>
+        </Fold>
       </div>
 
       <p className="risk-note">

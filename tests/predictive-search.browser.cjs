@@ -159,6 +159,8 @@ async function run() {
         await search.press('Escape');
       }
       await p.setViewportSize({width:375,height:810});
+      const health=p.locator('[data-settings-title="Healthcare in retirement"]');
+      const medicare=p.locator('[data-settings-title="Medicare start, HSA and Marketplace help"]');
       const year='label[data-search-key=ssYear] + div input';
       const age='label[data-search-key=ssAge] + div input';
       if (mode==='couple') {
@@ -175,11 +177,11 @@ async function run() {
         assert.match(await best.first().innerText(),/Projected healthcare costs/);
         assert.match(await best.nth(1).innerText(),/Enter healthcare costs/);
         await best.nth(1).click();
-        await p.locator('.retirement-healthcare[open] > summary:focus').waitFor();
+        await health.locator('.section-heading > h3:focus').waitFor();
         await find('Where do I set my healthcare requirements?');
         assert.match(await best.first().innerText(),/Enter healthcare costs/);
         await search.press('Enter');
-        await p.locator('.retirement-healthcare[open] > summary:focus').waitFor();
+        await health.locator('.section-heading > h3:focus').waitFor();
         await find('health insurance');
         assert.equal(await dialog.locator('.search-edit [role=option] strong').filter({hasText:'healthcare costs'}).count(),4);
         await field('Sam pre-Medicare','.retirement-healthcare [data-review-owner=primary] [data-review-field=healthcarePre65] input');
@@ -207,10 +209,9 @@ async function run() {
         assert.match(await best.innerText(),/age 65/i);
         await field('SS start month','[data-review-field=ssClaimMonth] input');
         await field('mortgage rate','[data-cost-field=mortgageApr] input');
-        await field('Social Security amount','[data-settings-title=Income] input');
+        await field('Social Security amount','[data-settings-title="Social Security"] input');
         assert.match(await p.locator('input:focus').evaluate(el=>el.labels[0].textContent),/Yearly Social Security/);
         if (mode==='new') {
-          const health=p.locator('.retirement-healthcare');
           await find('how do I estimate healthcare costs');
           await search.press('Enter');
           await health.locator('.healthcare-example[open] > summary:focus').waitFor();
@@ -229,9 +230,10 @@ async function run() {
           await field('Medicare start month',month);
           await p.locator(month).selectOption({label:'July'});
           const split='6 months before Medicare and 6 months with Medicare';
+          assert.ok((await medicare.locator('.section-heading').innerText()).includes('July '+(start+6)));
+          await field('COBRA premiums',pre);
           await health.getByText(split,{exact:false}).waitFor();
           assert.doesNotMatch(await health.innerText(),/You can skip this amount/);
-          await field('COBRA premiums',pre);
           await p.locator(pre).fill('12000');
           await field('Yearly healthcare costs from Medicare enrollment',post);
           await p.locator(post).fill('6000');
@@ -258,8 +260,8 @@ async function run() {
           assert.equal(await p.locator(post).inputValue(),'6000');
           await p.locator(date).fill('');
           await p.locator(date).press('Tab');
-          assert.ok((await health.innerText()).includes('July '+(start+5)));
-          assert.equal(await health.getByText(/Please enter a whole number/).count(),0);
+          assert.ok((await medicare.innerText()).includes('July '+(start+5)));
+          assert.equal(await medicare.getByText(/Please enter a whole number/).count(),0);
         }
       }
       console.log(mode+' search, keyboard, layout and field navigation passed');

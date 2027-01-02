@@ -14,7 +14,7 @@
 .mc-calendar .mc-selected { background:var(--brand-tint); font-weight:650 }
 .mc-calendar .mc-selected th { box-shadow:inset 4px 0 var(--primary) }
 .mc-calendar .mc-row .sale-amount { white-space:normal; padding:0 4px 8px }
-.planning-study .mc-calendar button {
+.list-section .mc-calendar button {
   display:inline-flex;
   gap:4px;
   align-items:center;

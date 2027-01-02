@@ -126,9 +126,8 @@
     font-size:var(--read-size);
   }
   .compact-layout :is(.rx-choices strong,.rf-review .rf-line h3,.cost-metrics dd) {font-size:24px}
-  .compact-layout :is(.rx-view,.dc-panel,.pd-panel) > section > h3:first-child,
+  .compact-layout :is(.rx-view,.dc-panel) > section > h3:first-child,
   .compact-layout .rr-document > section > h3:first-child {padding-block:10px;font-size:16px}
-  .compact-layout .rx-view summary {padding-block:8px}
 
   /* What if? Keep the controls beside the answer only when both fit. */
   .compact-layout {--tabs-gap:12px}
@@ -276,77 +275,18 @@
   }
   .compact-layout .workspace-heading .workspace-status {gap:2px 16px;padding:2px 0 0}
 
-  /* Keep optional notices above both columns and the existing setup panel mounted. */
-  .compact-layout .workspace-settings .workspace-content {
-    display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:20px;align-items:start;
-    grid-template-areas:"heading heading" "jump jump" "forecast forecast" "shock shock" "form panel" "next next";
-  }
-  /* Quick edits takes the place of the plan status column. */
-  .compact-layout .workspace-settings:is(.has-changes,.is-reviewing) .workspace-content {
-    grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "jump" "forecast" "shock" "form" "next";
-  }
-  .compact-layout .workspace-settings.has-changes .workspace-content > .dashboard-overview.is-secondary {display:none}
-  .compact-layout .workspace-settings .workspace-content > .notice {grid-area:jump}
-  .compact-layout .workspace-settings .forecast-note {grid-area:forecast}
-  .compact-layout .workspace-settings .shock-note {grid-area:shock}
-  .compact-layout .workspace-settings .workspace-heading {grid-area:heading}
-  .compact-layout .workspace-settings .settings-view {grid-area:form;container:edit-form / inline-size}
-  .compact-layout .workspace-settings .workspace-content > .next-steps {grid-area:next}
-  .compact-layout .workspace-settings .workspace-content > .dashboard-overview.is-secondary {
-    grid-area:panel;display:block;align-self:stretch;
-    width:100%;min-width:0;max-width:none;margin:0;padding:0;
-  }
-  /* Keep both side panels below the measured header, even when Save wraps. */
-  .compact-layout .workspace-settings .setup-panel {
-    position:sticky;top:calc(var(--workspace-header-height) + 14px);
-    max-height:calc(100dvh - var(--workspace-header-height) - 28px);overflow:auto;
-    border-radius:var(--radius-card);overflow-wrap:anywhere;
-  }
-  .compact-layout .workspace-settings .setup-panel {
-    display:flex;flex-direction:column;gap:12px;padding:var(--inset-pad);background:var(--surface-muted);
-    & > * + * {border-top:1px solid var(--line);padding-top:12px}
-    & > .panel-review-link {padding:12px 0 0;border-radius:0}
-  }
-  .compact-layout .setup-panel > .workspace-status {
-    display:flex;margin:0;padding:0;gap:4px 16px;font-size:var(--read-size);line-height:1.4;
-  }
-  .compact-layout .dashboard-overview.is-secondary .plan-setup {
-    display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:0;padding:12px 0 0;background:none;border-radius:0;
-  }
   .compact-layout .plan-setup {font-size:var(--read-size);padding-block:12px;gap:10px 18px}
-  .compact-layout .setup-panel .setup-bar {gap:10px}
-  .compact-layout :is(.plan-setup,.setup-panel) :is(.setup-bar button,.coverage-review summary,
-    .preview-note,.preview-note button,.preview-note strong,.workspace-status button,.setup-toggle span) {
+  .compact-layout .plan-setup :is(.setup-bar button,
+    .preview-note,.preview-note button,.preview-note strong,.setup-bar span) {
     font-size:var(--read-size);line-height:1.4;
   }
-  .compact-layout .is-secondary .coverage-review select {width:100%;min-width:0}
-  .compact-layout .is-secondary .setup-path {flex-direction:column}
-  .compact-layout .is-secondary .setup-path button {text-align:left}
-  .compact-layout .is-secondary .setup-list strong {display:block}
-  .compact-layout .is-secondary .setup-list input {flex:none}
-  .compact-layout .is-secondary .plan-setup .preview-note {
-    margin:0;
-  }
-  .compact-layout .is-secondary .plan-setup .preview-note .block {order:0;font-size:var(--read-size)}
-  .compact-layout .is-secondary .plan-setup .preview-note button {margin:0}
   .compact-layout .settings-workspace {gap:10px}
-  .compact-layout .settings-heading, .compact-layout .settings-heading :is(strong,p) {
-    font-size:var(--read-size);line-height:20px;
-  }
-  .compact-layout .settings-heading p {display:inline;margin:0}
-  .compact-layout .settings-heading strong {white-space:nowrap;color:var(--ink);margin-right:10px}
-  .compact-layout :is(.settings-editor [data-settings-title],.summary-more > details) > .section-row:is(button,summary) {
+  .compact-layout .fold > .section-row {
     font-size:16px;font-weight:600;min-height:48px;padding:7px 0;
   }
-  .compact-layout .section-value {font-size:15px;line-height:1.3}
+  .compact-layout :is(.fold > .section-row,.section-heading) .section-value {font-size:15px;line-height:1.3}
   .compact-layout .section-detail {font-size:14px;line-height:1.35}
   .compact-layout .settings-editor :is(.section-body,.financial-group) {gap:10px 16px}
-  .compact-layout .settings-editor .settings-section .section-body {padding:8px 0 20px}
-  .compact-layout .settings-editor :is(.spending-editor,.cost-sections) > h3 {
-    font-size:18px;font-weight:600;
-  }
-  .compact-layout .spending-editor .cost-sections > h3,
-  .compact-layout .spending-editor > h3:not(:first-child) {margin-top:18px}
   .compact-layout .settings-end {margin-top:14px}
   /* The menu and panel resize independently of the browser window. */
   @container edit-form (max-width:660px) {

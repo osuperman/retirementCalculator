@@ -64,7 +64,7 @@ async function check() {
     assert.equal(await dialog.getByRole('alert').count(),0);
     assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth));
     await button(dialog,'Done').click();
-    await phone.locator('.settings-heading').waitFor();
+    await phone.locator('.section-list').waitFor();
     assert.equal(await phone.evaluate(key=>localStorage.getItem(key),STORE_KEY),null);
     await phone.close();
 

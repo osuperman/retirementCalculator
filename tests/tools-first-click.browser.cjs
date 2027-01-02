@@ -48,8 +48,8 @@ async function check() {
 
     await openPlannerPage(page,'Year by year','Timeline & results');
     await openPageSection(page,'All years: Full detail');
-    await press(page.locator('.all-years-links summary').filter({hasText:'How to read this table'}));
-    const term = page.locator('.all-years-links .help-mark').first();
+    await press(page.locator('.table-guide > summary').filter({hasText:'How to read this table'}));
+    const term = page.locator('.table-guide .help-mark').first();
     await press(term);
     assert.equal(await term.getAttribute('aria-expanded'),'true','Focus must not cancel the first click on a definition');
     await term.press('Escape');
@@ -60,7 +60,8 @@ async function check() {
 
     await openPlannerPage(page,'Basics','Edit my plan');
     const growth = page.locator('[data-settings-title="Growth and inflation"]');
-    await press(growth.locator('.section-row'));
+    await press(page.locator('[data-section-row="Growth and inflation"]'));
+    assert.ok(await growth.isVisible(),'A section opens beside its list on the first click');
     const fieldHelp = growth.locator('.help-mark').first();
     await press(fieldHelp);
     assert.equal(await fieldHelp.getAttribute('aria-expanded'),'true','A label must not forward a help click to its input');

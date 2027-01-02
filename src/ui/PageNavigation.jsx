@@ -96,9 +96,3 @@ export function PageViews({active,page,reviewing,navigate,onPage,setSetupSlot}) 
     {active==='plan' && setSetupSlot && <div className="setup-shortcut" ref={setSetupSlot}/>}
   </div>;
 }
-
-// Say which part of a setup page is open without moving the title or its tools.
-export function OpenSection({reading}) {
-  const section = useSyncExternalStore(reading.subscribe, ()=>reading.getSnapshot().openSection);
-  return section ? <span className="open-section">{section===healthcareSection ? healthcareHeading : section}</span> : null;
-}

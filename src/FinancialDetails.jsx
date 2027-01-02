@@ -5,9 +5,9 @@ import { NumericField } from './ui/PlannerWorkspace.jsx';
 import { HelpField, HelpWord } from './ui/HelpTip.jsx';
 import { fieldHelp } from './ui/fieldHelp.js';
 import { finishFieldEdit } from './ui/finishFieldEdit.js';
-import { EditSummary } from './ui/EditSummary.jsx';
-import { SectionRow } from './ui/SectionRow.jsx';
-import { healthcareShortcut } from './ui/navigation.js';
+import { ListSection } from './ui/SectionList.jsx';
+import { hsaSummary, medicareIncomeSummary, retirementAccountsSummary, socialSecurityDetailsSummary, survivorSummary } from './ui/sectionSummaries.js';
+import { healthcareShortcut, taxSections } from './ui/navigation.js';
 import { useContext, useId } from 'react';
 import { ReviewContext } from './ui/ReviewContext.js';
 import { fieldReviews } from './ui/reviewModel.js';
@@ -72,58 +72,47 @@ function useDetailFields(values,onChange,owner) {
 
 export function HsaPayments({values,onChange,owner}) {
   const {check,number,select}=useDetailFields(values,onChange,owner);
-  const on=values.useHsaPayments!==false;
-  return <details className="my-3">
-    <EditSummary>Paying bills from a health savings account (HSA): {on ? 'Optional' : 'Off'}</EditSummary>
-    <div className="financial-group">
-      {check('useHsaPayments',fieldLabel('useHsaPayments'))}
-      {on ? <>
-        <p className="notice">Clear the box if this doesn’t apply to you. Otherwise, keep the full cost in your yearly estimates above. These limits tell us how much your HSA can pay toward those same bills.</p>
-        {number('hsaQualifiedExpenses','Yearly medical bills your HSA can pay, excluding premiums ($)')}
-        {number('hsaQualifiedPremiums','Yearly insurance premiums your HSA can pay ($)')}
-        {select('hsaPremiumType','Which premiums would your HSA pay?',[['none','None'],['cobra','COBRA'],['unemployment','Unemployment'],['medicare','Medicare (65+)']])}
-        <p>Choose “None” for regular insurance or Medigap. Choose “Unemployment” for health coverage while you receive unemployment benefits.</p>
-      </> : <p role="status" className="notice">HSA payments are off, so the plan pays these costs from income and other accounts. Any amounts you entered here are kept but not counted. From age 65, the plan can still use HSA money for any cost if your other accounts fall short, and we tax those withdrawals as income.</p>}
-    </div>
-  </details>;
+  return <div className="financial-group">
+    {check('useHsaPayments',fieldLabel('useHsaPayments'))}
+    {values.useHsaPayments!==false ? <>
+      {number('hsaQualifiedExpenses','Yearly medical bills your HSA can pay, excluding premiums ($)')}
+      {number('hsaQualifiedPremiums','Yearly insurance premiums your HSA can pay ($)')}
+      {select('hsaPremiumType','Which premiums would your HSA pay?',[['none','None'],['cobra','COBRA'],['unemployment','Unemployment'],['medicare','Medicare (65+)']])}
+    </> : <p role="status" className="notice">HSA payments are off, so the plan pays these costs from income and other accounts. Any amounts you entered here are kept but not counted. From age 65, the plan can still use HSA money for any cost if your other accounts fall short, and we tax those withdrawals as income.</p>}
+  </div>;
 }
+
+export const HsaPaymentsHelp = () => <p>Clear the box if this doesn’t apply to you. Otherwise, keep the full cost in your yearly estimates. These limits tell us how much your HSA can pay toward those same bills. Choose “None” for regular insurance or Medigap. Choose “Unemployment” for health coverage while you receive unemployment benefits.</p>;
 
 export function MarketplaceAssistance({values,onChange,household}) {
   const owner=household?'shared':'individual';
   const {check,number}=useDetailFields(values,onChange,owner);
-  return <details className="my-3" data-review-owner={owner}>
-    <EditSummary>Marketplace premium assistance before Medicare{household?' for your household':''}: Optional</EditSummary>
-    <div className="financial-group">
-      <p className="notice">If you want us to estimate help with Marketplace insurance, include the full premium in your yearly costs before Medicare. The prices below help us calculate the discount. They don’t add another bill.</p>
-      {check('useAcaSubsidyEstimate',fieldLabel('useAcaSubsidyEstimate'))}
-      {check('acaEligible','I have no other coverage option that rules out assistance, such as an affordable employer plan')}
-      {number('acaAnnualPremium',fieldLabel('acaAnnualPremium')+' ($)')}
-      {number('acaBenchmarkPremium',fieldLabel('acaBenchmarkPremium')+' ($)')}
-      {number('acaCoverageMonths','Months of Marketplace coverage per year (0–12)')}
-      {number('acaCoverageYear','Apply this month limit only in this year (optional)',true,'Every year')}
-      <p className="col-span-full">We count only retired months before Medicare. If you enter a year, other years can include up to 12 months of coverage.</p>
-      {household && <>
-        {number('primaryPremiumShare','Primary person’s share of the premium (0–1)')}
-        <p className="notice">Enter 0.5 for an even split. We stop counting each person’s share in the month their Medicare starts.</p>
-      </>}
-      <p role="status" className="notice">{marketplaceStatus(values)}</p>
-    </div>
-  </details>;
+  return <div className="financial-group" data-review-owner={owner}>
+    <p className="notice">If you want us to estimate help with Marketplace insurance, include the full premium in your yearly costs before Medicare. The prices below help us calculate the discount. They don’t add another bill.</p>
+    {check('useAcaSubsidyEstimate',fieldLabel('useAcaSubsidyEstimate'))}
+    {check('acaEligible','I have no other coverage option that rules out assistance, such as an affordable employer plan')}
+    {number('acaAnnualPremium',fieldLabel('acaAnnualPremium')+' ($)')}
+    {number('acaBenchmarkPremium',fieldLabel('acaBenchmarkPremium')+' ($)')}
+    {number('acaCoverageMonths','Months of Marketplace coverage per year (0–12)')}
+    {number('acaCoverageYear','Apply this month limit only in this year (optional)',true,'Every year')}
+    <p className="col-span-full">We count only retired months before Medicare. If you enter a year, other years can include up to 12 months of coverage.</p>
+    {household && <>
+      {number('primaryPremiumShare','Primary person’s share of the premium (0–1)')}
+      <p className="notice">Enter 0.5 for an even split. We stop counting each person’s share in the month their Medicare starts.</p>
+    </>}
+    <p role="status" className="notice">{marketplaceStatus(values)}</p>
+  </div>;
 }
 
-export default function FinancialDetails({values,onChange,household=false,personOnly=false,scope='',onSetting}) {
+export default function FinancialDetails({values,onChange,household=false,personOnly=false,who,scope='',onSetting}) {
   const owner = household ? 'shared' : personOnly ? scope.toLowerCase() : 'individual';
   const {date,check,history,marker,number,pending,percent,select,startYear,taxStatus}=useDetailFields(values,onChange,owner);
-  const title = `${scope || (household ? 'Household' : personOnly ? values.name || 'Owner' : '')}${scope || household || personOnly ? ': ' : ''}Tax and account details`;
-  return <details data-review-owner={owner} data-settings-title={title} className="financial-details my-4 rounded-md border border-line-soft bg-surface-muted p-3">
-    <SectionRow title={title} section="tax" owner={owner} checkAsValue
-      description={personOnly && values.name !== scope ? values.name : undefined}/>
-    <p className="notice">These details make your plan more accurate. Fill in what you know and leave the rest blank. Enter yearly amounts at today’s prices, unless a past year is shown. For medical bills, HSA payments and Marketplace premium assistance,{' '}
-      <button type="button" className="text-action" onClick={()=>onSetting(household
-        ? {owner,fields:['useAcaSubsidyEstimate']} : {owner,fields:['healthcarePre65']})}>{healthcareShortcut}</button>.</p>
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      {!household && <>
-        <fieldset className="financial-group"><legend>Roth and work accounts</legend>
+  const common = {who,owner,reviewOwner:owner,className:'financial-details'};
+  return <>
+    {!household && <>
+      <ListSection {...common} title={taxSections.accounts} section="retirementAccounts" {...retirementAccountsSummary(values)}>
+        <p>Fill in what you know and leave the rest blank. Enter yearly amounts at today’s prices, unless a past year is shown.</p>
+        <div className="financial-group">
         {number('rothFirstContributionYear','Year you first put money in a Roth IRA',true)}
         {number('roth401kBasis','Your contributions to the Roth workplace balance in Accounts & contributions ($)')}
         {number('roth401kFirstYear','Year you first put Roth money in your work plan',true)}
@@ -135,46 +124,22 @@ export default function FinancialDetails({values,onChange,household=false,person
           <p className="notice">Your estimate includes this penalty on withdrawals before age 59½. You usually owe it if you left this employer before the year you turned 55. If you left later, you may not, so the estimate is cautious.</p>
         </>}
         {check('fivePercentOwner','I own more than 5% of the company I work for')}
-        </fieldset><fieldset className="financial-group"><legend>HSA eligibility and Medicare</legend>
-        {select('hsaCoverage','What kind of HSA health plan do you have?',[['unknown','Not entered'],['none','None, I can’t add to an HSA'],['self','High-deductible plan, just me'],['family','High-deductible plan, family']])}
-        {number('hsaEligibleMonths','Months a year you can add to an HSA (0–12)')}
-        <p className="notice">The plan stops HSA contributions when you retire or Medicare starts, whichever comes first.{' '}
-          <button type="button" className="text-action" onClick={()=>onSetting({owner,fields:['medicareStartYear']})}>Change {personOnly ? (values.name || scope)+'’s' : 'your'} Medicare start date in Spending</button>
-        </p>
-        {check('hsaPayroll','My HSA contributions come out of my paycheck before tax')}
-        </fieldset><fieldset className="financial-group"><legend>Social Security, and if one person dies</legend>
-        {number('ssBirthMonth','Birth month (1–12)')}
-        {number('ssClaimMonth','Month your Social Security starts (1–12)')}
-        {values.ssAge===62 && <>
-          {number('ssFirstEligibleMonth','First month you can get Social Security in the year you turn 62 (1–13)',true)}
-          <p className="notice">Leave blank to use the month after your birthday. Enter 13 for January of the next year.</p>
-        </>}
-        <p className="notice">Your Social Security estimate may assume you keep working. If you plan to stop earlier, your real benefit may be lower.</p>
-        {personOnly && check('ssIncludesSpousal','Do not add a spousal benefit. This person can’t get one, or the amount already includes it')}
-        {number('ssPriorWithheldMonths','Months of Social Security already held back because of work, before this plan starts',true)}
-        <details data-review-field="ssMonthlyEarnings" className="sm:col-span-2"><EditSummary>Monthly pay, if you work while getting Social Security</EditSummary>{marker('ssMonthlyEarnings')}
-          <p className="notice">Social Security can be reduced if you work before full retirement age. We spread your pay evenly over the year. If yours is uneven, add a year and enter your pay by month. A blank month counts as no pay.</p>
-          {(values.evenPayChecked || pending('ssMonthlyEarnings').length>0) && <div className="mb-3">{check('evenPayChecked',fieldLabel('evenPayChecked'))}</div>}
-          {Object.keys(values.ssMonthlyEarnings || {}).map(year=><fieldset key={year} className="my-2 grid grid-cols-3 gap-2"><legend className="text-sm">Pay in {year}</legend>{Array.from({length:12},(_,i)=><label key={i} className="text-xs">Month {i+1}<input className={inputClass} type="number" min="0" value={values.ssMonthlyEarnings[year][i] || ''} onChange={e=>onChange('ssMonthlyEarnings')({...values.ssMonthlyEarnings,[year]:Array.from({length:12},(_,j)=>i===j?Number(e.target.value):values.ssMonthlyEarnings[year][j] || 0)})}/></label>)}</fieldset>)}
-          <label className="text-xs">Add a year<input className={inputClass} type="number" placeholder="2026" onBlur={e=>{
-            const year=Number(e.target.value);
-            if(year>=2026 && year<=2150 && !values.ssMonthlyEarnings?.[year])
-              finishFieldEdit(()=>onChange('ssMonthlyEarnings')({...values.ssMonthlyEarnings,[year]:Array(12).fill(0)}));
-          }}/></label>
-        </details>
-        {personOnly && <>
-          {number('survivorSsAnnual','Yearly survivor benefit from Social Security ($)',true)}
-          {number('survivorSsAge','Age you would start survivor benefits (60–100)')}
-          {number('survivorSsMonth','Month they would start (1–12)')}
-          <p className="notice">Survivor benefits can start at 60 at the earliest. The plan pays the larger of this person’s own benefit and the survivor benefit. Leave the amount blank and we estimate it. We don’t cover disability or benefits for children.</p>
-        </>}
-        {personOnly && number('deathYear','What if this person dies in this year? (optional)',true)}
-        {values.deathYear != null && <>
-          {number('deathMonth','Month of death (1–12)')}
-          {select('spouseInheritance','What happens to this person’s retirement accounts?',[['unknown','Not chosen yet (left out of the plan)'],['own','The surviving spouse takes them over']])}
-          {percent('pensionSurvivorFraction','Share of the pension the surviving spouse keeps',true)}
-        </>}
-        </fieldset><fieldset className="financial-group"><legend>Taking money out early</legend>
+        {check('inheritedNyEligible','My inherited money came from a workplace retirement plan that New York gives a tax break')}
+        </div>
+        <fieldset className="financial-group" data-review-field="rothConversions"><legend>Money you already moved to a Roth IRA</legend>
+          <p className="col-span-full">Combine all moves in the same tax year in one row.</p>
+          {(values.rothConversions || []).map((v,index)=><div key={index} className="col-span-full grid grid-cols-3 gap-2">
+            {['year','amount','taxableAmount'].map((field)=><label className="text-xs" key={field}>{field==='year'?'Tax year':field==='amount'?'Amount still in the account ($)':'Part you paid tax on when you moved it ($)'}<input data-roth-entry={index+'-'+field} className={inputClass} type="number" min="0" value={v[field] || ''} onChange={e=>onChange('rothConversions')((values.rothConversions || []).map((item,i)=>i===index?{...item,[field]:Number(e.target.value)}:item))}/></label>)}
+            <button type="button" className="text-action text-negative-ink" onClick={()=>onChange('rothConversions')(values.rothConversions.filter((_,i)=>i!==index))}>Remove</button>
+          </div>)}
+          <button type="button" className="text-action" onClick={()=>{
+            const rows=values.rothConversions ?? [];
+            let year=startYear-1;
+            while (year>=1998 && rows.some(row=>row.year===year)) year--;
+            if (year>=1998) onChange('rothConversions')([...rows,{year,amount:0,taxableAmount:0}]);
+          }}>Add a past move</button>
+        </fieldset>
+        <fieldset className="financial-group"><legend>Taking money out early</legend>
         {check('useSepp','Take fixed early payments from a retirement account (SEPP)')}
         {values.useSepp && <>
           {date('birthDate','Date of birth')}{date('seppStartDate','Date of the first payment')}
@@ -187,31 +152,69 @@ export default function FinancialDetails({values,onChange,household=false,person
           {number('seppRecaptureTax','Penalty tax owed for that change ($)',true)}
           {number('seppRecaptureInterest','Interest owed for that change ($)',true)}
         </>}
-        </fieldset><fieldset className="space-y-2 sm:col-span-2" data-review-field="rothConversions"><legend className="text-sm font-medium">Money you already moved to a Roth IRA</legend>
-          <p className="notice">Combine all moves in the same tax year in one row.</p>
-          {(values.rothConversions || []).map((v,index)=><div key={index} className="grid grid-cols-3 gap-2">
-            {['year','amount','taxableAmount'].map((field)=><label className="text-xs" key={field}>{field==='year'?'Tax year':field==='amount'?'Amount still in the account ($)':'Part you paid tax on when you moved it ($)'}<input data-roth-entry={index+'-'+field} className={inputClass} type="number" min="0" value={v[field] || ''} onChange={e=>onChange('rothConversions')((values.rothConversions || []).map((item,i)=>i===index?{...item,[field]:Number(e.target.value)}:item))}/></label>)}
-            <button type="button" className="text-action text-negative-ink" onClick={()=>onChange('rothConversions')(values.rothConversions.filter((_,i)=>i!==index))}>Remove</button>
-          </div>)}
-          <button type="button" className="text-action" onClick={()=>{
-            const rows=values.rothConversions ?? [];
-            let year=startYear-1;
-            while (year>=1998 && rows.some(row=>row.year===year)) year--;
-            if (year>=1998) onChange('rothConversions')([...rows,{year,amount:0,taxableAmount:0}]);
-          }}>Add a past move</button>
         </fieldset>
-      </>}
-      {!personOnly && <>
-      <fieldset className="financial-group"><legend>Investment income and Medicare</legend>
+      </ListSection>
+      <ListSection {...common} title={taxSections.hsa} section="hsa" {...hsaSummary(values)}>
+        <div className="financial-group">
+        {select('hsaCoverage','What kind of HSA health plan do you have?',[['unknown','Not entered'],['none','None, I can’t add to an HSA'],['self','High-deductible plan, just me'],['family','High-deductible plan, family']])}
+        {number('hsaEligibleMonths','Months a year you can add to an HSA (0–12)')}
+        <p className="notice">The plan stops HSA contributions when you retire or Medicare starts, whichever comes first.{' '}
+          <button type="button" className="text-action" onClick={()=>onSetting({owner,fields:['medicareStartYear']})}>Change {personOnly ? (values.name || scope)+'’s' : 'your'} Medicare start date in Spending</button>
+        </p>
+        {check('hsaPayroll','My HSA contributions come out of my paycheck before tax')}
+        </div>
+        <p>For medical bills, HSA payments and Marketplace premium assistance,{' '}
+          <button type="button" className="text-action" onClick={()=>onSetting({owner,fields:['healthcarePre65']})}>{healthcareShortcut}</button>.</p>
+      </ListSection>
+      <ListSection {...common} title={taxSections.benefits} section="socialSecurityDetails" {...socialSecurityDetailsSummary(values)}>
+        <div className="financial-group">
+        {number('ssBirthMonth','Birth month (1–12)')}
+        {number('ssClaimMonth','Month your Social Security starts (1–12)')}
+        {values.ssAge===62 && <>
+          {number('ssFirstEligibleMonth','First month you can get Social Security in the year you turn 62 (1–13)',true)}
+          <p className="notice">Leave blank to use the month after your birthday. Enter 13 for January of the next year.</p>
+        </>}
+        <p className="notice">Your Social Security estimate may assume you keep working. If you plan to stop earlier, your real benefit may be lower.</p>
+        {personOnly && check('ssIncludesSpousal','Do not add a spousal benefit. This person can’t get one, or the amount already includes it')}
+        {number('ssPriorWithheldMonths','Months of Social Security already held back because of work, before this plan starts',true)}
+        </div>
+        <fieldset className="financial-group" data-review-field="ssMonthlyEarnings"><legend>Monthly pay, if you work while getting Social Security</legend>{marker('ssMonthlyEarnings')}
+          <p className="notice">Social Security can be reduced if you work before full retirement age. We spread your pay evenly over the year. If yours is uneven, add a year and enter your pay by month. A blank month counts as no pay.</p>
+          {(values.evenPayChecked || pending('ssMonthlyEarnings').length>0) && <div className="col-span-full">{check('evenPayChecked',fieldLabel('evenPayChecked'))}</div>}
+          {Object.keys(values.ssMonthlyEarnings || {}).map(year=><fieldset key={year} className="col-span-full grid grid-cols-3 gap-2"><legend className="text-sm">Pay in {year}</legend>{Array.from({length:12},(_,i)=><label key={i} className="text-xs">Month {i+1}<input className={inputClass} type="number" min="0" value={values.ssMonthlyEarnings[year][i] || ''} onChange={e=>onChange('ssMonthlyEarnings')({...values.ssMonthlyEarnings,[year]:Array.from({length:12},(_,j)=>i===j?Number(e.target.value):values.ssMonthlyEarnings[year][j] || 0)})}/></label>)}</fieldset>)}
+          <label className="text-xs">Add a year<input className={inputClass} type="number" placeholder="2026" onBlur={e=>{
+            const year=Number(e.target.value);
+            if(year>=2026 && year<=2150 && !values.ssMonthlyEarnings?.[year])
+              finishFieldEdit(()=>onChange('ssMonthlyEarnings')({...values.ssMonthlyEarnings,[year]:Array(12).fill(0)}));
+          }}/></label>
+        </fieldset>
+      </ListSection>
+    </>}
+    {(personOnly || !household && values.deathYear != null) && <ListSection {...common} title={taxSections.survivor} section="survivorBenefits" {...survivorSummary(values)}>
+      <div className="financial-group">
+        {personOnly && <>
+          {number('survivorSsAnnual','Yearly survivor benefit from Social Security ($)',true)}
+          {number('survivorSsAge','Age you would start survivor benefits (60–100)')}
+          {number('survivorSsMonth','Month they would start (1–12)')}
+          <p className="notice">Survivor benefits can start at 60 at the earliest. The plan pays the larger of this person’s own benefit and the survivor benefit. Leave the amount blank and we estimate it. We don’t cover disability or benefits for children.</p>
+        </>}
+        {personOnly && number('deathYear','What if this person dies in this year? (optional)',true)}
+        {values.deathYear != null && <>
+          {number('deathMonth','Month of death (1–12)')}
+          {select('spouseInheritance','What happens to this person’s retirement accounts?',[['unknown','Not chosen yet (left out of the plan)'],['own','The surviving spouse takes them over']])}
+          {percent('pensionSurvivorFraction','Share of the pension the surviving spouse keeps',true)}
+        </>}
+      </div>
+    </ListSection>}
+    {!personOnly && <ListSection {...common} group={household ? 'Shared' : undefined} title={taxSections.medicare} section="medicareIncome" {...medicareIncomeSummary(values)}>
+      <div className="financial-group">
       {percent('taxableOrdinaryYield','Interest and regular dividends your brokerage account pays each year')}
       {history('historicalMagi','Your income in past years, used by Medicare (MAGI)',[startYear-2,startYear-1])}
       {taxStatus('irmaaSingleYears',[startYear-2,startYear-1])}
       {history('irmaaApprovedMagi','Lower income Medicare agreed to use, if any',[startYear,startYear+1])}
       {taxStatus('irmaaApprovedSingleYears',[startYear,startYear+1])}
-      </fieldset><fieldset className="financial-group"><legend>If one spouse dies</legend>
       {check('qualifyingSurvivingSpouse','The surviving spouse has a dependent child and can use the IRS “qualifying surviving spouse” rates')}
-      </fieldset></>}
-      {!household && check('inheritedNyEligible','My inherited money came from a workplace retirement plan that New York gives a tax break')}
-    </div>
-  </details>;
+      </div>
+    </ListSection>}
+  </>;
 }

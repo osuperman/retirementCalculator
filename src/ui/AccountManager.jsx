@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {accountGroups, accountShare, accountSum} from '../finance/accountList.js';
 import {accountSections} from './accountSections.js';
 import {ValueLine} from './SectionRow.jsx';
-import {taxSettingsTitle} from './navigation.js';
+import {lowerFirst, taxSettingsTitle} from './navigation.js';
 import {accountColor} from './accountPalette.js';
 import {additionalSummary, personName, reserveSummary, workplaceSummary} from './sectionSummaries.js';
 import {dollars} from './moneyFormat.js';
@@ -38,15 +38,22 @@ export function AccountManager({inputs,results,onSetting,onYear,onPage,onGo}) {
   const shared = couple ? inputs.couple.shared : inputs;
   const debt = shared.creditCardDebt || 0;
   const openSection = section=>()=>onGo({tab:'settings',page:'savings',section});
-  // Same sentences as the closed sections on the editing tab.
+  const owners = couple ? ['primary','spouse'] : ['individual'];
+  const named = (owner,title)=>couple ? personName(inputs,owner)+': '+lowerFirst(title) : title;
+  // Same sentences as the sections on the editing tab.
   const rules = [
-    ...(couple ? ['primary','spouse'] : ['individual']).map(owner=>({
-      title:(couple ? personName(inputs,owner)+': ' : '')+accountSections.workplace.title,
+    ...owners.map(owner=>({
+      title:named(owner,accountSections.workplace.title),
       ...workplaceSummary(couple ? inputs.couple[owner] : inputs),
       action:'Edit '+(couple ? personName(inputs,owner)+'’s ' : '')+'workplace contributions',
       go:()=>onSetting({owner,fields:['contrib401k']}),
     })),
-    {title:'IRA and brokerage contributions',...additionalSummary(inputs),action:'Edit additional contributions',go:openSection(accountSections.additional.title)},
+    ...owners.map(owner=>({
+      title:named(owner,'IRA and brokerage contributions'),
+      ...additionalSummary(couple ? inputs.couple[owner] : inputs),
+      action:'Edit '+(couple ? personName(inputs,owner)+'’s ' : '')+'additional contributions',
+      go:openSection(named(owner,accountSections.additional.title)),
+    })),
     {title:accountSections.reserve.title,...reserveSummary(shared),action:accountSections.reserve.action,go:openSection(accountSections.reserve.title)},
   ];
   const first = results.yearlyData.find(row=>row.phase!=='accumulation');

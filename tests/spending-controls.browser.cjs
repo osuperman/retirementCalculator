@@ -2,7 +2,7 @@
 // Fictional plans only. Set DIST to test a build in another folder.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { openPlannerPage } = require('./menu-helpers.cjs');
+const { openPlannerPage, openSection } = require('./menu-helpers.cjs');
 
 const dist = process.env.DIST || 'dist';
 
@@ -57,7 +57,8 @@ async function check() {
     await page.getByText('All changes saved').first().waitFor();
     assert.equal((await saved()).baseExpenses,62000);
     await quick.getByRole('button',{name:'Edit retirement costs in Spending'}).click();
-    await page.locator('details[data-settings-title="Everyday costs in retirement"][open]').waitFor();
+    await page.locator('[data-settings-title="Everyday costs in retirement"]').waitFor();
+    assert.equal(await page.locator('dialog[open]').count(),0,'The link opens the section, not a screen on top of it');
     await page.close();
   }
 
@@ -71,7 +72,8 @@ async function check() {
     assert.match(await page.locator('.spending-fold > summary').innerText(),/\$24,000 a year/);
     assert.equal(await quick.getByRole('spinbutton').count(),0);
     await quick.getByRole('button',{name:'Edit categories in Spending'}).click();
-    await page.locator('details[data-settings-title="Everyday costs in retirement"][open]').waitFor();
+    const section = page.locator('[data-settings-title="Everyday costs in retirement"]');
+    await section.getByRole('button',{name:'Edit categories',exact:true}).filter({hasText:'2 categories'}).waitFor();
     assert.equal(await quick.isVisible(),viewport.width>1100);
     await page.close();
   }
@@ -79,7 +81,8 @@ async function check() {
   async function datesAndReview(viewport) {
     const {page} = await open(plan,viewport);
     await openPlannerPage(page,'Spending','Edit my plan');
-    const dates = page.getByRole('region',{name:'When these happen'});
+    const dates = await openSection(page,'When these costs happen');
+    assert.match(await page.locator('[data-section-row="When these costs happen"]').innerText(),/2 dates/);
     const rows = dates.getByRole('listitem');
     await rows.first().waitFor();
     // 60 payments from January 2026 end in 2030, at 54. The sale in 2040 comes at 64.
@@ -102,7 +105,7 @@ async function check() {
     const {page} = await open({...plan,homeExpense:0,mortgageBalance:0,mortgageMonths:0,saleYear:null,saleProceeds:0},{width:1430,height:732});
     await openPlannerPage(page,'Spending','Edit my plan');
     await page.getByRole('button',{name:'Open Financial timeline'}).first().waitFor();
-    assert.equal(await page.getByRole('region',{name:'When these happen'}).count(),0);
+    assert.equal(await page.locator('[data-section-row="When these costs happen"]').count(),0);
     await page.close();
   }
 

@@ -11,6 +11,7 @@ import { comparisonStory, hasRetirementSpending } from './planStories.js';
 import { groupReport, measures } from './savedComparison.js';
 import { matchedResult } from './decisionReview.js';
 import { fieldMoneyRole } from './moneyRoles.js';
+import { Fold } from './SectionRow.jsx';
 import './ComparePlans.css';
 import { ageLabel, yearLabel, yearSpan } from './yearLabels.js';
 
@@ -61,9 +62,9 @@ function MarketTest({plans, names, target, samePeriod, test:current}) {
     </div>
     <p>All plans use Plan {letters[source]}’s market assumptions for each calendar year. Each keeps its own fees and inflation. The test counts a plan as successful only if it covers every bill without spending cuts.</p>
     {plans.some(p=>p.display.retirementShockRate != null) && <p className="notice" data-level="warning">Matched simulations replace the one-time retirement shock with a simulated return in that year.</p>}
-    <details><summary>Market assumptions</summary>
+    <Fold title="Market assumptions" value={percent(market.preReturn)+', then '+percent(market.postReturn)} detail="Average return before and after retirement">
       <p>Average return of {percent(market.preReturn)} before {yearLabel(market.projectionStartYear + Math.max(0,market.retirementAge-market.currentAge),plans[source].results)} and {percent(market.postReturn)} from then on. Annual volatility is {percent(market.portfolioVolatility ?? .09)}. Cash earns {percent(market.cashReturn)}. All investment accounts use the same simulated return before fees.</p>
-    </details>
+    </Fold>
     <div role="status">
       {running && <div className="cp-flex"><progress value={current.done || 0} max={500}/>{current.done || 0} of 500 paired runs</div>}
       {current.error && <p className="notice" data-level="warning">{current.error}</p>}
@@ -122,14 +123,14 @@ function AnnualComparison({report, plans, names, real, target, selectedYear, onS
     <p>{real ? 'Today’s dollars' : 'Future dollars'}. Projected using each plan’s own assumptions.</p>
     {metric === 'income' && <p>Includes pay allocated to this plan after payroll deductions, part-time pay, Social Security and pensions, before income taxes. Inheritance and withdrawals are shown separately.</p>}
     {metric === 'spending' && <p>Includes healthcare and scheduled costs. Unassigned wages spent outside the plan are excluded.</p>}
-    <details><summary>Annual figures: {measures[metric]}</summary>
+    <Fold title="Annual figures" value={rows.length+(rows.length===1?' year':' years')} detail={measures[metric]}>
       <div className="cp-scroll" tabIndex={0} role="region" aria-label="Annual comparison">
         <table><Head title="Year" names={names} target={target}/>
           <tbody>{rows.map(row => <Row key={row.year} title={<>{yearCaption(row.year)}{metric==='total' && sales.filter(s=>s.year===row.year).map(s=><SaleAmount key={s.plan} sale={s}/>)}</>} values={names.map((_,i)=>row[letters[i]])} target={target}
             moneyField={moneyField} comparable={!real || report.sameStart}/>)}</tbody>
         </table>
       </div>
-    </details>
+    </Fold>
   </section>;
 }
 
@@ -152,10 +153,10 @@ function Explanation({bridge, target, real}) {
         <div className="cp-net"><dt>Net difference</dt><dd>{sign(net)}{money(Math.abs(net))}</dd></div>
       </dl>
       <p>Withdrawals fund the expenses shown and are counted only once. You can still have money in your accounts if some costs couldn’t be covered.</p>
-      <details><summary>How the amounts fit together</summary>
+      <Fold title="How the amounts fit together" value="What each line includes">
         <p>These are differences in projected cash flows. Income excludes payroll deductions and unassigned pay. Contributions include employer matches and additional contributions. Spending excludes the healthcare line shown separately.</p>
         <p>Growth and other effects is the remainder needed to match the ending portfolio values. It includes investment returns, timing, fees, changes in debt, transfers, interactions between assumptions, {real ? 'inflation adjustments, ' : ''}and rounding. The figures describe what changed without assigning a separate causal effect to each setting.</p>
-      </details>
+      </Fold>
     </> : <p>No differences in the modeled totals after rounding.</p>}
   </section>;
 }
@@ -260,12 +261,13 @@ function Results({plans,items,names,real,target,test,onReport,onOpenSetting,onPr
       </table></div>
       <p>¹ Today’s dollars, excluding healthcare. ² Includes income tax on wages and modeled penalties, excluding payroll tax. Projected totals use {real ? 'today’s' : 'future'} dollars. Healthcare includes modeled retirement medical expenses. Separate long-term care costs are part of other spending.</p>
       {couples && <p>For couples, we show the primary person’s age first, then the spouse’s.</p>}
-      {notices.length > 0 && <details><summary>Assumptions to review ({notices.length})</summary>
+      {notices.length > 0 && <Fold title="Assumptions to review" value={notices.length+(notices.length===1?' assumption':' assumptions')}>
         <ul>{notices.map(({i,review}) => <li key={i+'-'+review.id}>
           Plan {letters[i]}: {review.message} {reviewLinks(i,review)}
-        </li>)}</ul></details>}
+        </li>)}</ul></Fold>}
     </>}
-    <details className="cp-diff"><summary>Different settings ({changes.length}), {letters[target]} vs A</summary>
+    <Fold className="cp-diff" title="Different settings" value={changes.length ? changes.length+(changes.length===1?' setting':' settings') : 'None'}
+      detail={'Plan '+letters[target]+' compared with Plan A'}>
       {changes.length ? <div className="cp-scroll" tabIndex={0} role="region" aria-label="Changed settings">
         <table><thead><tr><th scope="col">Setting</th>
           {[0,target].map(i=><th scope="col" key={i} className={classFor(i)}>{letters[i]}: {names[i]}</th>)}
@@ -283,7 +285,7 @@ function Results({plans,items,names,real,target,test,onReport,onOpenSetting,onPr
             })}</tr>)}</tbody>
         </table>
       </div> : <p>The settings match.</p>}
-    </details>
+    </Fold>
     {valid && <>
       <AnnualComparison report={report} plans={plans} names={names} real={real} target={target}
         selectedYear={year} onSelectYear={setYear}/>

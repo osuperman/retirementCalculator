@@ -1,7 +1,7 @@
 // Run against the local production build in isolated browser storage.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { openPlannerPage } = require('./menu-helpers.cjs');
+const { openPlannerPage, openSection } = require('./menu-helpers.cjs');
 
 async function check() {
   const { startPlan } = await import('../src/ui/startPlan.js');
@@ -73,6 +73,9 @@ async function check() {
     await dialog.getByRole('button',{name:/Review everyday costs/}).press('Enter');
     const editor=partial.locator('.rb-editor:visible');
     const field=name=>editor.getByLabel(name,{exact:true});
+    const categories=editor.getByRole('button',{name:'Edit categories',exact:true});
+    const done=()=>editor.locator('dialog[open]').getByRole('button',{name:'Done',exact:true}).click();
+    await categories.press('Enter');
     await field('Category 1').selectOption('Groceries');
     await editor.locator('[data-budget-field=essential][data-budget-index="0"]').fill('850');
     await field('When, Groceries, category 1').selectOption('Starting at an age');
@@ -81,10 +84,13 @@ async function check() {
     await editor.getByRole('button',{name:'Edit ages'}).press('Enter');
     assert.ok(await field('From age 1').evaluate(el=>el===document.activeElement));
     assert.match(await editor.locator('.rb-coverage').innerText(),/No everyday costs/);
-    await editor.locator('summary').filter({hasText:'Choose what to include'}).press('Enter');
+    await done();
+    assert.match(await categories.innerText(),/Check ages/);
     const compare=editor.getByRole('button',{name:'Compare 500 markets'});
     assert.equal(await compare.count(),0);
+    await categories.click();
     await field('From age 1').fill('60');
+    await done();
     await compare.waitFor();
     assert.equal(await editor.locator('.rb-age-warning').count(),0);
     await editor.getByRole('button',{name:'Apply budget',exact:true}).click();
@@ -111,9 +117,7 @@ async function check() {
     await result.getByRole('status').filter({hasText:'No Social Security payments to reduce'}).waitFor();
     assert.doesNotMatch(await result.innerText(),/Largest setback|covered every bill/);
     await result.getByRole('button',{name:/Review income/}).press('Enter');
-    const toggle=page.locator('[data-settings-title="Income"] [data-section-toggle]:visible').first();
-    await toggle.waitFor();
-    if (await toggle.getAttribute('aria-expanded')==='false') await toggle.click();
+    await openSection(page,'Social Security');
     await page.getByRole('spinbutton',{name:/Yearly Social Security at full retirement age/}).first().fill('24000');
     await page.keyboard.press('Tab');
     await page.goBack();

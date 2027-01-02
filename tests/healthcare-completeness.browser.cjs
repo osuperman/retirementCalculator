@@ -34,12 +34,13 @@ async function run() {
       },[STORE_KEY,inputs]);
       await page.goto('http://localhost/');
       const coverage=page.locator('.coverage-review');
+      const openCoverage=()=>page.locator('.coverage-toggle').press('Enter');
       const check=coverage.locator('li').filter({hasText:'Healthcare before and after Medicare starts'});
       const gap=couple ? /Lee.*Costs with Medicare from July 2046/ : /Costs with Medicare from July 2046/;
       const area=page.locator('.retirement-healthcare [data-review-owner='+owner+']');
       const field=area.locator('[data-review-field=healthcarePost65] input');
       const focused=area.locator('[data-review-field=healthcarePost65] input:focus');
-      await coverage.locator('summary').press('Enter');
+      await openCoverage();
       assert.match(await check.innerText(),/Partly entered/);
       await check.getByRole('button',{name:gap}).press('Enter');
       await focused.waitFor();
@@ -57,15 +58,17 @@ async function run() {
       await field.fill('0');
       await field.press('Tab');
       assert.equal(await field.inputValue(),'0');
-      assert.match(await page.locator('.retirement-healthcare > summary').innerText(),/\$0( a year)? with Medicare/);
+      assert.match(await page.locator('[data-settings-title="Healthcare in retirement"] .section-heading').innerText(),/\$0( a year)? with Medicare/);
       await page.locator('.plan-save').getByRole('button',{name:'Save changes',exact:true}).click();
       await page.waitForFunction(([key,pair])=>{
         const stored=JSON.parse(localStorage.getItem(key)).scenarios[0].inputs;
         return (pair?stored.couple.spouse:stored).healthcarePost65Zero;
       },[STORE_KEY,couple]);
       await page.reload();
-      await coverage.locator('summary').press('Enter');
+      await openCoverage();
       assert.equal(await check.locator('strong').innerText(),'Entered');
+      await page.keyboard.press('Escape');
+      await page.locator('.coverage-toggle:focus').waitFor();
       await report();
       await page.locator('.cost-metrics:visible').waitFor();
       assert.equal(await warning.count(),0);

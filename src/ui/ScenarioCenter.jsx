@@ -4,6 +4,7 @@ import { ArchiveRestore, Copy, FolderOpen, Pencil } from 'lucide-react';
 import { planRoad, projectChoice } from './savedComparison.js';
 import { visiblePlans } from './scenarioLibrary.js';
 import { fmtMoney } from '../finance/engine.js';
+import { Fold } from './SectionRow.jsx';
 import './ScenarioCenter.css';
 
 // Renaming or protecting a plan keeps its numbers, so its projection still applies.
@@ -193,6 +194,6 @@ export function ScenarioCenter({plans,activeId,real,busy,onOpen,onSave,onCopy,on
       {chosen.length>=2 && <button className="primary-action" onClick={()=>onCompare(selected)}>Compare these plans</button>}
       <p>Choose “Set as base” to keep an original safe while you experiment. When you edit the base, you’ll save your changes in a separate copy.</p>
     </> : <p>Save your first plan here, then duplicate it to try a different retirement date or budget.</p>}
-    {archived.length > 0 && <details><summary>Archived plans ({archived.length})</summary><ul className="library-plans">{archived.map(row)}</ul></details>}
+    {archived.length > 0 && <Fold title="Archived plans" value={archived.length+(archived.length===1?' plan':' plans')}><ul className="library-plans">{archived.map(row)}</ul></Fold>}
   </section></ActionTips.Provider>;
 }

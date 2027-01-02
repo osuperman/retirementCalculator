@@ -18,7 +18,8 @@ async function checkSuggestedSchedule(page) {
   },[STORE_KEY,plan]);
   await page.goto('http://localhost/');
   await openPlannerPage(page,'Tax, Roth & HSA settings','Edit my plan');
-  await page.locator('.rx-shortcut:visible .primary-action').click();
+  await page.locator('[data-section-row="Roth conversion settings"]').click();
+  await page.getByRole('button',{name:'Compare Roth options'}).click();
   const view = page.locator('.rx-view:visible');
   await view.locator('.rx-choices label:has(:checked) .rx-match').waitFor();
   const name = await view.getByLabel('Schedule to review').inputValue();
@@ -72,7 +73,7 @@ async function checkReserve(page) {
   await view.locator('.rf-picker select').selectOption('2032');
   const account='Inherited 403(b), Example School';
   assert.ok((await view.locator('.rf-review [aria-live]').innerText()).includes(account));
-  await view.getByText('Review funding for all years').click();
+  await view.getByText('Funding for all years').click();
   assert.ok((await view.locator('.rf-years').innerText()).includes(account));
   assert.ok(!(await view.locator('.rf-years').innerText()).includes('$0 above target'));
   await page.setViewportSize({width:320,height:680});
@@ -129,7 +130,8 @@ async function check() {
     const unchanged = async () => assert.deepEqual(await readPlan(),original,'Only confirmed edits may change the plan');
 
     await openPlannerPage(page,'Tax, Roth & HSA settings','Edit my plan');
-    const shortcut = page.locator('.rx-shortcut:visible');
+    await page.locator('[data-section-row="Roth conversion settings"]').click();
+    const shortcut = page.locator('[data-settings-title="Roth conversion settings"]');
     await button(shortcut,'Edit yearly amounts').click();
     const entry = editor.getByLabel('Amount to convert',{exact:true});
     await entry.fill('4567');
@@ -163,7 +165,7 @@ async function check() {
     await unchanged();
     await button(view,'See how I’d pay the tax').click();
     await review.getByRole('heading',{name:'How you’d pay the tax on Roth conversions'}).waitFor();
-    await review.getByText(/Review funding for all years/).click();
+    await review.getByText('Funding for all years').click();
     await review.getByRole('region',{name:'Funding in each retirement year'}).waitFor();
     await unchanged();
 
@@ -230,6 +232,7 @@ async function check() {
     await fit('Current schedule review');
     await page.setViewportSize({width:1366,height:850});
     await openPlannerPage(page,'Tax, Roth & HSA settings','Edit my plan');
+    await page.locator('[data-section-row="Roth conversion settings"]').click();
     await shortcut.waitFor();
     await page.goBack();
     await review.waitFor();

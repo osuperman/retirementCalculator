@@ -4,6 +4,7 @@ import { compareBaseline } from './planComparison.js';
 import { changeGroups, dollarBasis, isEstate, planEffect, planStanding, sameEnding, testSetting, undoSetting } from './changeEffects.js';
 import { hasRetirementSpending } from './planStories.js';
 import { ProjectionBlocker } from './ProjectionNotices.jsx';
+import { Fold } from './SectionRow.jsx';
 import './ChangeReview.css';
 
 function Effect({source, plan, real, prior}) {
@@ -124,8 +125,8 @@ export function ChangeReview({comparison, baseline, savedInputs, inputs, results
     {!diff?.changed ? !redo && <p>{useSave ? 'Your edits match the last save.' : 'Nothing has changed yet. Try adjusting a slider above.'}</p> : <>
       {rows.length > 0 ? <ul className="baseline-changes">{rows.slice(0,shown).map(listed)}</ul> : <p>Only details outside this projection have changed.</p>}
       {modeChanged && <p>A household change affects many settings at once. Compare the two versions as a whole.</p>}
-      {rows.length > shown && <details><summary>See {rows.length-shown} more change{rows.length-shown === 1 ? '' : 's'}</summary>
-        <ul className="baseline-changes">{rows.slice(shown).map(listed)}</ul></details>}
+      {rows.length > shown && <Fold title="More changes" value={rows.length-shown+(rows.length-shown === 1 ? ' change' : ' changes')}>
+        <ul className="baseline-changes">{rows.slice(shown).map(listed)}</ul></Fold>}
       {previewing && groups.length > 0 && <p>Return to the Expected forecast to undo individual changes in your plan.</p>}
     </>}
     {simulationStatus && <p>{simulationStatus}</p>}

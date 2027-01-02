@@ -1,7 +1,7 @@
 // Every pop-up window looks and closes the same way. Run after npm run build.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { openPlannerPage } = require('./menu-helpers.cjs');
+const { openPlannerPage, openPageSection } = require('./menu-helpers.cjs');
 
 const button = (root,name)=>root.getByRole('button',typeof name==='string' ? {name,exact:true} : {name});
 const plan = async (page,name)=>{ await page.locator('#plan-actions-trigger').click(); await button(page.locator('.scenario-menu'),name).click(); };
@@ -10,6 +10,10 @@ const debts = async page=>{
   await openPlannerPage(page,'Spending','Edit my plan');
   const section = page.locator('summary:visible,button:visible').filter({hasText:/^Debts and loans/}).first();
   await section.click();
+};
+const detailed = async page=>{
+  await openPlannerPage(page,'Simulate different markets','What if?');
+  await button(page,'More detailed tests').click();
 };
 
 // form: ends with Cancel. outside: a click outside may close it. back: where the keyboard returns.
@@ -21,6 +25,7 @@ const windows = [
   {title:'Explain my numbers', open:page=>help(page,'Explain my numbers'), back:'#planner-help-trigger'},
   {title:'Reading preferences', open:page=>help(page,'Reading preferences'), back:'#planner-help-trigger'},
   {title:'Retirement questions', open:page=>help(page,'Retirement questions'), back:'#planner-help-trigger'},
+  {title:'More detailed tests', open:page=>detailed(page), back:'[data-jump=detailed-tests] > .section-row'},
 ];
 
 async function check(size) {
@@ -89,6 +94,24 @@ async function check(size) {
     await page.keyboard.press('Escape');
     await debt.waitFor({state:'detached'});
     assert.ok(await add.evaluate(el=>el===document.activeElement));
+
+    // A link opens the window at its settings, a mistake in a closed section can be reached,
+    // and Back closes the window without locking the planner or losing the entry.
+    await openPlannerPage(page,'Simulate different markets','What if?');
+    await openPageSection(page,'Adjust market assumptions');
+    const tests = page.locator('dialog.risk-dialog'), swing = tests.locator('[name=bondVol]');
+    await tests.locator('summary:focus').filter({hasText:'Adjust market assumptions'}).waitFor();
+    await tests.getByLabel('Use the growth and market swings in my plan').uncheck();
+    await swing.fill('200');
+    await tests.locator('[data-jump=market-settings] > summary').click();
+    await swing.waitFor({state:'hidden'});
+    await button(tests,'Run the detailed tests').click();
+    await tests.locator('[name=bondVol]:focus').waitFor();
+    await page.goBack();
+    await tests.waitFor({state:'detached'});
+    await detailed(page);
+    assert.equal(await swing.inputValue(),'200');
+    await page.keyboard.press('Escape');
 
     assert.deepEqual(errors,[]);
     console.log(size.width+'px: '+windows.length+' windows open, close and return the keyboard the same way');

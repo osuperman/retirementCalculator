@@ -40,7 +40,7 @@
 .library-saved {margin-top:20px;border-top:1px solid var(--line);padding-top:12px}
 .library-saved label {display:flex;align-items:center;gap:8px;min-height:var(--control-height);font-size:15px;font-weight:600;color:var(--interactive);cursor:pointer}
 .library-selection {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;color:var(--brand-emphasis);background:var(--brand-tint);padding:12px 16px;font-size:14px}
-.scenario-library details {margin-top:15px}
+.scenario-library > .fold {margin-top:16px}
 
 .library-actions, .library-form-actions {display:flex;flex-wrap:wrap;gap:0 24px;margin-top:4px}
 .library-actions {padding-left:28px}

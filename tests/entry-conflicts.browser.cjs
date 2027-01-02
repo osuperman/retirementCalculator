@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');
-const {openPlannerPage}=require('./menu-helpers.cjs');
+const {openPlannerPage,openSection}=require('./menu-helpers.cjs');
 const assert=require('node:assert/strict');
 
 (async()=>{
@@ -26,7 +26,8 @@ const assert=require('node:assert/strict');
   }
   const width=async(page,w)=>{
     await page.setViewportSize({width:w,height:880});
-    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'page overflow at '+w);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1 &&
+      [...document.querySelectorAll('dialog[open]')].every(el=>el.scrollWidth<=el.clientWidth+1)),'page overflow at '+w);
   };
   // Measure the editable box, so the sign stays clear even when the value
   // fills the field or the browser shows its number controls.
@@ -49,7 +50,6 @@ const assert=require('node:assert/strict');
   }
   try {
     const page=await open();
-    const openSection=(page,name)=>page.locator('.spending-editor details[data-settings-title="'+name+'"] > summary').press('Enter');
     await openPlannerPage(page,'Spending','Edit my plan');
     assert.equal(await page.locator('#planner-sidebar button[aria-label="Retirement budget"]').count(),0);
     await openSection(page,'Everyday costs in retirement');
@@ -61,11 +61,15 @@ const assert=require('node:assert/strict');
     const essential=editor.locator('[data-budget-field=essential][data-budget-index="0"]');
     const extras=editor.locator('[data-budget-field=extra][data-budget-index="0"]');
     const apply=editor.getByRole('button',{name:'Apply budget'});
-    const heading=page.locator('details[data-settings-title="Everyday costs in retirement"] > summary');
+    const heading=page.locator('[data-settings-title="Everyday costs in retirement"] .section-heading');
+    const row=page.locator('[data-section-row="Everyday costs in retirement"]');
+    const openCategories=()=>editor.getByRole('button',{name:'Edit categories',exact:true}).press('Enter');
+    const done=()=>page.locator('dialog[open]').getByRole('button',{name:'Done',exact:true}).press('Enter');
     const wouldWarn=()=>page.evaluate(()=>!window.dispatchEvent(new Event('beforeunload',{cancelable:true})));
     assert.equal(await wouldWarn(),false);
     assert.equal(await essential.inputValue(),'');
     assert.ok(await apply.isDisabled());
+    await openCategories();
     const options=await field('Category 1').locator('option').allTextContents();
     assert.ok(!options.some(n=>/rent|mortgage|health|tax|loan|everyday spending/i.test(n)));
     await field('Category 1').selectOption('Groceries');
@@ -74,13 +78,16 @@ const assert=require('node:assert/strict');
     await editor.getByText('$500/mo',{exact:true}).waitFor();
     assert.match(await editor.locator('.rb-feedback').innerText(),/Draft: \$500 a month\. \$4,500 less/);
     assert.equal(await wouldWarn(),true);
-    await heading.press('Enter');
-    assert.match(await heading.innerText(),/Changes not applied/);
-    assert.match(await heading.innerText(),/\$60,000 a year/);
+    await done();
+    for (const shown of [heading,row]) {
+      assert.match(await shown.innerText(),/Changes not applied/);
+      assert.match(await shown.innerText(),/\$60,000 a year/);
+    }
     await openPlannerPage(page,'Income','Edit my plan');
     await openPlannerPage(page,'Spending','Edit my plan');
-    assert.match(await heading.innerText(),/Changes not applied/);
-    await heading.press('Enter');
+    assert.match(await row.innerText(),/Changes not applied/);
+    await openSection(page,'Everyday costs in retirement');
+    await openCategories();
     assert.equal(await essential.inputValue(),'400');
     // Choosing ages starts from the plan, so the monthly amount doesn't move.
     await field('When, Groceries, category 1').selectOption('Between two ages');
@@ -131,17 +138,20 @@ const assert=require('node:assert/strict');
     await essential.fill('');
     assert.ok(await apply.isDisabled());
     await essential.fill('4800');
-    await width(page,320);
-    await width(page,375);
-    await width(page,720);
-    await page.evaluate(()=>{document.body.style.zoom='2';});
-    await width(page,1280);
-    await page.evaluate(()=>{document.body.style.zoom='';});
-    await width(page,1440);
+    const widths=async()=>{
+      for (const w of [320,375,720]) await width(page,w);
+      await page.evaluate(()=>{document.body.style.zoom='2';});
+      await width(page,1280);
+      await page.evaluate(()=>{document.body.style.zoom='';});
+      await width(page,1440);
+    };
+    await widths();
+    await done();
+    await widths();
     await apply.press('Enter');
     await editor.locator('.rb-actions :focus').filter({hasText:/Budget applied. Choose Save plan to keep it/}).waitFor();
     assert.equal(await wouldWarn(),false);
-    assert.doesNotMatch(await heading.innerText(),/Changes not applied/);
+    for (const shown of [heading,row]) assert.doesNotMatch(await shown.innerText(),/Changes not applied/);
     assert.ok(await apply.isDisabled());
     assert.ok(await editor.getByRole('button',{name:'Save as new plan'}).isEnabled());
     await page.locator('.plan-save').getByText('Save plan').click();
@@ -151,7 +161,6 @@ const assert=require('node:assert/strict');
     assert.equal(saved.lifestyleBudget.items.length,2);
     assert.equal(saved.lifestyleBudget.items[0].desired,500);
     await openSection(page,'Debts and loans');
-    await page.getByText(/Combined credit card balance:/).click();
     await page.getByLabel('Credit card debt',{exact:true}).fill('3500');
     await page.keyboard.press('Tab');
     for (const w of [1440,390]) {
@@ -163,7 +172,6 @@ const assert=require('node:assert/strict');
     await page.getByText('+ Add loan or card').click();
     assert.ok(await page.locator('dialog[open] option',{hasText:'Credit card'}).evaluate(el=>el.disabled));
     await page.keyboard.press('Escape');
-    await openSection(page,'Debts and loans');
     await openSection(page,'Additional properties');
     await page.locator('.pd-panel [data-jump=properties]:visible').waitFor();
     assert.equal(await page.locator('.pd-panel:visible [data-jump=debts]').count(),0);
@@ -194,11 +202,13 @@ const assert=require('node:assert/strict');
     await openSection(couple,'Surviving spouse');
     await couple.getByLabel('Add a survivor expense').selectOption('Groceries');
     await couple.locator('[data-review-field=survivorBaseExpenses] input').fill('6000');
+    await openSection(couple,'Healthcare in retirement');
     await width(couple,375);
     await checkUnits(costs,'$',2);
     await width(couple,1440);
+    assert.equal(await couple.locator('[data-review-field=survivorBaseExpenses] input').inputValue(),'6000');
     await openSection(couple,'Everyday costs in retirement');
-    assert.match(await couple.locator('[data-settings-title="Everyday costs in retirement"] > summary').innerText(),/Not entered/);
+    assert.match(await couple.locator('[data-settings-title="Everyday costs in retirement"] .section-heading').innerText(),/Not entered/);
     assert.equal(await couple.locator('.rb-source').count(),0);
     await couple.locator('.rb-editor').waitFor();
     await couple.close();
@@ -207,8 +217,9 @@ const assert=require('node:assert/strict');
     const stored=await open(single);
     await openPlannerPage(stored,'Spending','Edit my plan');
     const savedBudget=stored.locator('[data-settings-title="Everyday costs in retirement"]');
-    assert.equal(await savedBudget.getAttribute('open'),null);
-    assert.match(await savedBudget.locator(':scope > summary').innerText(),/\$58,000 a year/);
+    const savedRow=stored.locator('[data-section-row="Everyday costs in retirement"]');
+    assert.ok(await savedBudget.isHidden());
+    assert.match(await savedRow.innerText(),/\$58,000 a year/);
     await stored.keyboard.press('Control+k');
     const find=stored.getByRole('combobox',{name:'Search the planner'});
     await find.fill('Retirement budget');
@@ -219,7 +230,7 @@ const assert=require('node:assert/strict');
     await stored.getByText('Remove annual amount',{exact:true}).click();
     await stored.locator('dialog[open]').getByText('Remove amount',{exact:true}).click();
     await stored.locator('.rb-source').waitFor({state:'detached'});
-    assert.match(await savedBudget.locator(':scope > summary').innerText(),/Not entered/);
+    for (const shown of [savedBudget.locator('.section-heading'),savedRow]) assert.match(await shown.innerText(),/Not entered/);
     await stored.keyboard.press('Control+k');
     await find.fill('Yearly price of your health plan');
     await find.press('Enter');
@@ -233,7 +244,9 @@ const assert=require('node:assert/strict');
     const entry={label:'Travel',essential:200,desired:300};
     const conflict=await open(setBudget(joint,{enabled:true,level:'desired',simpleAnnual:0,items:[entry,entry],phases:[]}));
     await conflict.locator('.save-error').getByText(/Review everyday costs in Spending/).click();
+    await conflict.locator('dialog[open] [aria-invalid=true]:focus').waitFor();
     await conflict.getByLabel('Remove category 2').click();
+    await conflict.locator('dialog[open]').getByRole('button',{name:'Done',exact:true}).click();
     await conflict.getByRole('button',{name:'Apply budget'}).click();
     await conflict.locator('.save-error').waitFor({state:'hidden'});
     assert.deepEqual(errors,[]);

@@ -3,7 +3,8 @@
 .scenario-grid-panel h3 { margin:22px 0 6px; font-size:15px; font-weight:700; }
 .scenario-answer { margin-top:8px; font-size:16px; }
 .scenario-changes { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; padding:0; list-style:none; }
-.scenario-changes li { padding:12px 14px; border:1px solid var(--line); border-radius:var(--control-corner); background:var(--surface-muted); }
+.scenario-one { grid-column:1/-1; margin-bottom:22px; }
+.scenario-changes li { padding-top:8px; border-top:1px solid var(--line); }
 .scenario-changes strong,.scenario-changes span { display:block; }
 .scenario-custom {grid-column:1/-1; margin-block:8px 4px; min-width:0}
 .scenario-custom form {display:flex; flex-wrap:wrap; gap:6px 14px; align-items:end}

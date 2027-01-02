@@ -172,7 +172,7 @@
 .workspace-settings .workspace-main { display:none; }
 @media screen {
   /* Things to check has the page to itself. The forms stay mounted to keep drafts. */
-  .is-reviewing :is(.settings-heading,.settings-editor > :not(.plan-review),.workspace-content > .dashboard-overview) { display:none!important; }
+  .is-reviewing :is(.settings-editor > :not(.plan-review),.workspace-content > .dashboard-overview) { display:none!important; }
 }
 
 .workspace-years .dashboard-charts,.workspace-years .plan-explanation,.workspace-years .report-notes { display:none; }
@@ -208,7 +208,8 @@
     overflow-y:auto;
     overscroll-behavior:contain;
   }
-  .planner-app .workspace-content :is(button,input,select,textarea,a,summary) {
+  /* A window scrolls by itself, under its own title. */
+  .planner-app .workspace-content :is(button,input,select,textarea,a,summary):not(dialog *) {
     scroll-margin-top:calc(var(--workspace-header-height,0px) + 10px);
   }
 }

@@ -1,15 +1,18 @@
 // Run after building the standalone planner, with Playwright on NODE_PATH.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { openPlannerPage, openPageSection } = require('./menu-helpers.cjs');
+const { openPlannerPage, openPageSection, openSection } = require('./menu-helpers.cjs');
 
 async function checkRows(page) {
   await page.evaluate(() => document.fonts.ready);
-  const issues = await page.locator('.section-row:visible').evaluateAll(rows => {
-    const problems = [];
+  const issues = await page.locator('.section-list .section-row:visible').evaluateAll(rows => {
+    const problems = rows.length ? [] : ['No rows'];
     if (document.documentElement.scrollWidth > innerWidth + 1) problems.push('Page overflow');
-    const minHeight = document.querySelector('.planner-app.compact-layout') ? 48
-      : document.documentElement.hasAttribute('data-space') ? 64 : 56;
+    // Beside its section the list is a compact menu. On its own it has full-height rows.
+    const beside = [...document.querySelectorAll('.list-section')].some(section => section.getClientRects().length);
+    const minHeight = document.documentElement.hasAttribute('data-space')
+      ? document.querySelector('.planner-app.compact-layout') ? 48 : 64
+      : beside ? 44 : 56;
     for (const row of rows) {
       const title = document.getElementById(row.getAttribute('aria-labelledby')).textContent;
       const label = row.querySelector('.section-label');
@@ -19,7 +22,7 @@ async function checkRows(page) {
       if (!value) continue;
       const a = label.getBoundingClientRect(), b = value.getBoundingClientRect();
       if (a.right > b.left + 1 && a.bottom > b.top + 1) problems.push(title + ' overlap');
-      if (row.clientWidth < 580 && a.left !== b.left) problems.push(title + ' alignment');
+      if (beside ? Math.abs(b.right - row.getBoundingClientRect().right) > 13 : a.left !== b.left) problems.push(title + ' alignment');
       if (!row.getAttribute('aria-describedby')?.split(' ').includes(value.id)) problems.push(title + ' missing description');
     }
     return problems;
@@ -55,22 +58,29 @@ async function run() {
     const form = page.locator('.spending-editor');
     const saved = page.locator('#settings-export-textarea');
     const initial = await saved.inputValue();
-    const working = form.locator('[data-settings-title] > .section-row').first();
-    await working.locator('.section-check').waitFor();
-    assert.match(await working.innerText(), /Enter what you spend while working/);
-    const health = form.locator('.retirement-healthcare > summary');
-    assert.match(await health.innerText(), /\$1,250,000 before/);
-    assert.doesNotMatch(await health.innerText(), /7,500/);
-    for (const row of await form.locator('.section-row').all()) {
-      await row.press('Space');
-      assert.ok(await row.evaluate(el => el.parentNode.open && el === document.activeElement &&
-        getComputedStyle(el).outlineStyle !== 'none'));
-      await row.press('Enter');
-      assert.ok(await row.evaluate(el => !el.parentNode.open));
+    const list = page.locator('.section-list');
+    const working = list.locator('.section-row').first();
+    assert.equal(await working.locator('.section-check').innerText(), 'To check');
+    assert.match(await form.locator('.list-section:visible .section-issues').innerText(), /what you spend while working/i);
+    const health = list.locator('[data-section-row="Healthcare in retirement"]');
+    assert.match(await health.innerText(), /\$1,250,000 and \$8,000 a year/);
+    // The open section adds when each amount applies. Lee retires with Medicare, so the earlier amount stays out.
+    const costs = (await openSection(page, 'Healthcare in retirement')).locator('.section-heading .section-value');
+    assert.match(await costs.innerText(), /\$1,250,000 before/);
+    for (const shown of [health, costs]) assert.doesNotMatch(await shown.innerText(), /7,500/);
+    for (const row of await list.locator('.section-row').all()) {
+      const section = page.locator(`[data-settings-title="${await row.getAttribute('data-section-row')}"]`);
+      for (const key of ['Space', 'Enter']) {
+        await row.press(key);
+        await section.locator('.section-heading > h3:focus').waitFor();
+        assert.equal(await row.getAttribute('aria-current'), 'true');
+        await page.keyboard.press('Escape');
+        assert.ok(await row.evaluate(el => el === document.activeElement && getComputedStyle(el).outlineStyle !== 'none'));
+      }
     }
     await openPageSection(page, 'Home, mortgage and rent');
-    await form.locator('[data-settings-title="Home, mortgage and rent"][open] > summary:focus').waitFor();
-    await page.locator('.panel-review-link').press('Enter');
+    await form.locator('[data-settings-title="Home, mortgage and rent"] .section-heading > h3:focus').waitFor();
+    await page.locator('.workspace-status').getByRole('button', { name: /^Review \d+ items?$/ }).press('Enter');
     const action = page.locator('.plan-review').getByRole('button', { name: /Enter what you spend/ });
     await action.press('Enter');
     await form.locator('[data-review-field=workingExpenses] select:focus').waitFor();

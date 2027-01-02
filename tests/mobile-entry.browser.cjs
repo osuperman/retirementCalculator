@@ -1,7 +1,7 @@
 // Run against dist with the sample plan. Set WEBKIT_PATH to exercise WebKit too.
 const assert = require('node:assert/strict');
 const { chromium, webkit } = require('playwright');
-const { openPlannerPage } = require('./menu-helpers.cjs');
+const { openPlannerPage, openSection } = require('./menu-helpers.cjs');
 
 async function check() {
   const browser = process.env.WEBKIT_PATH
@@ -46,8 +46,6 @@ async function check() {
       await page.setViewportSize({width,height:932});
       await checkSpacing();
     }
-    const toggle = page.locator('[data-settings-title="Account balances"] [data-section-toggle]').first();
-    if (await toggle.getAttribute('aria-expanded')==='false') await toggle.click();
     const reserve = ()=>page.evaluate(()=>[
       document.documentElement.style.getPropertyValue('--cue-height'),
       getComputedStyle(document.querySelector('.planner-workspace')).paddingBottom,
@@ -87,13 +85,16 @@ async function check() {
       await cue.waitFor();
       assert.deepEqual(await reserve(),before);
     };
-    for (const name of ['balanceCash','balanceTaxable','balance401k']) {
+    const accounts = 'Cash and brokerage accounts';
+    for (const [name,section] of [['balanceCash',accounts],['balanceTaxable',accounts],['balance401k','Retirement accounts and HSA']]) {
+      await openSection(page,section);
       await edit(page.locator('[data-balance="individual-'+name+'"] input[type=number]'),'20000');
     }
     // A percentage outside the permitted range blocks saving, even on another
     // page. Keep other edits intact while correcting the percentage.
     const basis = page.locator('[data-brokerage-basis] input');
     const save = page.locator('#save-current-plan');
+    await openSection(page,accounts);
     await basis.fill('100.001');
     await basis.blur();
     assert.ok(Number(await basis.inputValue())>100);
@@ -130,18 +131,25 @@ async function check() {
     await edit(page.locator('.changes-panel input[type=number]').first(),'49');
     await page.locator('.changes-panel').getByRole('button',{name:'Close',exact:true}).click();
     await openPlannerPage(page,'Spending','Edit my plan');
-    await page.locator('.spending-editor details[data-settings-title="Everyday costs in retirement"] > summary').press('Enter');
+    await openSection(page,'Everyday costs in retirement');
     const editor=page.locator('.rb-editor');
+    const openCategories=editor.getByRole('button',{name:'Edit categories',exact:true});
+    const categories=page.getByRole('dialog',{name:'Edit categories',exact:true});
+    await openCategories.tap();
     await editor.getByLabel('Category 1',{exact:true}).selectOption('Groceries');
     const essential=editor.locator('[data-budget-field=essential][data-budget-index="0"]');
     await essential.fill('850');
     await essential.evaluate(el=>el.scrollIntoView({block:'center'}));
     await frame();
     assert.ok(await cue.isHidden());
+    await categories.getByRole('button',{name:'Done',exact:true}).tap();
+    await categories.waitFor({state:'hidden'});
     const apply=editor.getByRole('button',{name:'Apply budget',exact:true});
     await apply.tap();
     assert.ok(await apply.isDisabled(),'A single tap must apply the draft before the scroll controls return');
     assert.match(await editor.locator('.rb-feedback').innerText(),/Choose Save changes/);
+    await openCategories.tap();
+    assert.equal(await essential.inputValue(),'850');
     await essential.fill('860');
     await page.evaluate(()=>{
       document.documentElement.dataset.reading='extra';
@@ -157,9 +165,9 @@ async function check() {
         const field=editor.locator('[data-budget-field="'+name+'"][data-budget-index="0"]');
         assert.ok(await field.evaluate(el=>el===document.activeElement));
         const label=await field.locator('..').boundingBox();
-        const menu=await page.locator('.planner-menu-toggle').boundingBox();
-        const bar=await editor.locator('.rb-actions').boundingBox();
-        assert.ok(label.y>=menu.y+menu.height,name+' label behind menu at '+height);
+        const heading=await categories.locator('.dialog-heading').boundingBox();
+        const bar=await categories.locator('.dialog-actions').boundingBox();
+        assert.ok(label.y>=heading.y+heading.height,name+' label behind the window title at '+height);
         assert.ok(label.y+label.height<=Math.min(height,bar.y),name+' field behind actions at '+height);
       }
     }

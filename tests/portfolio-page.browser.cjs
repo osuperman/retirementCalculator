@@ -115,7 +115,6 @@ async function check() {
     await page.reload();
     await link.tap();
     await plot.waitFor();
-    await chart.locator('.chart-explainer summary').tap();
     assert.match(await chart.locator('.chart-explainer').innerText(),/each person/);
     for (const width of [390,320]) {
       await page.setViewportSize({width,height:844});

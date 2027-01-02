@@ -4,6 +4,7 @@ import { bestChoice, studies } from './planning.js'
 import './PlanningPanel.css'
 import { ageLabel, yearLabel } from './yearLabels.js'
 import { ProjectionBlocker, ProjectionNotices } from './ProjectionNotices.jsx'
+import { Fold } from './SectionRow.jsx'
 
 const descriptions = {
   retirement: 'We compare retirement ages up to 75. We show the fewest years of work that could still cover your bills first. For a couple, we count both people’s years of work together. Pension dates stay the same.',
@@ -66,10 +67,10 @@ function LossSchedule({ rows, inputs }) {
     <p role="status">{savings < 1 ? <b>This loss would not save you any federal tax. Your plan already shows no federal tax that it could lower.</b>
       : <><b>This could save about {money.format(savings)} in federal tax</b> over your whole plan.</>} You would still have {money.format(rows.at(-1).remaining)} of losses left to use.</p>
     <p>Losses first cancel out profits from other investments you sell. After that, they can lower your other income by up to $3,000 a year.</p>
-    <details><summary>What this leaves out</summary>
+    <Fold title="What this leaves out" value="State tax, benefit changes and wash sales">
       <p>If you buy the same or a very similar investment within 30 days before or after the sale, you usually can’t use the loss now. This is called a wash sale. <a href="https://www.irs.gov/publications/p550">IRS wash sale rules</a>, <a href="https://www.irs.gov/taxtopics/tc409">IRS loss rules</a></p>
       <p>This estimate keeps your income, sales and the taxed part of Social Security the same. It leaves out state tax, changes to benefits, and the extra tax you may owe later if you buy a replacement investment and it grows.</p>
-    </details>
+    </Fold>
     <div className="planning-scroll" role="region" tabIndex={0} aria-label="Estimated tax reduction by year">
       <table>
         <thead><tr>{['Year', 'Profit from sales', 'Profit canceled out', 'Taken off other income', 'Losses left for later', 'Tax without this loss', 'Tax with this loss', 'Estimated tax reduction'].map(title => <th key={title}>{title}</th>)}</tr></thead>

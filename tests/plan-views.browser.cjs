@@ -1,7 +1,7 @@
 // Run with Playwright on NODE_PATH after npm run build. No live plan data.
 const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
-const {openPlannerPage, openPageSection} = require('./menu-helpers.cjs');
+const {openPlannerPage, openPageSection, openSection} = require('./menu-helpers.cjs');
 
 async function check() {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -65,9 +65,12 @@ async function check() {
       await page.locator('.return-back').click();
       await page.locator('.workspace-plan :is(.outlook-main,.phone-answer)').waitFor();
       await openPlannerPage(page,'Accounts & contributions','Edit my plan');
-      const reserve=page.locator('[data-settings-title="Cash reserve and withdrawal order"]');
+      const heading=title=>page.locator('[data-settings-title="'+title+'"] .section-heading > h3:focus');
+      // On a phone the open section has the screen to itself, so go back to its list first.
+      const leaveSection=async()=>{ if (width===375) await page.locator('.section-back:visible').click(); };
       await page.locator('.accounts-view').getByRole('button',{name:/Edit cash reserve and withdrawal order/}).press('Enter');
-      await reserve.locator('[data-section-toggle][aria-expanded=true]:focus').waitFor();
+      await heading('Cash reserve and withdrawal order').waitFor();
+      await leaveSection();
       // The balances and the form that changes them are two tabs, in the same place on both pages.
       const accountViews = page.getByRole('navigation',{name:'Account views'});
       const place = ()=>accountViews.evaluate(el=>{ const {left,top}=el.getBoundingClientRect(); return [left,top+scrollY].map(Math.round); });
@@ -75,48 +78,53 @@ async function check() {
       const before = await place();
       await activate(accountViews,'Edit balances & contributions');
       assert.deepEqual(await place(),before);
-      const previews=page.locator('[data-settings-page=savings] .section-description');
-      assert.equal(await previews.count(),4);
-      for (const [index,topic] of [/brokerage/i,/cash to set aside/i,/employer match/i,/IRA and brokerage/i].entries()) {
-        const preview=previews.nth(index);
-        assert.ok(await preview.isVisible());
-        assert.match(await preview.innerText(),topic);
-        assert.ok(await preview.evaluate(el=>{
-          const toggle=el.closest('button,summary');
-          const descriptions=toggle.getAttribute('aria-describedby').split(' ');
-          return descriptions.includes(el.id) && descriptions.includes(toggle.querySelector('.section-value').id) &&
-            el.scrollWidth<=el.clientWidth+1 &&
-            (toggle.tagName==='SUMMARY' ? !toggle.parentElement.open : toggle.getAttribute('aria-expanded')==='false');
+      // Each row reads out its value. The section then explains what belongs in it.
+      const topics={'Cash and brokerage accounts':/brokerage/i,'Retirement accounts and HSA':/workplace plan, IRA/i,
+        'Cash reserve and withdrawal order':/cash to set aside/i,'Workplace and HSA contributions':/employer match/i,
+        'Additional contributions and account rules':/IRA and brokerage/i};
+      const rows=page.locator('.section-list .section-row:visible');
+      assert.deepEqual(await rows.evaluateAll(list=>list.map(row=>row.dataset.sectionRow)),Object.keys(topics));
+      for (const [title,topic] of Object.entries(topics)) {
+        assert.ok(await page.locator('[data-section-row="'+title+'"]').evaluate(row=>{
+          const value=row.querySelector('.section-value');
+          return row.getAttribute('aria-describedby').split(' ').includes(value.id) && value.scrollWidth<=value.clientWidth+1;
         }));
+        const section=await openSection(page,title);
+        await heading(title).waitFor();
+        assert.match(await section.locator('.section-heading + p').innerText(),topic);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       }
-      await previews.last().click();
-      await page.locator('details[data-settings-title="Additional contributions and account rules"][open] > summary').press('Space');
-      await page.locator('details[data-settings-title="Additional contributions and account rules"]:not([open])').waitFor();
-      await openPageSection(page,'Account balances');
-      await page.locator('[data-settings-page=savings] :focus').waitFor();
+      await page.keyboard.press('Escape');
+      await page.locator('[data-section-row="Additional contributions and account rules"]:focus').waitFor();
+      await openPageSection(page,'Cash and brokerage accounts');
+      await heading('Cash and brokerage accounts').waitFor();
+      await leaveSection();
       await activate(accountViews,'Your accounts');
       await page.locator('.accounts-view').waitFor();
       const sidebar = page.locator('#planner-sidebar');
-      const expectHealthcare = async () => {
-        await page.locator('.retirement-healthcare[open] > summary:focus').waitFor();
+      const expectHealthcare = async (target=heading('Healthcare in retirement')) => {
+        await target.waitFor();
         await sidebar.locator('[aria-current=page][aria-label="Enter healthcare costs"]').waitFor({state:'attached'});
         assert.equal(await sidebar.locator('[aria-current=page]').count(),1);
       };
       await openPlannerPage(page,'Enter healthcare costs','Edit my plan');
       await expectHealthcare();
+      await leaveSection();
       await openPageSection(page,'Everyday costs in retirement');
       await sidebar.locator('[aria-current=page][aria-label="Spending"]').waitFor({state:'attached'});
-      for (const [name,group] of [['Tax, Roth & HSA settings','Edit my plan'],['Projected healthcare costs','Tax & healthcare projections']]) {
-        await openPlannerPage(page,name,group);
-        // The way to change these costs sits with the page's own controls.
-        await page.getByRole('button',{name:name.startsWith('Tax') ? /^Enter healthcare costs before and after Medicare starts/ : 'Edit healthcare costs and Medicare start date'}).click();
-        await expectHealthcare();
-      }
+      // The way to change these costs sits with the page's own controls.
+      await openPlannerPage(page,'Tax, Roth & HSA settings','Edit my plan');
+      await (await openSection(page,'HSA eligibility')).getByRole('button',{name:'Enter healthcare costs'}).click();
+      await expectHealthcare(page.locator('[data-review-field=healthcarePre65] input:focus'));
+      await openPlannerPage(page,'Projected healthcare costs','Tax & healthcare projections');
+      await page.getByRole('button',{name:'Edit healthcare costs and Medicare start date'}).click();
+      await expectHealthcare();
       // Intercept the print call in this isolated page. No job is submitted.
       await page.evaluate(()=>{window.print=()=>{
         document.body.dataset.printed=document.querySelector('.planner-workspace').className;
       };});
       // Phones list Print under On this page.
+      await leaveSection();
       if (width===375) await openPageSection(page,'Print summary');
       else await page.locator('.page-navigation .save-pdf').click();
       await page.locator('body[data-printed~="workspace-plan"] .workspace-settings '

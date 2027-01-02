@@ -30,6 +30,9 @@ async function check({name,width,height,touch,quick,size}) {
     const seen = {};
     const visit = async (label,open)=>{
       await open();
+      // A link to one section opens it on its own screen on a phone. Its page header is one step back.
+      const back = page.locator('.section-back:visible');
+      if (await back.count()) await back.click();
       await page.locator('.overview-heading h2').filter({hasText:label}).waitFor();
       const boxes = await page.evaluate(controls=>{
         window.scrollTo(0,0);

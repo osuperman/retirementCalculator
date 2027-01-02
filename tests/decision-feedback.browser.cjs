@@ -93,7 +93,7 @@ async function check() {
       assert.equal((await result.innerText()).includes('Every schedule shows $0 moved to Roth'),!invested);
       if (!invested) {
         await result.getByRole('button',{name:'Edit balances & contributions'}).press('Enter');
-        await page.locator('[data-settings-title="Account balances"]:visible').first().waitFor();
+        await page.locator('[data-settings-title="Cash and brokerage accounts"] [data-balance] input:visible').first().waitFor();
       }
       await page.close();
     }

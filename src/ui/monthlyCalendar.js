@@ -2,7 +2,7 @@ import { budgetAtAge } from '../finance/lifestyle.js';
 import { personName } from '../finance/fieldLabels.js';
 import { HOME_COSTS } from '../finance/policy.js';
 import { monthlyBudget } from '../finance/schedule.js';
-import { COST_SECTIONS, healthcareSection, workingSection } from './navigation.js';
+import { COST_SECTIONS, healthcareHelpSection, healthcareSection, workingSection } from './navigation.js';
 import { monthNames } from './healthcareDates.js';
 import { yearInText } from './yearLabels.js';
 
@@ -137,7 +137,7 @@ export function monthDetail(row,rows,inputs,months,month) {
     } else add(costNames[key],amount,source(key,key==='expenseAmount'?1:0));
   }
   if (row.acaSubsidy>0) notes.push({text:'The plan subtracts estimated Marketplace premium assistance from costs before Medicare.',
-    source:spending(healthcareSection,'acaAnnualPremium','Edit Marketplace premiums')});
+    source:spending(healthcareHelpSection,'acaAnnualPremium','Edit Marketplace premiums')});
   // The annual projection rounds some costs before allocating monthly bills.
   // Show the difference explicitly instead of assigning it to a user entry.
   const adjustment=month.expenses-total(bills);

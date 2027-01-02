@@ -1,7 +1,7 @@
 // Run against the production build with a private, synthetic saved plan.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
-const {openPlannerPage,openPageSection}=require('./menu-helpers.cjs');
+const {openPlannerPage,openPageSection,openSection}=require('./menu-helpers.cjs');
 
 async function check() {
   const {startPlan}=await import('../src/ui/startPlan.js');
@@ -37,8 +37,7 @@ async function check() {
       assert.equal(await year.locator('.year-balance [data-money]').count(),0);
       const roth=year.locator('[data-event="transfer"] b');
       assert.equal(await roth.getAttribute('data-money'),'transfer');
-      await year.locator('.money-key summary').press('Enter');
-      await year.locator('.money-key[open] p').waitFor();
+      await year.locator('.money-key p').waitFor();
       for(const contrast of [false,true]) {
         await page.evaluate(on=>document.documentElement.toggleAttribute('data-contrast',on),contrast);
         const colors=await year.locator('.year-figures dd').evaluateAll(list=>list.map(el=>getComputedStyle(el).color));
@@ -48,13 +47,18 @@ async function check() {
       }
       await page.evaluate(()=>document.documentElement.removeAttribute('data-contrast'));
       await openPlannerPage(page,'Enter healthcare costs','Edit my plan');
-      const form=page.locator('.retirement-healthcare[open]');
-      await form.locator(':scope > summary:focus').waitFor();
-      const summary=form.locator(':scope > summary');
-      const labelledText=attribute=>summary.evaluate((el,attr)=>el.getAttribute(attr).split(/\s+/)
+      const form=page.locator('[data-settings-title="Healthcare in retirement"]');
+      const focused=form.locator('.section-heading > h3:focus');
+      await focused.waitFor();
+      const summary=form.locator('.section-heading');
+      const row=page.locator('[data-section-row="Healthcare in retirement"]');
+      const labelledText=(el,attribute)=>el.evaluate((el,attr)=>el.getAttribute(attr).split(/\s+/)
         .map(id=>document.getElementById(id).textContent.trim()).join(' '),attribute);
-      assert.equal(await summary.getAttribute('aria-label') || await labelledText('aria-labelledby'),'Healthcare before and after Medicare starts');
-      assert.match(await labelledText('aria-describedby'),/\$12,200.*\$6,350/);
+      for (const named of [form,row])
+        assert.equal(await labelledText(named,'aria-labelledby'),'Healthcare before and after Medicare starts');
+      assert.equal(await row.getAttribute('aria-current'),'true');
+      assert.match(await labelledText(row,'aria-describedby'),/\$12,200/);
+      assert.match(await summary.innerText(),/\$12,200.*\$6,350/s);
       await form.getByText(/we count 6 months before Medicare and 6 months with Medicare/).waitFor();
       const pre=form.getByLabel('Yearly healthcare costs before Medicare');
       const post=form.getByLabel('Yearly healthcare costs with Medicare');
@@ -67,18 +71,21 @@ async function check() {
       assert.equal(await page.locator('input[data-money]').count(),0);
       assert.equal(await plan.inputValue(),initial);
       await pre.fill('12500');
-      assert.match(await summary.innerText(),/\$12,500/);
+      for (const shown of [summary,row]) assert.match(await shown.textContent(),/\$12,500/);
       assert.ok(await pre.evaluate(el=>el===document.activeElement));
       await pre.press('Tab');
       assert.equal(await post.inputValue(),'6350');
       await post.fill('6500');
       await post.press('Tab');
       await openPlannerPage(page,'Spending','Edit my plan');
-      await page.locator('.settings-heading .healthcare-shortcut').press('Enter');
-      await form.locator(':scope > summary:focus').waitFor();
-      await form.locator(':scope > summary').press('Enter');
+      await openSection(page,'Healthcare in retirement');
+      await focused.waitFor();
+      await openSection(page,'Everyday costs in retirement');
+      assert.ok(await form.isHidden());
+      // On a phone the open section has the screen to itself, so the page menu is beside the list.
+      if (width===375) await page.locator('.section-back:visible').click();
       await openPageSection(page,'Healthcare before and after Medicare starts');
-      await form.locator(':scope > summary:focus').waitFor();
+      await focused.waitFor();
       assert.equal(await pre.inputValue(),'12500');
       assert.equal(await post.inputValue(),'6500');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

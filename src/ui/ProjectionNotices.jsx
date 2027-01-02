@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { buildReviewItems } from './reviewModel.js';
 import { ReviewActions } from './ReviewActions.jsx';
+import { Fold } from './SectionRow.jsx';
 import { reviewTopics } from './sectionSummaries.js';
 
 // A hypothetical change can trigger notices for fields that do not exist in
@@ -23,11 +24,12 @@ export function ProjectionNotices({inputs,notices,results,currentNotices=results
       existing.owner===target.owner && existing.fields.includes(target.fields[0]))));
   if (!items.length) return null;
   const first=items[0];
-  return <details className={'notice projection-notices '+className} data-level={items.some(item=>item.blocking) ? 'warning' : undefined}>
-    <summary>{currentNotices.includes(first.message) ? first.blocking && 'Must fix: ' : 'Preview only: '}{reviewTopics(items)}</summary>
+  const label=!currentNotices.includes(first.message) ? 'Preview only: ' : first.blocking ? 'Must fix: ' : '';
+  return <Fold className={'notice projection-notices '+className} data-level={items.some(item=>item.blocking) ? 'warning' : undefined}
+    title={label+reviewTopics(items)} value={items.length+(items.length===1?' item':' items')}>
     {items.map(item=><ProjectionNotice key={item.message} item={item}
       previewOnly={!currentNotices.includes(item.message)} {...actions}/>)}
-  </details>;
+  </Fold>;
 }
 
 export function ProjectionBlocker({inputs,results,onGo,onYear,onSetting,children}) {
@@ -37,6 +39,6 @@ export function ProjectionBlocker({inputs,results,onGo,onYear,onSetting,children
   return <div className="projection-blocker">
     <strong>{children}</strong>
     {cause ? <ProjectionNotice item={cause} {...{onGo,onYear,onSetting}}/> :
-      <button type="button" className="text-action" onClick={()=>onGo({tab:'settings',page:'basics'})}>Edit ages and dates in Basics</button>}
+      <button type="button" className="text-action" onClick={()=>onGo({setting:'planThroughAge'})}>Edit ages and dates in Basics</button>}
   </div>;
 }

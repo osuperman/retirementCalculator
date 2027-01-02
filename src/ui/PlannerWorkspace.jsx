@@ -8,7 +8,7 @@ import { fieldLabel, personName } from '../finance/fieldLabels.js';
 import { fieldLabels } from './searchFields.js';
 import { ReviewActions } from './ReviewActions.jsx';
 import { reviewTopics } from './sectionSummaries.js';
-import { PAGE_TITLES, SETTINGS_PAGES, PLANNER_MENU, YEAR_TABS, SettingsPageContext, healthcareSection, healthcareShortcut, reviewTitle } from './navigation.js';
+import { PAGE_TITLES, SETTINGS_PAGES, PLANNER_MENU, YEAR_TABS, SettingsPageContext, healthcareSection, reviewTitle } from './navigation.js';
 import { ReviewContext, ReviewLinkContext } from './ReviewContext.js';
 import { navigationYears } from './yearNavigation.js';
 import { InheritanceNotice } from './InheritanceNotice.jsx';
@@ -20,11 +20,13 @@ import { roundingNote, yearAnswer } from './yearAnswer.js';
 import { withdrawalLabel } from './accountPalette.js';
 import { yearFigures } from './projectionView.js';
 import { fieldMoneyRole, moneyRole } from './moneyRoles.js';
+import { Fold } from './SectionRow.jsx';
 import { MoneyKey } from './MoneyKey.jsx';
 import { HelpWord } from './HelpTip.jsx';
 import { fieldHelp } from './fieldHelp.js';
 import { findSection, revealSection } from './revealSection.js';
 import { Dialog } from './Dialog.jsx';
+import { SectionList } from './SectionList.jsx';
 import './PlannerNavigation.css';
 
 export function NumericField({ value, onValue, nullable = false, emptyZero = false, wholeRange, reject, ...props }) {
@@ -304,24 +306,17 @@ export function SettingsPage({ id, children }) {
   return <div data-settings-page={id} hidden={useContext(SettingsPageContext) !== id}>{children}</div>;
 }
 
-export function ReviewPrompt({reviews,triggerRef,onOpen,hidden}) {
-  const single=reviews.length===1;
-  return <button type="button" className="panel-review-link" data-must-fix={Boolean(reviews[0].blocking)} ref={triggerRef} hidden={hidden} onClick={onOpen} aria-controls="plan-review">
-    <strong>{single ? '1 item to review' : reviews.length+' items to review'}</strong>
-    <span>{reviews[0].blocking && 'Must fix: '}{reviewTopics(reviews)}</span>
-    <span className="review-cta">{single ? 'Review item' : 'Review items'}</span>
-  </button>;
-}
-
-export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeReview, onTool, guided, setSetupFooter, reviewRequest, setReviewRequest, onCloseReview, reviewPrompt, sectionRequest, onSections, onSection, reviews = [], inputs, active = true, onYear }) {
+export function SettingsWorkspace({ children, page, setPage, view, onView, onOpenSection, onLeaveSection, onPage, onBeforeReview, onTool, guided, setSetupFooter, reviewRequest, setReviewRequest, onCloseReview, sectionRequest, onSections, reviews = [], inputs, active = true, onYear }) {
   const root = useRef(null);
   const [reveal, setReveal] = useState(null);
   const show = useCallback((element, focusInput = false) => {
     if (!element) return;
     setReviewRequest(0);
-    setPage(element.closest('[data-settings-page]').dataset.settingsPage);
+    const target = element.closest('[data-settings-page]').dataset.settingsPage;
+    setPage(target);
+    onView(old => ({chosen:{...old.chosen,[target]:element.closest('.list-section')?.id ?? old.chosen[target]},open:true}));
     setReveal({ element, focusInput });
-  }, [setPage,setReviewRequest]);
+  }, [setPage,setReviewRequest,onView]);
   const reviewSetting = useCallback((target, button) => {
     if (target.tool) return onTool(target);
     onBeforeReview?.();
@@ -347,19 +342,12 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
   // The menu lists what is really on each page, so it always matches the plan type and names.
   useEffect(() => {
     onSections?.([...root.current.querySelectorAll('[data-settings-title]')]
-      .filter(item => !item.parentElement.closest('[data-settings-title]'))
       .map(item => ({ page: item.closest('[data-settings-page]').dataset.settingsPage, title: item.dataset.settingsTitle })));
   }, [inputs, onSections]);
   const step = SETTINGS_PAGES.findIndex(([id]) => id === page);
-  const [, , description] = SETTINGS_PAGES[step];
   const [previous, next] = [SETTINGS_PAGES[step - 1], SETTINGS_PAGES[step + 1]];
   return <ReviewContext.Provider value={reviews}><SettingsPageContext.Provider value={page}><section className="settings-workspace" aria-label={PAGE_TITLES.settings}>
-    <div className="settings-heading"><p><strong>{guided ? 'Step' : 'Page'} {step + 1} of {SETTINGS_PAGES.length}</strong></p><p>{description}</p>{' '}
-      {['spending','taxes'].includes(page) && <button type="button" className="text-action healthcare-shortcut" aria-label={healthcareShortcut+' before and after Medicare starts'}
-        onClick={()=>onSection('settings',healthcareSection)}>{healthcareShortcut}</button>}
-    </div>
     <div ref={root} className="settings-editor" tabIndex={-1}>
-      {reviewPrompt}
       <section id="plan-review" hidden={!reviewRequest} className="plan-review" aria-labelledby="review-heading">
         <div className="review-heading">
           <h2 id="review-heading" aria-live="polite">{reviews.length===1 ? '1 item to review' : reviews.length ? reviews.length+' items to review' : 'Nothing left to check'}</h2>
@@ -376,7 +364,9 @@ export function SettingsWorkspace({ children, page, setPage, onPage, onBeforeRev
           </div>}
         </li>)}</ol>}
       </section>
-      <ReviewLinkContext.Provider value={reviewSetting}>{children}</ReviewLinkContext.Provider>
+      <ReviewLinkContext.Provider value={reviewSetting}>
+        <SectionList {...{page,view,onView}} onOpen={onOpenSection} onLeave={onLeaveSection}>{children}</SectionList>
+      </ReviewLinkContext.Provider>
       <div className="settings-end">
       {!guided && <div ref={setSetupFooter}/>}
       <nav className="settings-steps" aria-label="Move between pages">
@@ -443,7 +433,7 @@ function BrokerageSale({ row, inputs, money, factor, onSetting }) {
   </div>;
 }
 
-export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, onSelect, onShowAll, onReport, onSetting, missingBudget, onSpending, real, inflation, firstYear, couple, composition, children, fundingExplanation, road, onOpen, deposit, status }) {
+export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, onSelect, onShowAll, onReport, onSetting, missingBudget, onSpending, real, inflation, firstYear, couple, composition, children, funding, fundingExplanation, road, onOpen, deposit, status }) {
   const [showZeros, setShowZeros] = useState(false);
   const id = useId();
   if (!row) return null;
@@ -566,13 +556,13 @@ export function YearInspector({ tab, setTab, row, rows, years, inputs, hidden, o
         {zeroToggle}
         <div className="year-groups">{group(1)}{group(3)}</div>
         {children}
-        {fundingExplanation && <details className="year-why"><summary>How the planner calculated withdrawals by account</summary>{fundingExplanation}</details>}
+        {fundingExplanation && <Fold className="year-why" title="How the planner calculated withdrawals by account" {...funding}>{fundingExplanation}</Fold>}
         <p className="muted">Roth conversions transfer assets between accounts; they are not spending withdrawals. Employer Roth is included in the Roth total, and SEPP is included in the traditional IRA total.</p>
       </>)}
       {panel('taxes', <>
         {zeroToggle}
         <div className="year-groups">{group(0)}{group(2)}</div>
-        <details className="raw-year"><summary>All calculated fields for this year</summary><p>Unadjusted engine output in future dollars; includes flags and per-owner detail.</p><pre>{JSON.stringify(row,null,2)}</pre></details>
+        <Fold className="raw-year" title="All calculated fields for this year" value="Future dollars"><p>Unadjusted engine output in future dollars; includes flags and per-owner detail.</p><pre>{JSON.stringify(row,null,2)}</pre></Fold>
       </>)}
       <InheritanceNotice deposit={deposit}/>
     </div>

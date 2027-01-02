@@ -8,11 +8,12 @@ import { newInheritance } from '../src/finance/inheritances.js';
 import {
   careSummary, debtsSummary, feesSummary, homeSummary, movingSummary, propertiesSummary,
   inheritanceSummary, marketSummary, cutsSummary,
-  balancesSummary, reserveSummary, workplaceSummary, additionalSummary,
+  balancesSummary, hsaPaymentsSummary, hsaSummary, medicareIncomeSummary, medicareSummary,
+  retirementAccountsSummary, socialSecurityDetailsSummary, survivorSummary, reserveSummary, workplaceSummary, additionalSummary,
   annualSummary, workingSummary, retirementSummary, healthcareSummary, sectionCheck,
   rothSummary, advancedTaxSummary, personTaxSummary, taxReturnSummary,
   reviewSections, reviewTopics, contributionEntries, contributionsSummary, budgetSummary,
-  householdSummary, agesSummary, growthSummary, incomeSummary, pensionSummary,
+  householdSummary, agesSummary, growthSummary, paySummary, socialSecuritySummary, pensionSummary,
 } from '../src/ui/sectionSummaries.js';
 import { costGroup, sections } from '../src/ui/costFields.js';
 
@@ -39,14 +40,17 @@ test('Basics reflects household, retirement timing and entered rates including z
 });
 
 test('income distinguishes confirmed zero salary and the full retirement benefit from the claiming age', () => {
-  assert.equal(incomeSummary(blank).value, 'Not entered');
-  assert.equal(incomeSummary({ ...blank, ssIncome: 30000 }).value, 'Salary not entered');
-  assert.equal(incomeSummary({ ...blank, salaryConfirmed: true }).value, '$0 yearly salary');
+  assert.equal(paySummary(blank).value, 'Not entered');
+  assert.equal(paySummary({ ...blank, salaryConfirmed: true }).value, '$0 yearly salary');
+  assert.equal(paySummary({ ...blank, partTimeIncome: 15000 }).value, '$15,000 a year part-time');
   const person = { salaryIncome: 120000, ssIncome: 34000, ssAge: 62, pensionIncome: 18000, pensionStartAge: 65 };
-  assert.equal(incomeSummary(person).value, '$120,000 yearly salary');
-  assert.match(incomeSummary(person).detail, /\$34,000 a year at full retirement age.*Start age 62/);
+  assert.equal(paySummary(person).value, '$120,000 yearly salary');
+  assert.equal(socialSecuritySummary(blank).value, 'Not entered');
+  assert.deepEqual(socialSecuritySummary(person), {
+    value: '$34,000 a year at full retirement age', amount: 34000, role: 'in', detail: 'Start age 62',
+  });
   assert.equal(pensionSummary(blank).value, 'No pension');
-  assert.match(incomeSummary(person, true).value, /Pension \$18,000 a year from age 65/);
+  assert.equal(pensionSummary(person).value, '$18,000 a year from age 65');
 });
 
 test('a saved Roth schedule takes precedence over amounts by age, including an empty schedule', () => {
@@ -131,8 +135,8 @@ test('each review field has a home and duplicate fields in one notice count only
   const inputs = { mode: 'couple', couple: { primary: { name: 'Sam' }, spouse: { name: 'Lee' } } };
   const items = buildReviewItems(['Lee: What this employer paid you last year',
     'Sam: Your salary is missing', 'Unknown notice', '2030: Annual notice'], inputs);
-  assert.equal(sectionCheck(items, 'tax', 'spouse'), 'Enter last year’s pay');
-  assert.equal(sectionCheck(items, 'tax', 'primary'), '');
+  assert.equal(sectionCheck(items, 'retirementAccounts', 'spouse'), 'Enter last year’s pay');
+  assert.equal(sectionCheck(items, 'retirementAccounts', 'primary'), '');
   assert.equal(sectionCheck(items, 'income', 'primary'), 'Enter your salary');
   assert.equal(sectionCheck(items, 'income', 'spouse'), '');
 });
@@ -294,45 +298,42 @@ test('stock shares identify the account or range without implying a portfolio al
   assert.equal(feesSummary({ ...inputs, iraStockWeight: 0 }).detail, '2 accounts, 0%–60% in stocks');
 });
 
-test('balance totals count named accounts once and use the plan balance for an older list', () => {
+test('SR10: balance totals count named accounts once and use the plan balance for an older list', () => {
   assert.equal(balancesSummary(blank).value, 'Not entered');
+  assert.equal(balancesSummary(blank, 'shared').value, 'Not entered');
   const inputs = {
     ...blank, balanceCash: 0, balanceInherited: 30000, rothBasis: 1000, creditCardDebt: 600,
     accountList: { balanceCash: [{ name: 'Checking', institution: '', amount: 0 }] },
   };
-  assert.deepEqual(balancesSummary(inputs), { value: '$0 total', detail: '1 account' });
+  assert.deepEqual(balancesSummary(inputs, 'shared'), { value: '$0 total', detail: '1 account' });
   inputs.balanceCash = 1250;
   inputs.accountList.balanceCash.push({ name: 'Savings', institution: '', amount: 1250 });
   inputs.balanceRoth401k = 5000;
-  assert.deepEqual(balancesSummary(inputs), { value: '$6,250 total', detail: '3 accounts' });
+  assert.deepEqual(balancesSummary(inputs, 'shared'), { value: '$1,250 total', detail: '2 accounts' });
+  assert.deepEqual(balancesSummary(inputs), { value: '$5,000 total', detail: '1 account' });
   inputs.balanceCash = 980;
-  assert.equal(balancesSummary(inputs).value, '$5,980 total');
+  assert.equal(balancesSummary(inputs, 'shared').value, '$980 total');
 });
 
-test('couple balance rows distinguish the shared accounts, personal balances and yearly transfers', () => {
+test('SR10: couple balance rows distinguish the shared accounts, personal balances and yearly transfers', () => {
   const shared = { balanceCash: 10000, balanceTaxable: 300000, balance401k: 10000 };
-  assert.deepEqual(balancesSummary(shared, 'shared'), { value: '$310,000 total', detail: 'Cash and brokerage' });
+  assert.deepEqual(balancesSummary(shared, 'shared'), { value: '$310,000 total', detail: '2 accounts' });
   const person = { balanceCash: 10000, balance401k: 500000, balanceTradIra: 90000,
     contrib401k: 15000, contribMatch: 6000, contribHsa: 3000, contribRothIra: 7000 };
-  assert.deepEqual(balancesSummary(person, 'spouse'), {
-    value: '$590,000 total', detail: '$24,000 a year in contributions', detailAmount: 24000, role: 'transfer',
-  });
+  assert.deepEqual(balancesSummary(person), { value: '$590,000 total', detail: '2 accounts' });
   assert.deepEqual(workplaceSummary(person), {
     value: '$24,000 a year', amount: 24000, role: 'transfer', detail: 'Includes $6,000 employer match', detailAmount: 6000,
   });
   assert.equal(workplaceSummary(blank).value, 'Not entered');
 });
 
-test('additional contributions show entries from both people before any projected limits', () => {
+test('SR10: additional contributions add one person’s entries before any projected limits', () => {
   assert.equal(additionalSummary(blank).value, 'No additional contributions');
   const inputs = startPlan(ages, ages);
   Object.assign(inputs.couple.primary, { name: 'Sam', contribTradIra: 2500, contribRothIra: 4500 });
   Object.assign(inputs.couple.spouse, { name: 'Lee', contribTaxable: 5000, contrib401k: 18000 });
-  assert.equal(additionalSummary(inputs.couple.primary).value, '$7,000 a year');
-  assert.deepEqual(additionalSummary(inputs), {
-    value: '$12,000 a year', amount: 12000, role: 'transfer',
-    detail: 'Sam $7,000, Lee $5,000', detailAmount: [7000, 5000],
-  });
+  assert.deepEqual(additionalSummary(inputs.couple.primary), { value: '$7,000 a year', amount: 7000, role: 'transfer' });
+  assert.equal(additionalSummary(inputs.couple.spouse).value, '$5,000 a year');
 });
 
 test('withdrawal order shows only an active cash reserve', () => {
@@ -342,4 +343,24 @@ test('withdrawal order shows only an active cash reserve', () => {
     value: 'Use cash first', detail: 'No cash reserve',
   });
   assert.equal(reserveSummary({ ...plan, cashReserveFloor: 0 }).detail, 'No cash reserve');
+});
+
+test('SR10: the split healthcare and tax sections show their own values', () => {
+  assert.equal(medicareSummary({ ...blank, currentAge: 50, projectionStartYear: 2026 }).value, 'January 2041');
+  assert.equal(hsaPaymentsSummary([blank]).value, 'Not entered');
+  assert.equal(hsaPaymentsSummary([{ useHsaPayments: false, hsaQualifiedExpenses: 2000 }]).value, 'Off');
+  assert.deepEqual(hsaPaymentsSummary([{ hsaQualifiedExpenses: 2000, hsaQualifiedPremiums: 1000 },
+    { useHsaPayments: false, hsaQualifiedExpenses: 4000 }]), { value: 'Up to $3,000 a year', amount: 3000, role: 'transfer' });
+  assert.equal(retirementAccountsSummary({}).value, 'Roth start year not entered');
+  assert.deepEqual(retirementAccountsSummary({ rothFirstContributionYear: 2015, rothConversions: [{}, {}], useSepp: true }),
+    { value: 'Roth IRA since 2015', detail: '2 past Roth moves, fixed early payments' });
+  assert.equal(hsaSummary({}).value, 'Not entered');
+  assert.deepEqual(hsaSummary({ hsaCoverage: 'family', hsaEligibleMonths: 6 }), { value: 'Family plan', detail: '6 eligible months a year' });
+  assert.equal(socialSecurityDetailsSummary({ ssClaimMonth: 7 }).value, 'No benefit entered');
+  assert.equal(socialSecurityDetailsSummary({ ssIncome: 24000, ssClaimMonth: 7 }).value, 'Starts in July');
+  assert.equal(survivorSummary({}).value, 'Not entered');
+  assert.equal(survivorSummary({ survivorSsAnnual: 9000 }).value, '$9,000 a year in survivor benefits');
+  assert.match(survivorSummary({ deathYear: 2050 }).value, /2050/);
+  assert.deepEqual(medicareIncomeSummary({ taxableOrdinaryYield: 0.02, historicalMagi: { 2025: 90000, 2024: 80000 } }),
+    { value: '2% interest and dividends', detail: 'Past income entered for 2024 and 2025' });
 });

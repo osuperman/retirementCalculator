@@ -1,7 +1,7 @@
 // Fictional plans only. Run against the isolated financial audit build.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
-const {openPlannerPage,openPageSection}=require('./menu-helpers.cjs');
+const {openPlannerPage,openPageSection,openSection}=require('./menu-helpers.cjs');
 const button=(scope,name)=>scope.getByRole('button',{name,exact:true});
 
 async function audit(){
@@ -85,13 +85,14 @@ async function audit(){
     const ny=await open({...zero,baseExpenses:2000,inheritances:[ira]});
     async function exclusion(){
       await openPlannerPage(ny,'Inheritances & other changes','Edit my plan');
-      const section=ny.locator('[data-settings-title="Inherited retirement account / BCO"]');
-      const display=section.locator('[data-section-toggle]');
-      if(await display.getAttribute('aria-expanded')==='false')await display.click();
-      const entry=section.locator('details[data-inheritance-index]').first();
-      if(await entry.getAttribute('open')===null)await entry.locator('summary').click();
-      return entry.getByLabel(/Your annual New York exclusion/);
+      const section=await openSection(ny,'Inherited retirement account / BCO');
+      await section.locator('.inherit-item .section-row').first().click();
+      return section.locator('dialog[open]').getByLabel(/Your annual New York exclusion/);
     }
+    const done=async()=>{
+      await button(ny.locator('dialog[open]'),'Done').click();
+      await ny.locator('dialog[open]').waitFor({state:'detached'});
+    };
     const field=await exclusion();
     await ny.setViewportSize({width:390,height:844});
     await ny.evaluate(()=>{document.documentElement.dataset.reading='extra';});
@@ -99,6 +100,7 @@ async function audit(){
     await field.press('Tab');
     assert.ok(!await field.evaluate(el=>el.checkValidity()) || await field.getAttribute('aria-invalid')==='true');
     assert.equal((await stored(ny)).scenarios[0].inputs.inheritances[0].nyExclusionLimit,undefined);
+    await done();
     await openPlannerPage(ny,'Summary');
     await button(ny,'Fix to save').press('Enter');
     await ny.locator('[data-review-field="nyExclusionLimit"] input:focus').waitFor();
@@ -107,6 +109,7 @@ async function audit(){
     await field.press('Tab');
     assert.ok(await field.evaluate(el=>el.checkValidity()));
     await ny.setViewportSize({width:1536,height:780});
+    await done();
     await ny.locator('#save-current-plan').click();
     await ny.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).scenarios[0].inputs.inheritances[0].nyExclusionLimit===20000,STORE_KEY);
     await ny.reload();

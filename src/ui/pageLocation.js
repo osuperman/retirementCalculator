@@ -41,7 +41,6 @@ function createLocation() {
 function pageTargets(root, active, links) {
   if (active === 'settings') {
     return [...root.querySelectorAll('[data-settings-page]:not([hidden]) [data-settings-title]')]
-      .filter(node => !node.parentElement.closest('[data-settings-title]'))
       .map(node => ({ node, label:node.dataset.settingsTitle }));
   }
   const targets = links.filter(link => link.anchor).map(link => ({ ...link, node:findPageAnchor(link.anchor) }))
@@ -65,19 +64,19 @@ export function usePageLocation(enabled, active, page) {
         view = root.querySelector('.planner-page:not([hidden]) [data-page-view]')?.dataset.pageView || '';
       }
       const markers = [];
-      const expanded=[];
+      const expanded=[]; // Edit my plan shows one section at a time.
       for (const { node, label, nested } of targets) {
         if (node.parentElement.closest('details:not([open])')) continue;
         const { top, bottom, height } = pageAnchorStart(node).getBoundingClientRect();
         if (!height) continue;
         markers.push({ label, top, bottom, nested, focused:node.contains(document.activeElement) });
-        if (active==='settings' && (node.open || node.querySelector(':scope > [data-section-toggle][aria-expanded=true]'))) {
+        if (active==='settings') {
           const month=node.querySelector('[data-budget-month][aria-expanded=true]');
-          expanded.push({label,detail:month?.dataset.trailLocation || label});
+          expanded.push(month?.dataset.trailLocation || label);
         }
       }
       markers.sort((a,b) => a.top - b.top);
-      const section = readingSection(markers, {
+      const section = active==='settings' ? markers[0]?.label ?? null : readingSection(markers, {
         start:workspaceScrollOffset(), height:window.innerHeight, scroll:window.scrollY,
         end:window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2,
       });
@@ -85,7 +84,7 @@ export function usePageLocation(enabled, active, page) {
       // the first anchor. Other pages start with their first visible heading.
       const first = !view && markers[0]?.top < window.innerHeight ? markers[0].label : null;
       const scrolled = window.scrollY > 0;
-      const openSection=expanded.find(item=>item.label===section)?.detail || (expanded.length===1 && !section ? expanded[0].detail : null);
+      const openSection=expanded[0] ?? null;
       location.update({ section:section || (scrolled ? first : null), openSection, first, view, available, scrolled });
     }
     function schedule() {

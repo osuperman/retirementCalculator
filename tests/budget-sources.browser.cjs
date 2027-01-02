@@ -1,7 +1,7 @@
 // Exercise the built app with fictional plans in an isolated browser context.
 const { chromium }=require('playwright');
 const assert=require('node:assert/strict');
-const {openPlannerPage,openFold}=require('./menu-helpers.cjs');
+const {openPlannerPage,openFold,openSection}=require('./menu-helpers.cjs');
 const button=(root,name)=>root.getByRole('button',{name,exact:true});
 const built=process.env.BUDGET_BUILD || 'dist';
 async function run() {
@@ -41,8 +41,15 @@ async function run() {
       return route.fulfill({path:built+(path==='/'?'/index.html':path)});
     });
     await page.goto('http://localhost/');
-    const section=page.locator('details[data-settings-title="Everyday costs in retirement"]');
-    const heading=section.locator(':scope > summary');
+    const title='Everyday costs in retirement';
+    const section=page.locator('[data-settings-title="'+title+'"]');
+    const heading=page.locator('[data-section-row="'+title+'"]');
+    const screen=page.locator('dialog[open]');
+    const closeScreen=async row=>{
+      await page.keyboard.press('Escape');
+      await screen.waitFor({state:'detached'});
+      assert.ok(await button(section,row).evaluate(el=>el===document.activeElement),'Closing returns to '+row);
+    };
     const answer=section.locator('.budget-answer');
     const unit=section.getByRole('group',{name:'Enter amounts'});
     const firstCost=section.locator('[data-budget-field=essential][data-budget-index="0"]');
@@ -51,12 +58,16 @@ async function run() {
     await store(annual);
     assert.equal(await page.locator('.spending-fold .everyday-comparison tbody tr').count(),1);
     await openPlannerPage(page,'Spending','Edit my plan');
-    await heading.click();
+    await openSection(page,title);
     const originalExport=await page.locator('#settings-export-textarea').inputValue();
     assert.equal(await answer.locator('.budget-monthly').innerText(),'$668.75 a month');
     assert.equal(await answer.locator('.budget-annual').innerText(),'$8,025 a year');
     assert.match(await answer.innerText(),/Extras are \$0/);
     assert.equal(await section.locator('.rb-preview').count(),0);
+    const editCategories=button(section,'Edit categories');
+    assert.match(await editCategories.innerText(),/2 categories/);
+    await editCategories.press('Enter');
+    await screen.getByRole('heading',{name:'Edit categories'}).waitFor();
     assert.equal(await firstCost.inputValue(),'1000');
     const firstCategory=section.locator('.rb-category').first();
     const boxes=firstCategory.locator('.rb-caption, .rb-amount input');
@@ -75,19 +86,30 @@ async function run() {
     assert.equal(await page.locator('#settings-export-textarea').inputValue(),originalExport);
     await firstCost.fill('1200');
     assert.equal(await hint.innerText(),'$100 a month');
+    assert.match(await screen.locator('.dialog-actions').innerText(),/Draft: \$685.42 a month/,'The draft total stays in view while typing');
+    await button(screen,'Done').click();
+    // The section says that the change is waiting. The plan keeps its own amount.
     assert.match(await section.locator('.rb-feedback').innerText(),/Draft: \$685.42 a month/);
+    assert.match(await editCategories.innerText(),/Draft/);
+    assert.match(await heading.innerText(),/Changes not applied/);
+    assert.ok(await button(section,'Apply budget').isEnabled());
     assert.equal(await answer.locator('.budget-annual').innerText(),'$8,025 a year');
+    await editCategories.click();
+    assert.equal(await firstCost.inputValue(),'1200','The draft survives closing the screen');
     await firstCost.fill('1000');
-    await section.locator('[data-jump=level] > summary').click();
+    await closeScreen('Edit categories');
+    assert.ok(await button(section,'Apply budget').isDisabled());
     const level=section.locator('[data-jump=level] select');
     await level.selectOption('essential');
     assert.match(await section.locator('[data-jump=level]').innerText(),/Both levels give the same budget/);
     assert.match(await section.locator('.rb-feedback').innerText(),/No change/);
     await level.selectOption('desired');
     await search('How the test works');
-    await section.locator('[data-budget-test][open] details[open] > summary:focus').waitFor();
+    await screen.getByText('How the test works.',{exact:true}).waitFor();
+    await closeScreen('Test a different budget');
     await search('Preview extra travel');
-    await section.locator('[data-budget-test] button[aria-haspopup=dialog]:focus').waitFor();
+    await screen.locator('[data-budget-test] button[aria-haspopup=dialog]:focus').waitFor();
+    await closeScreen('Test a different budget');
     assert.equal(await page.locator('#settings-export-textarea').inputValue(),originalExport);
     assert.deepEqual(await read(),annual);
     await store(plan);
@@ -99,15 +121,19 @@ async function run() {
     const row=await heading.boundingBox();
     await page.mouse.move(row.x+row.width-22,row.y+row.height/2);
     await page.mouse.down();
-    await page.waitForFunction(()=>document.querySelector('.return-current span')?.textContent==='Everyday costs in retirement');
     const pressed=await heading.boundingBox();
     await page.mouse.up();
-    assert.equal(pressed.y,row.y,'The row must stay under the pointer while Recent pages updates');
-    assert.ok(await section.evaluate(node=>node.open),'One click on the chevron should open the budget');
-    await heading.press('Space');
-    assert.ok(await section.evaluate(node=>!node.open));
+    assert.equal(pressed.y,row.y,'The row must stay under the pointer');
+    await section.waitFor();
+    assert.equal(await heading.getAttribute('aria-current'),'true','One click on the value should open the budget');
+    await page.waitForFunction(title=>document.querySelector('.return-current span')?.textContent===title,title);
+    assert.equal((await heading.boundingBox()).y,row.y,'The row stays in place while Recent pages updates');
+    const debts=page.locator('[data-section-row="Debts and loans"]');
+    await debts.press('Space');
+    assert.ok(await section.isHidden());
     await heading.press('Enter');
-    assert.ok(await section.evaluate(node=>node.open));
+    await section.waitFor();
+    assert.equal(await debts.getAttribute('aria-current'),null);
     await page.setViewportSize({width:1536,height:780});
     const comparison=section.locator('.everyday-comparison');
     await comparison.getByRole('heading',{name:'Everyday budget in your plan'}).waitFor();
@@ -115,28 +141,30 @@ async function run() {
     assert.match(await comparison.innerText(),/\$5,666.67 a month\s+\$68,000 a year/);
     assert.match(await comparison.innerText(),/\$24,000/);
     assert.equal(await comparison.locator('table').count(),0);
-    const categories=section.locator('[data-jump=categories]');
-    assert.ok(await categories.evaluate(node=>node.open));
     const test=section.locator('[data-budget-test]');
-    assert.equal(await test.evaluate(node=>node.open),false);
-    await categories.locator(':scope > summary').click();
-    assert.equal(await categories.evaluate(node=>node.open),false);
+    assert.equal(await screen.count(),0);
+    assert.ok(await firstCost.isHidden() && await test.isHidden(),'The section lists its three jobs and opens none of them');
     await search('Edit essentials');
-    await section.locator('[data-budget-field="essential"]:focus').waitFor();
+    await screen.locator('[data-budget-field="essential"]:focus').waitFor();
+    await closeScreen('Edit categories');
     await search('Choose what to include');
-    await section.locator('[data-jump=level][open] select:focus').waitFor();
+    await section.locator('[data-jump=level] select:focus').waitFor();
+    assert.equal(await screen.count(),0);
     await level.selectOption('essential');
     assert.match(await section.locator('.rb-feedback').innerText(),/\$2,000 less/);
     await level.selectOption('desired');
     await search('Change spending by age');
-    await section.locator('[data-jump=phases][open] > summary:focus').waitFor();
+    await screen.locator('[data-jump=phases] button:focus').waitFor();
+    await closeScreen('Change spending by age');
     await search('Tested budget');
-    await section.locator('[data-budget-test][open] > summary:focus').waitFor();
+    await screen.locator('[data-budget-test]').waitFor();
     await test.getByText(/Preview only/).first().waitFor({timeout:30000});
     await button(test,'Try another amount').click();
     await page.locator('.scenario-custom input:focus').waitFor();
+    assert.equal(await screen.count(),0,'The test closes before another page opens');
     await search('Desired');
-    await section.locator('[data-budget-category="0"]:focus').waitFor();
+    await screen.locator('[data-budget-category="0"]:focus').waitFor();
+    await closeScreen('Edit categories');
     await search('Bills');
     const detail=page.locator('[data-month-detail="1"]');
     await detail.waitFor();
@@ -166,7 +194,7 @@ async function run() {
     await openPlannerPage(page,'Quick edits','Edit my plan');
     // The amount is in the panel, so the link opens the page it names.
     await button(page,'Edit retirement costs in Spending').click();
-    await page.locator('details[data-settings-title="Everyday costs in retirement"][open]').waitFor();
+    await section.waitFor();
     assert.equal(await modal.count(),0);
     await openPlannerPage(page,'Summary');
     await openFold(page,'.spending-fold');
@@ -210,7 +238,9 @@ async function run() {
     await page.setViewportSize({width:390,height:844});
     await search('Essentials only');
     await comparison.waitFor();
-    await section.locator('[data-budget-field="essential"]:focus').waitFor();
+    await screen.locator('[data-budget-field="essential"]:focus').waitFor();
+    assert.ok(await screen.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await closeScreen('Edit categories');
     await comparison.evaluate(el=>window.scrollBy(0,el.getBoundingClientRect().top-110));
     await shot(comparison,'budget-phone');
     assert.ok(await comparison.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
@@ -281,15 +311,15 @@ async function run() {
       ['Dining out',180],['Phone and internet',300]].map(([label,essential])=>({label,essential,desired:essential}));
     await store({...annual,baseExpenses:21000,lifestyleBudget:{...annual.lifestyleBudget,items}});
     await openPlannerPage(page,'Spending','Edit my plan');
-    await heading.click();
+    await openSection(page,title);
+    await editCategories.click();
     await page.evaluate(()=>document.fonts.ready);
     const rows=section.locator('.rb-category');
     assert.equal(await rows.count(),6);
     const rowsHeight=()=>rows.evaluateAll(nodes=>
       nodes.at(-1).getBoundingClientRect().bottom-nodes[0].getBoundingClientRect().top);
     const vehicle=rows.getByText('Vehicle insurance and upkeep',{exact:true}).filter({visible:true});
-    assert.ok(await vehicle.evaluate(el=>el.offsetHeight>36 && el.scrollWidth<=el.clientWidth),
-      'The long category wraps without horizontal clipping');
+    assert.ok(await vehicle.evaluate(el=>el.scrollWidth<=el.clientWidth),'The long category fits beside its amounts');
     const desktopHeight=await rowsHeight();
     const desktopExport=await page.locator('#settings-export-textarea').inputValue();
     const session=await page.context().newCDPSession(page);
@@ -300,8 +330,11 @@ async function run() {
     assert.equal(await answer.locator('.budget-monthly').innerText(),'$1,750 a month');
     assert.equal(await page.locator('#settings-export-textarea').inputValue(),desktopExport);
     await session.detach();
+    await page.setViewportSize({width:320,height:800});
+    assert.ok(await vehicle.evaluate(el=>el.offsetHeight>44 && el.scrollWidth<=el.clientWidth),
+      'The long category wraps without horizontal clipping');
     assert.deepEqual(errors,[]);
-    console.log('Budget answer, disclosures, search, calendar return, validation, save/reopen, couples and phone passed');
+    console.log('Budget answer, screens, search, calendar return, validation, save/reopen, couples and phone passed');
   } catch(error) {
     await shot(page,'budget-error');
     console.error((await page.locator('body').innerText()).slice(-880));

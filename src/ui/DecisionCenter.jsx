@@ -11,6 +11,7 @@ import { hasRetirementSpending } from './planStories.js';
 import { decisionNotes, decisionOwners, ownerName, scenarioIdeas } from './decisionModel.js';
 import { ProjectionBlocker, ProjectionNotices } from './ProjectionNotices.jsx';
 import { PageTabs, TabPanel } from './PageTabs.jsx';
+import { Fold } from './SectionRow.jsx';
 import './DecisionCenter.css';
 
 const modes={review:'Your priorities',optimize:'Find the smallest changes',ideas:'Scenario ideas'};
@@ -28,6 +29,7 @@ function Path({inputs,results,choice,real,onYear}) {
   const rows=results.yearlyData;
   const sale=homeSaleFor(inputs,results,real);
   const factor=real?1+getDisplayInputs(inputs).inflation:1;
+  const notes=trial.summary.modelNotices.filter(note=>!results.summary.modelNotices.includes(note));
   const chart=rows.map((r,i)=>({year:r.year,age:r.age,open:r.total/factor**(i+1),trial:trial.yearlyData[i].total/factor**(i+1)}));
   return <div className="dc-path">
     <OptionChart title="Year-end portfolio value" real={real} rows={chart} source={trial} onYear={onYear}
@@ -37,15 +39,15 @@ function Path({inputs,results,choice,real,onYear}) {
       road={{missingBudget:!hasRetirementSpending(choice.plan,trial),events:[
         {year:choice.firstGap,type:'shortfall',label:'First shortfall'}]}}
       details={row=><p>{difference(row.trial-row.open,'portfolio value')}</p>}/>
-    <details><summary>Annual balances and projection notes</summary>
-      {trial.summary.modelNotices.filter(note=>!results.summary.modelNotices.includes(note)).map(note=>
-        <p key={note}><strong>Preview only. </strong>{note}</p>)}
+    <Fold title="Annual balances and projection notes" value={chart.length+(chart.length===1?' year':' years')}
+      detail={notes.length>0 && notes.length+(notes.length===1?' note':' notes')+' on this change'}>
+      {notes.map(note=><p key={note}><strong>Preview only. </strong>{note}</p>)}
       <div className="dc-scroll" tabIndex={0} role="region" aria-label="Annual balances">
         <table><thead><tr><th>Year</th><th>Current plan</th><th>Selected change</th></tr></thead>
           <tbody>{chart.map(r=><tr key={r.year}><th>{yearLabel(r.year,trial)}{sale?.year===r.year && <SaleAmount sale={sale}/>}</th><td>{money(r.open)}</td><td>{money(r.trial)}</td></tr>)}</tbody>
         </table>
       </div>
-    </details>
+    </Fold>
   </div>;
 }
 
@@ -170,11 +172,11 @@ function SearchForm({owner,inputs,job,setJob,onSetting}) {
       <button type="button" className="text-action" onClick={()=>onSetting({owner,fields:['salaryIncome']})}>
         Review salary{owner!=='individual' && ' for '+ownerName(inputs,owner)}
       </button></p>}
-    <details><summary>How changes are ranked</summary>
+    <Fold title="How changes are ranked" value="Your goal first, then your priority">
       <p>To meet your goal, a change needs to cover your bills and leave the amount you want in today’s dollars. We try every combination within your limits, one year or $50 at a time. Enter zero to keep a setting as it is. Past dates stay the same.</p>
       <p>If you want to protect your spending or retirement date, we look for the smallest change to that first. Next, we favor options that change fewer settings. We then add up how much of each limit you’d use and favor the lowest total. A higher ending portfolio value breaks a tie. Some options in the table improve your outlook but still fall short of covering all expenses.</p>
       <p>Extra years of work use your current pay and contribution assumptions. Your pension dates stay the same. We use the returns in your plan and leave out market swings and automatic spending cuts.</p>
-    </details>
+    </Fold>
   </form>;
 }
 

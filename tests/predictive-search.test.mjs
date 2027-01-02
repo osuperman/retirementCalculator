@@ -3,7 +3,7 @@ import test from 'node:test';
 import { DEFAULT_INPUTS, parseSettingsText } from '../src/finance/engine.js';
 import { fieldLabel, withdrawalOrders } from '../src/finance/fieldLabels.js';
 import { accountSections } from '../src/ui/accountSections.js';
-import { PLANNER_MENU, workingSection, healthcareHeading, healthcareShortcut, projectionStartSection } from '../src/ui/navigation.js';
+import { PLANNER_MENU, workingSection, healthcareHeading, healthcareHelpSection, healthcareShortcut, projectionStartSection } from '../src/ui/navigation.js';
 import { pageGuide } from '../src/ui/pageGuides.js';
 import { pageLinks } from '../src/ui/pageLinks.js';
 import { searchCatalog } from '../src/ui/searchCatalog.js';
@@ -16,21 +16,21 @@ function fixture(couple=false) {
   const b={...a,currentAge:59,ssAge:69,name:'Robin',medicareStartYear:2034,medicareStartMonth:9,healthcarePost65:6800};
   const inputs=couple?{mode:'couple',couple:{primary:a,spouse:b,shared:a}}:a;
   const labels=new Map();
-  const medical=[];
-  const healthField=(key,owner)=>medical.push({key,owner,page:'spending',label:fieldLabel(key),
+  const medical=[],medicalHelp=[];
+  const healthField=(key,owner)=>(/^healthcare/.test(key)?medical:medicalHelp).push({key,owner,page:'spending',label:fieldLabel(key),
     control:{closest:()=>null,value:key==='healthcarePre65'?'':undefined}});
   for(const owner of couple?['primary','spouse']:['individual']) {
-    const title=couple?inputs.couple[owner].name+': income':'Income';
-    const fields=[
-      ['ssYear','Year you start Social Security'],['ssAge','Age you start Social Security'],
-      ['ssIncome','Yearly Social Security at full retirement age'],['pensionStartAge','Age your pension starts'],
-      ['pensionIncome','Pension per year'],['salaryIncome','Yearly salary before tax'],
-    ];
-    labels.set(title,fields.map(([key,label])=>({owner,page:'income',label,key})));
+    const named=(single,joint)=>couple?inputs.couple[owner].name+': '+joint:single;
+    for (const [title,fields] of [
+      [named('Pay','pay'),[['salaryIncome','Yearly salary before tax']]],
+      [named('Social Security','Social Security'),[['ssYear','Year you start Social Security'],
+        ['ssAge','Age you start Social Security'],['ssIncome','Yearly Social Security at full retirement age']]],
+      [named('Pension (if you have one)','pension'),[['pensionStartAge','Age your pension starts'],['pensionIncome','Pension per year']]],
+    ]) labels.set(title,fields.map(([key,label])=>({owner,page:'income',label,key})));
     labels.set(couple?inputs.couple[owner].name+': ages':'Your ages',[
       {page:'basics',owner,key:'retirementAge',label:'Age you retire'},
     ]);
-    labels.set((couple?(owner==='primary'?'Primary: ':'Spouse: '):'')+'Tax and account details',[
+    labels.set(named('Social Security details','Social Security details'),[
       {page:'taxes',owner,key:'ssClaimMonth',label:'Month your Social Security starts'},
     ]);
     for (const key of ['medicareStartYear','medicareStartMonth','healthcarePre65','healthcarePost65',
@@ -39,6 +39,7 @@ function fixture(couple=false) {
   for (const key of ['useAcaSubsidyEstimate','acaAnnualPremium','acaBenchmarkPremium','acaCoverageMonths',
     'acaCoverageYear']) healthField(key,couple?'shared':'individual');
   labels.set('Healthcare in retirement',medical);
+  labels.set(healthcareHelpSection,medicalHelp);
   labels.set(projectionStartSection,[{page:'basics',owner:couple?'shared':'individual',
     key:'projectionStartYear',label:fieldLabel('projectionStartYear')}]);
   labels.set('Home, mortgage and rent',[{page:'spending',key:'mortgageBalance',label:'What you still owe'}]);
@@ -264,7 +265,7 @@ test('distinguish retired months before and with Medicare, working costs and pro
       const first=find(q).results[0];
       assert.equal(first?.key,key,q);
       assert.equal(first.page,'spending',q);
-      assert.equal(first.section,'Healthcare in retirement',q);
+      assert.equal(first.section,/^healthcare/.test(key)?'Healthcare in retirement':healthcareHelpSection,q);
     }
   }
   assert.equal(find('health insurance before retirement').results[0].section,workingSection);

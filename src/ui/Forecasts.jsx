@@ -3,6 +3,7 @@ import { useId, useMemo, useRef } from 'react';
 import { fmtMoney, fmtMoneyFull, getDisplayInputs } from '../finance/engine.js';
 import { retirementSummary } from './sectionSummaries.js';
 import { ProjectionBlocker, ProjectionNotices } from './ProjectionNotices.jsx';
+import { Fold } from './SectionRow.jsx';
 import { useSpendingSearch } from './useSpendingSearch.js';
 import { applyForecast, defaultProfiles, forecastEdits, forecastRates as rates, forecastNames, forecastOutcome, salePreview } from './forecasts.js';
 import './Forecasts.css';
@@ -130,7 +131,8 @@ export function PlanCopyDetails({request}) {
         : 'This copy uses the rates in the preview.'}</p>}
       {budgetPending && copyFrom!=='budget' && <p>Saving now leaves out your budget draft. To include it, cancel, choose Apply budget in Spending, then save again.</p>}
     </>}
-    {showRates ? figures : <details><summary>Review budget and rates</summary>{figures}</details>}
+    {showRates ? figures : <Fold title="Review budget and rates" value={budget.value} amount={budget.amount}
+      detail={'Everyday costs in today’s dollars. Investments in retirement '+pct(profile.postReturn)+'%, inflation '+pct(profile.inflation)+'%'}>{figures}</Fold>}
   </div>;
 }
 
@@ -237,11 +239,10 @@ export function Forecasts({inputs, real, value, onChange, custom, onCustom, onSa
       {issues.map(issue => <p key={issue} className="notice" data-level="warning" role="alert">{issue}</p>)}
       <ProjectionNotices {...{inputs,notices,onSetting,onGo}} currentNotices={original.result.notices}/>
     </>}
-    <details>
-      <summary>How the starting rates differ</summary>
+    <Fold title="How the starting rates differ" value="1 or 2 points either way">
       <p>Conservative lowers both investment returns by two percentage points and cash interest and COLA by one. It raises inflation and healthcare growth by one point. Optimistic reverses those changes. Rates stay within the planner’s allowed ranges. Custom starts with your own rates.</p>
       <p>You can see how much changing the rates affects your plan. Any market drop or benefit cuts you set still apply. Try the market tests to see what happens when returns vary each year.</p>
-    </details>
+    </Fold>
     {value === 'expected' ? <section className="forecast-editor">
       <div className="forecast-edit-links">
         <h3>Expected assumptions</h3>

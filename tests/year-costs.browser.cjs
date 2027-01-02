@@ -60,10 +60,12 @@ async function check() {
     assert.equal(await first.evaluate(key=>localStorage.getItem(key),STORE_KEY),savedPlan);
     await first.setViewportSize({width:1440,height:900});
     await first.locator('.year-answer button').press('Enter');
-    const budget=first.locator('details[data-settings-title="Everyday costs in retirement"][open]');
-    await budget.waitFor();
+    const budget=first.locator('[data-settings-title="Everyday costs in retirement"]');
+    await budget.locator(':focus').waitFor();
+    await budget.getByRole('button',{name:'Edit categories',exact:true}).press('Enter');
     await budget.getByLabel('Category 1',{exact:true}).selectOption('Groceries');
     await budget.locator('[data-budget-field=essential][data-budget-index="0"]').fill('500');
+    await budget.getByRole('button',{name:'Done',exact:true}).click();
     await budget.getByRole('button',{name:'Apply budget',exact:true}).click();
     await first.getByRole('button',{name:/Back to Year (by year|2026)/}).click();
     await first.getByRole('heading',{name:'Age 55 in 2026'}).waitFor();

@@ -7,6 +7,24 @@ const { openPlannerPage } = require('./menu-helpers.cjs');
 const click = control => control.click({delay:90});
 const expanded = control => control.evaluate(el =>
   el.tagName==='SUMMARY' ? el.parentElement.open : el.getAttribute('aria-expanded')==='true');
+const openSection = '.settings-editor .list-section:visible';
+
+// Each row opens its section beside the list and replaces the one before it.
+async function checkSections(page, rows, name) {
+  const controls = await rows.all();
+  assert.ok(controls.length, name+' needs a section to check');
+  assert.equal(await rows.first().getAttribute('aria-current'),'true',name+' starts with its first section');
+  for (const control of [...controls.slice(1),controls[0]]) {
+    const title = await control.getAttribute('data-section-row');
+    await click(control);
+    assert.equal(await control.getAttribute('aria-current'),'true',name+' / '+title+' opens on the first click');
+    assert.equal(await page.locator('.settings-editor .section-row[aria-current]:visible').count(),1);
+    assert.deepEqual(await page.locator(openSection).evaluateAll(sections=>sections.map(el=>el.dataset.settingsTitle)),[title]);
+    const folds = page.locator(openSection+' .fold > summary:visible');
+    if (await folds.count()) await checkRows(folds,name+' / '+title);
+  }
+  return controls.length;
+}
 
 async function checkRows(rows, name) {
   const controls = await rows.all();
@@ -44,7 +62,7 @@ async function run() {
     })),[STORE_KEY,inputs]);
     await page.goto('http://localhost/');
     const visit = name => openPlannerPage(page,name,'Edit my plan');
-    const rows = page.locator('.settings-editor .section-row:visible');
+    const rows = page.locator('.settings-editor .section-list .section-row:visible');
     const accounts = 'Accounts & contributions';
     const exported = page.locator('#settings-export-textarea');
     const initial = await exported.inputValue();
@@ -56,25 +74,26 @@ async function run() {
         await click(page.locator('.page-views')
           .getByRole('button',{name:'Edit balances & contributions'}));
       }
-      count += await checkRows(rows,name);
+      count += await checkSections(page,rows,name);
     }
     await visit('Quick edits');
     const quick = page.locator('.changes-panel');
     await click(quick.getByRole('button',{name:/Edit retirement costs/}));
-    await page.locator('details[data-settings-title="Everyday costs in retirement"][open]').waitFor();
+    await page.locator('section[data-settings-title="Everyday costs in retirement"]').waitFor();
     if (await quick.isVisible()) await click(quick.getByRole('button',{name:'Close',exact:true}));
     await quick.waitFor({state:'hidden'});
     assert.equal(await exported.inputValue(),initial);
-    console.log(count+' settings and account rows opened and closed in one click. Quick edits passed.');
+    console.log(count+' settings and account rows opened in one click. Quick edits passed.');
 
     // Leaving a field can add a warning, remove an estimate or insert fields.
     // Each intended target must still receive the first click.
     await visit('Income');
-    await click(rows.first());
-    const age = page.locator('label[data-search-key=ssAge] + div input:visible');
+    await click(rows.filter({hasText:'Social Security'}));
+    const age = page.locator('label[data-search-key=ssAge] + div input');
     await age.fill('7');
-    await click(rows.nth(1));
-    assert.ok(await expanded(rows.nth(1)),'Pension opens when leaving an incomplete age');
+    const pension = rows.filter({hasText:'Pension'});
+    await click(pension);
+    assert.equal(await pension.getAttribute('aria-current'),'true','Pension opens when leaving an incomplete age');
     assert.equal(await age.inputValue(),'67');
     await visit(accounts);
     await click(page.locator('[data-account-group="individual-balanceCash"]').getByRole('button',{name:/Edit balance/}));

@@ -1,5 +1,6 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
+const {openSection}=require('./menu-helpers.cjs');
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
@@ -26,25 +27,32 @@ const assert=require('node:assert/strict');
     await page.locator('.search-launch').waitFor();
     await search();
     assert.equal(await section.locator('input').count(),0);
-    await section.locator('[data-section-toggle]').click();
+    await openSection(page,'Inheritances');
     await search();
     const list=page.locator('.inherit-list').first();
-    await page.locator('[data-settings-title="Inheritances"] [data-section-toggle]').click();
-    for(const kind of ['cash','property','stocks','retirement']){
+    const entry=page.locator('dialog[open]');
+    for(const [index,kind] of ['cash','property','stocks','retirement'].entries()){
+      await openSection(page,'Inheritances');
       await list.getByLabel('Type of inheritance').selectOption(kind);
       await list.getByText('+ Add inheritance',{exact:true}).click();
-      const entry=page.locator('details[data-inheritance-index]').last();
-      const item=entry.locator('..');
+      // Adding opens the new entry straight away, ready to type.
+      await entry.locator('[data-inheritance-index="'+index+'"] input:focus').waitFor();
+      assert.match(await entry.innerText(),/Not counted yet. Enter an amount above \$0/);
+      await entry.getByRole('button',{name:'Done'}).click();
+      const item=page.locator('.inherit-item').filter({has:page.locator('[data-inheritance-index="'+index+'"]')});
+      assert.match(await item.getByRole('button').first().innerText(),/Not entered/);
       const include=item.getByRole('checkbox',{name:/Include in calculations/});
       assert.ok(await include.isChecked());
       assert.match(await item.innerText(),/Not counted yet. Enter an amount above \$0/);
-      const badge=item.locator('xpath=ancestor::section[1]').locator('.section-check').filter({hasText:'Review inheritance'});
+      const badge=page.locator('[data-section-row][aria-current=true] .section-check');
       assert.ok(await badge.isVisible());
       await include.uncheck();
       assert.ok(await badge.isHidden());
       assert.equal(await item.locator('.inherit-warning').count(),0);
       await include.check();
       assert.ok(await badge.isVisible());
+      await item.getByRole('button',{name:/Enter amount/}).click();
+      await entry.locator('[data-review-field=inheritanceAmount] input:focus').waitFor();
       if(kind==='retirement') await entry.getByLabel('Beneficiary arrangement').selectOption('bco');
       await entry.getByLabel('Date you receive it').fill('2031-10-22');
       const amount=entry.getByLabel(/Cash after costs|Value when received/);
@@ -60,11 +68,12 @@ const assert=require('node:assert/strict');
       assert.ok(await include.isVisible());
       await include.uncheck();
       assert.match(await item.innerText(),/Excluded from this plan/);
-      assert.equal(await entry.evaluate(el=>el.open),false);
+      assert.equal(await entry.count(),0);
       await include.check();
       assert.match(await item.innerText(),/Included in your plan/);
-      assert.match(await entry.innerText(),/120,000/);
+      assert.match(await item.getByRole('button').first().innerText(),/120,000/);
     }
+    await openSection(page,'Inheritances');
     await list.getByText('Compare with and without future inheritances').click();
     assert.equal(await list.locator('tbody tr').count(),4);
     console.log(await list.locator('tbody').innerText());
@@ -83,7 +92,23 @@ const assert=require('node:assert/strict');
     await page.reload();
     await page.locator('.search-launch').waitFor();
     await search();
-    assert.equal(await page.locator('details[data-inheritance-index]').count(),4);
+    const entries=page.locator('[data-inheritance-index]');
+    assert.equal(await entries.count(),4);
     assert.equal(await section.getByLabel('Beneficiary arrangement').inputValue(),'bco');
+    // Removing one asks first, keeps the others and leaves no other entry open.
+    await openSection(page,'Inheritances');
+    await list.getByRole('button',{name:'House or other real estate',exact:true}).click();
+    await entry.getByRole('button',{name:'Remove inheritance'}).click();
+    const question=entry.filter({hasText:'Other inheritances will stay'});
+    await question.getByRole('button',{name:'Cancel'}).click();
+    await question.waitFor({state:'detached'});
+    assert.equal(await entries.count(),4);
+    await entry.getByRole('button',{name:'Remove inheritance'}).click();
+    await question.locator('button').last().click();
+    await page.waitForFunction(()=>document.querySelectorAll('[data-inheritance-index]').length===3);
+    assert.equal(await entry.count(),0);
+    await page.locator('[data-settings-title="Inheritances"] .section-heading > h3:focus').waitFor();
+    assert.equal(await list.getByRole('button',{name:'House or other real estate',exact:true}).count(),0);
+    await list.getByRole('button',{name:'Stocks or other investments',exact:true}).waitFor();
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

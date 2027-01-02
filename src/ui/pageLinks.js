@@ -24,12 +24,12 @@ const costs = (views,title) => [
 ];
 export const pageLinks = {
   plan:[...anchors([['Your outlook','.outlook-main,.phone-answer'],['Explore your portfolio','.projection-view'],
-    ['Portfolio breakdown','.pv-breakdown'],['Annual cash flow','.pv-flow,.account-split'],['Key figures','.outlook-metrics'],
+    ['Annual cash flow','.pv-flow,.account-split'],['Key figures','.outlook-metrics'],['Portfolio breakdown','.pv-breakdown'],
     ['Your retirement at a glance','.retirement-brief',true],['Variable returns','.dashboard-tests',false,['Spending and market tests']],
     ['Economic forecasts','.forecast-strip',true],
     ['Everyday spending in retirement','.spending-fold',true],
-    ['How expenses are covered','.funding-fold',true],['Withdrawal order by phase','.plan-explanation',false,['Withdrawal strategy']],['Explore the details','.explore-fold'],
-    ['Why your portfolio may grow','.portfolio-explanation',true],['How we estimate your results','.estimate-notes',false,['Plan notes']]]),planExport],
+    ['How expenses are covered','.funding-fold',true],['Withdrawal order by phase','.plan-explanation',false,['Withdrawal strategy']],
+    ['Why your portfolio may grow','.portfolio-explanation',true],['How we estimate your results','.estimate-notes',false,['Plan notes']],['Explore the details','.explore-fold']]),planExport],
   decisions:choices('mode',{review:'Your priorities',optimize:'Find the smallest changes',ideas:'Scenario ideas'}),
   timeline:anchors([[TIMELINE_SECTIONS.years,'.tl-strip',false,['All events']],[TIMELINE_SECTIONS.roadmap,'.retirement-roadmap'],
     [TIMELINE_SECTIONS.edit,'.tl-add']]),
@@ -70,7 +70,7 @@ export const pageLinks = {
   estate:anchors([['Estate estimate','.estate-view'],['How the estimate was calculated','[data-jump=estate-steps]',false,['Breakdown']],['Beneficiaries','[data-jump=beneficiaries]'],
     ['Keep these assumptions','[data-jump=save-legacy]'],['How the amount changes over time','[data-jump=estate-years]',false,['By year']]]),
   debts:anchors([['Debt summary','[data-jump=summary]'],['Your loans','[data-jump=debts]'],['Compare payoff options','[data-jump=payoff]',true],['Annual schedule','[data-jump=property-years]',true]]),
-  property:anchors([['Additional properties','[data-jump=properties]'],['Annual schedule','[data-jump=property-years]',true],['How purchases, loans and rent affect your portfolio','.pd-panel > details',false,['How it works']]]),
+  property:anchors([['Additional properties','[data-jump=properties]'],['Annual schedule','[data-jump=property-years]',true],['How purchases, loans and rent affect your portfolio','[data-jump=property-method]',false,['How it works']]]),
   center:anchors([['Current plan','.library-heading'],['Saved plans','.library-saved'],['Archived plans','.scenario-library > details',true]]),
   savedCompare:anchors([['Select plans','.cp-view'],['Trade-offs','.comparison-story',true],['Projected outcomes','[aria-label="Plan outcomes"][role=region]',true],
     ['Different settings','.cp-diff',true],['Year by year','.cp-annual',true],['Why ending portfolio values differ','.cp-reasons',true,['Why portfolio values differ']],['Market test','.cp-market',true]]),
@@ -81,11 +81,11 @@ export const pageLinks = {
   compare:anchors([['Current outlook','.scenario-grid-panel'],['Compare choices','.scenario-grid-panel h3'],['If you change one thing','.scenario-one']]),
   strategies:choices('kind',studies),
   risk:anchors([['Market tests','div.risk-analysis'],['Results','.risk-overview',true],['Portfolio range','.risk-chart',true],
-    ['How this test works','.risk-methodology'],['More detailed tests','section.risk-analysis > details'],['Adjust market assumptions','section.risk-analysis details details']]),
+    ['How this test works','.risk-methodology'],['More detailed tests','[data-jump=detailed-tests]'],['Adjust market assumptions','[data-jump=market-assumptions]']]),
 };
 
 export function findPageAnchor(selector) {
-  return [...document.querySelectorAll('.workspace-content '+selector)].find(element=>!element.closest('[hidden], .settings-view.hidden, .plan-report.hidden'));
+  return [...document.querySelectorAll('.workspace-content '+selector)].find(element=>!element.closest('[hidden]:not(.list-section), .settings-view.hidden, .plan-report.hidden'));
 }
 
 // Keep the selected year and total in view above an open account breakdown.

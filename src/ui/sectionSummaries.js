@@ -4,7 +4,7 @@ import { firstLifestyle } from '../finance/lifestyle.js';
 import { confirmedZeroSpending } from './planStories.js';
 import { accountSum, typesFor } from '../finance/accountList.js';
 import { personName, withdrawalOrders } from '../finance/fieldLabels.js';
-import { healthcarePeriods } from './healthcareDates.js';
+import { healthcareDates, healthcarePeriods, monthNames } from './healthcareDates.js';
 import { HOME_COSTS, POLICY_DEFAULTS } from '../finance/policy.js';
 import { migrateCashInheritance, missingInheritanceAmount } from '../finance/inheritances.js';
 import { mortgageYear, propertyHousehold } from '../finance/propertyDebt.js';
@@ -18,18 +18,20 @@ export const reviewSections = {
   start: ['projectionStartYear'],
   working: ['workingExpenses', 'workingBudgetVersion'],
   survivor: ['survivorBaseExpenses'],
-  healthcare: ['healthcarePre65', 'healthcarePost65', 'hsaQualifiedExpenses', 'hsaQualifiedPremiums',
-    'acaEligible', 'acaAnnualPremium', 'acaBenchmarkPremium'],
+  healthcare: ['healthcarePre65', 'healthcarePost65'],
+  healthcareHelp: ['hsaQualifiedExpenses', 'hsaQualifiedPremiums', 'acaEligible', 'acaAnnualPremium', 'acaBenchmarkPremium'],
   income: ['salaryIncome'],
   additional: ['iraRothEligible', 'contribRothIra', 'seppRateCeiling'],
   inheritances: ['inheritanceAmount'],
   inheritedAccount: ['inheritedEligibleBeneficiary'],
   debts: ['debtAnnualPayment'],
   required: ['rmdStartAge'],
-  tax: ['currentEmployerPlan', 'rothFirstContributionYear', 'roth401kFirstYear', 'priorEmployerWages',
-    'rothCatchupAvailable', 'hsaCoverage', 'birthDate', 'seppStartDate', 'seppAccountAmount',
-    'seppAnnualPayment', 'seppRecaptureTax', 'seppRecaptureInterest', 'spouseInheritance',
-    'pensionSurvivorFraction', 'deathYear', 'survivorSsAnnual', 'ssMonthlyEarnings', 'historicalMagi', 'ssIncludesSpousal'],
+  retirementAccounts: ['currentEmployerPlan', 'rothFirstContributionYear', 'roth401kFirstYear', 'priorEmployerWages',
+    'rothCatchupAvailable', 'birthDate', 'seppStartDate', 'seppAccountAmount', 'seppAnnualPayment', 'seppRecaptureTax', 'seppRecaptureInterest'],
+  hsa: ['hsaCoverage'],
+  socialSecurityDetails: ['ssMonthlyEarnings', 'ssIncludesSpousal'],
+  survivorBenefits: ['spouseInheritance', 'pensionSurvivorFraction', 'deathYear', 'survivorSsAnnual'],
+  medicareIncome: ['historicalMagi'],
 };
 
 export function sectionReviews(items, section, owner) {
@@ -92,6 +94,40 @@ export function taxReturnSummary({ householdSize }) {
   return { value: householdSize === 1 ? '1 person' : householdSize + ' people' };
 }
 
+export function retirementAccountsSummary({ rothFirstContributionYear, rothConversions, useSepp }) {
+  const moves = rothConversions?.length ?? 0;
+  return {
+    value: rothFirstContributionYear ? 'Roth IRA since ' + rothFirstContributionYear : 'Roth start year not entered',
+    detail: [moves && (moves === 1 ? '1 past Roth move' : moves + ' past Roth moves'),
+      useSepp && (moves ? 'fixed' : 'Fixed') + ' early payments'].filter(Boolean).join(', ') || undefined,
+  };
+}
+
+const hsaPlans = { none: 'Can’t add to an HSA', self: 'Plan for one person', family: 'Family plan' };
+export function hsaSummary({ hsaCoverage, hsaEligibleMonths }) {
+  const value = hsaPlans[hsaCoverage];
+  if (!value) return { value: 'Not entered' };
+  return { value, detail: hsaCoverage === 'none' ? undefined : (hsaEligibleMonths ?? 12) + ' eligible months a year' };
+}
+
+export function socialSecurityDetailsSummary({ ssIncome, ssClaimMonth }) {
+  return { value: ssIncome > 0 ? 'Starts in ' + monthNames[(ssClaimMonth || 1) - 1] : 'No benefit entered' };
+}
+
+export function survivorSummary(person) {
+  const benefit = person.survivorSsAnnual != null ? fmtMoneyFull(person.survivorSsAnnual) + ' a year in survivor benefits' : undefined;
+  if (person.deathYear == null) return benefit ? { value: benefit, amount: person.survivorSsAnnual, role: 'in' } : { value: 'Not entered' };
+  return { value: 'Dies in ' + yearInText(person.deathYear, person), detail: benefit, detailAmount: person.survivorSsAnnual, role: 'in' };
+}
+
+export function medicareIncomeSummary({ taxableOrdinaryYield, historicalMagi }) {
+  const years = Object.keys(historicalMagi ?? {}).sort();
+  return {
+    value: percent(taxableOrdinaryYield || 0) + ' interest and dividends',
+    detail: years.length ? 'Past income entered for ' + years.join(' and ') : 'Past income not entered',
+  };
+}
+
 export function annualSummary(amount) {
   if (!Number.isFinite(amount)) return { value: 'Not entered' };
   return { value: fmtMoneyFull(amount) + ' a year', amount, detail: 'In today’s dollars' };
@@ -125,6 +161,15 @@ function healthPeriods(inputs, person) {
   }));
 }
 
+// The list has room for one line, so give the first amount each person pays.
+function bothHealthCosts(inputs) {
+  const amounts = ['primary', 'spouse'].map(owner => healthPeriods(inputs, inputs.couple[owner])[0].amount);
+  const missing = ['primary', 'spouse'].filter((owner, i) => amounts[i] == null);
+  if (missing.length === 2) return { brief: 'Not entered' };
+  if (missing.length) return { brief: 'Not entered for ' + personName(inputs, missing[0]) };
+  return { brief: amounts.map(fmtMoneyFull).join(' and ') + ' a year', briefAmount: amounts };
+}
+
 export function healthcareSummary(inputs) {
   if (inputs.mode !== 'couple') {
     const [first, second] = healthPeriods(inputs, inputs);
@@ -139,7 +184,23 @@ export function healthcareSummary(inputs) {
       : periods[0].text;
     return { text: name + ': ' + costs, amounts: periods.map(item => item.amount) };
   });
-  return { value: lines[0].text, amount: lines[0].amounts, detail: lines[1].text, detailAmount: lines[1].amounts };
+  return { value: lines[0].text, amount: lines[0].amounts, detail: lines[1].text, detailAmount: lines[1].amounts, ...bothHealthCosts(inputs) };
+}
+
+// When Medicare starts, for the list. The open section adds who it is for.
+export function medicareSummary(inputs) {
+  const couple = inputs.mode === 'couple';
+  const starts = (couple ? ['primary', 'spouse'] : ['individual']).map(owner =>
+    healthcareDates(inputs, couple ? inputs.couple[owner] : inputs)?.enrollment.replace(/ \(.*/, ''));
+  if (starts.some(start => !start)) return { value: 'Check your ages and dates' };
+  return { value: starts.join(' and ') };
+}
+
+export function hsaPaymentsSummary(people) {
+  if (people.every(person => person.useHsaPayments === false)) return { value: 'Off' };
+  const amount = people.reduce((sum, person) => person.useHsaPayments === false ? sum
+    : sum + (person.hsaQualifiedExpenses || 0) + (person.hsaQualifiedPremiums || 0), 0);
+  return amount ? { value: 'Up to ' + fmtMoneyFull(amount) + ' a year', amount, role: 'transfer' } : { value: 'Not entered' };
 }
 
 // Supply the table and the closed row from the very same entries.
@@ -203,31 +264,20 @@ export function pensionSummary({ pensionIncome, pensionStartAge }) {
   return { value: fmtMoneyFull(pensionIncome) + ' a year' + start, amount: pensionIncome, role: 'in' };
 }
 
-export function incomeSummary(person, includePension = false) {
-  const { salaryIncome, salaryConfirmed, ssIncome, ssAge, pensionIncome, partTimeIncome } = person;
-  const income = [], amounts = [];
-  if (salaryIncome > 0 || (salaryConfirmed && salaryIncome === 0)) {
-    income.push(fmtMoneyFull(salaryIncome) + ' yearly salary');
-    amounts.push(salaryIncome);
-  } else if (partTimeIncome > 0) {
-    income.push(fmtMoneyFull(partTimeIncome) + ' a year part-time');
-    amounts.push(partTimeIncome);
-  }
-  if (includePension && pensionIncome > 0) {
-    income.push('Pension ' + pensionSummary(person).value);
-    amounts.push(pensionIncome);
-  }
-  // This field holds the full-retirement-age amount. Claiming at a different
-  // age can change the payment, so never describe this as the amount paid then.
-  const benefit = ssIncome > 0 ? 'Social Security ' + fmtMoneyFull(ssIncome) + ' a year at full retirement age' : '';
-  const start = ssAge == null ? '' : 'Start age ' + ssAge;
-  if (!income.length && benefit && person.currentAge < person.retirementAge)
-    income.push('Salary not entered');
-  if (!income.length && benefit)
-    return { value: benefit, amount: ssIncome, detail: start, role: 'in' };
+export function paySummary({ salaryIncome, salaryConfirmed, partTimeIncome }) {
+  const partTime = partTimeIncome > 0 ? fmtMoneyFull(partTimeIncome) + ' a year part-time' : undefined;
+  if (salaryIncome > 0 || (salaryConfirmed && salaryIncome === 0))
+    return { value: fmtMoneyFull(salaryIncome) + ' yearly salary', amount: salaryIncome, detail: partTime, detailAmount: partTimeIncome, role: 'in' };
+  return { value: partTime || 'Not entered', amount: partTimeIncome, role: 'in' };
+}
+
+// The field holds the full-retirement-age amount. Claiming at a different age can
+// change the payment, so never describe this as the amount paid then.
+export function socialSecuritySummary({ ssIncome, ssAge }) {
+  if (!(ssIncome > 0)) return { value: 'Not entered' };
   return {
-    value: income.join(', ') || 'Not entered', amount: amounts, role: 'in',
-    detail: benefit ? [benefit, start].filter(Boolean).join(', ') : undefined, detailAmount: ssIncome,
+    value: fmtMoneyFull(ssIncome) + ' a year at full retirement age', amount: ssIncome, role: 'in',
+    detail: ssAge == null ? undefined : 'Start age ' + ssAge,
   };
 }
 
@@ -420,10 +470,10 @@ export function feesSummary(inputs) {
 // Use the same three entered amounts as the workplace fields, before limits.
 const workplaceTotal = person => (person.contrib401k ?? 0) + (person.contribMatch ?? 0) + (person.contribHsa ?? 0);
 
-export function balancesSummary(plan, owner = 'individual') {
+// `shared` covers cash and brokerage. Anyone else covers a person's retirement accounts and HSA.
+export function balancesSummary(plan, owner) {
   let total = 0, count = 0;
-  for (const { field, singleOnly } of typesFor(owner)) {
-    if (singleOnly) continue; // Inherited accounts have their own editor.
+  for (const { field } of typesFor(owner === 'shared' ? 'shared' : 'primary')) {
     const rows = plan.accountList?.[field] ?? [];
     // Named accounts replace the combined entry, including named $0 accounts.
     // If an older list disagrees with the plan, keep the actual plan balance.
@@ -431,16 +481,8 @@ export function balancesSummary(plan, owner = 'individual') {
     total += balance;
     count += rows.length || (balance > 0 ? 1 : 0);
   }
-  const value = count ? fmtMoneyFull(total) + ' total' : 'Not entered';
-  if (owner === 'primary' || owner === 'spouse') {
-    const amount = workplaceTotal(plan);
-    return {
-      value, detail: amount ? fmtMoneyFull(amount) + ' a year in contributions' : 'No workplace or HSA contributions',
-      detailAmount: amount, role: 'transfer',
-    };
-  }
-  if (!count) return { value };
-  return { value, detail: owner === 'shared' ? 'Cash and brokerage' : count === 1 ? '1 account' : count + ' accounts' };
+  if (!count) return { value: 'Not entered' };
+  return { value: fmtMoneyFull(total) + ' total', detail: count === 1 ? '1 account' : count + ' accounts' };
 }
 
 export function reserveSummary(plan) {
@@ -462,17 +504,8 @@ export function workplaceSummary(inputs) {
   };
 }
 
-export function additionalSummary(inputs) {
-  const couple = inputs.mode === 'couple';
-  const owners = couple ? ['primary', 'spouse'] : ['individual'];
-  const amounts = owners.map(owner => {
-    const person = couple ? inputs.couple[owner] : inputs;
-    return (person.contribTradIra ?? 0) + (person.contribRothIra ?? 0) + (person.contribTaxable ?? 0);
-  });
-  const amount = amounts.reduce((sum, value) => sum + value, 0);
-  if (!amount) return { value: 'No additional contributions' };
-  const summary = { value: fmtMoneyFull(amount) + ' a year', amount, role: 'transfer' };
-  if (!couple) return summary;
-  const detail = owners.map((owner, index) => personName(inputs, owner) + ' ' + fmtMoneyFull(amounts[index])).join(', ');
-  return { ...summary, detail, detailAmount: amounts };
+// One person's IRA and brokerage contributions, before any projected limits.
+export function additionalSummary(person) {
+  const amount = (person.contribTradIra ?? 0) + (person.contribRothIra ?? 0) + (person.contribTaxable ?? 0);
+  return amount ? { value: fmtMoneyFull(amount) + ' a year', amount, role: 'transfer' } : { value: 'No additional contributions' };
 }

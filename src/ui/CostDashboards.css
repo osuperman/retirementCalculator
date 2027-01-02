@@ -42,8 +42,8 @@
   border-color:var(--brand-header);
 }
 .cost-report .cost-empty { padding:24px; background:var(--surface-muted); text-align:center; color:var(--ink); border-radius:var(--radius-card); }
-.cost-ledger { border-top:1px solid var(--line); padding:10px 0; margin-top:16px; }
-.cost-ledger > div { overflow:auto; max-height:420px; }
+.cost-ledger { margin-top:16px; }
+.cost-ledger [role=region] { overflow:auto; max-height:420px; }
 .cost-ledger table { border-collapse:separate; border-spacing:0; width:100%; font-size:14px; }
 .cost-ledger th, .cost-ledger td { padding:9px; border-bottom:1px solid var(--line-soft); text-align:right; }
 .cost-ledger td, .cost-ledger tbody th { white-space:nowrap; }
@@ -76,5 +76,5 @@
 }
 @media print {
   .cost-links { display:none; }
-  .cost-ledger > div { max-height:none; overflow:visible; }
+  .cost-ledger [role=region] { max-height:none; overflow:visible; }
 }

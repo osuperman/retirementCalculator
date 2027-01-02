@@ -56,9 +56,9 @@
   .planner-workspace,.workspace-main,.plan-report,.dashboard-charts,.year-workspace,.plan-explanation,.report-notes,.section-body { display:block!important; }
   .planner-workspace { padding:0; }.compact-metric details p { position:static; width:auto; box-shadow:none; border:0; }
   .plan-report > * { margin:18px 0; }.year-table-scroll { overflow:visible!important; max-height:none!important; }.year-identity { position:static; }.year-inspector { break-inside:auto; }.raw-year { display:none; }
-  .year-groups { grid-template-columns:repeat(2,1fr); }.workspace-main .hidden:not([aria-hidden=true]) { display:block; }:is(.plan-explanation,.summary-more > details) > summary,.explore-fold { display:none; } details::details-content { display:block!important; }
+  .year-groups { grid-template-columns:repeat(2,1fr); }.workspace-main .hidden:not([aria-hidden=true]) { display:block; }.summary-more > .fold > summary,.explore-fold { display:none; } .fold > summary { display:flex; justify-content:space-between; gap:16px; font-weight:700 } .fold > summary::after { display:none } .fold .section-detail { display:block } details::details-content { display:block!important; }
   /* A closed disclosure can still skip painting its contents in print. */
-  :is(.year-why,.plan-explanation,.summary-more > details)::details-content { content-visibility:visible }
+  .fold::details-content { content-visibility:visible }
   .settings-export-toggle { display:none }
   .year-table-scroll table { min-width:0!important; width:100%!important; font-size:9px!important; table-layout:auto; }
   .year-table-scroll th,.year-table-scroll td { min-width:0!important; padding:3px 1px!important; white-space:normal!important; }

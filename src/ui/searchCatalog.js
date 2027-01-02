@@ -1,4 +1,4 @@
-import { COST_SECTIONS, spendingSections, workingSection, projectionStartSection, rothSettingsTitle, healthcareSection, healthcareHeading, healthcareShortcut,
+import { COST_SECTIONS, spendingSections, workingSection, projectionStartSection, rothSettingsTitle, healthcareSection, healthcareHeading, healthcareHelpSection, healthcareShortcut, lowerFirst, taxSections,
   NAV_GROUPS, PAGE_TITLES, SETTINGS_PAGES, YEAR_TABS } from './navigation.js';
 import { accountSections } from './accountSections.js';
 import { studies } from './planning.js';
@@ -107,6 +107,8 @@ const costs = [
     'annual savings limits 401k 403b contributions applied'],
   ['Follow income, bills, taxes and withdrawals needed each month.',
     'monthly cash flow salary paycheck take home pay mortgage home sale credit card debt interest giving QCD inheritance'],
+  ['See the years your home sale, move, care and one-time costs happen.',
+    'dates when milestones schedule mortgage payoff rent timeline'],
 ];
 
 const strategyTopics = {
@@ -142,42 +144,57 @@ const reports = {
   ],
 };
 
-const pay = 'salary wages paycheck part time work retirement month Social Security claim age annual benefits full retirement age FRA';
+const pay = 'salary wages paycheck part time work retirement month income';
+const benefits = 'Social Security claim age annual benefits full retirement age FRA SS income';
 const pension = 'pension income annual increase COLA cost of living start age New York exemption';
 const debt = 'cash HYSA taxable brokerage basis';
 const retirementAccounts = 'employer retirement account 401k 403b traditional IRA Roth IRA contributions basis HSA health savings account';
 const workplace = 'annual contributions yearly savings employer match 401k 403b HSA';
-const personalTax = 'Roth IRA first contribution year past conversions five year rule employer Roth 401k basis catch up HSA medical coverage payroll Social Security birth claim month earnings test withheld SEPP fixed early payments penalty 72t';
+const additional = 'Roth IRA traditional IRA eligibility after tax basis contribution growth limits SEPP interest rate RMD pension tax exemption beneficiary';
+const surplus = 'reinvest surplus leftover money tax rules limits';
 const householdTax = 'IRMAA Medicare surcharge MAGI income history filing status adjustment dividends interest yield survivor spending';
 const health = 'health insurance medical expenses pre post after age 65 enrollment date start month year annual premium out of pocket COBRA Medigap';
+
+// These read the same for one person and for each person in a couple.
+const people = {
+  [accountSections.retirement.title]: ['savings', accountSections.retirement.description, retirementAccounts+' organize add account list accounts by name Roth workplace'],
+  [accountSections.workplace.title]: ['savings', accountSections.workplace.description, workplace],
+  [accountSections.additional.title]: ['savings', accountSections.additional.description, additional],
+  [taxSections.accounts]: ['taxes', 'Enter Roth start years, past Roth moves, work plan details and fixed early payments.', 'tax and account details Roth IRA first contribution year past conversions five year rule employer Roth 401k basis catch up SEPP fixed early payments penalty 72t inherited New York'],
+  [taxSections.hsa]: ['taxes', 'Choose your HSA health plan and how many months you can contribute.', 'tax and account details medical coverage high deductible self only family payroll health savings account'],
+  [taxSections.benefits]: ['taxes', 'Enter your birth month, the month benefits start and pay while you collect.', 'tax and account details birth claim month earnings test withheld spousal benefit monthly pay work'],
+};
 
 // Named sections follow the person's current display name. Keep the suffix
 // separate so names containing punctuation still resolve to the right topic.
 const personal = {
   ages: ['basics', 'Set a name, current age, retirement age and planning horizon.', 'life expectancy longevity end age retirement date'],
-  [accountSections.person.title]: ['savings', accountSections.person.description, accountSections.person.formerName+' '+retirementAccounts+' '+workplace+' organize add account list accounts by name Roth workplace'],
-  income: ['income', 'Set pay, retirement month, Social Security and pension details.', pay+' '+pension],
+  ...Object.fromEntries(Object.entries(people).map(([title,topic])=>[lowerFirst(title),topic])),
+  [lowerFirst(taxSections.survivor)]: ['taxes', 'Set survivor benefits or see what happens if this person dies in a certain year.', 'tax and account details death year inheritance pension survivor benefits spouse widow'],
+  pay: ['income', 'Enter salary, retirement month and part-time pay.', pay],
+  'Social Security': ['income', 'Enter the yearly benefit and the age it starts.', benefits],
+  pension: ['income', 'Set the amount, starting age and yearly increase.', pension],
   'required withdrawals and Roth conversions': ['taxes', 'Set the RMD start age and annual Roth conversions.', 'required minimum distributions IRA 401k move money manual schedule transfer Roth conversion settings moving money to a Roth IRA'],
 };
 
 const individual = {
   'Your ages': ['basics', 'Set your current age, retirement age and how long to plan for.', 'life expectancy longevity end age horizon retirement date'],
-  [accountSections.balances.title]: ['savings', accountSections.balances.description, debt+' '+retirementAccounts+' organize add account list accounts by name Roth workplace'],
-  [accountSections.workplace.title]: ['savings', accountSections.workplace.description, workplace],
-  Income: ['income', 'Enter salary, retirement month, part-time pay and Social Security.', pay],
+  [accountSections.cash.title]: ['savings', accountSections.cash.description, debt+' organize add account list accounts by name'],
+  ...people,
+  Pay: ['income', 'Enter salary, retirement month and part-time pay.', pay],
+  'Social Security': ['income', 'Enter your yearly benefit and the age you start.', benefits],
   'Pension (if you have one)': ['income', 'Set the amount, starting age and yearly increase.', pension],
   [rothSettingsTitle]: ['taxes', 'Set yearly Roth conversion amounts or compare strategies.', '401k traditional IRA transfer manual schedule automatic optimizer tax bracket retirement'],
   'Advanced tax settings': ['taxes', 'Review required withdrawals, household size and early payments.', 'RMD required minimum distribution start age dependents tax return SEPP 72t Medicare IRMAA MAGI'],
-  'Tax and account details': ['taxes', 'Review past Roth conversions, HSA eligibility and Medicare surcharges.', personalTax+' '+householdTax+' inherited New York'],
+  [taxSections.medicare]: ['taxes', 'Enter brokerage income and the past income Medicare uses.', 'tax and account details '+householdTax],
 };
 
 const joint = {
   'Pay available for household bills': ['spending', 'Set how much pay goes toward household bills after one of you retires.', 'working budget spouse salary paycheck income expenses retirement'],
-  [accountSections.shared.title]: ['savings', accountSections.shared.description, debt+' organize add account list accounts by name institution'],
+  [accountSections.cash.title]: ['savings', accountSections.cash.description, debt+' organize add account list accounts by name institution'],
+  [accountSections.extra.title]: ['savings', accountSections.extra.description, surplus+' step up basis'],
   'Your tax return': ['taxes', 'Enter how many people are on your joint return.', 'dependents household size Marketplace health insurance'],
-  'Household: Tax and account details': ['taxes', 'Set the income history Medicare uses.', householdTax+' qualifying surviving spouse'],
-  ...Object.fromEntries(['Primary','Spouse'].map(owner=>[owner+': Tax and account details',
-    ['taxes', 'Review past Roth conversions, HSA eligibility and survivor benefits.', personalTax+' death year inheritance pension survivor benefits spouse']])),
+  [taxSections.medicare]: ['taxes', 'Enter brokerage income and the past income Medicare uses.', 'tax and account details household '+householdTax+' qualifying surviving spouse'],
 };
 
 function settingsTopics(couple) {
@@ -186,9 +203,9 @@ function settingsTopics(couple) {
     [projectionStartSection]: ['basics', 'Choose the year whose January 1 balances start your income and spending projections.', 'year your plan starts start date base year opening balances'],
     'Growth and inflation': ['basics', 'Set investment returns, cash interest and inflation.', 'assumptions growth rate before after retirement rising prices'],
     [accountSections.reserve.title]: ['savings', 'To set a cash reserve, choose any withdrawal order except “Use cash first”.', 'cash you want to keep untouched minimum amount strategy first last proportional floor emergency savings fund buffer cushion last resort keep on hand use a bit from each account which money should we use first'],
-    [accountSections.additional.title]: ['savings', accountSections.additional.description, 'Roth IRA traditional IRA eligibility after tax basis contribution growth limits reinvest surplus SEPP interest rate RMD pension tax exemption'+(couple?' step up beneficiary spouse inheritance':' inherited beneficiary')],
     [workingSection]: ['spending', 'Enter everyday costs and include insurance under “Healthcare while working”.', 'working budget years salary leftover pay living costs savings medical expenses pre retirement health insurance premiums'],
-    [healthcareSection]: ['spending', 'Set your Medicare start date and enter yearly costs before and after Medicare starts.', health+' setup settings requirements needs ACA Marketplace assistance subsidy eligibility Silver plan benchmark HSA payments'+(couple?' primary spouse':'')],
+    [healthcareSection]: ['spending', 'Enter yearly costs before and after Medicare starts.', health+' setup settings requirements needs'+(couple?' primary spouse':'')],
+    [healthcareHelpSection]: ['spending', 'Set your Medicare start date, HSA payments and Marketplace premium assistance.', 'Medicare enrollment date start month year ACA Marketplace assistance subsidy eligibility Silver plan benchmark HSA payments health insurance'+(couple?' primary spouse':'')],
     ...(couple ? {'Surviving spouse':['spending','Replace household expenses after one spouse dies.','retirement budget survivor everyday spending']} : {}),
     'Market ups and downs': ['special', 'Set volatility, brokerage tax drag and flexible spending.', 'investment swings risk market loss cut spending after bad year portfolio'],
     'Possible spending and Social Security cuts': ['special', 'Set spending cuts after losses or a reduction in benefits.', 'flexible spending guardrails trigger drop Social Security cut year'],
@@ -351,10 +368,10 @@ export function searchCatalog({sections=[],couple=false,inputs,hasAnchor=()=>fal
       const healthcare=title===healthcareSection;
       const previous=title===projectionStartSection ? 'Year your plan starts'
         : title===rothSettingsTitle ? 'Moving money to a Roth IRA'
-        : page==='savings' && Object.values(accountSections).find(section=>section.title===title)?.formerName;
+        : page==='savings' && Object.values(accountSections).find(section=>section.formerNames && lowerFirst(section.title)===lowerFirst(suffix))?.formerNames;
       entries.push({id:'settings-'+page+'-'+index,tab:'settings',page,section:title,title:healthcare?healthcareShortcut:title,
         area:title===area ? PAGE_TITLES.settings : area,description,keywords:keywords+owner,
-        formerNames:healthcare?[healthcareSection,healthcareHeading,'Healthcare costs','Healthcare before and after Medicare']:previous ? [previous] : undefined,
+        formerNames:healthcare?[healthcareSection,healthcareHeading,'Healthcare costs','Healthcare before and after Medicare']:previous ? [].concat(previous) : undefined,
         alias:title===workingSection?'Working budget':undefined});
       if (healthcare) entries.push({
         id:'healthcare-example',tab:'settings',page,section:title,anchor:'.healthcare-example',

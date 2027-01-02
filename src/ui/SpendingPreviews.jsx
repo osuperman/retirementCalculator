@@ -1,9 +1,11 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { fmtMoneyFull } from '../finance/engine.js';
 import { propertyHousehold } from '../finance/propertyDebt.js';
+import { Dialog } from './Dialog.jsx';
 import { ToolDialog } from './PlannerTools.jsx';
 import { EntryDialog } from './PropertyDebt.jsx';
+import { SectionRow } from './SectionRow.jsx';
 import { stressFigures } from './stressModel.js';
 import { dollars } from './moneyFormat.js';
 import { moneyRole } from './moneyRoles.js';
@@ -51,15 +53,12 @@ function TestResult({preview,data,editor}) {
       {caution}
     </> : <p><strong>Tested budget</strong> {cost(trial.monthly)} a month, {cost(trial.annual)} a year. Preview only.</p>}
     {preview.budgetPending && editor && <p>This test uses your applied budget. Apply your draft to test the changes.</p>}
-    <details data-budget-test={editor ? undefined : ''}>
-      <summary>How the test works</summary>
-      <p>The planner tests budgets in $500 steps and shows the highest amount that covered the bills in this test.</p>
-      {(!editor || !tested) && caution}
-      {tested && extras!=null && <p>The test scales each category by the same percentage.
-        {money(search.amount)!==money(trial.annual) && <> The annual target of {cost(search.amount)} becomes {cost(trial.annual)} after the dates and spending phase for {yearLabel(year,inputs)} are applied.</>}</p>}
-      {search?.status==='capped' && <p>The highest amount tested covered the bills.</p>}
-      {search?.unresolved>0 && <p>Some tests could not finish.</p>}
-    </details>
+    <p><strong>How the test works.</strong> The planner tests budgets in $500 steps and shows the highest amount that covered the bills in this test.</p>
+    {(!editor || !tested) && caution}
+    {tested && extras!=null && <p>The test scales each category by the same percentage.
+      {money(search.amount)!==money(trial.annual) && <> The annual target of {cost(search.amount)} becomes {cost(trial.annual)} after the dates and spending phase for {yearLabel(year,inputs)} are applied.</>}</p>}
+    {search?.status==='capped' && <p>The highest amount tested covered the bills.</p>}
+    {search?.unresolved>0 && <p>Some tests could not finish.</p>}
     <div className="budget-actions">
       <button type="button" className="text-action budget-link print:hidden" onClick={()=>preview.onBudgetEdit('try')}>Try another amount</button>
       <EventPreviewButton preview={preview} travel/>
@@ -68,23 +67,30 @@ function TestResult({preview,data,editor}) {
 }
 
 export function BudgetTest({preview}) {
+  const [open,setOpen]=useState(false);
+  const id=useId();
   const data=spendingLevels(preview.inputs,preview.results,preview.spendingResult);
-  return <details className="rb-disclosure budget-test budget-experiment" data-budget-test="">
-    <summary>Test a different budget</summary>
-    <div className="budget-experiment-body">
-      {data ? <TestResult preview={preview} data={data} editor/> :
-        <p>Enter everyday costs that apply during retirement or confirm $0 above before testing another amount.</p>}
-    </div>
-  </details>;
+  const trial=data?.tested && data.levels.at(-1);
+  const row=trial ? {value:fmtMoneyFull(trial.annual)+' a year',amount:trial.annual,detail:preview.budgetPending ? 'Uses your applied budget' : 'Preview only'}
+    : {value:!data ? 'Everyday costs not entered' : preview.spendingResult ? 'No amount available' : 'Checking spending levels…'};
+  const title='Test a different budget';
+  // Trying another amount opens a different page, so close this screen first.
+  const onBudgetEdit=part=>{setOpen(false);preview.onBudgetEdit(part);};
+  return <div className="fold">
+    <SectionRow as="button" type="button" aria-haspopup="dialog" aria-controls={id} title={title} {...row} onClick={()=>setOpen(true)}/>
+    <Dialog id={id} open={open} title={title} onClose={()=>setOpen(false)}>
+      <div className="budget-experiment" data-budget-test="">
+        {data ? <TestResult preview={{...preview,onBudgetEdit}} data={data} editor/> :
+          <p>Enter everyday costs that apply during retirement or confirm $0 before testing another amount.</p>}
+      </div>
+    </Dialog>
+  </div>;
 }
 
 export function EverydayComparison({preview,editor=false,heading=true}) {
   const {inputs,results,spendingResult:search}=preview;
   const data=spendingLevels(inputs,results,search);
-  if (!data) return editor ? null : <details className="budget-test notice" data-budget-test="">
-    <summary>How the spending test works</summary>
-    <p>Enter everyday costs in Spending. The planner tests different amounts in $500 steps before automatic cuts, leaving your current budget unchanged.</p>
-  </details>;
+  if (!data) return editor ? null : <p className="notice"><strong>How the spending test works.</strong> Enter everyday costs in Spending. The planner tests different amounts in $500 steps before automatic cuts, leaving your current budget unchanged.</p>;
   const {year,levels,only,extras}=data;
   const detailed=extras!=null;
   const current=inPlan(data);

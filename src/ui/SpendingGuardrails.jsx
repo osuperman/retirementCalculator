@@ -11,6 +11,7 @@ import { PaleBar } from './PaleBar.jsx';
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { SaleNotice } from './HomeSale.jsx';
 import { InheritanceNotice } from './InheritanceNotice.jsx';
+import { Fold } from './SectionRow.jsx';
 import { YearControls } from './ProjectionExplorer.jsx';
 import { EverydayComparison } from './SpendingPreviews.jsx';
 import { ProjectionBlocker, ProjectionNotices } from './ProjectionNotices.jsx';
@@ -201,8 +202,7 @@ function GuardrailEditor({inputs,results,real,onApply,onSave,onYear,onSetting,on
               <td>{r.firstGap ? yearLabel(r.firstGap,plan) : 'None'}</td><td data-money={moneyRole(r.unpaid,'gap')}>{money(r.unpaid)}</td><td>{money(r.ending)}</td></tr>)}</tbody>
           </table>
         </div>
-        <details>
-          <summary>How this test works</summary>
+        <Fold title="How this test works" value={rule.market==='loss'?'First-year loss of '+Number(rule.loss)+'%':'Your plan’s returns'}>
           <p>Your usual budget returns the year after that unless it falls enough to trigger another cut. Withdrawals and deposits count, along with investment returns.</p>
           <p>Both projections use identical investment returns before fees. {draft.market==='loss'
             ? 'The example loss replaces the first projected retirement return for this test only.'
@@ -210,7 +210,7 @@ function GuardrailEditor({inputs,results,real,onApply,onSave,onYear,onSetting,on
           <p>Healthcare, scheduled bills and debt payments stay outside the cut. {current.lifestyleBudget?.enabled
             ? 'Your detailed budget protects essentials and any separate survivor amount.'
             : <>With a simple budget, cuts can affect all your everyday spending. To protect essentials, <button type="button" className="text-action" onClick={()=>onGo({tab:'lifestyle'})}>review everyday costs in retirement</button>.</>}</p>
-        </details>
+        </Fold>
         <ProjectionNotices {...{inputs,results,notices,onSetting,onGo,onYear}}/>
       </section>
       <MatchedMarkets key={JSON.stringify(plan)} plan={plan}/>

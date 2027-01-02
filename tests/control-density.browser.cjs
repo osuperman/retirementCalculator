@@ -9,7 +9,7 @@ function measure(expected) {
   const ordinary = [];
   const tokens = getComputedStyle(document.documentElement);
   const color = document.createElement('span').style;
-  const controls = document.querySelectorAll('button,summary,input,select,textarea,[role=button],[role=option],.rb-caption,.pv-year-caption,.edit-action');
+  const controls = document.querySelectorAll('button,summary,input,select,textarea,[role=button],[role=option],.rb-caption,.pv-year-caption');
   for (const el of controls) {
     const style = getComputedStyle(el);
     const height = el.getBoundingClientRect().height;
@@ -53,7 +53,7 @@ function measure(expected) {
       || style.textAlign !== 'center' || el.offsetWidth < expected)) {
       problem('year arrow size or alignment');
     }
-    const action = arrow || el.matches('.primary-action,.secondary-action,.control-switch > button,.control-tabs > button,.edit-action,.search-launch,.changes-heading button,'+
+    const action = arrow || el.matches('.primary-action,.secondary-action,.control-switch > button,.control-tabs > button,.search-launch,.changes-heading button,'+
       '.revert-changes,#save-current-plan,.outlook-actions button:first-child');
     if (field || action) {
       if (style.fontFamily !== tokens.fontFamily) problem('unexpected font '+style.fontFamily);
@@ -316,7 +316,8 @@ async function check() {
           await inspect('Full detail');
         }
         if (item.page === 'taxes') {
-          await page.locator('.rx-shortcut:visible').getByRole('button',{name:'Edit yearly amounts'}).click();
+          await page.locator('[data-section-row="Roth conversion settings"]').click();
+          await page.getByRole('button',{name:'Edit yearly amounts'}).click();
           await page.locator('.roth-amount-editor:visible').waitFor();
           await inspect('Roth editor');
           await checkRothSteps(page);

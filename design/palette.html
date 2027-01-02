@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../src/ui/FundingExplanation.css">
 <link rel="stylesheet" href="../src/ui/ProjectionExplorer.css">
 <link rel="stylesheet" href="../src/ui/AgeRoad.css">
-<link rel="stylesheet" href="../src/ui/EditSummary.css">
-<link rel="stylesheet" href="../src/ui/InheritanceList.css">
+<link rel="stylesheet" href="../src/styles/sections.css">
+<link rel="stylesheet" href="../src/ui/SectionList.css">
 <style>
 * { box-sizing:border-box }
 body { font-size:16px; line-height:1.5 }
@@ -71,7 +71,6 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 .history-sample {display:flex;align-items:center;gap:8px;font-size:19px;color:var(--primary)}
 .title-sample {padding:10px 16px;font-size:19px}
 .source-sample {padding:12px 16px;background:var(--surface);font-variant-numeric:tabular-nums}
-.source-sample summary {color:var(--interactive);font-weight:600;cursor:pointer;border-top:1px solid var(--line);padding:10px 0}
 .source-sample b {color:var(--money-out);font-size:24px}
 .source-sample p {margin:4px 0 10px}
 .source-sample .units {display:inline-block;color:var(--ink-secondary)}
@@ -114,10 +113,11 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 .years-preview div:last-child {margin-top:8px;background:var(--positive-bg);color:var(--positive);border-radius:var(--radius-notice)}
 .search-sample { padding:14px 18px;background:var(--brand-tint);border-radius:var(--radius-notice);color:var(--ink) }
 .search-sample span { display:block;color:var(--brand-header) }
-.preview > details > summary span {color:var(--ink-tertiary)}
-.preview .inherit-held {margin-top:12px}
-.preview .inherit-held small {margin:0}
-.preview :is(.inherit-held,.example-basics) input {display:block;width:100%}
+.preview > .list-sample {container:workspace / inline-size;padding:14px;background:var(--surface);border-radius:var(--radius-card)}
+.list-sample .section-row {font-family:inherit;color:inherit;background:none;border:0 solid var(--line-soft);border-top-width:1px}
+.list-sample .section-row[aria-current] {background:var(--shoulder)}
+.list-sample .list-section input {display:block;max-width:18rem}
+.preview .example-basics input {display:block;width:100%}
 .preview .example-basics {align-items:flex-start}
 .preview .example-basics > div {flex:1 1 20rem;min-width:0}
 .preview .example-year input {max-width:26em}
@@ -128,7 +128,6 @@ code { font-size:14px; font-weight:400; color:var(--ink-muted) }
 .example-tip {max-width:304px;margin-top:8px;padding:10px 14px;border:1px solid var(--line-strong);border-radius:var(--radius-notice);background:var(--surface);color:var(--ink);box-shadow:0 4px 12px var(--shadow-panel);font-size:14px;line-height:1.45}
 .preview .example-basics input {margin-top:4px;font-weight:400}
 .preview .example-basics small {margin-top:4px;font-size:14px;font-weight:400}
-.preview .edit-action {display:inline-flex;align-items:center}
 .figures { color:var(--chart-savings) }
 .amount { font-size:30px; margin-right:8px }
 .marker { display:flex;align-items:center;gap:6px;color:var(--chart-savings);margin-bottom:6px }
@@ -204,13 +203,8 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
   <p>2027, age 55. Full year at today’s prices</p>
   <p><b>$668.75</b> a month &nbsp; $8,025 a year</p>
   <p>All spending goes to essentials. Extras are $0.</p>
-  <details open><summary>Edit categories</summary>
-    <div class="units">Per month &nbsp; <strong>Per year</strong></div>
-    <p>Groceries, $1,000 a year<br><small>$83.33 a month</small></p>
-  </details>
-  <details><summary>Choose what to include</summary><p>Essentials and extras</p></details>
-  <details><summary>Change spending by age</summary><p>Spending phases</p></details>
-  <details><summary>Test a different budget</summary><p>Preview only. Your plan stays the same</p></details>
+  <div class="units">Per month &nbsp; <strong>Per year</strong></div>
+  <p>Groceries, $1,000 a year<br><small>$83.33 a month</small></p>
 </div>
 <div class="header-sample">
   <div><h3>← → Accounts &amp; contributions</h3><u>On this page</u><u>Print summary</u>
@@ -333,22 +327,28 @@ small { display:block; margin-top:12px; color:var(--ink-muted) }
   <div><strong>Inheritance, $25,000 added to cash</strong></div>
 </div>
 <div class="search-sample"><b>Change when Social Security starts</b><span>Current plan, 2042, age 67</span>Edit my plan › Income</div>
-<details open>
-  <summary><b>Inherited retirement account / BCO</b> <span>Optional</span></summary>
-  <details class="inherit-entry inherit-held">
-    <summary class="edit-summary">
-      <strong id="example-name">Example 403(b)</strong>
-      <span><small>Starting balance</small>$125,000</span>
-      <span class="edit-action">
-        <span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 13.5 13.7 2.8a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L6.5 17 2 18zM12 4.5 15.5 8"/></svg>Edit</span>
-        <span>Close</span>
-      </span>
-    </summary>
-    <div class="inherit-editor">
-      <label>Example account name<input id="example-account" value="Example 403(b)" maxlength="80"></label>
-      <div class="inherit-actions"><button id="example-done" class="primary-action" type="button">Done</button></div>
-    </div>
-  </details>
+<div class="list-sample">
+  <p>Choose a section at the left. It opens beside the list, and its name joins it like a tab.</p>
+  <div class="section-layout">
+    <nav class="section-list" aria-label="Example sections">
+      <div><button type="button" class="section-row" aria-current="true"><span class="section-label">Pay</span><span class="section-value"><span data-money="in">$80,000 a year</span></span></button></div>
+      <div><button type="button" class="section-row"><span class="section-label">Social Security <span class="section-check">To check</span></span><span class="section-value"><span data-money="in">$24,000 a year</span></span></button></div>
+      <div><button type="button" class="section-row"><span class="section-label">Pension (if you have one)</span><span class="section-value" data-muted="true">None added</span></button></div>
+    </nav>
+    <section class="list-section"><button type="button" class="text-action section-back">Back to all Income sections</button>
+      <div class="section-heading"><h3 tabindex="-1">Pay</h3><span class="section-value"><span data-money="in">$80,000 a year</span></span></div>
+      <label>Yearly salary before tax ($)<input value="80000" inputmode="numeric"></label></section>
+    <section class="list-section" hidden><button type="button" class="text-action section-back">Back to all Income sections</button>
+      <div class="section-heading"><h3 tabindex="-1">Social Security</h3><span class="section-value"><span data-money="in">$24,000 a year</span></span></div>
+      <label>Yearly Social Security at full retirement age ($)<input value="24000" inputmode="numeric"></label></section>
+    <section class="list-section" hidden><button type="button" class="text-action section-back">Back to all Income sections</button>
+      <div class="section-heading"><h3 tabindex="-1">Pension (if you have one)</h3><span class="section-value" data-muted="true">None added</span></div>
+      <label>Pension per year ($)<input inputmode="numeric"></label></section>
+  </div>
+</div>
+<details class="fold">
+  <summary class="section-row"><span class="section-label">How we estimate your results</span><span class="section-value">9 topics</span></summary>
+  <div class="fold-body"><p>On other pages a longer explanation opens below its row. The row shows a figure, or says what is inside.</p></div>
 </details>
 <div class="figures"><div class="marker">
   <svg aria-hidden="true" viewBox="-11 -11 22 22" width="22" height="22">
@@ -376,13 +376,18 @@ for (const choice of views) {
   }
 }
 const preview = document.querySelector('.preview')
-get('example-account').oninput = event => {
-  get('example-name').textContent = event.target.value.trim() || 'Account already in your plan'
-}
-get('example-done').onclick = event => {
-  const entry = event.target.closest('details')
-  entry.open = false
-  entry.querySelector('summary').focus()
+const layout = document.querySelector('.list-sample .section-layout')
+const rows = [...layout.querySelectorAll('.section-row')]
+const sections = [...layout.querySelectorAll('.list-section')]
+rows.forEach((row, index) => row.onclick = () => {
+  rows.forEach(item => item.ariaCurrent = item === row ? 'true' : null)
+  sections.forEach((section, i) => section.hidden = i !== index)
+  layout.dataset.open = ''
+  sections[index].querySelector('h3').focus()
+})
+for (const back of layout.querySelectorAll('.section-back')) back.onclick = () => {
+  delete layout.dataset.open
+  layout.querySelector('[aria-current=true]').focus()
 }
 const roles = {
   'canvas':'Page background', 'paper':'Workspace', 'ink':'Headline and totals', 'line':'Fine rules',

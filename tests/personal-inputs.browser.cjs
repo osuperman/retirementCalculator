@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');
-const {openPlannerPage}=require('./menu-helpers.cjs');
+const {openPlannerPage,openSection}=require('./menu-helpers.cjs');
 const assert=require('node:assert/strict');
 
 (async()=>{
@@ -55,10 +55,9 @@ const assert=require('node:assert/strict');
   }
   const cash=page=>page.locator('[data-balance="individual-balanceCash"] input[type=number]');
   const workplace=page=>page.locator('[data-balance="individual-balanceRoth401k"]');
-  async function showBalances(page){
+  async function showBalances(page,section='Cash and brokerage accounts'){
     await editBalances(page);
-    const toggle=page.locator('[data-settings-title="Account balances"] [data-section-toggle]').first();
-    if(await toggle.getAttribute('aria-expanded')==='false') await toggle.click();
+    await openSection(page,section);
   }
   try {
     for(const couple of [false,true]){
@@ -95,7 +94,7 @@ const assert=require('node:assert/strict');
     const row={name:'Account 1',institution:'TEST',amount:30000};
     const accountList={balanceRoth401k:[row,{name:'Account 2',institution:'',amount:0}]};
     const saved=await open({currentAge:50,balanceRoth401k:30000,accountList});
-    await showBalances(saved);
+    await showBalances(saved,'Retirement accounts and HSA');
     const box=workplace(saved);
     assert.equal(await box.locator('input[type=number]').count(),1);
     assert.equal(await box.getByLabel('Balance',{exact:true}).inputValue(),'30000');

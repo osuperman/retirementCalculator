@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Area, Bar, CartesianGrid, ComposedChart, Line, ReferenceDot, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 import { AgeRoad } from './AgeRoad.jsx';
 import { PageTabs } from './PageTabs.jsx';
@@ -15,6 +15,7 @@ import { accountColor } from './accountPalette.js';
 import { ageLabel, yearLabel } from './yearLabels.js';
 import { moneyRole } from './moneyRoles.js';
 import { MoneyKey } from './MoneyKey.jsx';
+import { Fold } from './SectionRow.jsx';
 import './ProjectionExplorer.css';
 
 const money=value=>Number.isFinite(value)?fmtMoneyFull(value):'—';
@@ -29,10 +30,7 @@ export function YearAgeAxisTick({ x, y, payload, rows, ages:agesIn }) {
 }
 
 function PortfolioBreakdown({row,basis}) {
-  return <details className="pv-breakdown">
-    <summary>What’s included in my portfolio?</summary>
-    <p>See how much you could have in cash and investments across all your accounts, after subtracting any remaining credit card debt.</p>
-    <p>Balances by account type at the end of {yearLabel(row.year,row)} in {basis}.{row.spouseAge!=null?' Both partners’ accounts are included.':''}</p>
+  return <Fold className="pv-breakdown" title="What’s included in my portfolio?" value={money(row.total)} detail={yearLabel(row.year,row)}>
     <dl>
       {portfolioItems(row).map(([key,label,value])=><div key={key}>
         <dt><i aria-hidden="true" style={{background:accountColor(key) || 'var(--ink-tertiary)'}}/>{label}</dt>
@@ -40,10 +38,14 @@ function PortfolioBreakdown({row,basis}) {
       </div>)}
       <div className="pv-total"><dt>Year-end portfolio value</dt><dd>{money(row.total)}</dd></div>
     </dl>
-    <p>We show pre-tax 401(k) and 403(b) balances separately from traditional IRAs. Roth accounts include Roth IRAs and the Roth portion of workplace plans.{row.seppBalance>0?' Traditional IRAs include the account set aside for scheduled early withdrawals.':''}</p>
-    <p>Cash includes checking and savings accounts.</p>
-    <p>Home equity and other property, mortgages and installment loans are tracked separately. Future taxes on withdrawals haven’t been deducted. Rounding can cause small differences.</p>
-  </details>;
+    <div>
+      <p>See how much you could have in cash and investments across all your accounts, after subtracting any remaining credit card debt.</p>
+      <p>Balances by account type at the end of {yearLabel(row.year,row)} in {basis}.{row.spouseAge!=null?' Both partners’ accounts are included.':''}</p>
+      <p>We show pre-tax 401(k) and 403(b) balances separately from traditional IRAs. Roth accounts include Roth IRAs and the Roth portion of workplace plans.{row.seppBalance>0?' Traditional IRAs include the account set aside for scheduled early withdrawals.':''}</p>
+      <p>Cash includes checking and savings accounts.</p>
+      <p>Home equity and other property, mortgages and installment loans are tracked separately. Future taxes on withdrawals haven’t been deducted. Rounding can cause small differences.</p>
+    </div>
+  </Fold>;
 }
 
 export function YearControls({rows,index,onSelect,label='Selected year',formatYear,heading}) {
@@ -91,6 +93,7 @@ export function ProjectionExplorer({rows,raw,summary,selectedYear,onSelect,onYea
   const index=Math.max(0,rows.findIndex(row=>row.year===selectedYear));
   const selected=rows[index];
   const tableBox=useRef(null);
+  const [names,setNames]=useState(null);
   const id=useId();
 
   useLayoutEffect(()=>{
@@ -133,7 +136,7 @@ export function ProjectionExplorer({rows,raw,summary,selectedYear,onSelect,onYea
     </div>
     <div className="pv-trip" role="tabpanel" id={id+'-panel'} aria-labelledby={id+(table?'-table':'-chart')}>
       <YearControls rows={rows} index={index} onSelect={onSelect} label="Portfolio detail year" heading=""/>
-      <AgeRoad rows={raw} summary={summary} year={year} onSelect={onSelect} missingBudget={missingBudget} events={events}/>
+      <AgeRoad rows={raw} summary={summary} year={year} onSelect={onSelect} missingBudget={missingBudget} events={events} namesIn={names}/>
       <div className="pv-worth">
         <div aria-live="polite" aria-atomic="true">
           <h4>Year-end portfolio value<span className="sr-only">, {yearLabel(year,selected)}</span></h4>
@@ -141,7 +144,6 @@ export function ProjectionExplorer({rows,raw,summary,selectedYear,onSelect,onYea
         </div>
         {compare && <p className="pv-start">Before changes <b>{money(selected.Baseline)}</b></p>}
         {selected.homeSale && <p role="status">Your plan adds <b data-money={moneyRole(sale.amount,'in')}>{money(sale.amount)}</b> from the home sale to cash in January. Spending, transfers and returns can change the balance by year end.</p>}
-        <PortfolioBreakdown row={selected} basis={basis}/>
       </div>
       <div className="pv-flow">
         <div aria-live="polite" aria-atomic="true">
@@ -201,6 +203,8 @@ export function ProjectionExplorer({rows,raw,summary,selectedYear,onSelect,onYea
     </div>
     {expanded && !table && accountSplit}
     <div className="outlook-metrics">{metrics}</div>
+    <div ref={setNames}/>
+    <PortfolioBreakdown row={selected} basis={basis}/>
     <div className="pv-foot">
       {(sale || deposits.length>0) && <div className="pv-marks"><SaleNotice sale={sale} onSelect={onSelect}/><InheritanceNotice deposit={deposits} onSelect={onSelect}/></div>}
       <button className="text-action" onClick={()=>onYear(year)}>See {yearLabel(year,selected)}</button>

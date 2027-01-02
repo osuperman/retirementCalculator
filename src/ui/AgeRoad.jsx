@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { placePlates, plateText, roadLeft, roadStretches, roadTicks, tickPlace, yearCenter } from './ageRoad.js';
 import { yearLabel } from './yearLabels.js';
 import './AgeRoad.css';
@@ -33,7 +34,8 @@ function useBox(fixed) {
 
 // Without onSelect the road is a picture: the ages keep their names but nothing is clickable or marked.
 // The page still has its screen width when a browser starts to print, so a printed road is told its width.
-export function AgeRoad({rows, summary, events, year, onSelect, missingBudget, printWidth = 0}) {
+// Names that don't fit are listed after the road, or in the namesIn element when a page has more to show first.
+export function AgeRoad({rows, summary, events, year, onSelect, missingBudget, printWidth = 0, namesIn}) {
   const [ref, box] = useBox(printWidth);
   const {width, size} = box;
   const measure = useMemo(() => measurer(box), [box]);
@@ -45,7 +47,16 @@ export function AgeRoad({rows, summary, events, year, onSelect, missingBudget, p
   const edge = index => place(index - .5);
   const says = stretches.map(({from, to, label, short}) =>
     `${label || short || 'In retirement'}, ${yearLabel(rows[from].year, rows)} through ${yearLabel(rows[to].year, rows)}.`).join(' ');
-  return <div ref={ref} className="age-road" style={{'--plate':plateHeight + 'px', '--road-top':lanes * lane + 'px'}}>
+  const names = !named && <div className="road-names">
+    <h4>What happens at each age</h4>
+    <ul>{plates.map(plate => {
+      const name = <><b data-tone={plate.tone}>{plate.text}</b><span>{plate.label}, {plate.year}</span></>;
+      return <li key={plate.year}>{onSelect
+        ? <button type="button" aria-pressed={plate.year === year} onClick={() => onSelect(plate.year)}>{name}</button>
+        : <div>{name}</div>}</li>;
+    })}</ul>
+  </div>;
+  return <><div ref={ref} className="age-road" style={{'--plate':plateHeight + 'px', '--road-top':lanes * lane + 'px'}}>
     {plates.map(plate => {
       const Plate = named && onSelect ? 'button' : 'span';
       const half = plate.plateWidth / 2;
@@ -74,14 +85,5 @@ export function AgeRoad({rows, summary, events, year, onSelect, missingBudget, p
       })}
     </div>
     {selected >= 0 && <i className="road-year" aria-hidden="true" style={{left:place(selected)}}/>}
-    {!named && <details className="road-names" open={printWidth > 0 || undefined}>
-      <summary>What happens at each age?</summary>
-      <ul>{plates.map(plate => {
-        const name = <><b data-tone={plate.tone}>{plate.text}</b><span>{plate.label}, {plate.year}</span></>;
-        return <li key={plate.year}>{onSelect
-          ? <button type="button" aria-pressed={plate.year === year} onClick={() => onSelect(plate.year)}>{name}</button>
-          : <div>{name}</div>}</li>;
-      })}</ul>
-    </details>}
-  </div>;
+  </div>{namesIn === undefined ? names : namesIn && createPortal(names, namesIn)}</>;
 }

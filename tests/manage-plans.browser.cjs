@@ -26,7 +26,7 @@ async function checkDuplicateSource(browser) {
   for (const [active,item] of [[source[0],source[1]],[source[1],source[0]]]) {
     if (active.id==='personal') {
       await row(active.name).getByRole('button',{name:'Open & edit'}).click();
-      await page.locator('.settings-heading').waitFor();
+      await page.locator('.section-list').waitFor();
     }
     await openPlannerPage(page,'Manage plans','Saved plans');
     await row(item.name).getByRole('button',{name:'Duplicate saved plan'}).click();
@@ -79,7 +79,7 @@ async function check() {
     await saveAs('Original');
     const original = row('Original');
     await button(original,'Edit current plan').press('Enter');
-    await page.locator('.settings-heading').waitFor();
+    await page.locator('.section-list').waitFor();
     await openPlannerPage(page,'Manage plans','Saved plans');
     await button(original,'Duplicate saved plan').click();
     await saveAs('Trial');
@@ -103,7 +103,7 @@ async function check() {
     await button(copy,'Open & edit').waitFor();
     assert.equal(await active.textContent(),'Original');
     await button(copy,'Open & edit').press('Enter');
-    await page.locator('.settings-heading').waitFor();
+    await page.locator('.section-list').waitFor();
     assert.equal(await active.textContent(),'Retire later');
     assert.deepEqual(errors,[]);
     await checkDuplicateSource(browser);

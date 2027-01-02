@@ -23,50 +23,72 @@ export function ValueLine({ text, amount, role }) {
   return <>{parts}{rest}</>;
 }
 
-// A closed section on a results page. Its row keeps the main figure in view.
-export function Fold({className, children, ...row}) {
-  return <details className={className}><SectionRow {...row}/><div className="fold-body">{children}</div></details>;
+// A section that opens below its row, on any page. The row keeps the main figure
+// in view. Without a figure, say what is inside, such as "9 topics".
+export function Fold({className='', children, title, description, value, detail, amount, detailAmount, role, check, ...details}) {
+  return <details className={'fold '+className} {...details}>
+    <SectionRow {...{title,description,value,detail,amount,detailAmount,role,check}}/>
+    <div className="fold-body">{children}</div>
+  </details>;
 }
 
+function useChecks(section, owner) {
+  const reviews = useContext(ReviewContext);
+  const issues = section ? sectionReviews(reviews, section, owner) : [];
+  return { issues, review: reviewCaption(issues), mustFix: issues.some(item => item.blocking) };
+}
+
+// The value at the right of a row. The open section repeats it beside its heading.
+export function SectionValue({ id, value: answer, detail, amount, detailAmount, role = 'out', checkAsValue, section, owner }) {
+  const { review, mustFix } = useChecks(section, owner);
+  const value = checkAsValue ? review || 'Nothing to check' : answer;
+  if (!value) return null;
+  const muted = value.startsWith('Not entered') || value === 'Salary not entered' ||
+    value === 'None added' || value === 'No home costs entered';
+  return <span id={id} className="section-value" data-muted={muted}>
+    {checkAsValue && review ? <span className="section-check" data-must-fix={mustFix}>{value}</span>
+      : <ValueLine text={value} amount={amount} role={role}/>}
+    {detail && <span className="section-detail"><ValueLine text={detail} amount={detailAmount} role={role}/></span>}
+  </span>;
+}
+
+// What the plan assumes and a link to each entry that needs another look.
+export function SectionIssues({ title, section, owner }) {
+  const id = useId();
+  const onSetting = useContext(ReviewLinkContext);
+  const { issues, mustFix } = useChecks(section, owner);
+  if (!issues.length || !onSetting) return null;
+  return <ul className="section-issues" data-must-fix={mustFix} aria-label={'Check entries in '+title}>
+    {issues.map(item=><li key={item.id}>
+      <span id={id+'-'+item.id}>{item.hint || item.message}</span>
+      <span className="section-issue-actions">
+        <ReviewActions item={item} owner={owner} descriptionId={id+'-'+item.id} onSetting={onSetting}/>
+      </span>
+    </li>)}
+  </ul>;
+}
+
+// Name at the left, current value at the right. In the list beside an open section,
+// `short` keeps one line of the value and a word for the check, because the section explains both.
 export function SectionRow({
-  as = 'summary', title, description, shared, section, owner, check, checkAsValue,
-  value: answer, detail, amount, detailAmount, role = 'out', ...props
+  as = 'summary', title, who, whoShown, description, section, owner, check, short, checkAsValue,
+  value, detail, amount, detailAmount, role, brief, briefAmount, ...props
 }) {
   const Control = as;
   const id = useId();
-  const reviews = useContext(ReviewContext);
-  const onSetting = useContext(ReviewLinkContext);
-  const issues = section ? sectionReviews(reviews, section, owner) : [];
-  const review = reviewCaption(issues);
-  const mustFix = issues.some(item => item.blocking);
-  const labels = [check, !checkAsValue && review].filter(Boolean);
-  const value = checkAsValue ? review || 'Nothing to check' : answer;
-  const descriptions = [shared && 'shared', description && 'description', labels.length && 'check', value && 'value']
+  const { review, mustFix } = useChecks(section, owner);
+  const labels = [check, (short || !checkAsValue) && review && (!short ? review : mustFix ? 'Must fix' : 'To check')].filter(Boolean);
+  const hasValue = short && checkAsValue ? !review : checkAsValue || value;
+  const descriptions = [description && 'description', labels.length && 'check', hasValue && 'value']
     .filter(Boolean).map(key => id + '-' + key).join(' ');
-  const muted = value?.startsWith('Not entered') || value === 'Salary not entered' ||
-    value === 'None added' || value === 'No home costs entered';
-  return <><Control {...props} className="section-row" aria-labelledby={id}
+  return <Control {...props} className="section-row" aria-labelledby={id}
     aria-describedby={descriptions || undefined}>
     <span className="section-label">
-      <span id={id}>{title}</span>
-      {shared && <span id={id+'-shared'} className="section-badge">Shared</span>}
+      <span id={id}>{who && <span className={whoShown ? undefined : 'sr-only'}>{who}: </span>}{title}</span>
       {labels.length > 0 && <span id={id+'-check'} className="section-check" data-must-fix={mustFix}>{labels.join(', ')}</span>}
       {description && <span id={id+'-description'} className="section-description">{description}</span>}
     </span>
-    {value && <span id={id+'-value'} className="section-value" data-muted={muted}>
-      {checkAsValue && review ? <span className="section-check" data-must-fix={mustFix}>{value}</span>
-        : <ValueLine text={value} amount={amount} role={role}/>}
-      {detail && <span className="section-detail"><ValueLine text={detail} amount={detailAmount} role={role}/></span>}
-    </span>}
-  </Control>
-  {issues.length > 0 && onSetting && props['aria-expanded'] !== false &&
-    <ul className="section-issues" data-must-fix={mustFix} aria-label={'Check entries in '+title}>
-      {issues.map(item=><li key={item.id}>
-        <span id={id+'-'+item.id}>{item.hint || item.message}</span>
-        <span className="section-issue-actions">
-          <ReviewActions item={item} owner={owner} descriptionId={id+'-'+item.id} onSetting={onSetting}/>
-        </span>
-      </li>)}
-    </ul>}
-  </>;
+    {hasValue && <SectionValue id={id+'-value'} {...{role,checkAsValue,section,owner}}
+      {...short ? {value:brief ?? value, amount:brief ? briefAmount : amount} : {value,detail,amount,detailAmount}}/>}
+  </Control>;
 }

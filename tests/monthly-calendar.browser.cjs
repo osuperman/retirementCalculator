@@ -1,7 +1,7 @@
 // Run after a production build, with a fictional saved plan and no network.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
-const {openPlannerPage}=require('./menu-helpers.cjs');
+const {openPlannerPage,openSection}=require('./menu-helpers.cjs');
 const button=(scope,name)=>scope.getByRole('button',{name,exact:true});
 async function capture(target,name) {
   if (!process.env.CALENDAR_SHOTS) return;
@@ -37,8 +37,7 @@ async function run() {
     await page.evaluate(([key,data])=>localStorage.setItem(key,JSON.stringify(data)),[STORE_KEY,store]);
     await page.reload();
     await openPlannerPage(page,'Spending','Edit my plan');
-    const budget=page.locator('details[data-settings-title="Your budget month by month"]');
-    await budget.locator('summary').click();
+    const budget=await openSection(page,'Your budget month by month');
     await budget.getByLabel('Budget year').selectOption('2027');
     const calendar=budget.locator('.mc-calendar');
     const jan=button(calendar,'January details');

@@ -36,6 +36,9 @@ async function check() {
     }
     const read=(key=STORE_KEY)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
     const editor=page.locator('.balance-review');
+    const row=editor.locator('.section-row');
+    const form=page.getByRole('dialog',{name:'Update balances manually'});
+    const close=button(form,'Close');
     const date=editor.getByLabel('Review date');
     const entry=editor.locator('input[inputmode=decimal]');
     const preview=button(editor,'Preview updated projection');
@@ -49,6 +52,8 @@ async function check() {
     await openPlannerPage(page,'Accounts & contributions','Edit my plan');
     assert.match(await page.locator('.accounts-summary').first().innerText(),/1,075,000/);
     await page.locator('.accounts-view').getByText('Update balances in Plan history').click();
+    assert.match(await row.innerText(),/None recorded/);
+    await row.click();
     await date.fill('2025-06-30');
     await record.click();
     assert.ok(await entry.first().evaluate(e=>e===document.activeElement));
@@ -56,6 +61,14 @@ async function check() {
     await entry.nth(1).fill('225000');
     await entry.nth(2).fill('650000');
     await entry.nth(3).fill('175000');
+    // Closing the window keeps the amounts, and the row says they are waiting.
+    await page.keyboard.press('Escape');
+    await form.waitFor({state:'detached'});
+    assert.ok(await row.evaluate(e=>e===document.activeElement));
+    assert.match(await row.innerText(),/4 of 4 balances entered/);
+    await row.click();
+    assert.equal(await entry.nth(2).inputValue(),'650000');
+    assert.equal(await date.inputValue(),'2025-06-30');
     assert.match(await editor.locator('.br-total').innerText(),/1,100,000.00\s*\+\$25,000.00/);
     await preview.click();
     const result=editor.locator('.br-preview');
@@ -83,12 +96,20 @@ async function check() {
     assert.equal(await result.count(),0);
     await preview.click();
     assert.ok(await entry.first().evaluate(e=>e===document.activeElement));
+    await close.click();
     await openPlannerPage(page,'This year’s checklist','Timeline & results');
     await page.locator('.track-list').getByText('Update balances in Plan history').click();
+    await row.click();
     assert.equal(await entry.first().inputValue(),'-1');
     assert.equal(await entry.nth(2).inputValue(),'650000');
     await entry.first().fill('50000');
     await preview.click();
+    await copy.click();
+    // Canceling the name returns to the row. The amounts and preview are still there.
+    await button(modal,'Cancel').click();
+    await modal.waitFor({state:'hidden'});
+    assert.ok(await row.evaluate(e=>e===document.activeElement));
+    await row.click();
     await copy.click();
     await modal.getByLabel('Plan name').fill('New balances');
     await button(modal,'Save plan').click();
@@ -99,6 +120,7 @@ async function check() {
     const alternative=copied.scenarios.find(s=>s.id!=='one');
     assert.equal(alternative.inputs.accountList.balance401k[0].amount,650000);
     assert.equal(await read(trackingKey(alternative.id)),null);
+    await row.click();
     await entry.nth(2).fill('630000');
     await preview.click();
     const apply=button(editor,'Apply to current plan');
@@ -109,6 +131,9 @@ async function check() {
     await button(confirm,'Apply balances').click();
     await confirm.waitFor({state:'detached'});
     assert.deepEqual(await read(),copied);
+    await form.waitFor({state:'detached'});
+    assert.ok(await editor.getByText(/^Applied the/).evaluate(e=>e===document.activeElement));
+    assert.match(await row.innerText(),/Last recorded 2025-07-01/);
     await page.locator('#save-current-plan').click();
     await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).scenarios.find(s=>s.id==='one').inputs.balance401k===630000,STORE_KEY);
     await page.reload();
@@ -122,6 +147,7 @@ async function check() {
     await seed(joint,'two');
     await openPlannerPage(page,'Plan history','Saved plans');
     await openPageSection(page,'Update balances manually');
+    await row.click();
     await fill.click();
     await page.setViewportSize({width:360,height:720});
     assert.equal(await entry.count(),4);

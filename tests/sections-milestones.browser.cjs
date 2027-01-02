@@ -48,9 +48,15 @@ async function check() {
       await openPlannerPage(p,'Summary');
     }
     const section=p.locator('[data-settings-title="Inheritances"]');
-    const entry=section.locator('details[data-inheritance-index]');
+    // Each inheritance is a row. Its details open in a window.
+    const entry=section.locator('.inherit-item .section-row');
+    const details=p.getByRole('dialog',{name:'Estate',exact:true});
     const include=section.getByRole('checkbox',{name:/Include in calculations.*Estate/});
     const expanded=p.locator('.workspace-content details[open]:visible, .workspace-content button[aria-expanded=true]:visible');
+    // An Edit my plan page shows one section at a time, beside its list.
+    const shown=()=>p.locator('.list-section:visible').evaluateAll(sections=>sections.map(el=>el.dataset.settingsTitle));
+    const heading=title=>p.locator('[data-settings-title="'+title+'"] .section-heading > h3:focus');
+    const working='Everyday costs and healthcare before retirement';
     assert.equal(await expanded.count(),0);
     for (const width of [1440,640,375]) {
       await p.setViewportSize({width,height:900});
@@ -59,8 +65,6 @@ async function check() {
         return last && Math.abs(parseFloat(last.style.left)+parseFloat(last.style.width)-road.clientWidth)<1;
       }); // The road fits its names after each change of width.
       // The road names both events for the year. The notices under the charts give the amounts.
-      const names=summary.locator('.road-names');
-      if (await names.count() && !await names.evaluate(el=>el.open)) await names.locator('summary').click();
       const plate=summary.locator('button.road-plate,.road-names button').filter({hasText:'2030'});
       assert.match(await plate.innerText(),/Inheritance.*Home sale|Home sale.*Inheritance/s);
       assert.match(await summary.locator('.sale-notice').innerText(),/Home sale, 2030, age 56/);
@@ -89,11 +93,12 @@ async function check() {
     await p.getByRole('heading',{name:'Age 56 in 2030'}).waitFor();
     await openPlannerPage(p,'Spending','Edit my plan');
     assert.equal(await expanded.count(),0);
+    assert.deepEqual(await shown(),[working]);
     await search('Home, mortgage and rent','Home, mortgage and rent');
-    await p.locator('details[open] > summary:visible').filter({hasText:'Home, mortgage and rent'}).waitFor();
-    assert.equal(await expanded.count(),1);
+    await heading('Home, mortgage and rent').waitFor();
+    assert.deepEqual(await shown(),['Home, mortgage and rent']);
     await search('Your budget month by month','Your budget month by month');
-    const budget=p.locator('details[data-settings-title="Your budget month by month"]');
+    const budget=p.locator('[data-settings-title="Your budget month by month"]');
     await budget.getByLabel('Budget year').selectOption('2030');
     assert.match(await budget.innerText(),/Year-end inheritance deposits\. Cash \$90,000.*January 2031/);
     assert.doesNotMatch(await budget.innerText(),/January deposits to cash\. Inheritance/);
@@ -109,31 +114,35 @@ async function check() {
     await p.locator('[data-jump=estate-steps][open]').waitFor();
     await search('inheritance','Inheritances');
     await entry.waitFor();
-    assert.equal(await expanded.count(),1);
+    assert.deepEqual(await shown(),['Inheritances']);
+    assert.equal(await expanded.count(),0);
     assert.equal(await entry.count(),1);
-    assert.match(await entry.innerText(),/Jan 2031/);
+    assert.match(await entry.innerText(),/Can pay bills from January 2031[^]*Sep 15, 2030/);
     assert.ok(await include.isVisible());
     assert.ok(await include.isChecked());
     await include.press('Space');
     assert.ok(!await include.isChecked());
     assert.ok(await include.evaluate(el=>el===document.activeElement));
-    assert.equal(await entry.evaluate(el=>el.open),false);
+    assert.equal(await details.isVisible(),false);
     assert.match(await section.innerText(),/Excluded from this plan/);
     await include.press('Space');
-    assert.match(await entry.innerText(),/Jan 2031/);
+    assert.match(await entry.innerText(),/Can pay bills from January 2031[^]*Sep 15, 2030/);
     assert.doesNotMatch(await section.innerText(),/Cash from your saved plan|counted twice/);
     await search('Cash after costs and taxes','Inheritances');
-    await entry.locator('input:focus').waitFor();
-    assert.equal(await expanded.count(),2);
+    await details.locator('input:focus').waitFor();
+    await details.getByRole('button',{name:'Done'}).click();
     await openPlannerPage(p,'Summary');
     await openPlannerPage(p,'Inheritances & other changes','Edit my plan');
     assert.equal(await expanded.count(),0);
+    assert.equal(await p.locator('dialog[open]').count(),0);
     await openPlannerPage(p,'Spending','Edit my plan');
     assert.equal(await expanded.count(),0);
-    await search('Working budget','Everyday costs and healthcare before retirement');
-    await p.locator('details[data-settings-title="Everyday costs and healthcare before retirement"][open]').waitFor();
-    assert.equal(await expanded.count(),1);
+    await search('Working budget',working);
+    await heading(working).waitFor();
+    assert.deepEqual(await shown(),[working]);
     await search('Cash after costs and taxes','Inheritances');
+    await details.locator('input:focus').waitFor();
+    await p.keyboard.press('Escape');
     await include.uncheck();
     await p.locator('.plan-save').getByText('Save changes',{exact:true}).click();
     await p.locator('.plan-save .revert-changes').waitFor({state:'hidden'});
@@ -158,9 +167,10 @@ async function check() {
     for(const name of names) {
       await openPlannerPage(p,name);
       if(name==='Enter healthcare costs') {
-        await p.locator('.retirement-healthcare[open] > summary:focus').waitFor();
-        assert.equal(await expanded.count(),1);
-        continue;
+        await heading('Healthcare in retirement').waitFor();
+        assert.deepEqual(await shown(),['Healthcare in retirement']);
+      } else if (await p.locator('.section-list').isVisible()) {
+        assert.deepEqual(await shown(),[await p.locator('.section-list .section-row').first().getAttribute('data-section-row')],name);
       }
       assert.equal(await expanded.count(),0,name+' opened a subsection');
     }
@@ -176,11 +186,11 @@ async function check() {
       }
     }
     await fresh.getByRole('button',{name:/Continue to Basics/}).click();
-    await fresh.locator('.settings-heading').waitFor();
-    // Only the category editor starts open, inside the folded retirement budget on Spending.
-    assert.equal(await fresh.locator('.workspace-content details[open]:not([data-jump=categories]),.workspace-content [data-section-toggle][aria-expanded=true]').count(),0);
-    assert.ok(await fresh.locator('details[data-settings-title="Everyday costs in retirement"]:not([open]) details[data-jump=categories][open]').count()===1);
-    assert.equal(await fresh.locator('details[data-inheritance-index]').count(),0);
+    await fresh.locator('.section-list').waitFor();
+    // The first section shows. Nothing else starts open, on this page or the hidden ones.
+    assert.equal(await fresh.locator('.list-section:visible').getAttribute('data-settings-title'),'Who this plan is for');
+    assert.equal(await fresh.locator('.workspace-content :is(details,dialog)[open],.workspace-content button[aria-expanded=true]').count(),0);
+    assert.equal(await fresh.locator('[data-inheritance-index]').count(),0);
     assert.deepEqual(errors,[]);
   } finally {await browser.close();}
 }

@@ -1,26 +1,45 @@
 .pd-dialog select,.pd-panel input:not(.has-prefix,.has-suffix) {display:block;width:100%;max-width:360px;padding:10px;margin-top:4px}
-.pd-panel [data-jump=payoff] th {white-space:normal;min-width:130px}
+.pd-payoff {--dialog-width:1240px}
+.pd-payoff thead th {white-space:normal;min-width:110px}
+.pd-payoff label {max-width:360px}
 .pd-panel,.pd-dialog {
   container-type:inline-size;
   font-size:14px;
   overflow-wrap:anywhere;
 }
-.pd-panel h3 {font-size:18px;font-weight:700}
-.pd-panel section {padding:18px 0;border-top:1px solid var(--line)}
+.pd-panel {padding:0;background:none}
+.pd-panel > * + * {margin-top:16px}
+.pd-panel > .fold + .fold,.pd-panel > div + .pd-actions {margin-top:0}
+.pd-panel h4 {font-size:16px;font-weight:700}
+.pd-head {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 18px}
 .pd-panel p,.pd-dialog p {font-size:14px;line-height:1.6;color:var(--ink-tertiary);margin-top:7px}
-.pd-panel .pd-intro {margin-bottom:20px}
 .pd-panel .pd-item,.pd-actions {display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px;margin-top:10px}
-.pd-panel .pd-item {padding:12px 14px;background:var(--surface-muted);border-radius:var(--control-corner);justify-content:space-between}
+.pd-panel .pd-item {padding:12px 14px;font-size:var(--read-size,14px);background:var(--surface-muted);border-radius:var(--control-corner);justify-content:space-between}
 .pd-item .pd-actions {margin:0}
 .pd-panel .pd-add {margin-top:12px}
-.pd-panel dl:not(.option-chart *) {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0}
+.pd-panel dl:not(.option-chart *) {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:8px 0}
+.pd-figures {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 32px}
+.pd-panel .pd-figures dl {display:block;margin-bottom:0}
+.pd-figures dl > div {display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:5px 0;border-bottom:1px solid var(--line)}
+.pd-figures dd {text-align:right}
+/* What a draft changes, with its actions in reach while the rest of the section scrolls. */
+.pd-preview {scroll-margin-top:calc(var(--workspace-header-height,0px) + 24px)}
+.pd-panel > .pd-apply ~ * :is(summary,button,select,.pd-table) {scroll-margin-top:calc(var(--workspace-header-height,0px) + 130px)}
+.pd-panel .pd-apply {
+  position:sticky;top:var(--workspace-header-height,0px);bottom:max(var(--cue-height,0px),env(safe-area-inset-bottom,0px));z-index:3;
+  row-gap:0;padding:8px 0;background:var(--shoulder);border-bottom:1px solid var(--line-strong);
+}
+@container workspace (max-width:760px) {
+  .pd-panel .pd-apply {background:var(--surface)}
+}
 .pd-panel dt:not(.option-chart *),.pd-panel small {font-size:14px;color:var(--ink-tertiary)}
 .pd-panel dd:not(.option-chart *) {font-weight:700;font-size:clamp(16px,2.2cqw,24px)}
 .pd-panel label,.pd-dialog label {display:block;min-width:0;color:var(--ink-secondary);font-size:14px;font-weight:600;margin-top:12px}
 .pd-dialog input,.pd-panel select {display:block;max-width:100%;width:100%;padding:9px 10px;margin-top:4px}
 .pd-panel select {width:min(100%,420px)}
-.pd-table {overflow:auto;max-height:400px;margin-top:12px}
-.pd-table tr[aria-current] > * {background:var(--brand-tint)}
+.pd-table {overflow:auto;max-height:400px;margin-top:12px;background:var(--surface)}
+.pd-payoff .pd-table {max-height:none}
+.pd-table tr[aria-current] > * {background:var(--shoulder)}
 .pd-events {margin:8px 0 14px}
 .pd-events div {display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;max-height:160px;overflow:auto;padding:4px}
 .pd-events button {padding:7px 12px;border:1px solid var(--brand-border);border-radius:var(--control-corner)}

@@ -1,3 +1,4 @@
+.risk-dialog {--dialog-width:960px}
 .risk-spending-summary {padding:16px; margin:16px 0; border-radius:var(--radius-notice); background:var(--surface-muted); font-variant-numeric:tabular-nums}
 .risk-spending-summary h4 {font-weight:700; font-size:18px}
 .risk-spending-summary>div {margin-top:15px; font-size:14px; color:var(--ink-secondary)}

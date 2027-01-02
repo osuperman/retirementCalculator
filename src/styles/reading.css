@@ -18,7 +18,7 @@
     .start-page aside a,.compact-metric > span,.setup-toggle span:last-child,.reading-option small
   ) { font-size:var(--read-size)!important; line-height:1.42; overflow-wrap:anywhere }
   html[data-reading] :is(.planner-app,.start-page,.planner-tool,.planner-search,.tool-content,.workspace-content,.search-body) { font-size:var(--read-size) }
-  html[data-reading] :is(.planner-app,.start-page,dialog) :is(h3,h4):not(.outlook-story h3,.phone-answer h3) { font-size:var(--read-heading) }
+  html[data-reading] :is(.planner-app,.start-page,dialog) :is(h3,h4):not(.outlook-story h3,.phone-answer h3,.section-list h3) { font-size:var(--read-heading) }
   html[data-reading] .recharts-wrapper text { font-size:var(--read-chart) }
   html[data-reading] .outlook-chart { height:260px }
   html[data-reading] .planner-app :is(.forecast-toolbar,.scenario-toolbar,.setup-bar,.outlook-actions,.track-row) { flex-wrap:wrap; min-width:0 }
@@ -40,7 +40,7 @@
   html[data-reading] .planner-app .planner-header { position:relative; top:auto }
   html[data-reading] .planner-app .scenario-menu > div { max-height:48dvh }
   html[data-reading] .funding-year { flex-wrap:wrap; white-space:normal }
-  html[data-reading] .planning-study form :is(label,select) { min-width:0; max-width:100% }
+  html[data-reading] :is(.planning-study,.cost-section) form :is(label,select) { min-width:0; max-width:100% }
 
   html[data-reading] .year-workspace { container:year-workspace / inline-size }
   html[data-reading] :is(.year-list button,.year-list small,.composition-legend,.composition-legend strong) { font-size:var(--read-size) }

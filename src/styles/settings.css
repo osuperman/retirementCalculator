@@ -1,28 +1,19 @@
 .settings-view { min-width:0; }
-.spending-editor, .spending-editor .cost-sections { min-width:0; padding:0; }
-.spending-editor details[data-settings-title] > summary { cursor:pointer; }
-.spending-editor details[data-settings-title] > :is(p, fieldset) { margin-top:14px; }
 .spending-editor fieldset { min-width:0; }
-.retirement-healthcare { container-type:inline-size; }
-.retirement-healthcare > fieldset > legend { margin-bottom:8px; font-size:1.125rem; font-weight:700; overflow-wrap:anywhere; }
-.retirement-healthcare details:not(.medicare-date,.healthcare-example) { margin-block:0; border-top:1px solid var(--line); }
-.retirement-healthcare .healthcare-example[open] { border-bottom:1px solid var(--line); }
-.retirement-healthcare details:not(.medicare-date)[open] { padding-bottom:16px; }
-.retirement-healthcare details:not(.medicare-date) > p { margin-top:8px; }
-.retirement-healthcare .medicare-date { background:var(--brand-tint); border-radius:var(--radius-notice); margin-bottom:16px; }
-.retirement-healthcare .medicare-date > summary { padding:10px 16px; }
+.retirement-healthcare fieldset > legend { margin-bottom:8px; font-size:1.125rem; font-weight:700; overflow-wrap:anywhere; }
 .healthcare-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 24px; }
+.healthcare-include { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 24px; }
+.healthcare-include dt { font-weight:600; }
 .healthcare-periods { gap:16px; margin-bottom:12px; }
 .healthcare-periods > div { padding:16px; border:1px solid var(--brand-border); border-radius:var(--radius-notice); }
 .healthcare-periods > div label { font-size:1rem; font-weight:700; color:var(--brand-header); }
-.medicare-date .healthcare-fields { padding:4px 16px 12px; --line-strong:var(--ink-muted); }
 .healthcare-fields p:not(.edit-result), .retirement-healthcare .financial-group p { font-size:.875rem; color:var(--ink-secondary); margin-top:6px; }
 .healthcare-fields p > strong { display:block; font-weight:600; color:var(--ink); margin-bottom:4px; }
 .retirement-healthcare .financial-group { padding-top:0; border:0; }
 .retirement-healthcare .financial-group label { min-width:0; }
 .retirement-healthcare .financial-group .notice { margin-block:0; }
 @container (max-width:660px) {
-  .healthcare-fields,.retirement-healthcare .financial-group { grid-template-columns:minmax(0,1fr); }
+  .healthcare-include,.healthcare-fields,.retirement-healthcare .financial-group { grid-template-columns:minmax(0,1fr); }
 }
 .spending-editor :is(.rb-editor,.pd-panel) { border:0; padding-inline:0; }
 .spending-editor .cost-sections .pd-panel :is(input,select,button) { max-width:100%; }
@@ -41,32 +32,14 @@
 }
 .projection-notice + .projection-notice { margin-top:10px }
 .settings-workspace { display:grid; gap:20px; }
-.settings-heading { grid-column:1/-1; }
-/* Every section starts with the same heading bar, so it reads as a heading below the page title. */
-:is(.settings-editor,.cost-sections) [data-settings-title] > button h3,:is(.settings-editor,.cost-sections) [data-settings-title] > summary,:is(.settings-editor,.cost-sections) [data-settings-title] > h3,:is(.settings-editor,.cost-sections) [data-settings-title] > p:first-child { font-size:16px; font-weight:700; letter-spacing:0; text-transform:none; color:var(--ink); }
-:is(.settings-editor,.cost-sections) details[data-settings-title] { padding:0!important; background:var(--surface)!important; }
-:is(.settings-editor,.cost-sections) details[data-settings-title] > :last-child { margin-bottom:20px; }
-:is(.settings-editor,.cost-sections) details[data-settings-title] > summary { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0; padding:10px 0; list-style:none; }
-:is(.settings-editor,.cost-sections) details[data-settings-title] > summary::-webkit-details-marker { display:none; }
-.settings-heading p { margin-top:6px; color:var(--ink-muted); }
-.settings-editor { min-width:0; max-width:1120px; }
-.settings-section,.financial-details { scroll-margin-top:80px; }
-.settings-editor > div { box-shadow:none; }
-.settings-editor > .bg-surface { padding:4px 0 12px; }
-/* Sections within a single white panel read as one list, including the native disclosures. */
-.settings-editor > .bg-surface [data-settings-page] > [data-settings-title] { margin-block:0; border-radius:0; }
-.settings-editor > .bg-surface [data-settings-page]:not([hidden]) ~ [data-settings-page] > [data-settings-title],
-.settings-editor > .bg-surface [data-settings-title] + [data-settings-title] { border-top:1px solid var(--line-soft); }
-.settings-editor [data-settings-title] > .section-row:focus-visible { outline-offset:-4px; }
-.settings-editor .section-body { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 24px; padding:16px 0 24px; }
-.settings-editor .section-body[hidden] { display:none; }
+.settings-editor { min-width:0; }
+.settings-editor .section-body { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 24px; }
 .settings-editor .section-body > p,.settings-editor .section-body > section,.settings-editor .section-body > details,.settings-editor .section-body > .grid,.settings-editor .section-body > .flex,.settings-editor .section-body > div:has(>label.flex),.settings-editor .section-body > div:has(>.text-xs):not(:has(input)) { grid-column:1/-1; }
 .settings-editor label { font-size:14px; }
 .settings-editor p { line-height:1.6; }
 .settings-end { display:flex; flex-wrap:wrap; align-items:center; gap:6px 28px; margin-top:20px; }
 .settings-steps { flex:1 1 320px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; }
 .guided-steps { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px 12px; }
-.financial-details { padding:18px!important; background:var(--canvas)!important; }
 .financial-group { grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 24px; border-top:1px solid var(--line); padding-top:16px; }
 .financial-group legend { font-size:16px; font-weight:600; padding-right:12px; margin-bottom:10px; }
 .financial-details [data-unconfirmed=true] { border-color:var(--line-strong); background:var(--surface); }

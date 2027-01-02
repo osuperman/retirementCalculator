@@ -169,7 +169,9 @@ function priority(item, {raw,topic,phrase,intent,destination,crash}) {
   if (item.key==='creditCardDebt' && /^credit cards?( debt| balance)?$/.test(topic)) return 900;
   if (topic==='tax' && intent==='edit' && item.page==='taxes' && !item.section) return 900;
   if (item.id===destination) return 850;
-  if (exact && !item.key && !item.term && !item.question) return 800;
+  // “Social Security” names a section and its usual first question. Lead with the start year.
+  const benefits=item.section && !item.key && /(?:^|: )Social Security$/.test(item.section);
+  if (exact && !benefits && !item.key && !item.term && !item.question) return 800;
   if (exact && item.question && item.question!=='social') return 800;
   if (item.key==='retirementAge' && /^retirement (age|year|date)$/.test(topic) && intent!=='compare') return 850;
   let score=item.score;
@@ -180,6 +182,7 @@ function priority(item, {raw,topic,phrase,intent,destination,crash}) {
   if (item.tab==='stress' && item.stress && intent==='explore') score+=100;
   if (item.tab==='taxReport' && /\btax\b/.test(raw)) score+=65;
   if (item.reportSection && /\b(?:report|print|export)\b/.test(raw)) score+=130;
+  if (benefits) score-=120;
   if (item.field) score+=35;
   if (item.key) {
     score+=preferred.has(item.key)?85:36;

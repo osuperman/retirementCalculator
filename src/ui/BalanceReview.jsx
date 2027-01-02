@@ -5,6 +5,8 @@ import {hasRetirementSpending} from './planStories.js';
 import {localDate,validBalance} from './trackingStore.js';
 import {money,projectionFigures,saveBalance} from './trackingModel.js';
 import {yearLabel} from './yearLabels.js';
+import {Dialog} from './Dialog.jsx';
+import {SectionRow} from './SectionRow.jsx';
 import './BalanceReview.css';
 
 const format=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
@@ -51,6 +53,7 @@ function ReviewForm({inventory,inputs,results,onSave,onApply,update,balances,tem
   const fields=useRef([]);
   const previewButton=useRef(null);
   const output=useRef(null);
+  const [open,setOpen]=useState(false);
   const [date,setDate]=useState(localDate);
   const [values,setValues]=useState([]);
   const [preview,setPreview]=useState(null);
@@ -85,8 +88,14 @@ function ReviewForm({inventory,inputs,results,onSave,onApply,update,balances,tem
     setDate(localDate());
     focus(dateInput.current);
   }
+  // The name prompt and its confirmation belong to the page behind this window.
+  function saveCopy(next,name) {
+    setOpen(false);
+    onSave(next,name);
+  }
   async function apply(next,inherited) {
     if (!await confirmAction('Replace the opening balances on January 1, '+yearLabel(openingYear(inputs),inputs)+' with the amounts from '+date+'?'+inherited+' Your saved plan and history will stay as they are.','Apply balances')) return;
+    setOpen(false);
     onApply(next,date);
     clearFeedback();
   }
@@ -103,7 +112,7 @@ function ReviewForm({inventory,inputs,results,onSave,onApply,update,balances,tem
         if (update({balances:next},'')) {
           setStatus('Recorded '+asMoney(review.amount)+' on '+date+'. Your plan hasn’t changed.'+
             (temporary?' Save your plan to keep this entry.':''));
-        } else warn('The balances weren’t recorded. Check the message at the top of Plan history.');
+        } else warn('The balances weren’t recorded. Close this window and check the message at the top of Plan history.');
       } else {
         if (!hasRetirementSpending(inputs,results)) throw Error('Enter your retirement spending or confirm $0 in Spending before previewing.');
         const changed=review.rows.filter(r=>r.amount!==r.opening);
@@ -113,64 +122,72 @@ function ReviewForm({inventory,inputs,results,onSave,onApply,update,balances,tem
       requestAnimationFrame(()=>focus(output.current));
     } catch(err) { warn(err.message); }
   }
-  return <div className="br-form">
-    <div className="track-row">
-      <label>Review date<input ref={dateInput} type="date" max={localDate()} value={date}
-        aria-invalid={invalidDate} aria-describedby={uid+'-date'}
-        onChange={e=>{clearFeedback();setDate(e.target.value);}}/></label>
-      <button className="text-action" type="button" onClick={()=>{
-        clearFeedback();
-        setValues(review.rows.map((r,i)=>values[i]?.trim()?values[i]:String(r.previous)));
-      }}>Fill blanks with previous balances</button>
-    </div>
-    <p id={uid+'-date'} className={invalidDate || duplicate?'notice':undefined} data-level="warning">
-      {invalidDate?'Enter a valid review date through today.':duplicate?'This date already has a balance. Choose another date to record a new entry. You can still preview these amounts.':
-        'Enter each balance on the review date, including 0 for an empty account.'}
-    </p>
-    <p>Previous balances come from {review.priorDate?'your review on '+review.priorDate:'the plan’s opening amounts on January 1, '+yearLabel(openingYear(inputs),inputs)}. Changes include deposits and withdrawals.</p>
-    {inventory.some(r=>r.field==='inheritances') && <p>For inherited accounts, enter only your share. This review includes holdings already in the plan at the start.</p>}
-    {separateCards ? <p>{separateCardNote}</p> : !inventory.some(r=>r.debt) &&
-      <p>Your plan has no combined credit card debt. To include a new combined balance, update the debt in your plan first.</p>}
-    <div className="br-row br-heading" aria-hidden="true"><span>Account</span><span>Previous</span><span>New balance ($)</span><span>Change</span></div>
-    {review.rows.map((row,i)=>{
-      const issue=row.error && (attempted || values[i]!==undefined);
-      return <div className="br-row" key={row.id}>
-        <label htmlFor={uid+i}>{row.label}{row.debt && <small>Enter the amount owed. It reduces the total.</small>}</label>
-        <span><small>Previous</small>{asMoney(row.previous)}</span>
-        <div>
-          <small>New balance ($)</small>
-          <input id={uid+i} ref={node=>{fields.current[i]=node;}} inputMode="decimal" placeholder="Enter amount"
-            aria-label={'New balance ($): '+row.label} value={values[i]??''} maxLength={28}
-            aria-invalid={!!issue} aria-describedby={issue?uid+i+'-error':undefined}
-            onChange={e=>{
-              const copy=values.slice();
-              copy[i]=e.target.value;
-              clearFeedback();
-              setValues(copy);
-            }}/>
-          {issue && <span className="br-issue" id={uid+i+'-error'}>{row.error}</span>}
+  const entered=values.filter(value=>value?.trim()).length;
+  const last=balances.find(row=>row.accounts);
+  return <div className="fold">
+    <SectionRow as="button" type="button" aria-haspopup="dialog" title="Update balances manually" onClick={()=>setOpen(true)}
+      value={entered && !duplicate ? entered+' of '+inventory.length+' balances entered' : last ? 'Last recorded '+last.date : 'None recorded'}/>
+    {open && <Dialog className="br-dialog" title="Update balances manually" onClose={()=>setOpen(false)}>
+      <div className="br-form">
+        <div className="track-row">
+          <label>Review date<input ref={dateInput} type="date" max={localDate()} value={date}
+            aria-invalid={invalidDate} aria-describedby={uid+'-date'}
+            onChange={e=>{clearFeedback();setDate(e.target.value);}}/></label>
+          <button className="text-action" type="button" onClick={()=>{
+            clearFeedback();
+            setValues(review.rows.map((r,i)=>values[i]?.trim()?values[i]:String(r.previous)));
+          }}>Fill blanks with previous balances</button>
         </div>
-        <span><small>Change</small>{asChange(row.change)}</span>
-      </div>;
-    })}
-    <div className="br-row br-total">
-      <strong>Portfolio value{inventory.some(r=>r.debt)?' after card debt':''}</strong>
-      <span><small>Previous</small>{asMoney(review.previous)}</span>
-      <strong><small>New total</small>{asMoney(review.amount)}</strong>
-      <span><small>Change</small>{asChange(review.change)}</span>
-    </div>
-    <p>{missing>0?missing+' '+(missing===1?'balance needs':'balances need')+' an entry. ':''}Recording keeps these account details in Plan history. Previewing tests new opening amounts. Neither changes your plan.</p>
-    <div className="track-buttons">
-      <button type="button" className="primary-action" onClick={()=>act(true)}>Record in Plan history</button>
-      <button className="text-action" type="button" ref={previewButton} onClick={()=>act(false)}>Preview updated projection</button>
-      <button className="text-action" type="button" onClick={startOver}>Discard entries</button>
-    </div>
-    <div ref={output} tabIndex={-1}>
-      {status && <div role="status">{status}</div>}
-      {error && <div role="alert" className="notice" data-level="problem">{error}</div>}
-      {preview && !openPreview && <p className="notice" data-level="warning">Your plan changed. Preview these balances again.</p>}
-      {openPreview && <Preview {...{inputs,results,preview,onSave}} onApply={apply} cancel={cancelPreview}/>}
-    </div>
+        <p id={uid+'-date'} className={invalidDate || duplicate?'notice':undefined} data-level="warning">
+          {invalidDate?'Enter a valid review date through today.':duplicate?'This date already has a balance. Choose another date to record a new entry. You can still preview these amounts.':
+            'Enter each balance on the review date, including 0 for an empty account.'}
+        </p>
+        <p>Previous balances come from {review.priorDate?'your review on '+review.priorDate:'the plan’s opening amounts on January 1, '+yearLabel(openingYear(inputs),inputs)}. Changes include deposits and withdrawals.</p>
+        {inventory.some(r=>r.field==='inheritances') && <p>For inherited accounts, enter only your share. This review includes holdings already in the plan at the start.</p>}
+        {separateCards ? <p>{separateCardNote}</p> : !inventory.some(r=>r.debt) &&
+          <p>Your plan has no combined credit card debt. To include a new combined balance, update the debt in your plan first.</p>}
+        <div className="br-row br-heading" aria-hidden="true"><span>Account</span><span>Previous</span><span>New balance ($)</span><span>Change</span></div>
+        {review.rows.map((row,i)=>{
+          const issue=row.error && (attempted || values[i]!==undefined);
+          return <div className="br-row" key={row.id}>
+            <label htmlFor={uid+i}>{row.label}{row.debt && <small>Enter the amount owed. It reduces the total.</small>}</label>
+            <span><small>Previous</small>{asMoney(row.previous)}</span>
+            <div>
+              <small>New balance ($)</small>
+              <input id={uid+i} ref={node=>{fields.current[i]=node;}} inputMode="decimal" placeholder="Enter amount"
+                aria-label={'New balance ($): '+row.label} value={values[i]??''} maxLength={28}
+                aria-invalid={!!issue} aria-describedby={issue?uid+i+'-error':undefined}
+                onChange={e=>{
+                  const copy=values.slice();
+                  copy[i]=e.target.value;
+                  clearFeedback();
+                  setValues(copy);
+                }}/>
+              {issue && <span className="br-issue" id={uid+i+'-error'}>{row.error}</span>}
+            </div>
+            <span><small>Change</small>{asChange(row.change)}</span>
+          </div>;
+        })}
+        <div className="br-row br-total">
+          <strong>Portfolio value{inventory.some(r=>r.debt)?' after card debt':''}</strong>
+          <span><small>Previous</small>{asMoney(review.previous)}</span>
+          <strong><small>New total</small>{asMoney(review.amount)}</strong>
+          <span><small>Change</small>{asChange(review.change)}</span>
+        </div>
+        <p>{missing>0?missing+' '+(missing===1?'balance needs':'balances need')+' an entry. ':''}Recording keeps these account details in Plan history. Previewing tests new opening amounts. Neither changes your plan.</p>
+        <div className="track-buttons">
+          <button type="button" className="primary-action" onClick={()=>act(true)}>Record in Plan history</button>
+          <button className="text-action" type="button" ref={previewButton} onClick={()=>act(false)}>Preview updated projection</button>
+          <button className="text-action" type="button" onClick={startOver}>Discard entries</button>
+        </div>
+        <div ref={output} tabIndex={-1}>
+          {status && <div role="status">{status}</div>}
+          {error && <div role="alert" className="notice" data-level="problem">{error}</div>}
+          {preview && !openPreview && <p className="notice" data-level="warning">Your plan changed. Preview these balances again.</p>}
+          {openPreview && <Preview {...{inputs,results,preview}} onSave={saveCopy} onApply={apply} cancel={cancelPreview}/>}
+        </div>
+      </div>
+    </Dialog>}
   </div>;
 }
 
@@ -188,11 +205,10 @@ export function BalanceReview(props) {
   let inventory,issue;
   try { inventory=balanceRows(props.inputs); }
   catch (err) { issue=err.message; }
-  return <details className="track-section balance-review">
-    <summary>Update balances manually</summary>
+  return <section className="track-section balance-review">
     {applied && <div role="status" ref={confirmation} tabIndex={-1}>Applied the {applied} balances to the current plan. Saving the plan is a separate step.</div>}
     {inventory?.length ? <ReviewForm key={JSON.stringify(inventory.map(r=>r.id))} {...props} onApply={apply} inventory={inventory}/> :
-      <><p>{issue || 'Add an opening balance or a named account to your plan first.'}</p>
+      <><h3>Update balances manually</h3><p>{issue || 'Add an opening balance or a named account to your plan first.'}</p>
         <button className="text-action" type="button" onClick={()=>props.onGo({tab:'accounts'})}>Open Accounts &amp; contributions</button></>}
-  </details>;
+  </section>;
 }

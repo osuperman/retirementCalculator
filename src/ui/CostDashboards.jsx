@@ -16,6 +16,7 @@ import { yearLabel, yearSpan } from './yearLabels.js';
 import { HelpTip } from './HelpTip.jsx';
 import { fieldHelp } from './fieldHelp.js';
 import { PageTabs, TabPanel } from './PageTabs.jsx';
+import { Fold } from './SectionRow.jsx';
 import './CostDashboards.css';
 
 const dollar = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
@@ -98,8 +99,7 @@ function History({rows,view,onYear,real,selectedYear,onSelectYear,metrics,shown}
         <div key={key}><i aria-hidden="true" style={{color:palette[index]}}/><span>{label}<CostTip name={key}>{label}</CostTip></span><b>{money(totals[key])}</b></div>)}</div>}
     </section>
     {!view.lines && <p>{view.note}</p>}
-    <details className="cost-ledger">
-      <summary>Annual breakdown ({rows.length} {rows.length === 1 ? 'year' : 'years'})</summary>
+    <Fold className="cost-ledger" title="Annual breakdown" value={rows.length+(rows.length === 1 ? ' year' : ' years')}>
       <div role="region" aria-label="Annual amounts" tabIndex={0}>
         <table aria-label={view.label}>
           <thead><tr><th scope="col">Year and {rows[0].spouseAge != null ? 'ages' : 'age'}</th>
@@ -112,7 +112,7 @@ function History({rows,view,onYear,real,selectedYear,onSelectYear,metrics,shown}
             {fields.map(([key])=><td key={key} data-money={costRole(key,totals[key])}>{money(totals[key])}</td>)}</tr></tfoot>
         </table>
       </div>
-    </details>
+    </Fold>
   </>;
 }
 

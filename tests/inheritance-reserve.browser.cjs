@@ -52,6 +52,7 @@ async function check() {
       await warning.getByRole('button').press('Enter');
       const cash=p.locator('[data-inheritance-index="1"]');
       const amount=cash.getByLabel('Cash after costs and taxes');
+      const done=()=>p.locator('dialog[open]').getByRole('button',{name:'Done',exact:true}).press('Enter');
       await cash.locator('input[data-needs-review=true]:focus').waitFor();
       assert.ok(await amount.evaluate(el=>el===document.activeElement && getComputedStyle(el).outlineStyle!=='none'));
       assert.match(await amount.evaluate(el=>el.getAttribute('aria-describedby').split(' ').map(id=>document.getElementById(id).textContent).join(' ')),/Not counted yet/);
@@ -64,10 +65,15 @@ async function check() {
       assert.match(await cash.locator('..').innerText(),/Not counted yet/);
       await amount.fill('12000');
       await amount.blur();
+      await done();
+      const listed=p.locator('.inherit-item').filter({has:cash});
+      await listed.locator('.section-row:focus').waitFor();
+      assert.match(await listed.innerText(),/\$12,000.*Included in your plan/s);
       if (household) {
         await openPlannerPage(p,/^Things to check/,'Edit my plan');
         await p.locator('.review-actions').getByRole('button',{name:/Review inheritance/}).click();
         await p.locator('[data-inheritance-index="2"] input[data-needs-review=true]:focus').waitFor();
+        await done();
         await p.getByRole('checkbox',{name:/Include in calculations.*BCO/}).press('Space');
       }
       await openPlannerPage(p,'Summary');

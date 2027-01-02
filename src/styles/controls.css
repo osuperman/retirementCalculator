@@ -43,10 +43,10 @@
   /* Use minimums so multi-line text and descriptions can grow. */
   :root :is(.planner-app,.start-page,dialog,[role=dialog],.planner-error,.preview) {
     & :is(button,summary,select,textarea,input:not([type=range],[type=radio],[type=checkbox],[type=hidden]),
-      .rb-caption,.pv-year-caption,.edit-action,[role=option]):where(:not(.ra-currency *,.sr-only,.section-row,.road-plate,.help-mark)) {
+      .rb-caption,.pv-year-caption,[role=option]):where(:not(.ra-currency *,.sr-only,.section-row,.road-plate,.help-mark)) {
       min-height:var(--control-height);
     }
-    & :is(button,summary,.edit-action):where(:not(.section-row,.sidebar-collapse,.scenario-cell,
+    & :is(button,summary):where(:not(.section-row,.sidebar-collapse,.scenario-cell,
       .ra-steps button,.explore-details button,.fg-body li button)) {
       font-family:var(--body-font);
       border-radius:var(--control-corner);
@@ -92,7 +92,7 @@
     }
 
     /* Standalone actions. The surrounding page owns placement, never emphasis. */
-    & :is(button.primary-action,button.secondary-action,.edit-action) {
+    & :is(button.primary-action,button.secondary-action) {
       padding:var(--button-pad-y) var(--button-pad-x);
       border-radius:var(--control-corner);
       font:600 var(--control-font-size)/1.35 var(--body-font);
@@ -117,7 +117,6 @@
       background:var(--surface-muted);color:var(--ink-tertiary);border-color:var(--line);
     }
     & button.secondary-action:is([aria-pressed=true],[aria-expanded=true]),
-    & .edit-summary:is(:hover,:focus-visible) > .edit-action {background:var(--brand-tint)}
     & button.text-action {
       font:400 var(--read-size,15px)/1.35 var(--body-font);color:var(--link-ink,var(--interactive));
       background:none;border:0;text-align:left;text-decoration:underline;text-underline-offset:3px;
@@ -205,8 +204,8 @@
 @media screen and (min-width:761px) and (any-pointer:fine) {
   :root:not([data-reading],[data-space]) {
     /* Preserve spacing inside full rows, cards and chart controls. */
-    & :is(.planner-app,.start-page,dialog,[role=dialog],.planner-error) :is(button,summary,.edit-action):where(:not(
-      .section-row,.edit-summary,.ra-steps button,.scenario-cell,.rx-choices button,
+    & :is(.planner-app,.start-page,dialog,[role=dialog],.planner-error) :is(button,summary):where(:not(
+      .section-row,.ra-steps button,.scenario-cell,.rx-choices button,
       .scroll-cue button,.sidebar-collapse,.budget-guidance button,.rb-remove,
       .explore-details button,.fg-body li button,.age-road button
     )) {
@@ -255,7 +254,7 @@
    Full-width rows, rows with an Edit button, menus and the "i" on a figure
    keep their own layout. */
 :root :is(.planner-app,.start-page,dialog,[role=dialog]) summary:where(:not(
-  .section-row,.edit-summary,.metric-detail > *,.scenario-menu > *,[data-settings-title] > *
+  .section-row,.metric-detail > *,.scenario-menu > *,[data-settings-title] > *
 )) {
   width:fit-content;
   max-width:100%;

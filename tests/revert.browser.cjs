@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');
-const {openPlannerPage}=require('./menu-helpers.cjs');
+const {openPlannerPage,openSection}=require('./menu-helpers.cjs');
 const assert=require('node:assert/strict');
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -25,7 +25,7 @@ const assert=require('node:assert/strict');
     const dialog=page.getByRole('dialog',{name:'Revert changes?'});
     const confirm=dialog.getByRole('button',{name:'Revert changes'});
     const edit=async value=>{
-      if (!await rent.isVisible()) await page.locator('details[data-settings-title="Home, mortgage and rent"] > summary').click();
+      if (!await rent.isVisible()) await openSection(page,'Home, mortgage and rent');
       await rent.fill(value);await rent.blur();await revert.waitFor();
     };
     const original=await rent.inputValue();

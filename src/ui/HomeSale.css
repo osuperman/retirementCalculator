@@ -14,8 +14,6 @@
   border-radius:var(--radius-mark);
   overflow-wrap:anywhere;
 }
-/* Planning sections fill their buttons with green, which hides the green title. */
-.planning-study button.sale-notice {color:var(--ink);background:var(--brand-tint)}
 button.sale-notice strong {color:var(--interactive);text-decoration:underline;text-underline-offset:3px}
 .sale-amount {display:block;color:var(--chart-comparison);font-weight:600;white-space:normal}
 @media print {.sale-notice {break-inside:avoid;color:inherit;border-color:currentColor}}

@@ -51,8 +51,6 @@
 :is(.everyday-comparison,.budget-experiment) .budget-actions {display:flex;gap:0 18px;flex-wrap:wrap}
 .everyday-comparison .budget-test {margin-top:4px;padding-top:8px;border-top:1px solid var(--line-strong)}
 .everyday-comparison .basis-label {display:none}
-.everyday-comparison .budget-test:not(:has(details[open])) {display:flex;flex-wrap:wrap;align-items:center;gap:0 18px}
-.everyday-comparison .budget-test>p {width:100%}
 .everyday-comparison .budget-test p {margin:4px 0}
 .everyday-comparison .budget-test strong {color:var(--ink)}
 .everyday-comparison th:first-child {width:50%}
@@ -71,14 +69,10 @@
 .budget-answer .budget-context {color:var(--ink-tertiary);font-size:var(--read-size,15px)}
 .budget-answer .budget-today {font-weight:inherit;color:inherit}
 .budget-answer [role=status] {margin-top:6px;font-weight:600}
-.budget-experiment-body {
-  background:var(--surface-muted);border-radius:var(--radius-notice);padding:12px 16px;
-  margin-bottom:12px;overflow-wrap:anywhere;color:var(--ink-secondary);font-size:var(--read-size,15px);
-}
-.budget-experiment-body p {margin:4px 0}
-.budget-experiment-body p:first-child {margin-top:0}
-.budget-experiment-body strong {color:var(--brand-header)}
-.budget-experiment-body .budget-trial {font-size:1.2em;font-weight:650;color:var(--ink)}
+.budget-experiment p {margin:8px 0}
+.budget-experiment p:first-child {margin-top:0}
+.budget-experiment strong {color:var(--brand-header)}
+.budget-experiment .budget-trial {font-size:1.2em;font-weight:650;color:var(--ink)}
 @container (max-width:500px) {
   .everyday-comparison table {table-layout:auto}
   .everyday-comparison table :is(td,th) {vertical-align:top;font-size:14px}

@@ -5,18 +5,17 @@ import { NumericField } from './PlannerWorkspace.jsx';
 import { yearInText } from './yearLabels.js';
 import { projectionStartSection, workingSection } from './navigation.js';
 import { AnnualExpenses } from './AnnualExpenses.jsx';
-import { SectionRow } from './SectionRow.jsx';
+import { ListSection } from './SectionList.jsx';
 import { workingSummary } from './sectionSummaries.js';
 
 const inputClass = 'mt-1 block w-full max-w-sm';
 
-// Shown on Basics, next to the ages it applies to.
+// Shown on Basics, beside the ages it applies to.
 export function PlanStartYear({inputs, update}) {
   const hint = useId();
   const couple = inputs.mode === 'couple';
   const start = (couple ? inputs.couple.shared : inputs).projectionStartYear ?? PROJECTION_START_YEAR;
-  return <details data-settings-title={projectionStartSection} className="my-4 text-sm space-y-2">
-    <SectionRow title={projectionStartSection} section="start" value={String(start)}/>
+  return <ListSection title={projectionStartSection} section="start" value={String(start)}>
     <label className="block font-semibold">{fieldLabel('projectionStartYear')}
       <NumericField className={inputClass} value={start} min={2025} max={2150} step={1}
         aria-describedby={hint} onValue={update('projectionStartYear')} />
@@ -27,7 +26,7 @@ export function PlanStartYear({inputs, update}) {
       If you choose next year, estimate your January 1 balances.{' '}
       {couple ? 'Set each person’s retirement age in their ages section.' : 'Set your retirement age separately under “Your ages”.'}
     </p>
-  </details>;
+  </ListSection>;
 }
 
 export default function WorkingBudget({inputs, results, update, onApply, onTest}) {
@@ -51,10 +50,8 @@ export default function WorkingBudget({inputs, results, update, onApply, onTest}
   if (!working) return null;
   const title = beforeRetirement ? workingSection : 'Pay available for household bills';
   const owner = couple ? 'shared' : 'individual';
-  return <>
-    <h3>{beforeRetirement ? 'Before retirement' : 'While one of you still works'}</h3>
-    <details data-review-owner={owner} data-settings-title={title} className="my-4 text-sm space-y-2">
-    <SectionRow title={title} section="working" owner={owner} {...workingSummary(plan, beforeRetirement)}/>
+  return <ListSection title={title} group={beforeRetirement ? 'Before retirement' : 'While one of you still works'}
+    reviewOwner={owner} section="working" owner={owner} {...workingSummary(plan, beforeRetirement)}>
     {legacy && <div data-review-field="workingBudgetVersion" className="notice space-y-2" data-level="warning">
       <strong>This plan needs one quick update</strong>
       <p>An earlier version handled leftover pay differently. Updating counts your planned contributions each year you work and uses pay to cover bills first. Your results may change.</p>
@@ -74,6 +71,6 @@ export default function WorkingBudget({inputs, results, update, onApply, onTest}
         <p id="pay-for-bills-note" className="mt-2">
           Leave blank to use all available pay for bills. Your accounts cover the rest. For a partial year, we use the same fraction of the amount.</p>
       </>}
-        </div>}
-    </details></>;
+    </div>}
+  </ListSection>;
 }

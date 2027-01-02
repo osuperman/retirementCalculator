@@ -33,7 +33,6 @@ const assert=require('node:assert/strict');
       await page.getByText(/Continue to Basics/).click();
       await openEstate(page);
       const estate=page.locator('.estate-view');
-      await estate.locator('summary').filter({hasText:'Home value, estimated taxes'}).click();
       await estate.getByRole('button',{name:/Add beneficiary/}).click();
       for (const [label,value] of fields) await estate.getByLabel(label,{exact:true}).fill(value);
       await page.locator('.plan-save').getByText('Unsaved changes').waitFor();

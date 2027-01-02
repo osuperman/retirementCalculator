@@ -1,11 +1,16 @@
 // Run against dist using isolated browser storage and fictional inputs.
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
-const {openPlannerPage} = require('./menu-helpers.cjs');
+const {openPlannerPage,openSection} = require('./menu-helpers.cjs');
 const ages = {currentAge:45,retirementAge:60,planThroughAge:95};
 const phone = {width:375,height:812};
 const laptop = {width:1536,height:780};
 const button = (root,name) => root.getByRole('button',{name,exact:typeof name==='string'});
+const editCategories = async page => {
+  await openSection(page,'Everyday costs in retirement');
+  await button(page.locator('.rb-editor'),'Edit categories').press('Enter');
+};
+const done = page => button(page.getByRole('dialog'),'Done').press('Enter');
 
 async function test() {
   const {startPlan} = await import('../src/ui/startPlan.js');
@@ -49,12 +54,12 @@ async function test() {
     await button(blank,/Mark Accounts/).waitFor();
     assert.match(await setup.innerText(),/1 of 6 pages reviewed/);
     await openPlannerPage(blank,'Spending','Edit my plan');
-    const toggle=blank.locator('details[data-settings-title="Everyday costs in retirement"] > summary');
-    await toggle.press('Enter');
+    await editCategories(blank);
     const editor=blank.locator('.rb-editor');
     const essential=editor.locator('[data-budget-field=essential][data-budget-index="0"]');
     await editor.getByLabel('Category 1',{exact:true}).selectOption('Groceries');
     await essential.fill('850');
+    await done(blank);
     await blank.locator('#save-current-plan').click();
     const dialog=blank.getByRole('dialog');
     await dialog.getByText(/leaves out your budget draft.*Apply budget in Spending, then save again/).waitFor();
@@ -84,14 +89,15 @@ async function test() {
     assert.doesNotMatch(await review.innerText(),/Items: 0|Entry unit|Not entered → Not entered/);
     await button(blank.locator('.changes-panel'),'Close').click();
     await openPlannerPage(blank,'Spending','Edit my plan');
-    if (await essential.isHidden()) await toggle.press('Enter');
     await blank.locator('#save-current-plan').click();
     await blank.getByText('All changes saved',{exact:true}).waitFor();
-    await blank.locator('details[data-settings-title="Healthcare in retirement"] > summary').press('Enter');
+    await openSection(blank,'Healthcare in retirement');
     const premium=blank.getByLabel('Yearly healthcare costs before Medicare');
     await premium.fill('12000');
     await premium.press('Tab');
+    await editCategories(blank);
     await essential.fill('1000');
+    await done(blank);
     await blank.locator('#save-current-plan').click();
     await dialog.getByText(/leaves out your budget draft.*Apply budget in Spending, then choose Save changes/).waitFor();
     await button(dialog,'Cancel').press('Enter');
@@ -101,24 +107,28 @@ async function test() {
     await reviewDraft.waitFor();
     assert.match(await status.innerText(),/Choose Apply budget, then Save changes/);
     assert.equal((await stored(blank)).scenarios[0].inputs.baseExpenses,10200);
+    await editCategories(blank);
     await essential.fill('-1');
+    await done(blank);
     await openPlannerPage(blank,'Summary');
     await button(status,'Fix budget draft').click();
     await editor.locator('[aria-invalid=true]:focus').waitFor();
     assert.ok(await essential.evaluate(node=>node===document.activeElement));
     await essential.fill('1000');
     await reviewDraft.waitFor();
-    await editor.locator('summary').filter({hasText:'Change spending by age'}).click();
+    await done(blank);
+    await button(editor,'Change spending by age').click();
     await button(editor,'+ Add phase').click();
     const percent=editor.locator('.rb-phase [data-budget-field=percent]').first();
     await percent.fill('501');
+    await done(blank);
     await button(status,'Fix budget draft').click();
     await editor.locator('.rb-phase [data-budget-field=percent]:focus').waitFor();
     await percent.fill('100');
     await reviewDraft.waitFor();
     await blank.reload();
     await openPlannerPage(blank,'Spending','Edit my plan');
-    await toggle.press('Enter');
+    await editCategories(blank);
     assert.equal(await essential.inputValue(),'850');
     await blank.close();
 
@@ -132,10 +142,11 @@ async function test() {
     },STORE_KEY);
     await protectedPlan.reload();
     await openPlannerPage(protectedPlan,'Spending','Edit my plan');
-    await protectedPlan.locator('[data-settings-title="Everyday costs in retirement"] > summary').click();
+    await editCategories(protectedPlan);
     const protectedEditor=protectedPlan.locator('.rb-editor');
     await protectedEditor.getByLabel('Category 1',{exact:true}).selectOption('Groceries');
     await protectedEditor.locator('[data-budget-field=essential][data-budget-index="0"]').fill('2000');
+    await done(protectedPlan);
     const protectedStatus=protectedPlan.locator('.save-state');
     assert.match(await protectedStatus.innerText(),/Choose Apply budget, then Save a copy/);
     await button(protectedStatus,'Review budget draft').click();
@@ -167,7 +178,7 @@ async function test() {
         await openPlannerPage(page,'Compare forecasts','What if?');
         assert.equal(await rate.inputValue(),'5.2');
         await openPlannerPage(page,'Basics','Edit my plan');
-        await page.locator('[data-settings-title="Growth and inflation"] [data-section-toggle]:visible').press('Enter');
+        await openSection(page,'Growth and inflation');
         const later=page.getByLabel('How fast prices rise each year (inflation)',{exact:true});
         await later.fill('4');
         await later.press('Tab');

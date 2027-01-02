@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');
-const {openPlannerPage}=require('./menu-helpers.cjs');
+const {openPlannerPage,openSection}=require('./menu-helpers.cjs');
 const assert=require('node:assert/strict');
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -14,7 +14,7 @@ const assert=require('node:assert/strict');
     await page.goto('http://localhost/');
     await page.getByText(/Explore the sample plan/).first().click();
     await openPlannerPage(page,'Spending','Edit my plan');
-    await page.locator('details[data-settings-title="Debts and loans"] > summary').click();
+    const debts=await openSection(page,'Debts and loans');
     await page.getByText('+ Add loan or card').click();
     const dialog=page.locator('dialog[open]');
     const type=dialog.getByLabel('Debt type');
@@ -41,15 +41,39 @@ const assert=require('node:assert/strict');
     const check=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await check();
     await dialog.getByText('Preview effect').press('Enter');
-    await page.getByText('Compare payoff options',{exact:true}).last().waitFor();
-    assert.equal(await page.getByLabel('Extra each month ($)').inputValue(),'');
+    // The payoff screen opens from a row that shows the choice in use.
+    const payoff=debts.getByRole('button',{name:'Compare payoff options'});
+    const setting=()=>payoff.locator('.section-value').innerText();
+    assert.match(await setting(),/^Scheduled payments/);
+    await payoff.click();
+    const extra=dialog.getByLabel('Extra each month ($)');
+    assert.equal(await extra.inputValue(),'');
+    await extra.fill('50');
     await check();
-    await page.locator('.pd-panel').getByText('Apply changes').click();
+    await page.keyboard.press('Escape');
+    assert.ok(await payoff.evaluate(el=>el===document.activeElement));
+    await payoff.click();
+    assert.equal(await extra.inputValue(),'50');
+    // Preview returns to the section, where the draft and its buttons show what changed.
+    await dialog.getByRole('button',{name:'Preview Highest rate first'}).click();
+    await dialog.waitFor({state:'hidden'});
+    await debts.locator('.pd-preview:focus').getByText('This is a preview.').waitFor();
+    assert.match(await setting(),/^\$50 a month extra\s+Highest rate first$/);
+    await payoff.click();
+    await dialog.getByRole('button',{name:'Preview Scheduled payments'}).click();
+    assert.match(await setting(),/^Scheduled payments/);
+    await check();
+    // The buttons stay in reach at the end of a long section.
+    await debts.locator('.section-steps').scrollIntoViewIfNeeded();
+    const apply=debts.getByText('Apply changes');
+    const {y}=await apply.boundingBox();
+    assert.ok(y>0 && y<700,'Apply changes at '+y);
+    await apply.click();
     await page.setViewportSize({width:1280,height:900});
     await openPlannerPage(page,'Spending','Edit my plan');
     assert.equal(await page.locator('dialog.workspace-dialog[open]').count(),0);
     const rent=page.locator('[data-cost-field=monthlyRent] input');
-    await page.locator('details[data-settings-title="Home, mortgage and rent"] > summary').click();
+    await openSection(page,'Home, mortgage and rent');
     await rent.fill('1500');
     await rent.press('Tab');
     await page.getByText(/Rent is separate/).waitFor().catch(async e=>{
@@ -58,10 +82,11 @@ const assert=require('node:assert/strict');
     await page.setViewportSize({width:375,height:800});
     await check();
     await page.setViewportSize({width:1280,height:900});
-    await page.locator('details[data-settings-title="Debts and loans"] > summary').click();
+    await openSection(page,'Debts and loans');
     assert.equal(await page.locator('dialog.workspace-dialog[open]').count(),0);
     await page.getByText('Car example',{exact:true}).first().waitFor();
     // Each amount beside the loan graph keeps a full row, with its name on one line.
+    await debts.locator('[data-jump=property-years] > summary').click();
     const amounts=page.locator('.pd-panel .option-chart:visible .option-amounts').first();
     await amounts.waitFor();
     const lines=await amounts.evaluate(list=>[...list.querySelectorAll('.option-value')].map(row=>{
@@ -70,8 +95,17 @@ const assert=require('node:assert/strict');
     }));
     assert.ok(lines.length>1);
     assert.ok(lines.every(line=>line.full && line.short),JSON.stringify(lines));
+    // Search opens the payoff screen. Closing it doesn't stop a test.
+    await page.locator('body').press('Control+k');
+    await page.getByRole('combobox',{name:'Search the planner'}).fill('Compare payoff options');
+    await page.getByRole('option',{name:/Compare payoff options/}).first().click();
     await page.getByText('Test options in 500 matching markets').click();
-    await page.getByText('Tests that covered expenses without spending cuts').waitFor({timeout:90000});
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden'});
+    assert.ok(await payoff.evaluate(el=>el===document.activeElement));
+    await payoff.click();
+    await dialog.getByText('Tests that covered expenses without spending cuts').waitFor({timeout:90000});
+    await page.keyboard.press('Escape');
     await page.getByText('+ Add loan or card').click();
     await page.keyboard.press('Escape');
     await dialog.waitFor({state:'hidden'});

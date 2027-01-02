@@ -44,7 +44,7 @@ export function decisionNotes(inputs,results) {
   });
   if (working.length) add('Check pay before comparing dates',
     'No salary is confirmed for '+working.map(o=>o==='individual'?'your working years':ownerName(inputs,o)).join(' and ')+'. Changing retirement dates may shift contributions without adding pay.',
-    'Edit income',{page:'income'});
+    'Edit income',{page:'income',setting:'salaryIncome',owner:working[0]});
   if (plan.creditCardDebt>0) add('Review debt payments',
     'Your opening credit card balance is '+money(plan.creditCardDebt)+'. Check the payment and interest rate before weighing cuts to retirement spending.',
     'Edit debts',{tab:'debts'});

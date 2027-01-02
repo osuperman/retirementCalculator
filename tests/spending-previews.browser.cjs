@@ -1,7 +1,7 @@
 // Run against a local production build. Only fictional plans in a fresh context.
 const { chromium }=require('playwright');
 const assert=require('node:assert/strict');
-const { openPlannerPage, openFold }=require('./menu-helpers.cjs');
+const { openPlannerPage, openFold, openSection }=require('./menu-helpers.cjs');
 const button=(scope,name)=>scope.getByRole('button',{name,exact:true});
 const built=process.env.SPENDING_BUILD || 'dist';
 const shot=async (target,name)=>{
@@ -105,9 +105,9 @@ async function run() {
     assert.equal((await read()).scenarios.find(p=>p.id==='jo').inputs.couple.shared.expenseAmount,4000);
 
     await openPlannerPage(page,'Spending','Edit my plan');
-    const details=page.locator('[data-settings-title="Everyday costs in retirement"]');
-    await details.locator('summary').first().click();
-    await details.locator('[data-budget-test] > summary').click();
+    const details=await openSection(page,'Everyday costs in retirement');
+    const testRow=button(details,'Test a different budget');
+    await testRow.click();
     await button(details,'Preview extra travel').click();
     await page.setViewportSize({width:390,height:844});
     await page.evaluate(()=>{document.documentElement.dataset.reading='extra';});
@@ -118,6 +118,9 @@ async function run() {
     assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     await button(dialog,'Apply to current plan').click();
     await details.getByText('Extra travel applied to your current plan.').waitFor();
+    await page.keyboard.press('Escape');
+    assert.ok(await testRow.evaluate(el=>el===document.activeElement),'Closing the test returns to its row');
+    await details.locator('.budget-answer').getByText('$13,200 a year',{exact:true}).waitFor();
     assert.equal((await read()).scenarios.find(p=>p.id==='jo').inputs.couple.shared.baseExpenses,12000);
     await page.setViewportSize({width:1536,height:780});
     await button(page.locator('.plan-save'),'Save changes').click();
@@ -134,8 +137,7 @@ async function run() {
 
     // SP04: a second purchase must not remount the property editor and lose its draft.
     await openPlannerPage(page,'Spending','Edit my plan');
-    const properties=page.locator('[data-settings-title="Additional properties"]');
-    await properties.locator('summary').first().click();
+    const properties=await openSection(page,'Additional properties');
     await button(properties,'+ Add property').click();
     await property.getByLabel('Name').fill('First draft');
     await property.getByLabel(/Current property value/).fill('100000');

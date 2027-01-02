@@ -7,6 +7,7 @@ import { SaleNotice } from './HomeSale.jsx';
 import { InheritanceNotice } from './InheritanceNotice.jsx';
 import { yearLabel, yearSpan } from './yearLabels.js';
 import { PageTabs } from './PageTabs.jsx';
+import { Fold } from './SectionRow.jsx';
 import './RetirementReports.css';
 import { DecisionSummary } from './DecisionSummary.jsx';
 import { decisionPreset } from './decisionReview.js';
@@ -117,7 +118,6 @@ export function RetirementReports(props) {
   const [editing,edit]=useState(false);
   const [preview,show]=useState(false);
   const controls=useRef(null);
-  const editButton=useRef(null);
   const request=initialRange?.request ?? initialRange;
   const incoming=useRef(request);
   const [revision,refresh]=useState(0);
@@ -160,6 +160,7 @@ export function RetirementReports(props) {
       }
     });
   }
+  const focusEdit=options=>controls.current.querySelector('.rr-edit > summary').focus(options);
   function change(patch,text) {
     remember(selection);
     setSelection({...selection,...patch});
@@ -190,7 +191,7 @@ export function RetirementReports(props) {
     change(next,reportSections[key]+action+sectionCount(next.sections.length)+' selected.');
     if (controls.current.clientWidth<810 || window.innerHeight<760) {
       edit(false);
-      editButton.current.focus({preventScroll:true});
+      focusEdit({preventScroll:true});
     }
   }
   function go(key) {
@@ -245,24 +246,23 @@ export function RetirementReports(props) {
           const end=Number(e.target.value);
           change({from,to:end},'Showing '+period({from,to:end},results)+'.');
         }}>{yearOptions(years.filter(y=>y>=from))}</select></label>
-        <button className="secondary-action rr-outline" ref={editButton} data-collapse-on-visit aria-expanded={editing} aria-controls={id+'edit'}
-          onClick={()=>{edit(!editing);show(false);revealChange();}}>Edit sections ({count})</button>
         <button className="secondary-action rr-outline" disabled={!report} aria-pressed={preview}
           onClick={()=>{show(!preview);edit(false);revealChange();}}>{preview?'Back to sections':'Preview full report'}</button>
       </div>
-      <div id={id+'edit'} hidden={!editing} className="rr-edit">
+      <Fold className="rr-edit" title="Edit sections" value={sectionCount(count)} open={editing} onToggle={e=>edit(e.currentTarget.open)}
+        onClick={e=>{if (e.target.closest('summary')) {show(false);revealChange();}}}>
         <div className="rr-line">
           <label>Report title<input value={title} maxLength={90} onChange={e=>{
             setSelection({...selection,title:e.target.value});remember(null);notify('');
           }}/></label>
           <button className="text-action" onClick={saveLayout} disabled={!report}>Remember sections</button>
-          <button className="text-action" onClick={()=>{edit(false);editButton.current.focus();revealChange();}}>Done</button>
+          <button className="text-action" onClick={()=>{edit(false);focusEdit();revealChange();}}>Done</button>
         </div>
         <fieldset><legend>Include in this report</legend>
           {Object.entries(reportSections).map(([key,name])=><label key={key}>
             <input type="checkbox" checked={sections.includes(key)} onChange={()=>toggle(key)}/>{name}</label>)}
         </fieldset>
-      </div>
+      </Fold>
       <div className="rr-line rr-tools">
         <div className="notice rr-line rr-feedback" role="status">
           <span>{message || (report?sectionCount(count)+', '+period(report)+', in '+dollars(report).toLowerCase():'Choose at least one report section.')}</span>

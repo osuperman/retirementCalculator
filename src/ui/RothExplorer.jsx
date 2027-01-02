@@ -17,7 +17,8 @@ import {RothAmountEditor} from './RothAmountEditor.jsx';
 import {RothYearSchedule} from './RothYearSchedule.jsx';
 import {RothFundingReview} from './RothFundingReview.jsx';
 import {confirmSchedule, hasRothConversionFunds, reviewConcerns, scheduleLabel, visibleOptions} from './rothOptions.js';
-import {scrollToWorkspaceElement} from './revealSection.js';
+import {Fold} from './SectionRow.jsx';
+import {revealSection,scrollToWorkspaceElement} from './revealSection.js';
 import './RothExplorer.css';
 
 const money = value => Number.isFinite(value) ? fmtMoneyFull(value) : '—';
@@ -86,20 +87,19 @@ function Annual({current,choice,couple,real,selectedYear,onSelectYear,onYear,hom
       details={row=><p>Difference from {compared}: {delta(row.proposed-row.now)}</p>}
       onYear={year=>onYear(year,'taxes')} link={year=>'Current plan taxes in '+yearLabel(year,current.series)}/>
     <p>{year ? 'Starting in '+yearLabel(year,data)+', this schedule could leave you with a higher estimated after-tax portfolio value than '+compared+' every year.' : 'This schedule doesn’t consistently leave you with a higher estimated after-tax portfolio value than '+compared+' through the final year.'}</p>
-    <details><summary>Annual figures and projected conversions</summary>
-      <div className="rx-scroll rx-years" tabIndex={0} role="region" aria-label="Annual conversion comparison">
-        <table><thead><tr><th>Year</th><th>{baseline}<br/>{columns[measure]}</th><th>Selected<br/>{columns[measure]}</th>
-          <th>Compared with {compared}</th><th>{charts.conversion}</th>{couple && <><th>Primary</th><th>Spouse</th></>}</tr></thead>
-          <tbody>{data.map(({year,now,proposed},i)=><tr key={year}><th>{yearLabel(year,data[i])}{sale?.year===year && <SaleAmount sale={sale}/>}</th>
-            <td data-money={annualRole(measure,now)}>{money(now)}</td>
-            <td data-money={annualRole(measure,proposed)}>{money(proposed)}</td>
-            <td>{delta(proposed-now)}</td>
-            <td data-money={moneyRole(choice.series[i].conversion,'transfer')}>{money(choice.series[i].conversion)}</td>
-            {couple && <><td data-money={moneyRole(choice.series[i].primary,'transfer')}>{money(choice.series[i].primary)}</td>
-              <td data-money={moneyRole(choice.series[i].spouse,'transfer')}>{money(choice.series[i].spouse)}</td></>}</tr>)}</tbody>
-        </table>
-      </div>
-    </details>
+    <h4>Annual figures and projected conversions</h4>
+    <div className="rx-scroll rx-years" tabIndex={0} role="region" aria-label="Annual conversion comparison">
+      <table><thead><tr><th>Year</th><th>{baseline}<br/>{columns[measure]}</th><th>Selected<br/>{columns[measure]}</th>
+        <th>Compared with {compared}</th><th>{charts.conversion}</th>{couple && <><th>Primary</th><th>Spouse</th></>}</tr></thead>
+        <tbody>{data.map(({year,now,proposed},i)=><tr key={year}><th>{yearLabel(year,data[i])}{sale?.year===year && <SaleAmount sale={sale}/>}</th>
+          <td data-money={annualRole(measure,now)}>{money(now)}</td>
+          <td data-money={annualRole(measure,proposed)}>{money(proposed)}</td>
+          <td>{delta(proposed-now)}</td>
+          <td data-money={moneyRole(choice.series[i].conversion,'transfer')}>{money(choice.series[i].conversion)}</td>
+          {couple && <><td data-money={moneyRole(choice.series[i].primary,'transfer')}>{money(choice.series[i].primary)}</td>
+            <td data-money={moneyRole(choice.series[i].spouse,'transfer')}>{money(choice.series[i].spouse)}</td></>}</tr>)}</tbody>
+      </table>
+    </div>
   </section>;
 }
 
@@ -172,7 +172,7 @@ function RothResults({choices,goal,onGoal,real,onApply,onSave,onYear,homeSale,ev
     <div className="rx-results" ref={picker} tabIndex={-1}>
       <div className="rx-controls">
         <h3>{goalText}</h3>
-        <button type="button" className="text-action" onClick={()=>{options.current.open=true;reveal(options.current.querySelector('summary'));}}>See all schedules</button>
+        <button type="button" className="text-action" onClick={()=>revealSection(options.current.closest('details'))}>See all schedules</button>
       </div>
       <p>{spending||real?'Today’s':'Future'} dollars, {spending?'yearly limit':goal==='wealth'?'end of plan':'full plan'}
         {goal==='wealth' && <>. Assumes {rate}% tax on the untaxed portion of remaining pre-tax balances</>}</p>
@@ -212,16 +212,16 @@ function RothResults({choices,goal,onGoal,real,onApply,onSave,onYear,homeSale,ev
           {choice===current ? 'Your plan already uses this schedule.' : <>Choose <strong>Apply to current plan</strong> there to use these amounts.</>}
         </span>
       </div>
-      {choice!==current && <details className="rx-details"><summary>Compare totals for the full plan</summary>
+      {choice!==current && <Fold title="Compare totals for the full plan" value={delta(choice.wealth-current.wealth)}
+        detail={'Estimated after-tax portfolio value, '+(real?'today’s':'future')+' dollars'}>
         <RothSideBySide current={current} choice={choice} real={real}/>
-      </details>}
+      </Fold>}
     </>}
-    <details className="rx-all" ref={options}>
-    <summary>See all schedules and checks ({choices.length})</summary>
-    <div className="rx-scroll" tabIndex={0} role="region" aria-label="Roth strategy results">
+    <Fold className="rx-all" title="See all schedules and checks" value={choices.length+' schedules'}>
+    <div ref={options} className="rx-scroll" tabIndex={0} role="region" aria-label="Roth strategy results">
       <table><thead><tr><th>Strategy</th>{spending && <th>Spending limit</th>}<th>{charts.conversion}</th><th>Estimated after-tax portfolio value</th><th>Tax</th><th>Health costs</th><th>Required withdrawals</th><th>Medicare surcharges</th><th>Marketplace premium assistance</th><th>Checks</th></tr></thead>
         <tbody>{choices.map(c=><tr key={c.name} className={c===choice?'rx-selected':''}>
-          <th scope="row"><button className="text-action" type="button" aria-pressed={c===choice} onClick={()=>{select(c.name);options.current.open=false;reveal(picker.current);}}>{c.label}</button></th>
+          <th scope="row"><button className="text-action" type="button" aria-pressed={c===choice} onClick={()=>{select(c.name);options.current.closest('details').open=false;reveal(picker.current);}}>{c.label}</button></th>
           {spending && <td>{limitText(c)}</td>}
           {['conversion','wealth','tax','medical','rmd','surcharge','subsidy'].map(key=>
             <td key={key} data-money={c.valid ? fieldMoneyRole(key,c[key]) : undefined}>{c.valid?money(c[key]):'—'}</td>)}
@@ -229,16 +229,16 @@ function RothResults({choices,goal,onGoal,real,onApply,onSave,onYear,homeSale,ev
         </tr>)}</tbody>
       </table>
     </div>
-    </details>
-    <details className="rx-method"><summary>How strategies and checks work</summary>
+    </Fold>
+    <Fold className="rx-method" title="How strategies and checks work" value="Tax brackets, totals and ranking">
       <p>The 12%, 22% and 24% options refer to federal income tax brackets. The idea is to convert enough to reach the top of that bracket. How much you can convert depends on your balance and required withdrawals. {couple ? 'We split the household target equally among retired account owners. The $25,000 options test converting that much each year before the person named starts Social Security.' : 'If you see a Marketplace or Medicare option, it aims to keep income below the estimated threshold.'}</p>
       <p>Tax includes your working years and estimated penalties. Payroll taxes are separate. Health costs already reflect estimated Marketplace premium assistance and Medicare surcharges. Required withdrawals here exclude inherited accounts. To estimate after-tax portfolio value, we apply your chosen rate to the untaxed portion of your remaining tax-deferred balances.</p>
       <p>We leave a strategy out of the ranking if we can’t finish the calculation or it misses a tax or income target. We also leave it out if it requires deeper spending cuts or uses more protected cash than “No conversions.” If two strategies tie, the one with a higher estimated after-tax portfolio value at the end comes first. Applying a schedule fixes the amounts, so check them again if your plan changes.</p>
-    </details>
-    {choice.valid && <details className="rx-details rx-charts"><summary>Yearly charts and market tests</summary>
+    </Fold>
+    {choice.valid && <Fold className="rx-charts" title="Yearly charts and market tests" value={choice.series.length+(choice.series.length===1?' year':' years')}>
       <Annual current={baseline} {...{choice,couple,real,onYear,homeSale,events}} selectedYear={chosenYear} onSelectYear={pickYear}/>
       {!missingBudget && <MatchedTest key={choice.name} current={baseline} choice={choice}/>}
-    </details>}
+    </Fold>}
   </>;
 }
 
@@ -314,19 +314,15 @@ export function RothExplorer({inputs,results,real,onApply,onSave,onPage,onSettin
   };
   // Switching dollar units re-runs the worker but does not change a proposal.
   const reviewed=review && review.custom===custom && review.rate===rate && review.protect===protect;
-  const openAssumptions=()=>{
-    assumptions.current.open=true;
-    reveal(assumptions.current.querySelector('summary'));
-  };
   return <div className="rx-view print:hidden" data-page-view={step}>
     {applied && schedules.every((s,i)=>s===applied.schedules[i]) && !comparing && !showEditor &&
       <p role="status" className="notice rx-outcome">Your plan now uses <strong>{applied.label}</strong>.{' '}
         {saveAction && <>Choose <strong>{saveAction}</strong> above to keep it. </>}No money moved.</p>}
     {!ready && <div className="notice" data-level="warning"><ProjectionBlocker {...{inputs,results,onSetting,onGo,onYear}}>We need a projection before we can test Roth conversions.</ProjectionBlocker></div>}
-    {ready && comparing && !years.length && <p className="notice" data-level="warning">Your projection ends before retirement. <button className="text-action" onClick={()=>onPage('basics')}>Review ages</button></p>}
+    {ready && comparing && !years.length && <p className="notice" data-level="warning">Your projection ends before retirement. <button className="text-action" onClick={()=>onGo({setting:'planThroughAge'})}>Review ages</button></p>}
     {editor && !showEditor && !comparing && <button type="button" className="text-action"
       onClick={()=>onStep('edit',owner)}>Resume yearly amounts</button>}
-    {!showEditor && !comparing && <RothStart {...{inputs,results,onPage,ready,real,missingBudget}}
+    {!showEditor && !comparing && <RothStart {...{inputs,results,onPage,onGo,ready,real,missingBudget}}
       onCurrent={()=>begin('Open plan')} onEdit={()=>editor ? onStep('edit',owner) : edit(inputs,initialYear)}
       onCompare={()=>begin()}/>}
     {ready && (showEditor || editor) && <div hidden={!showEditor}>
@@ -365,36 +361,37 @@ export function RothExplorer({inputs,results,real,onApply,onSave,onPage,onSettin
             finish();
           }}
           onGoal={value=>{setGoal(value);choose('');}}
-          onAssumptions={openAssumptions} onReview={(name,date)=>{choose(name,date);setReview({name,custom,rate,protect});onStep('review',owner);}}
+          onAssumptions={()=>reveal(assumptions.current)} onReview={(name,date)=>{choose(name,date);setReview({name,custom,rate,protect});onStep('review',owner);}}
           onEdit={edit} onBack={()=>onStep('compare',owner)}/>}
     </>}
-    {!showEditor && step!=='review' && <details className="rx-assumptions" ref={assumptions}>
-      <summary>Review tax and cash reserve assumptions</summary>
-      <div className="rx-controls">
-        <label>Compare by <select value={goal} onChange={e=>{choose('');setGoal(e.target.value);}}>
-          {Object.entries(goals).map(([key,label])=><option key={key} value={key}>{label}</option>)}
-        </select></label>
-        <label>Tax rate on remaining pre-tax balances <select value={rate} onChange={e=>setRate(Number(e.target.value))}>
-          {taxRates.map(r=><option key={r} value={r}>{r}%</option>)}
-        </select></label>
-        <label><input type="checkbox" checked={protect} onChange={e=>setProtect(e.target.checked)}/> Protect the cash reserve</label>
+    {!showEditor && step!=='review' && <>
+      <div className="rx-guide">
+        <Fold title="Quick guide: how to read a Roth comparison" value="Example and official links">
+          <p>A conversion moves money into a Roth IRA. The untaxed portion generally counts as income in the conversion year. Qualified withdrawals later are tax-free.</p>
+          <p>Lower income between retirement and Social Security can leave room in a lower tax bracket. For example, if $10,000 fits entirely in the 12% bracket, federal income tax could rise by $1,200 before other effects. The percentage is a tax rate.</p>
+          <p>Check your Marketplace premium assistance and later Medicare premiums. Review the schedule to see which withdrawals could increase, whether you use protected cash and whether you can still cover expenses.</p>
+          <p>Before making a real transfer, check IRA contributions you’ve already paid tax on, early withdrawal rules, state taxes and your provider’s deadlines. Each conversion has a separate five-year period for possible early withdrawal penalties. A completed Roth conversion generally can’t be reversed.</p>
+          <p>Optional reading: <a href="https://www.irs.gov/publications/p590a" target="_blank" rel="noreferrer">IRS conversions</a>, <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noreferrer">Roth withdrawals</a>, <a href="https://www.ssa.gov/benefits/medicare/medicare-premiums.html" target="_blank" rel="noreferrer">Medicare premiums</a></p>
+        </Fold>
       </div>
-      <p>This rate estimates tax on remaining pre-tax balances at the end of your plan. Your projected income determines the tax on each conversion. Reserve protection excludes schedules that use additional protected cash compared with no conversions.</p>
-      <button className="text-action" onClick={()=>onSetting({owner:inputs.mode==='couple'?'shared':'individual',fields:['useAcaSubsidyEstimate']})}>Review Marketplace premium assistance</button>
-    </details>}
-    {!showEditor && step!=='review' && <div className="rx-guide">
-      <details>
-        <summary>Quick guide: how to read a Roth comparison</summary>
-        <p>A conversion moves money into a Roth IRA. The untaxed portion generally counts as income in the conversion year. Qualified withdrawals later are tax-free.</p>
-        <p>Lower income between retirement and Social Security can leave room in a lower tax bracket. For example, if $10,000 fits entirely in the 12% bracket, federal income tax could rise by $1,200 before other effects. The percentage is a tax rate.</p>
-        <p>Check your Marketplace premium assistance and later Medicare premiums. Review the schedule to see which withdrawals could increase, whether you use protected cash and whether you can still cover expenses.</p>
-        <p>Before making a real transfer, check IRA contributions you’ve already paid tax on, early withdrawal rules, state taxes and your provider’s deadlines. Each conversion has a separate five-year period for possible early withdrawal penalties. A completed Roth conversion generally can’t be reversed.</p>
-        <p>Optional reading: <a href="https://www.irs.gov/publications/p590a" target="_blank" rel="noreferrer">IRS conversions</a>, <a href="https://www.irs.gov/publications/p590b" target="_blank" rel="noreferrer">Roth withdrawals</a>, <a href="https://www.ssa.gov/benefits/medicare/medicare-premiums.html" target="_blank" rel="noreferrer">Medicare premiums</a></p>
-      </details>
-      <div className="rx-actions">
-        <button type="button" className="text-action" onClick={onSettings}>Open Roth conversion settings</button>
-        <button type="button" className="text-action" onClick={()=>onPage('savings')}>{editAccountsTitle}</button>
-      </div>
-    </div>}
+      <section className="rx-assumptions">
+        <h3 ref={assumptions} tabIndex={-1}>Tax and cash reserve assumptions</h3>
+        <div className="rx-controls">
+          <label>Compare by <select value={goal} onChange={e=>{choose('');setGoal(e.target.value);}}>
+            {Object.entries(goals).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+          </select></label>
+          <label>Tax rate on remaining pre-tax balances <select value={rate} onChange={e=>setRate(Number(e.target.value))}>
+            {taxRates.map(r=><option key={r} value={r}>{r}%</option>)}
+          </select></label>
+          <label><input type="checkbox" checked={protect} onChange={e=>setProtect(e.target.checked)}/> Protect the cash reserve</label>
+        </div>
+        <p>This rate estimates tax on remaining pre-tax balances at the end of your plan. Your projected income determines the tax on each conversion. Reserve protection excludes schedules that use additional protected cash compared with no conversions.</p>
+        <div className="rx-actions">
+          <button type="button" className="text-action" onClick={()=>onSetting({owner:inputs.mode==='couple'?'shared':'individual',fields:['useAcaSubsidyEstimate']})}>Review Marketplace premium assistance</button>
+          <button type="button" className="text-action" onClick={onSettings}>Open Roth conversion settings</button>
+          <button type="button" className="text-action" onClick={()=>onPage('savings')}>{editAccountsTitle}</button>
+        </div>
+      </section>
+    </>}
   </div>;
 }

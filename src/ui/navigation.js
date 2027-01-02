@@ -16,6 +16,8 @@ export const NAV_GROUPS = [
   ['Saved plans', [['center', 'Manage plans'], ['savedCompare', 'Compare plans'], ['snapshots', 'Plan history']]],
   ['Reports', [['reports', 'Reports']]],
 ];
+// A section for one person reads “Avery: retirement accounts and HSA”.
+export const lowerFirst = text => /^(HSA|Social Security)/.test(text) ? text : text[0].toLowerCase() + text.slice(1);
 // Shortcuts from reports, search and review notices all target the same Spending form.
 export const spendingSections = {
   lifestyle:'Everyday costs in retirement', debts:'Debts and loans', property:'Additional properties', budget:'Home, mortgage and rent',
@@ -25,10 +27,16 @@ export const projectionStartSection = 'First year of your projection';
 export const healthcareSection = 'Healthcare in retirement';
 export const healthcareHeading = 'Healthcare before and after Medicare starts';
 export const healthcareShortcut = 'Enter healthcare costs';
+export const healthcareHelpSection = 'Medicare start, HSA and Marketplace help';
 export const healthcareHint = 'Where do I enter my Medicare start date and yearly healthcare costs?';
 export const reviewTitle = 'Things to check';
 export const rothSettingsTitle = 'Roth conversion settings';
 export const taxSettingsTitle = 'Tax, Roth & HSA settings';
+// A couple has the first four for each person. The last one covers the household.
+export const taxSections = {
+  accounts:'Retirement account details', hsa:'HSA eligibility', benefits:'Social Security details',
+  survivor:'Survivor benefits and year of death', medicare:'Investment income and Medicare',
+};
 export const PAGE_TITLES = {...Object.fromEntries(NAV_GROUPS.flatMap(([,items])=>items)),...spendingSections};
 export const PAGE_HINTS = {
   plan:'Will my money last?',
@@ -107,6 +115,10 @@ PLANNER_MENU.splice(1, 0,
   ['Quick edits', [{tab:'changes', label:'Quick edits', hint:'Which numbers can I change in my current plan?'}]],
   [reviewTitle, [{tab:'history', label:reviewTitle, hint:'Which entries need another look?'}]],
 );
+// Headings in the Spending list, in the order the costs happen.
+export const costGroups = {
+  after:'In retirement', both:'Costs that can span both periods', moving:'Moving, giving and investment fees', check:'Check the numbers',
+};
 // Scheduled costs and cash flow within Spending.
-export const COST_SECTIONS = [spendingSections.budget, 'Care and one-time costs', 'Moving, state taxes and giving', 'Investment fees and share in stocks', 'Contributions we count this year', 'Your budget month by month'];
+export const COST_SECTIONS = [spendingSections.budget, 'Care and one-time costs', 'Moving, state taxes and giving', 'Investment fees and share in stocks', 'Contributions we count this year', 'Your budget month by month', 'When these costs happen'];
 export const SettingsPageContext = createContext('basics');

@@ -12,13 +12,15 @@ import { ProjectionNotices } from './ProjectionNotices.jsx';
 import { reviewTopics } from './sectionSummaries.js';
 import './RetirementOutlook.css';
 
-export function CompactOutlook({ hasShock, rows, shortfall, summary, scenario, isCouple, onDashboard, onReview, reviewItems, simulationStatus, missingBudget }) {
+export function CompactOutlook({ hasShock, rows, shortfall, summary, scenario, isCouple, onDashboard, onReview, reviewing, reviewItems, simulationStatus, missingBudget, lead }) {
   const outlook = buildOutlook(rows, shortfall, summary.calculationValid, missingBudget);
   return <div className="workspace-status print:hidden" aria-label="Current plan status">
+    {lead && <strong>{lead}</strong>}
     <span><strong>{scenario}</strong>. {outlook.headline}{outlook.age != null && ` ${outlook.age}${isCouple ? ' (first person in your plan)' : ''}`}. {hasShock ? 'Market shock' : 'Steady returns'}.{outlook.tone === 'caution' && outlook.age != null && ` ${outlook.label}.`}</span>
     {simulationStatus && <span>{simulationStatus}</span>}
     <button className="text-action" onClick={onDashboard}>Open Summary</button>
-    {onReview && reviewItems.length > 0 && <button className="text-action" onClick={onReview} title={reviewTopics(reviewItems)}>Review {reviewItems.length===1 ? '1 item' : reviewItems.length+' items'}</button>}
+    {/* Hidden while the list is open, not removed, so focus can return here. */}
+    {onReview && reviewItems.length > 0 && <button className="text-action" hidden={reviewing} onClick={onReview} title={reviewTopics(reviewItems)}>Review {reviewItems.length===1 ? '1 item' : reviewItems.length+' items'}</button>}
   </div>;
 }
 

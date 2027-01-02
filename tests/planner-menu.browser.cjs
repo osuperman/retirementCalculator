@@ -1,7 +1,7 @@
 // Run after npm run build with Playwright on NODE_PATH. All requests stay local.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { openPlannerPage, openPageSection } = require('./menu-helpers.cjs');
+const { openPlannerPage, openPageSection, openSection } = require('./menu-helpers.cjs');
 
 async function check(viewport) {
   const browser = await chromium.launch({ executablePath:process.env.CHROMIUM_PATH });
@@ -33,6 +33,7 @@ async function check(viewport) {
       assert.ok(await activePage.getAttribute('aria-describedby'));
     };
     const position = () => p.evaluate(()=>window.scrollY);
+    const heading = title => p.locator('[data-settings-title="'+title+'"] .section-heading > h3');
     await button('Summary').waitFor();
     const back=p.locator('.planner-header .return-back');
     const forward=p.locator('.planner-header .return-forward');
@@ -122,31 +123,34 @@ async function check(viewport) {
     await button('Roth conversions').click();
     const settings = p.getByRole('button',{name:/Open Roth conversion settings/}).first();
     await settings.waitFor();
-    await scroll('.rx-guide > details');
-    await expectLocation('Roth conversions · Quick guide');
+    await scroll('.rx-assumptions');
+    await expectLocation('Roth conversions · Assumptions');
     const prior = await position();
     await settings.click();
     await expectLocation('Tax, Roth & HSA settings · Roth conversion settings');
     // Back in the page heading can take focus away from the editor on any layout.
     await back.click();
-    await expectLocation('Roth conversions · Quick guide');
+    await expectLocation('Roth conversions · Assumptions');
     assert.ok(Math.abs(await position()-prior)<2);
     assert.ok(await settings.evaluate(el=>el===document.activeElement));
     assert.match(await forward.getAttribute('aria-label'),/Forward to Roth conversion settings/);
     await forward.press('Enter');
     await expectLocation('Tax, Roth & HSA settings · Roth conversion settings');
-    assert.equal(await p.locator('[data-settings-title="Roth conversion settings"] > .section-row:focus').count(),1);
+    await heading('Roth conversion settings').and(p.locator(':focus')).waitFor();
     await p.goBack();
-    await expectLocation('Roth conversions · Quick guide');
+    await expectLocation('Roth conversions · Assumptions');
     await p.goForward();
     await expectLocation('Tax, Roth & HSA settings · Roth conversion settings');
     assert.equal((await p.locator('.planner-header .search-launch').boundingBox()).x,searchX);
     await button('Spending').click();
-    await scroll('[data-settings-title="Everyday costs in retirement"]');
+    await expectLocation('Spending · Everyday costs and healthcare before retirement');
+    await openSection(p,'Everyday costs in retirement');
     await expectLocation('Spending · Everyday costs in retirement');
+    // One section shows at a time, so scrolling leaves its name alone.
     await p.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
-    await expectLocation('Spending · Your budget month by month');
+    await expectLocation('Spending · Everyday costs in retirement');
     await openPageSection(p,'Your budget month by month');
+    await expectLocation('Spending · Your budget month by month');
     const january=p.locator('[data-budget-month="1"]');
     await january.click();
     const year=await p.getByLabel('Budget year',{exact:true}).inputValue();
@@ -197,7 +201,7 @@ async function check(viewport) {
       assert.equal(await toggle.getAttribute('aria-expanded'),'false');
       await openPageSection(p,'Where does the money go?');
       await expectLocation('Portfolio over time · Where does the money go?');
-      assert.ok(await p.locator('.portfolio-chart .chart-explainer[open] > summary:focus').evaluate(el=>
+      assert.ok(await p.locator('.portfolio-chart .chart-explainer:focus').evaluate(el=>
         el.getBoundingClientRect().top>=document.querySelector('.planner-menu-toggle').getBoundingClientRect().bottom));
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
       await openPlannerPage(p,'Summary');
@@ -220,20 +224,24 @@ async function check(viewport) {
     await p.locator('.changes-panel').waitFor({state:'hidden'});
     await toggle.filter({hasText:'Spending'}).waitFor();
     await openPageSection(p,'Everyday costs in retirement');
-    await p.locator('.spending-editor details[open] > summary:focus').waitFor();
+    await heading('Everyday costs in retirement').and(p.locator(':focus')).waitFor();
     assert.equal(await toggle.locator('span').last().innerText(),'Spending');
-    await p.locator('.healthcare-shortcut').click();
-    await p.locator('.retirement-healthcare[open] > summary:focus').waitFor();
+    await openPlannerPage(p,'Projected healthcare costs','Tax & healthcare projections');
+    await p.getByRole('button',{name:'Edit healthcare costs and Medicare start date'}).click();
+    await heading('Healthcare in retirement').and(p.locator(':focus')).waitFor();
     // A green tint marks the title, then clears.
-    const marked=count=>p.waitForFunction(n=>document.querySelector('.retirement-healthcare > summary').getAnimations().length===n,count);
+    const marked=count=>p.waitForFunction(n=>document.querySelector('[data-settings-title="Healthcare in retirement"] h3').getAnimations().length===n,count);
     await marked(1);
     await marked(0);
-    assert.equal(await back.getAttribute('aria-label'),'Back to Everyday costs in retirement');
+    await openPlannerPage(p,'Tax, Roth & HSA settings','Edit my plan');
+    const costs=(await openSection(p,'HSA eligibility')).getByRole('button',{name:'Enter healthcare costs'});
+    await costs.click();
+    await p.locator('[data-review-field=healthcarePre65] input:focus').waitFor();
+    assert.equal(await back.getAttribute('aria-label'),'Back to HSA eligibility');
     await recent.click();
-    await p.locator('.return-list').getByRole('button',{name:'Back to Everyday costs in retirement',exact:true}).click();
+    await p.locator('.return-list').getByRole('button',{name:'Back to HSA eligibility',exact:true}).click();
     // Back returns to the link the person chose, with the section still open.
-    await p.locator('.healthcare-shortcut:focus').waitFor();
-    await p.locator('.spending-editor details[open] > summary').first().waitFor();
+    await costs.and(p.locator(':focus')).waitFor();
     assert.match(await forward.getAttribute('aria-label'),/Forward to Healthcare/);
     await recent.press('Enter');
     await p.keyboard.press('Escape');

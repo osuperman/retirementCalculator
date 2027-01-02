@@ -1,7 +1,7 @@
 // Run against dist in isolated storage with the built-in sample plan.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
-const {openPlannerPage}=require('./menu-helpers.cjs');
+const {openPlannerPage,openSection}=require('./menu-helpers.cjs');
 
 async function check() {
   const {STORE_KEY}=await import('../src/ui/scenarioStore.js');
@@ -27,11 +27,11 @@ async function check() {
     const editor=page.locator('.rb-editor');
     const amount=editor.locator('[data-budget-field=essential][data-budget-index="0"]');
     const activeAnnual=page.locator('.budget-answer .budget-annual');
+    const categories=button(editor,'Edit categories');
     const spending=async()=>{
       await openPlannerPage(page,'Spending','Edit my plan');
-      const section=page.locator('details[data-settings-title="Everyday costs in retirement"]');
-      if (await section.getAttribute('open')===null) await section.locator(':scope > summary').press('Enter');
-      await amount.waitFor();
+      await openSection(page,'Everyday costs in retirement');
+      await categories.waitFor();
     };
     const forecast=()=>openPlannerPage(page,'Compare forecasts','What if?');
     const rate=page.getByLabel('General inflation',{exact:true});
@@ -47,8 +47,11 @@ async function check() {
     await save('Original');
     const original=await store();
     await spending();
+    await categories.click();
     await editor.getByLabel('Category 1',{exact:true}).selectOption('Groceries');
     await amount.fill('850');
+    await button(editor,'Done').click();
+    assert.match(await categories.innerText(),/Draft/);
     await openPlannerPage(page,'Find changes to try','What if?');
     const panel=page.locator('.dc-panel');
     await panel.getByRole('tab',{name:'Scenario ideas',exact:true}).click();

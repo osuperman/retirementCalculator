@@ -1,8 +1,9 @@
 import { yearLabel, ageLabel } from './yearLabels.js';
 import { defaultRmdStartAge } from '../finance/engine.js';
 import { accountSections } from './accountSections.js';
-import { SectionRow } from './SectionRow.jsx';
-import { additionalSummary } from './sectionSummaries.js';
+import { ListSection } from './SectionList.jsx';
+import { Fold } from './SectionRow.jsx';
+import { additionalSummary, personName } from './sectionSummaries.js';
 import { useContext, useId } from 'react';
 import { HelpField } from './HelpTip.jsx';
 import { fieldHelp } from './fieldHelp.js';
@@ -55,24 +56,30 @@ export default function AccountRules({inputs,onChange,rows=[]}) {
   const update = (key,changes) => onChange(couple ? {...inputs,couple:{...inputs.couple,[key]:{...inputs.couple[key],...changes}}} : {...inputs,...changes});
   const year=shared.projectionStartYear ?? new Date().getFullYear();
   const deposits = rows.filter(r=>r.additionalSavingsRequested>0);
-  return <details data-settings-title={title} className="col-span-full my-3 rounded-xl border border-line-soft bg-surface p-4 text-sm text-ink-secondary">
-    <SectionRow title={title} description={description} section="additional" {...additionalSummary(inputs)}/>
-    <div className="mt-4 space-y-4">
-      {(couple ? ['primary','spouse'] : ['individual']).map(key=><fieldset key={key} data-review-owner={key} className="space-y-2">
-        {couple && <legend className="font-semibold">{inputs.couple[key].name || (key==='primary'?'Primary':'Spouse')}</legend>}
-        <AccountFields inputs={inputs} owner={key} person={couple ? inputs.couple[key] : inputs} set={changes=>update(key,changes)} year={year} couple={couple}/>
-      </fieldset>)}
-      {couple && <label className="block">Share of the brokerage account whose gains become tax-free when one spouse dies (%)
-        <input className="ml-2" type="number" min="0" max="100" value={Number(((shared.stepUpShare||0)*100).toFixed(3))} onChange={e=>update('shared',{stepUpShare:Math.max(0,Math.min(100,Number(e.target.value)))/100})}/>
-      </label>}
-      <label className="block"><input type="checkbox" checked={!!shared.reinvestSurplus} onChange={e=>update('shared',{reinvestSurplus:e.target.checked})}/> Invest any extra money in retirement in the brokerage account. Leave this box clear to keep it in cash.</label>
-      {deposits.length>0 && <details><summary>Additional contributions by year (future dollars)</summary>
-        <table className="w-full text-right"><thead><tr><th>Year</th><th>You asked for</th><th>Counted</th></tr></thead><tbody>
-          {deposits.map(r=><tr key={r.year}><td>{yearLabel(r.year,r)}</td><td>{Math.round(r.additionalSavingsRequested)}</td><td>{Math.round(r.additionalSavings)}</td></tr>)}
-        </tbody></table>
-      </details>}
-      <p className="notice">The planner uses rules through 2027 for taxes, contribution limits, Social Security, health insurance and Medicare. Later years are estimates. Your plan uses the standard deduction and New York tax rules unless you’ve included a move to another state.</p>
-      <p className="notice">We calculate tax on brokerage interest and regular dividends from the income rate in Tax, Roth & HSA settings. The separate reduction in growth covers taxes on trades within the account.</p>
-    </div>
-  </details>;
+  const extra = <>
+    {couple && <label className="block">Share of the brokerage account whose gains become tax-free when one spouse dies (%)
+      <input className="ml-2" type="number" min="0" max="100" value={Number(((shared.stepUpShare||0)*100).toFixed(3))} onChange={e=>update('shared',{stepUpShare:Math.max(0,Math.min(100,Number(e.target.value)))/100})}/>
+    </label>}
+    <label className="block"><input type="checkbox" checked={!!shared.reinvestSurplus} onChange={e=>update('shared',{reinvestSurplus:e.target.checked})}/> Invest any extra money in retirement in the brokerage account. Leave this box clear to keep it in cash.</label>
+    {deposits.length>0 && <Fold title="Additional contributions by year" value={deposits.length===1 ? '1 year' : deposits.length+' years'}>
+      <p>Future dollars</p>
+      <table className="w-full text-right"><thead><tr><th>Year</th><th>You asked for</th><th>Counted</th></tr></thead><tbody>
+        {deposits.map(r=><tr key={r.year}><td>{yearLabel(r.year,r)}</td><td>{Math.round(r.additionalSavingsRequested)}</td><td>{Math.round(r.additionalSavings)}</td></tr>)}
+      </tbody></table>
+    </Fold>}
+    <p className="notice">The planner uses rules through 2027 for taxes, contribution limits, Social Security, health insurance and Medicare. Later years are estimates. Your plan uses the standard deduction and New York tax rules unless you’ve included a move to another state.</p>
+    <p className="notice">We calculate tax on brokerage interest and regular dividends from the income rate in Tax, Roth & HSA settings. The separate reduction in growth covers taxes on trades within the account.</p>
+  </>;
+  return <>
+    {(couple ? ['primary','spouse'] : ['individual']).map(key=>{
+      const person = couple ? inputs.couple[key] : inputs;
+      return <ListSection key={key} {...{title,description}} who={couple ? personName(inputs,key) : undefined}
+        owner={key} reviewOwner={key} section="additional" {...additionalSummary(person)}>
+        <AccountFields inputs={inputs} owner={key} person={person} set={changes=>update(key,changes)} year={year} couple={couple}/>
+        {!couple && extra}
+      </ListSection>;
+    })}
+    {couple && <ListSection title={accountSections.extra.title} description={accountSections.extra.description} group="Shared"
+      value={shared.reinvestSurplus ? 'Invested in brokerage' : 'Kept in cash'}>{extra}</ListSection>}
+  </>;
 }

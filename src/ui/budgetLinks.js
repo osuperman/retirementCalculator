@@ -1,9 +1,6 @@
 import { monthlyBudget } from '../finance/schedule.js';
 import { dollars } from './moneyFormat.js';
 
-// If the plan still needs everyday costs, show the test's setup guidance.
-const testControl = selector => '[data-budget-test] '+selector+', [data-budget-test]:not(:has('+selector+'))';
-
 export function budgetAnchor(part,index=0) {
   switch (part) {
     case 'apply': return '[data-budget-apply]:enabled';
@@ -13,9 +10,10 @@ export function budgetAnchor(part,index=0) {
     case 'units': return '[data-budget-units] button[aria-pressed="true"]';
     case 'phases': return '[data-jump="phases"]';
     case 'level': return '[data-jump="level"] select';
-    case 'test': return '[data-budget-test]';
-    case 'how': return testControl('details');
-    case 'travel': return testControl('button[aria-haspopup="dialog"]');
+    case 'test':
+    case 'how': return '[data-budget-test]';
+    // If the plan still needs everyday costs, show the test's setup guidance.
+    case 'travel': return '[data-budget-test] .event-launch button, [data-budget-test]:not(:has(.event-launch))';
     default: return '[data-budget-current]';
   }
 }

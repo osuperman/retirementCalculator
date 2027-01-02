@@ -1,5 +1,6 @@
 import { ageLabel, yearInText, yearLabel } from './yearLabels.js';
 import {useEffect, useRef, useState} from 'react';
+import { Fold } from './SectionRow.jsx';
 import { OptionChart } from './OptionChart.jsx';
 import { homeSaleFor } from './homeSale.js';
 import { comparisonInheritances } from './inheritance.js';
@@ -90,8 +91,7 @@ export function Impact({open,trial,real,onYear,matched=true,children}) {
     </div>
     <p>Year-end portfolio value in {real?'today’s dollars':'future dollars'}. {last.year!==rows.at(-1).year && 'Your current plan ends earlier. We compare the years both plans cover.'}</p>
     {children}
-    <details>
-      <summary>Annual balances and shortfalls</summary>
+    <Fold title="Annual balances and shortfalls" value={rows.length+(rows.length===1?' year':' years')}>
       <p>Choose a year to open its details in the original plan. Run the test again after changing your plan.</p>
       <div className="stress-scroll stress-years" tabIndex={0} role="region" aria-label="Yearly stress comparison">
         <table>
@@ -102,7 +102,7 @@ export function Impact({open,trial,real,onYear,matched=true,children}) {
           </tr>)}</tbody>
         </table>
       </div>
-    </details>
+    </Fold>
     {matched && <MatchedMarkets inputs={open.plan} trial={trial}/>}
   </div>;
 }
